@@ -40,6 +40,7 @@ public final class KataClient implements ClientModInitializer {
             c.getSource().sendFeedback(net.minecraft.text.Text.literal("Kata strike debug " + (Fight.debug ? "on: every body's limb hitboxes are drawn (yellow), your striking limb red (green when it touches); every strike is reported here and in kata_hits.log in your game folder" : "off")));
             return 1;
         })));
+        ClientTickEvents.END_CLIENT_TICK.register(Telemetry::tick);
         // Live tracking of every body's animation, every frame (see Telemetry).
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("ktrace")
             .executes(c -> {

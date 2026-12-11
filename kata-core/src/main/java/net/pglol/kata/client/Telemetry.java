@@ -220,6 +220,9 @@ public final class Telemetry {
         s.append('}');
         write(s.toString());
         lines++;
+        NOW.put(e.getId(), String.format(Locale.ROOT, "{\"id\":%d,\"who\":\"%s\",\"move\":%s,\"moveT\":%.2f,\"parkour\":\"%s\",\"pos\":[%.1f,%.1f,%.1f],\"ground\":%b}",
+            e.getId(), e.getName().getString().replace("\"", ""), m == null ? "null" : "\"" + m.id() + "\"", st,
+            e instanceof PlayerEntity pp ? Parkour.view(pp).mode().name() : "", pos.x, pos.y, pos.z, e.isOnGround()));
         if (bytes > 400_000_000L) MinecraftClient.getInstance().execute(() -> {
             String r = stop();
             if (mc.player != null) mc.player.sendMessage(net.minecraft.text.Text.literal("Trace hit 400 MB and stopped. " + r), false);
@@ -232,11 +235,78 @@ public final class Telemetry {
     }
 
     private static void anomaly(int entity, String flag, String detail) {
-        COUNTS.merge(flag.contains(":") ? flag : flag, 1, Integer::sum);
+        COUNTS.merge(flag, 1, Integer::sum);
+        String line = Animator.frame + "\t" + ms() + "ms\t" + entity + "\t" + flag + "\t" + detail;
+        RECENT.addLast(line);
+        while (RECENT.size() > 30) RECENT.removeFirst();
         if (anomalies == null) return;
         try {
-            anomalies.write(Animator.frame + "\t" + ms() + "ms\t" + entity + "\t" + flag + "\t" + detail + "\n");
+            anomalies.write(line + "\n");
+            anomalies.flush(); // (straight out: it can be watched as it happens)
         } catch (IOException ignored) { }
+    }
+
+    // ---- watched live from outside the game ----
+
+    private static final java.util.ArrayDeque<String> RECENT = new java.util.ArrayDeque<>();
+    /** Each tracked body's state right now, for live.json (id -> a short summary). */
+    private static final Map<Integer, String> NOW = new HashMap<>();
+    private static long liveAt, commandAt;
+
+    /**
+     * Every client tick: kata_trace/command (if there) is read and done (start, start me, stop, mark <text>),
+     * so whoever is watching can drive the tracking without you typing; kata_trace/autostart (if there) starts
+     * it the moment you're in a world; and while it's on, kata_trace/live.json is rewritten twice a second
+     * with every tracked body's state and the latest anomalies (small: cheap to watch).
+     */
+    static void tick(MinecraftClient mc) {
+        long now = System.nanoTime();
+        if (now - commandAt > 500_000_000L) {
+            commandAt = now;
+            try {
+                Path base = mc.runDirectory.toPath().resolve("kata_trace");
+                Path cmd = base.resolve("command");
+                if (Files.exists(cmd)) {
+                    String c = Files.readString(cmd, StandardCharsets.UTF_8).trim();
+                    Files.deleteIfExists(cmd);
+                    String r = c.equals("stop") ? stop() : c.equals("start me") ? start(true) : c.equals("start") ? start(false)
+                        : c.startsWith("mark ") ? markReply(c.substring(5)) : "unknown command: " + c;
+                    Files.writeString(base.resolve("command.reply"), r, StandardCharsets.UTF_8);
+                }
+                if (!on && mc.player != null && Files.exists(base.resolve("autostart"))) {
+                    String mode = Files.readString(base.resolve("autostart"), StandardCharsets.UTF_8).trim();
+                    start(mode.equals("me"));
+                }
+            } catch (IOException ignored) { }
+        }
+        if (!on || now - liveAt < 500_000_000L || dir == null) return;
+        liveAt = now;
+        StringBuilder s = new StringBuilder("{\"stamp\":\"" + stamp + "\",\"ms\":" + ms() + ",\"frames\":" + lines + ",\"counts\":{");
+        boolean first = true;
+        for (var e : COUNTS.entrySet()) {
+            if (!first) s.append(',');
+            first = false;
+            s.append('"').append(e.getKey()).append("\":").append(e.getValue());
+        }
+        s.append("},\"bodies\":[").append(String.join(",", NOW.values())).append("],\"recent\":[");
+        first = true;
+        for (String r : RECENT) {
+            if (!first) s.append(',');
+            first = false;
+            s.append('"').append(r.replace("\\", "\\\\").replace("\"", "\\\"").replace("\t", " | ")).append('"');
+        }
+        s.append("]}");
+        NOW.clear();
+        try {
+            Path tmp = dir.resolve("live.json.tmp");
+            Files.writeString(tmp, s.toString(), StandardCharsets.UTF_8);
+            Files.move(tmp, dir.resolve("live.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException ignored) { }
+    }
+
+    private static String markReply(String what) {
+        mark(what);
+        return on ? "marked" : "not tracing";
     }
 
     private static void write(String line) {
