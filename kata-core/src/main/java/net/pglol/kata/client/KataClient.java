@@ -40,6 +40,21 @@ public final class KataClient implements ClientModInitializer {
             c.getSource().sendFeedback(net.minecraft.text.Text.literal("Kata strike debug " + (Fight.debug ? "on: every body's limb hitboxes are drawn (yellow), your striking limb red (green when it touches); every strike is reported here and in kata_hits.log in your game folder" : "off")));
             return 1;
         })));
+        // Live tracking of every body's animation, every frame (see Telemetry).
+        ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("ktrace")
+            .executes(c -> {
+                c.getSource().sendFeedback(net.minecraft.text.Text.literal(Telemetry.on ? Telemetry.stop() : Telemetry.start(false)));
+                return 1;
+            })
+            .then(ClientCommandManager.literal("me").executes(c -> {
+                c.getSource().sendFeedback(net.minecraft.text.Text.literal(Telemetry.start(true)));
+                return 1;
+            }))
+            .then(ClientCommandManager.literal("mark").then(ClientCommandManager.argument("what", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                Telemetry.mark(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "what"));
+                c.getSource().sendFeedback(net.minecraft.text.Text.literal(Telemetry.on ? "Marked." : "Not tracing (/ktrace to start)."));
+                return 1;
+            })))));
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("kclimb").executes(c -> {
             Rigging.trace = !Rigging.trace;
             c.getSource().sendFeedback(net.minecraft.text.Text.literal(Rigging.trace

@@ -130,6 +130,19 @@ public final class Animator {
     }
 
     public static Pose pose(PlayerEntity p, float td) {
+        if (!Telemetry.on) return poseInner(p, td);
+        int was = Telemetry.begin(p.getId());
+        Pose out;
+        try {
+            out = poseInner(p, td);
+        } finally {
+            Telemetry.end(was);
+        }
+        Telemetry.pose(p, out, td); // (live tracking: /ktrace)
+        return out;
+    }
+
+    private static Pose poseInner(PlayerEntity p, float td) {
         if (Corpses.is(p.getId())) return Corpses.pose(p, td); // a body left by a death: only its ragdoll
         State s = STATES.computeIfAbsent(p.getId(), k -> new State());
         long now = System.nanoTime();
@@ -1709,6 +1722,7 @@ public final class Animator {
         float dist = MathHelper.clamp(n, Math.abs(l1 - l2) + 0.2f, l1 + l2 - 0.05f);
         float cosIn = MathHelper.clamp((l1 * l1 + l2 * l2 - dist * dist) / (2 * l1 * l2), -1, 1);
         float bend = (float) (Math.PI - Math.acos(cosIn));
+        if (Telemetry.on) Telemetry.ik(upper, root, d, pole, l1, l2, dist, bend);
         Vector3f h = new Vector3f(0, l1 + l2 * MathHelper.cos(bend), sign * l2 * MathHelper.sin(bend));
         Quaternionf base = new Quaternionf().rotationX(basePitch);
         Vector3f hb = base.transform(new Vector3f(h)).normalize();
