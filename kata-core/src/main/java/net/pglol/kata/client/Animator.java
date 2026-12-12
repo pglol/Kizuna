@@ -213,6 +213,8 @@ public final class Animator {
                 }
                 s.out = shown;
                 s.first = true; // the springs pick up from wherever this leaves the body
+                // Noted as drawn, so getting up (or catching a ledge) eases out of it, not a cut.
+                if (!previewing) Fluid.track(p.getId(), shown);
                 return shown;
             }
             if (r != null && r.finished()) Ragdoll.stop(p);

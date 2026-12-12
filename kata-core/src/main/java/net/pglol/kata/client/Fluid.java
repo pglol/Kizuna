@@ -186,6 +186,38 @@ public final class Fluid {
     }
 
     /**
+     * A body drawn by something else this frame (the ragdoll): its pose is left exactly as it is, only
+     * noted as what was drawn, so when the animation takes over again the first frame is a join that
+     * settles from where the body lay, not a cut to the new pose.
+     */
+    public static void track(int id, Pose out) {
+        Last l = LAST.get(id);
+        if (l == null) {
+            if (LAST.size() > 512) LAST.clear();
+            LAST.put(id, l = new Last());
+        }
+        l.at = System.nanoTime();
+        for (int i = 0; i < LIMBS.length; i++) {
+            Bone b = LIMBS[i];
+            if (hinge(b)) {
+                l.bendT[i] = l.bendShown[i] = out.get(b, Pose.PITCH);
+                l.bendOff[i] = l.bendVel[i] = 0;
+                continue;
+            }
+            Quaternionf q = rot(out, b);
+            l.target[i] = q;
+            l.shown[i] = new Quaternionf(q);
+            l.off[i].zero();
+            l.vel[i].zero();
+        }
+        for (int a = 0; a < 3; a++) {
+            l.moveT[a] = l.moveShown[a] = out.offset[a];
+            l.moveOff[a] = l.moveVel[a] = 0;
+        }
+        l.primed = true;
+    }
+
+    /**
      * One step of the critically damped spring that works an offset off, worked out exactly for the
      * time that passed: however long the frame (a hit-stop, a hitch), the offset only shrinks towards
      * zero and never swings past it. Returns {offset, speed}.
