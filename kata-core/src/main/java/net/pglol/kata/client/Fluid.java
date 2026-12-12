@@ -85,6 +85,8 @@ public final class Fluid {
     /** A frame-to-frame turn bigger than this (degrees) is a join, not motion (strikes move far less a frame). */
     /** How far an elbow or knee can bend (degrees): straight (a hair past) to fully folded. */
     private static final float BEND_MIN = -2, BEND_MAX = 155;
+    /** A turn this big in one frame is always a join, however fast the bone was going (no swing is that fast). */
+    private static final float JUMP_ALWAYS = 60;
     private static final float JUMP = 12, JUMP_HINGE = 16, JUMP_MOVE = 1.6f, JUMP_ROOT = 30, JUMP_HEAD = 60; // (the body spins fast in a spinning kick: a bigger turn a frame is still motion)
 
     private static final class Last {
@@ -93,7 +95,7 @@ public final class Fluid {
         final Vector3f[] off = new Vector3f[LIMBS.length], vel = new Vector3f[LIMBS.length];
         final float[] bendT = new float[LIMBS.length], bendShown = new float[LIMBS.length], bendOff = new float[LIMBS.length], bendVel = new float[LIMBS.length];
         final float[] moveT = new float[3], moveShown = new float[3], moveOff = new float[3], moveVel = new float[3];
-        /** How far each bone's pose moved the frame before (degrees): a fast swing isn't a join. */
+        /** How far each bone was drawn moving the frame before (degrees): a fast swing isn't a join. */
         final float[] lastStep = new float[LIMBS.length];
         long at;
         boolean primed;
@@ -138,7 +140,7 @@ public final class Fluid {
                 } else if (join(step, JUMP_HINGE, l.lastStep[i])) {
                     l.bendOff[i] = l.bendShown[i] - t; // carry on from where it was drawn
                 }
-                l.lastStep[i] = step;
+                float was = l.bendShown[i];
                 if (!fresh) {
                     float[] xv = spring(l.bendOff[i], l.bendVel[i], omega, dt);
                     l.bendOff[i] = xv[0];
@@ -149,6 +151,7 @@ public final class Fluid {
                 // or the join asked for (never backwards on a landing, never folded through itself).
                 float shown = MathHelper.clamp(t + l.bendOff[i], BEND_MIN, BEND_MAX);
                 out.set(b, Pose.PITCH, shown);
+                l.lastStep[i] = fresh ? 0 : Math.abs(shown - was);
                 l.bendShown[i] = shown;
                 continue;
             }
@@ -160,9 +163,7 @@ public final class Fluid {
             } else {
                 Quaternionf was = l.target[i];
                 float jump = (float) Math.toDegrees(2 * Math.acos(MathHelper.clamp(Math.abs(was.dot(q)), 0, 1)));
-                boolean cut = join(jump, b == Bone.ROOT ? JUMP_ROOT : b == Bone.HEAD ? JUMP_HEAD : JUMP, l.lastStep[i]);
-                l.lastStep[i] = jump;
-                if (cut) {
+                if (join(jump, b == Bone.ROOT ? JUMP_ROOT : b == Bone.HEAD ? JUMP_HEAD : JUMP, l.lastStep[i])) {
                     // A join: the offset that keeps the body where it was drawn, to be worked off from here.
                     Quaternionf o = new Quaternionf(l.shown[i]).mul(new Quaternionf(q).conjugate());
                     if (o.w < 0) o.mul(-1);
@@ -177,6 +178,7 @@ public final class Fluid {
             l.target[i] = new Quaternionf(q);
             Quaternionf shown = l.off[i].lengthSquared() < 1e-8f ? new Quaternionf(q) : fromRotVec(l.off[i]).mul(q);
             if (l.off[i].lengthSquared() >= 1e-8f) write(out, b, shown, out.get(b, Pose.PITCH), out.get(b, Pose.YAW), out.get(b, Pose.ROLL));
+            l.lastStep[i] = fresh || l.shown[i] == null ? 0 : (float) Math.toDegrees(2 * Math.acos(MathHelper.clamp(Math.abs(l.shown[i].dot(shown)), 0, 1)));
             l.shown[i] = shown;
         }
         // The body's own shift (bob, drop, lean) joined up the same way.
@@ -198,11 +200,12 @@ public final class Fluid {
 
     /**
      * Whether a bone's move this frame is a join (a cut to a new pose) rather than motion: bigger than the
-     * limit, and much bigger than it moved the frame before. A limb already swinging fast (a kick moving
-     * 11-12 degrees a frame) carries on untouched; a still limb that suddenly jumps is joined up.
+     * limit, and much bigger than it was drawn moving the frame before (or bigger than any swing). A limb
+     * already swinging fast (a kick moving 11-12 degrees a frame) carries on untouched; a still limb that
+     * suddenly jumps, or a pose flicking to another solution and back, is joined up.
      */
     private static boolean join(float step, float limit, float before) {
-        return step > limit && step > before * 2.5f;
+        return step > limit && (step > before * 2.5f || step > JUMP_ALWAYS);
     }
 
     /**
