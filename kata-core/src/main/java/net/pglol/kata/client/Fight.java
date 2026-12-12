@@ -1025,6 +1025,7 @@ public final class Fight {
         // A light landing on you doesn't stop a heavy you've started (you tank it); a heavy does (the
         // server sends that as a flinch).
         lastHurt = p.hurtTime;
+        if (!free && charging) strikeNote(p, "heavy charge dropped: " + (mc.currentScreen != null ? "a screen opened" : "not fists in hand"));
         if (!free) pressing = charging = false;
     }
 
@@ -1054,12 +1055,15 @@ public final class Fight {
                     send(KataNet.CHARGE, 0, 0);
                     float power = Math.min(1, secs(chargeAt) / Fighting.FULL_CHARGE);
                     // Still finishing the last strike (or the beat after it): it goes the moment it can.
-                    if (cur != null || clock() < readyAt) pendingHeavy = power;
-                    else begin(p, Deck.pick(row(p), true, 0), power);
+                    if (cur != null || clock() < readyAt) {
+                        pendingHeavy = power;
+                        strikeNote(p, String.format(java.util.Locale.ROOT, "heavy released at %.2f power: waiting for %s", power, cur != null ? cur.id() + " to end" : "the beat"));
+                    } else begin(p, Deck.pick(row(p), true, 0), power);
                 } else if (!pressFired) light(p);
                 pressFired = false;
             } else if (charging && airborne(p) && !pressInAir) {
                 // A charge from the ground doesn't carry into the air (no smash from a jump while holding).
+                strikeNote(p, "heavy charge dropped: left the ground while holding");
                 charging = false;
                 pressing = false;
                 send(KataNet.CHARGE, 0, 0);
@@ -1084,6 +1088,7 @@ public final class Fight {
                 charging = true;
                 pendingLight = false;
                 chargeAt = clock();
+                strikeNote(p, "heavy charging" + (cur != null ? " (during " + cur.id() + ")" : ""));
                 send(KataNet.CHARGE, 1, 0); // they see it building
             }
         }
@@ -1423,13 +1428,17 @@ public final class Fight {
         launcher = launcherNext;
         launcherNext = false;
         // Holding on to something: the strike that fits it (a swing kick hanging, nothing that leaves a rope).
+        String what = m == null ? "nothing" : m.id() + (m.heavy() ? String.format(java.util.Locale.ROOT, " heavy %.2f", power) : "");
         if (Rigging.active()) {
             m = Rigging.adapt(m);
-            if (m == null) return;
+            if (m == null) {
+                strikeNote(p, what + " refused: nothing fits while holding on");
+                return;
+            }
         }
-        if (flinching()) return; // reeling from a hit: block or parry, not throw
-        if (grounding(p)) return; // the air string's over: nothing more till your feet are down
-        if (m == null || staggered()) return;
+        if (flinching()) { strikeNote(p, what + " refused: flinching"); return; } // reeling from a hit: block or parry, not throw
+        if (grounding(p)) { strikeNote(p, what + " refused: air string over, not landed"); return; } // the air string's over: nothing more till your feet are down
+        if (m == null || staggered()) { strikeNote(p, what + " refused: " + (m == null ? "no move in that slot" : "staggered")); return; }
         // In the air only air moves; on the ground none of them.
         if ((m.from() == Fighting.From.AIR) != airborne(p)) {
             // Pressed right on the leap or the landing: kept for the moment it fits, not lost.
@@ -1437,13 +1446,14 @@ public final class Fight {
                 pendingLight = true;
                 pendingSince = clock();
             }
+            strikeNote(p, what + (m.heavy() ? " dropped" : " kept") + ": " + (airborne(p) ? "in the air" : "on the ground") + ", move is for " + (m.from() == Fighting.From.AIR ? "the air" : "the ground"));
             return;
         }
         if (m.from() == Fighting.From.AIR) {
-            if (airUsed && !airLanded && !m.heavy()) return; // one per jump, unless the last one landed (the smash always can)
+            if (airUsed && !airLanded && !m.heavy()) { strikeNote(p, what + " refused: one air strike per jump"); return; } // one per jump, unless the last one landed (the smash always can)
             // Three to a string (the three air slots); the third is the kick-off: a backflip kick (or a
             // corkscrew, a whirl kick) that drives them away out of it and springs you back off them.
-            if (!m.heavy() && airStrikes >= 3) return;
+            if (!m.heavy() && airStrikes >= 3) { strikeNote(p, what + " refused: three air strikes used"); return; }
             kickoff = false;
             if (!m.heavy() && airStrikes == 2) {
                 Move fin = kickoffMove();
@@ -1454,10 +1464,11 @@ public final class Fight {
             airUsed = true;
             airLanded = false;
         }
-        if (clock() < readyAt) return;
+        if (clock() < readyAt) { strikeNote(p, what + String.format(java.util.Locale.ROOT, " refused: %.2fs before the beat after the last strike", (readyAt - clock()) / 1e9)); return; }
         // A beat between heavies (the server keeps to it too): no chaining them to bury a guard.
-        if (m.heavy() && m.from() != Fighting.From.AIR && clock() < heavyReadyAt) return;
-        if (net.pglol.kata.client.Move.winded()) return; // out of breath: nothing behind it
+        if (m.heavy() && m.from() != Fighting.From.AIR && clock() < heavyReadyAt) { strikeNote(p, what + String.format(java.util.Locale.ROOT, " refused: %.2fs left of the gap between heavies", (heavyReadyAt - clock()) / 1e9)); return; }
+        if (net.pglol.kata.client.Move.winded()) { strikeNote(p, what + " refused: out of breath"); return; } // out of breath: nothing behind it
+        if (m.heavy()) strikeNote(p, what + " thrown");
         if (m.heavy() && m.from() != Fighting.From.AIR) heavyReadyAt = clock() + 1_250_000_000L;
         // Breath: a light costs a little, a heavy a good deal more (the harder it's charged, the more).
         float cost = m.heavy() ? 0.12f + 0.1f * Math.max(0.3f, power) : m.from() == Fighting.From.AIR ? 0.04f : 0.05f;
@@ -2461,6 +2472,11 @@ public final class Fight {
         // leaves you in the back stance after it, not turned to the front).
         if (cur != null) queuedStance = want;
         else stanceTo(want);
+    }
+
+    /** A line in the trace about your strikes (what was pressed, and why one didn't go). */
+    private static void strikeNote(ClientPlayerEntity p, String what) {
+        if (p != null) Telemetry.note(p.getId(), "STRIKE", what);
     }
 
     /** A stance dragged to during a strike (-1: none), taken when it ends. */
