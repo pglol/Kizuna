@@ -83,6 +83,8 @@ public final class Fluid {
      */
     private static final float HALF_LIFE = 0.11f; // (a join between one move and the next eases over about a tenth of a second)
     /** A frame-to-frame turn bigger than this (degrees) is a join, not motion (strikes move far less a frame). */
+    /** How far an elbow or knee can bend (degrees): straight (a hair past) to fully folded. */
+    private static final float BEND_MIN = -2, BEND_MAX = 155;
     private static final float JUMP = 12, JUMP_HINGE = 16, JUMP_MOVE = 1.6f, JUMP_ROOT = 30, JUMP_HEAD = 60; // (the body spins fast in a spinning kick: a bigger turn a frame is still motion)
 
     private static final class Last {
@@ -143,7 +145,9 @@ public final class Fluid {
                     l.bendVel[i] = xv[1];
                 }
                 l.bendT[i] = t;
-                float shown = t + l.bendOff[i];
+                // An elbow or knee only bends one way, and only so far: held inside that, whatever the layers
+                // or the join asked for (never backwards on a landing, never folded through itself).
+                float shown = MathHelper.clamp(t + l.bendOff[i], BEND_MIN, BEND_MAX);
                 out.set(b, Pose.PITCH, shown);
                 l.bendShown[i] = shown;
                 continue;
