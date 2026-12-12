@@ -544,6 +544,11 @@ public final class Parkour {
         return new Box(x - 0.29, y, z - 0.29, x + 0.29, y + h, z + 0.29);
     }
 
+    /** Whether the body moved by d would be clear of every block (a hair smaller than it, so touching is fine). */
+    private static boolean clearAt(ClientPlayerEntity p, Vec3d d) {
+        return empty(p, p.getBoundingBox().offset(d).contract(0.02));
+    }
+
     private static boolean empty(ClientPlayerEntity p, Box b) {
         return p.getWorld().isSpaceEmpty(p, b);
     }
@@ -2867,7 +2872,9 @@ public final class Parkour {
                     else y = top * (1 - Math.pow((sNow - flipFar) / (end - flipFar), 2));
                     Vec3d target = railFrom.add(f.multiply(sNow)).add(0, railFeet + y - railFrom.y, 0);
                     Vec3d was = p.getPos();
-                    p.noClip = true;
+                    // Past the box's corners on the way, but never into a block: where the path would end
+                    // inside one (a taller part, a block above), the body is stopped by it instead.
+                    p.noClip = clearAt(p, target.subtract(was));
                     p.move(MovementType.SELF, target.subtract(was));
                     p.noClip = false;
                     p.setOnGround(false);
