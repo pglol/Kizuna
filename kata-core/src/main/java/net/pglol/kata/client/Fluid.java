@@ -134,9 +134,9 @@ public final class Fluid {
                     l.bendOff[i] = l.bendShown[i] - t; // carry on from where it was drawn
                 }
                 if (!fresh) {
-                    float a = -omega * omega * l.bendOff[i] - 2 * omega * l.bendVel[i];
-                    l.bendVel[i] += a * dt;
-                    l.bendOff[i] += l.bendVel[i] * dt;
+                    float[] xv = spring(l.bendOff[i], l.bendVel[i], omega, dt);
+                    l.bendOff[i] = xv[0];
+                    l.bendVel[i] = xv[1];
                 }
                 l.bendT[i] = t;
                 float shown = t + l.bendOff[i];
@@ -157,9 +157,11 @@ public final class Fluid {
                     if (o.w < 0) o.mul(-1);
                     l.off[i].set(rotVec(o));
                 }
-                Vector3f a = new Vector3f(l.off[i]).mul(-omega * omega).sub(new Vector3f(l.vel[i]).mul(2 * omega));
-                l.vel[i].add(a.mul(dt));
-                l.off[i].add(new Vector3f(l.vel[i]).mul(dt));
+                for (int c = 0; c < 3; c++) {
+                    float[] xv = spring(l.off[i].get(c), l.vel[i].get(c), omega, dt);
+                    l.off[i].setComponent(c, xv[0]);
+                    l.vel[i].setComponent(c, xv[1]);
+                }
             }
             l.target[i] = new Quaternionf(q);
             Quaternionf shown = l.off[i].lengthSquared() < 1e-8f ? new Quaternionf(q) : fromRotVec(l.off[i]).mul(q);
@@ -172,15 +174,26 @@ public final class Fluid {
             if (fresh) l.moveOff[a] = l.moveVel[a] = 0;
             else {
                 if (Math.abs(t - l.moveT[a]) > JUMP_MOVE) l.moveOff[a] = l.moveShown[a] - t;
-                float acc = -omega * omega * l.moveOff[a] - 2 * omega * l.moveVel[a];
-                l.moveVel[a] += acc * dt;
-                l.moveOff[a] += l.moveVel[a] * dt;
+                float[] xv = spring(l.moveOff[a], l.moveVel[a], omega, dt);
+                l.moveOff[a] = xv[0];
+                l.moveVel[a] = xv[1];
             }
             l.moveT[a] = t;
             out.offset[a] = t + l.moveOff[a];
             l.moveShown[a] = out.offset[a];
         }
         l.primed = true;
+    }
+
+    /**
+     * One step of the critically damped spring that works an offset off, worked out exactly for the
+     * time that passed: however long the frame (a hit-stop, a hitch), the offset only shrinks towards
+     * zero and never swings past it. Returns {offset, speed}.
+     */
+    static float[] spring(float x, float v, float omega, float dt) {
+        float e = (float) Math.exp(-omega * dt);
+        float j = v + omega * x;
+        return new float[] {(x + j * dt) * e, (v - omega * j * dt) * e};
     }
 
     private static Vector3f rotVec(Quaternionf q) {
