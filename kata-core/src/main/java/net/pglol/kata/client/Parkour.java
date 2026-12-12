@@ -1653,7 +1653,10 @@ public final class Parkour {
             railFrom = at;
             railDone = false;
         }
-        p.setVelocity(dir.getOffsetX() * vaultSpeed, vy, dir.getOffsetZ() * vaultSpeed);
+        // (A flip is carried on its path from the first tick: launched forward at ground level as well, the
+        // body would run into the box's face before the path lifts it.)
+        double go = kind == VAULT_FLIP ? 0 : vaultSpeed;
+        p.setVelocity(dir.getOffsetX() * go, vy, dir.getOffsetZ() * go);
         p.setOnGround(false);
         boolean wasRail = vaultRail;
         set(Mode.VAULT);
