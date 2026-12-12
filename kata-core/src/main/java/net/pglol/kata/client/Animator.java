@@ -159,7 +159,12 @@ public final class Animator {
             STATES.keySet().removeIf(id -> w == null || w.getEntityById(id) == null);
         }
         if (dt <= 0 && !s.first) return s.out;
-        if (!s.first && s.out != null && Fight.frozen(p)) return s.out; // the hit-stop: held exactly where the strike met
+        if (!s.first && s.out != null && Fight.frozen(p)) {
+            // The hit-stop: held exactly where the strike met. Noted as drawn each frame, so however long
+            // it holds, letting go eases on from here instead of cutting to the next pose.
+            if (!previewing) Fluid.track(p.getId(), s.out);
+            return s.out;
+        }
 
         // Ragdoll: the body is physics until it has got back up.
         Parkour.View rv = Parkour.view(p);
