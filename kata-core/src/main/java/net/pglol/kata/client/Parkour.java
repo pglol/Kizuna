@@ -1655,6 +1655,9 @@ public final class Parkour {
         vaultRail = wasRail;
         side = kind;
         if (kind == VAULT_FLIP) railDone = false;
+        Telemetry.note(p.getId(), "VAULT", String.format(java.util.Locale.ROOT,
+            "kind %d over %.2f high (feet %.2f top %.2f) box %.1f deep%s, speed %.2f, up %.2f%s%s",
+            kind, h, feet, low, boxFar, thin ? " (thin)" : "", vaultSpeed, vy, vaultRail ? ", rail" : "", reachOn > 0 ? String.format(java.util.Locale.ROOT, ", on to %.1f", reachOn) : ""));
         Fight.launched(1.2f);
         return true;
     }
@@ -1733,6 +1736,8 @@ public final class Parkour {
         set(Mode.VAULT);
         vaultRail = false;
         side = (vaultAlt = !vaultAlt) ? VAULT_LEAP : VAULT_LEAP_L;
+        Telemetry.note(p.getId(), "VAULT", String.format(java.util.Locale.ROOT,
+            "kind %d leap: edge %.2f, land %.2f (%.2f up), speed %.2f, up %.2f%s", side, edge, land, rise, vaultSpeed, vy, jumped ? ", jumped" : ""));
         Fight.launched(2.2f);
         return true;
     }

@@ -115,6 +115,31 @@ public final class Telemetry {
         return s.toString();
     }
 
+    /** Something the game itself reports (a vault taken, a stance picked): one line in the anomalies file. */
+    static void note(int entity, String flag, String detail) {
+        if (on) anomaly(entity, flag, detail);
+    }
+
+    /** Ticks your body has been inside a block (0: it isn't), and how high it was when it went in. */
+    private static int clipTicks;
+    private static double clipY;
+
+    /** Each tick: your body overlapping a block is noted when it starts and when it ends (how far it was pushed). */
+    private static void clip(MinecraftClient mc) {
+        var p = mc.player;
+        if (p == null || p.isSpectator()) return;
+        boolean inside = !p.getWorld().isSpaceEmpty(p, p.getBoundingBox().contract(0.05));
+        if (inside && clipTicks == 0) {
+            clipY = p.getY();
+            anomaly(p.getId(), "CLIP", String.format(Locale.ROOT, "body inside a block at y %.2f [parkour %s kind %d]", p.getY(), Parkour.view(p).mode().name(), Parkour.view(p).side()));
+        }
+        if (inside) clipTicks++;
+        else if (clipTicks > 0) {
+            anomaly(p.getId(), "CLIP_END", String.format(Locale.ROOT, "out after %d ticks, y %.2f -> %.2f [parkour %s]", clipTicks, clipY, p.getY(), Parkour.view(p).mode().name()));
+            clipTicks = 0;
+        }
+    }
+
     static void mark(String what) {
         if (!on) return;
         String esc = what.replace("\\", "\\\\").replace("\"", "\\\"");
@@ -279,6 +304,7 @@ public final class Telemetry {
                 }
             } catch (IOException ignored) { }
         }
+        if (on) clip(mc);
         if (!on || now - liveAt < 500_000_000L || dir == null) return;
         liveAt = now;
         StringBuilder s = new StringBuilder("{\"stamp\":\"" + stamp + "\",\"ms\":" + ms() + ",\"frames\":" + lines + ",\"counts\":{");
