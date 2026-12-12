@@ -91,6 +91,8 @@ public final class Fluid {
         final Vector3f[] off = new Vector3f[LIMBS.length], vel = new Vector3f[LIMBS.length];
         final float[] bendT = new float[LIMBS.length], bendShown = new float[LIMBS.length], bendOff = new float[LIMBS.length], bendVel = new float[LIMBS.length];
         final float[] moveT = new float[3], moveShown = new float[3], moveOff = new float[3], moveVel = new float[3];
+        /** How far each bone's pose moved the frame before (degrees): a fast swing isn't a join. */
+        final float[] lastStep = new float[LIMBS.length];
         long at;
         boolean primed;
 
@@ -128,11 +130,13 @@ public final class Fluid {
             Bone b = LIMBS[i];
             if (hinge(b)) {
                 float t = out.get(b, Pose.PITCH);
+                float step = fresh ? 0 : Math.abs(t - l.bendT[i]);
                 if (fresh) {
                     l.bendOff[i] = l.bendVel[i] = 0;
-                } else if (Math.abs(t - l.bendT[i]) > JUMP_HINGE) {
+                } else if (join(step, JUMP_HINGE, l.lastStep[i])) {
                     l.bendOff[i] = l.bendShown[i] - t; // carry on from where it was drawn
                 }
+                l.lastStep[i] = step;
                 if (!fresh) {
                     float[] xv = spring(l.bendOff[i], l.bendVel[i], omega, dt);
                     l.bendOff[i] = xv[0];
@@ -148,10 +152,13 @@ public final class Fluid {
             if (fresh || l.target[i] == null) {
                 l.off[i].zero();
                 l.vel[i].zero();
+                l.lastStep[i] = 0;
             } else {
                 Quaternionf was = l.target[i];
                 float jump = (float) Math.toDegrees(2 * Math.acos(MathHelper.clamp(Math.abs(was.dot(q)), 0, 1)));
-                if (jump > (b == Bone.ROOT ? JUMP_ROOT : b == Bone.HEAD ? JUMP_HEAD : JUMP)) {
+                boolean cut = join(jump, b == Bone.ROOT ? JUMP_ROOT : b == Bone.HEAD ? JUMP_HEAD : JUMP, l.lastStep[i]);
+                l.lastStep[i] = jump;
+                if (cut) {
                     // A join: the offset that keeps the body where it was drawn, to be worked off from here.
                     Quaternionf o = new Quaternionf(l.shown[i]).mul(new Quaternionf(q).conjugate());
                     if (o.w < 0) o.mul(-1);
@@ -186,6 +193,15 @@ public final class Fluid {
     }
 
     /**
+     * Whether a bone's move this frame is a join (a cut to a new pose) rather than motion: bigger than the
+     * limit, and much bigger than it moved the frame before. A limb already swinging fast (a kick moving
+     * 11-12 degrees a frame) carries on untouched; a still limb that suddenly jumps is joined up.
+     */
+    private static boolean join(float step, float limit, float before) {
+        return step > limit && step > before * 2.5f;
+    }
+
+    /**
      * A body drawn by something else this frame (the ragdoll): its pose is left exactly as it is, only
      * noted as what was drawn, so when the animation takes over again the first frame is a join that
      * settles from where the body lay, not a cut to the new pose.
@@ -201,10 +217,11 @@ public final class Fluid {
             Bone b = LIMBS[i];
             if (hinge(b)) {
                 l.bendT[i] = l.bendShown[i] = out.get(b, Pose.PITCH);
-                l.bendOff[i] = l.bendVel[i] = 0;
+                l.bendOff[i] = l.bendVel[i] = l.lastStep[i] = 0;
                 continue;
             }
             Quaternionf q = rot(out, b);
+            l.lastStep[i] = 0;
             l.target[i] = q;
             l.shown[i] = new Quaternionf(q);
             l.off[i].zero();
