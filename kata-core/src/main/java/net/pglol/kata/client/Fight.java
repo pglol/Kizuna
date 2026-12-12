@@ -1005,7 +1005,7 @@ public final class Fight {
         // Guard held while a strike's coming back from its last hit: straight into the guard, the recovery cut.
         if (free && cur != null && !cur.heavy() && mc.options.useKey.isPressed() && mc.currentScreen == null
             && nextHit >= cur.hits() && secs(curStart) > cur.contactOf(cur.hits() - 1) + 0.1f) {
-            stanceTo(Fighting.end(cur, curStance));
+            endStance(cur, curStance);
             cur = null;
             lastEnd = clock();
         }
@@ -1252,7 +1252,7 @@ public final class Fight {
             // (the body's already moving on): the string reads as one motion, not a list of moves.
             boolean flow = curLanded && pendingLight && nextHit >= cur.hits() && !cur.heavy() && s >= cur.length() * 0.68f;
             if (s >= cur.length() || flow) {
-                stanceTo(Fighting.end(cur, curStance));
+                endStance(cur, curStance);
                 // A beat before the next: longer after a heavy, longer still after a miss (none flowing on a hit).
                 readyAt = flow ? clock() : clock() + (long) (((cur.heavy() ? 0.12 : 0.04) + (curLanded ? 0 : 0.05)) * 1e9);
                 cur = null;
@@ -2215,6 +2215,8 @@ public final class Fight {
 
     private static void stanceTo(int s) {
         if (s == stance) return;
+        ClientPlayerEntity me = MinecraftClient.getInstance().player;
+        if (me != null) Telemetry.note(me.getId(), "STANCE", stance + " -> " + s + (cur != null ? " during " + cur.id() : ""));
         stance = s;
         send(KataNet.STANCE, s, 0);
     }
@@ -2449,12 +2451,26 @@ public final class Fight {
         flickX = flickX * 0.92 + dx;
         flickY = flickY * 0.92 + dy;
         double mag = Math.hypot(flickX, flickY);
-        if (mag < 26 || cur != null) return;
+        if (mag < 26) return;
         boolean top = Fighting.top(stance), right = Fighting.rightSide(stance);
         if (Math.abs(flickX) > mag * 0.45) right = flickX > 0;
         if (Math.abs(flickY) > mag * 0.45) top = flickY < 0;
-        stanceTo(top ? (right ? Fighting.TR : Fighting.TL) : (right ? Fighting.BR : Fighting.BL));
+        int want = top ? (right ? Fighting.TR : Fighting.TL) : (right ? Fighting.BR : Fighting.BL);
         flickX = flickY = 0;
+        // Mid-strike: kept, and taken the moment the strike ends (so a drag down during a spin from the back
+        // leaves you in the back stance after it, not turned to the front).
+        if (cur != null) queuedStance = want;
+        else stanceTo(want);
+    }
+
+    /** A stance dragged to during a strike (-1: none), taken when it ends. */
+    private static int queuedStance = -1;
+
+    /** A strike over: the stance it leaves you in, then the one you dragged to during it, if any. */
+    private static void endStance(Move m, int from) {
+        stanceTo(Fighting.end(m, from));
+        if (queuedStance >= 0) stanceTo(queuedStance);
+        queuedStance = -1;
     }
 
     /** What the next press throws: the next light in the chain (a quick click), and the heavy (hold). */
