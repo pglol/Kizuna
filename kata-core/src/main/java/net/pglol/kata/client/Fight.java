@@ -51,6 +51,8 @@ public final class Fight {
     private static int lastStruck = -1;
     /** Knocked up in someone's air string: helpless until then (fight clock). */
     private static long juggledUntil;
+    /** A hop kick's light taken back by the hold that became a heavy: its little lift isn't leaving the ground. */
+    private static boolean hopTakenBack;
     /** When the last air hit you took was heard (fight clock). */
     private static long juggledAt;
 
@@ -1039,6 +1041,7 @@ public final class Fight {
         ClientPlayerEntity p = mc.player;
         if (p == null) return;
         if (!airborne(p)) {
+            hopTakenBack = false;
             airUsed = airLanded = false;
             airStrikes = 0;
         }
@@ -1065,7 +1068,7 @@ public final class Fight {
                     } else begin(p, Deck.pick(row(p), true, 0), power);
                 } else if (!pressFired) light(p);
                 pressFired = false;
-            } else if (charging && airborne(p) && !pressInAir) {
+            } else if (charging && airborne(p) && !pressInAir && !hopTakenBack) {
                 // A charge from the ground doesn't carry into the air (no smash from a jump while holding).
                 strikeNote(p, "heavy charge dropped: left the ground while holding");
                 charging = false;
@@ -1083,6 +1086,11 @@ public final class Fight {
                 // isn't lost waiting for it), and goes as soon as it can. A light this same press started
                 // (still winding up) is taken back: the hold was a heavy all along.
                 if (pressFired && cur != null && !cur.heavy() && secs(curStart) < cur.contactOf(0)) {
+                    // (A hop kick's spring is taken back with it: down you come, the charge kept.)
+                    if (airborne(p)) {
+                        hopTakenBack = true;
+                        if (p.getVelocity().y > 0) p.setVelocity(p.getVelocity().x, 0, p.getVelocity().z);
+                    }
                     net.pglol.kata.client.Move.stamina = Math.min(1, net.pglol.kata.client.Move.stamina + curCost);
                     cur = null;
                     lungeTicks = 0;
