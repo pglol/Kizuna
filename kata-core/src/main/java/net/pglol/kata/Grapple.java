@@ -102,7 +102,10 @@ public final class Grapple {
                 Fighting.knockdown(h.held, new Vec3d(0, 0.05, 0));
                 sound(h.held, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.7f);
                 announce(h);
-            } else release(h, false);
+            } else {
+                why = 1;
+                release(h, false);
+            }
             return;
         }
         LivingEntity t = target;
@@ -199,6 +202,7 @@ public final class Grapple {
             if (by instanceof ServerPlayerEntity sp) t.damage(sp.getDamageSources().playerAttack(sp), 3f);
             else t.damage(by.getDamageSources().mobAttack(by), 3f);
             Fighting.relayAround(t, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.OVERHAND.ordinal() << 2 | 1 << 8 | 2 << 9);
+            why = 5;
             release(h, true);
             Fighting.knockdown(t, new Vec3d(0, -0.6, 0));
             bowl(by, t, t.getPos(), null, 1.9);
@@ -228,7 +232,10 @@ public final class Grapple {
         // Whoever was standing where it came down goes over with it.
         bowl(by, t, at, null, 1.7);
         send(h);
-        if (h.drag <= 0) release(h, false);
+        if (h.drag <= 0) {
+            why = 3;
+            release(h, false);
+        }
     }
 
     /** Right click held, then a left click (held to charge it, power 0..100): throw them. Out of a chokehold just away
@@ -241,6 +248,7 @@ public final class Grapple {
         Vec3d look = Vec3d.fromPolar(MathHelper.clamp(p.getPitch(), -60, 30), p.getYaw());
         LivingEntity t = h.held;
         boolean drag = h.phase == DRAG;
+        why = 5;
         release(h, true);
         if (drag) {
             // Limp and flying, as far as it was wound up: into a wall, it hits the wall.
@@ -333,6 +341,7 @@ public final class Grapple {
 
     private static void breakOut(Hold h) {
         LivingEntity by = h.by, t = h.held;
+        why = 2;
         release(h, true);
         Vec3d away = t.getPos().subtract(by.getPos()).multiply(1, 0, 1);
         away = away.lengthSquared() > 1e-4 ? away.normalize() : Vec3d.fromPolar(0, by.getYaw());
@@ -346,13 +355,25 @@ public final class Grapple {
     public static void letGo(LivingEntity e) {
         Hold h = holding(e);
         if (h == null) h = heldIn(e);
-        if (h != null) release(h, true);
+        if (h != null) {
+            why = 6;
+            release(h, true);
+        }
     }
 
     /** Not grabbing (or being grabbed) again before this server tick, by entity. */
     private static final Map<Integer, Integer> NO_GRAB = new HashMap<>();
 
+    /**
+     * Why the next release happens, sent with the hold's end (HOLD a = -1 - why): 0 not said, 1 the holder
+     * let go (G, not worn down enough to drag), 2 the held one broke out, 3 the drag ran out, 4 apart (too far,
+     * dead, gone), 5 thrown or slammed down, 6 let go for good (death).
+     */
+    private static int why;
+
     static void release(Hold h, boolean quiet) {
+        int code = -1 - why;
+        why = 0;
         HOLDS.remove(h.by.getId());
         if (h.by.getServer() != null) {
             int now = h.by.getServer().getTicks();
@@ -360,9 +381,9 @@ public final class Grapple {
             NO_GRAB.put(h.held.getId(), now + 70); // the one let go gets to recover
             if (NO_GRAB.size() > 512) NO_GRAB.clear();
         }
-        Fighting.relayAround(h.by, KataNet.HOLD, -1);
+        Fighting.relayAround(h.by, KataNet.HOLD, code);
         if (h.held instanceof ServerPlayerEntity sp && ServerPlayNetworking.canSend(sp, KataNet.FightOf.ID))
-            ServerPlayNetworking.send(sp, new KataNet.FightOf(h.by.getId(), KataNet.HOLD, -1));
+            ServerPlayNetworking.send(sp, new KataNet.FightOf(h.by.getId(), KataNet.HOLD, code));
         if (!quiet && h.phase == DRAG) Fighting.knockdown(h.held, new Vec3d(0, 0.02, 0)); // let drop
     }
 
@@ -466,6 +487,7 @@ public final class Grapple {
         for (Hold h : new java.util.ArrayList<>(HOLDS.values())) {
             LivingEntity by = h.by, t = h.held;
             if (!by.isAlive() || !t.isAlive() || by.isRemoved() || t.isRemoved() || by.getWorld() != t.getWorld() || by.squaredDistanceTo(t) > 9 * 9) {
+                why = 4;
                 release(h, true);
                 continue;
             }
@@ -517,6 +539,7 @@ public final class Grapple {
             } else {
                 h.drag -= 0.0045f;
                 if (h.drag <= 0) {
+                    why = 3;
                     release(h, false);
                     continue;
                 }

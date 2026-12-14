@@ -2958,6 +2958,11 @@ public final class Fight {
         if ((kind == KataNet.STRIKE || kind == KataNet.WINDUP) && (a & 0xFF) < Fighting.MOVES.length) val = Fighting.MOVES[a & 0xFF].id() + " " + val;
         if (kind == KataNet.AIR_HIT) val = ((a >> 16 & 1) != 0 ? "taken, " : "given, ") + (a & 0xFFFF) + " ticks";
         MinecraftClient mc = MinecraftClient.getInstance();
+        if (kind == KataNet.HOLD && a < 0) {
+            String[] why = {"not said", "holder let go (G, not worn down enough to drag)", "held one broke out", "drag ran out", "apart (too far, dead, gone)", "thrown or slammed down", "let go for good"};
+            int w = -1 - a;
+            val += " ended: " + (w >= 0 && w < why.length ? why[w] : "code " + a);
+        }
         if (mc.player != null && entity == mc.player.getId()) val += " (you)";
         Telemetry.note(entity, "NET", what + " " + val);
     }
