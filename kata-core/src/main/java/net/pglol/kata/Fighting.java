@@ -778,8 +778,13 @@ public final class Fighting {
             t.velocityModified = true;
             hold(t, FLOAT_TICKS + 12);
         }));
-        // (Helpless from the moment it lands: the tether below marks them held in the string.)
-        TETHER.put(t.getUuid(), by);
+        // Helpless from the moment it lands: held in the string through the pop (no strike, guard, dodge
+        // or charge of their own), the light air coming in at its top. Not tethered yet: the tether
+        // would pull them back down to the striker's height mid-pop; their first air hit tethers them.
+        if (t.getServer() != null) {
+            FLOAT_UNTIL.put(t.getUuid(), t.getServer().getTicks() + 5 + FLOAT_TICKS + 12);
+            FLOATING.put(t.getUuid(), t);
+        }
         relayAround(t, KataNet.TETHER, by.getId());
         tell(by, KataNet.AIR_HIT, FLOAT_TICKS + 14);
         tell(t, KataNet.AIR_HIT, (FLOAT_TICKS + 14) | 1 << 16);
