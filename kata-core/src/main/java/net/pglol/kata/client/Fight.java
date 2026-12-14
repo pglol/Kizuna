@@ -253,16 +253,28 @@ public final class Fight {
      * Space in a fight, on your feet with someone right in front: the jump waits a breath (a tenth of a
      * second) in case a click comes with it (then it's the launcher, not a jump). Otherwise it jumps.
      */
+    private static long lastMidNote;
+
     public static boolean deferJump(ClientPlayerEntity p) {
         if (jumpBypass) return false;
         if (jumpDeferAt != 0) return secs(jumpDeferAt) < 0.2f; // still waiting on a click
-        if (!p.isOnGround() || cur != null || !fists(p)) {
-            if (fists(p) && p.isOnGround() && cur != null) inputNote(p, "space: jumped at once (" + cur.id() + " still going, no launcher wait)");
-            return false;
-        }
+        boolean midString = cur != null && cur.from() != Fighting.From.AIR;
+        if (!p.isOnGround() || (cur != null && !midString) || !fists(p)) return false;
         if (MinecraftClient.getInstance().currentScreen != null) return false;
         Entity tg = targetEntity(MinecraftClient.getInstance());
         if (tg == null) tg = softTarget(p, null);
+        // In the middle of a ground strike, someone to launch right there: the space waits for the strike to
+        // end (the click that comes with it is the launcher, thrown next); still held after, it jumps.
+        if (midString) {
+            if (tg == null || !tg.isOnGround() || tg.squaredDistanceTo(p) > 3.4 * 3.4) {
+                inputNote(p, "space: jumped at once (" + cur.id() + " going, no one to launch)");
+                return false;
+            }
+            if (secs(lastMidNote) > 0.5f) inputNote(p, "space: waiting for " + cur.id() + " to end, for a launcher click");
+            lastMidNote = clock();
+            jumpDeferAt = clock();
+            return true;
+        }
         if (tg == null || !tg.isOnGround() || tg.squaredDistanceTo(p) > 3.4 * 3.4) {
             inputNote(p, "space: jumped at once (" + (tg == null ? "no one to launch" : !tg.isOnGround() ? tg.getId() + " not on the ground" : String.format(java.util.Locale.ROOT, "%d is %.1f away, over 3.4", tg.getId(), tg.distanceTo(p))) + ")");
             return false;
