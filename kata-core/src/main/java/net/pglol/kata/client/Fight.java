@@ -3994,7 +3994,10 @@ public final class Fight {
         Vector3f hip = new Vector3f(right ? -1.9f : 1.9f, 12, 0);
         // Kicks go out, not up: the line from the hip is kept low (a roundhouse rises a little, a front or
         // side kick drives nearly level, a low kick goes down), and reaches out at least most of a leg.
-        if (!whirlwind(m) && Fighting.flip(m) == 0 && m.path() != Path.KNEE && m.from() != Fighting.From.AIR) aim = flatten(aim, hip, switch (m.path()) {
+        // The skyward kick (the launcher's kick): a straight leg swung up under them from the ground, the body
+        // kept upright over the standing leg, never a kick driven out level.
+        boolean rising = m.id().equals("tenkyaku:skyward_kick");
+        if (!rising && !whirlwind(m) && Fighting.flip(m) == 0 && m.path() != Path.KNEE && m.from() != Fighting.From.AIR) aim = flatten(aim, hip, switch (m.path()) {
             case ROUNDHOUSE -> 28f;
             case FRONT_KICK -> 16f;
             case SIDE_KICK -> 14f;
@@ -4005,13 +4008,13 @@ public final class Fight {
         });
 
         // The body: hips turning into it, leaning back over the standing leg (forward for a back kick).
-        float hips = m.turns() ? 0 : switch (m.path()) {
+        float hips = m.turns() || rising ? 0 : switch (m.path()) {
             case ROUNDHOUSE -> 45;
             case SIDE_KICK -> 70;
             case LOW_KICK -> 25;
             default -> 8;
         } * mass;
-        float lean = switch (m.path()) {
+        float lean = rising ? -5 : switch (m.path()) {
             case BACK_KICK -> 28;
             case KNEE -> 8;
             case DROPKICK -> 0;
@@ -4115,6 +4118,13 @@ public final class Fight {
                     foot = new Vector3f(wideOut).mul(a).add(new Vector3f(over).mul(b)).add(new Vector3f(past).mul(cq));
                 }
                 out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) - 10 * kk);
+            } else if (rising) {
+                // Up from the floor: the straight leg swings up in front, through them, and on up high above
+                // (no chamber: it's the whole leg rising); the body tips a little over the standing leg.
+                Vector3f high = new Vector3f(hip.x * 0.5f, hip.y - 10.2f, -6.1f); // (a leg's length out from the hip, ~60 deg up in front)
+                foot = kk < 0.7f ? new Vector3f(rest).lerp(target, ease(kk / 0.7f)) : new Vector3f(target).lerp(high, ease((kk - 0.7f) / 0.3f));
+                out.set(Bone.ROOT, Pose.ROLL, out.get(Bone.ROOT, Pose.ROLL) - out_ * 11 * kk);
+                out.set(Bone.CHEST, Pose.ROLL, out.get(Bone.CHEST, Pose.ROLL) + out_ * 4 * kk);
             } else if (wind_ && m.path() == Path.FRONT_KICK) {
                 // The rising crescent: a straight leg swept up high in front, through them and above.
                 Vector3f high = new Vector3f(target).add(0, -7, 1);
