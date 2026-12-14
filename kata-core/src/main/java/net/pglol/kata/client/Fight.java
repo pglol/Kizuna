@@ -256,11 +256,18 @@ public final class Fight {
     public static boolean deferJump(ClientPlayerEntity p) {
         if (jumpBypass) return false;
         if (jumpDeferAt != 0) return secs(jumpDeferAt) < 0.2f; // still waiting on a click
-        if (!p.isOnGround() || cur != null || !fists(p)) return false;
+        if (!p.isOnGround() || cur != null || !fists(p)) {
+            if (fists(p) && p.isOnGround() && cur != null) inputNote(p, "space: jumped at once (" + cur.id() + " still going, no launcher wait)");
+            return false;
+        }
         if (MinecraftClient.getInstance().currentScreen != null) return false;
         Entity tg = targetEntity(MinecraftClient.getInstance());
         if (tg == null) tg = softTarget(p, null);
-        if (tg == null || !tg.isOnGround() || tg.squaredDistanceTo(p) > 3.4 * 3.4) return false;
+        if (tg == null || !tg.isOnGround() || tg.squaredDistanceTo(p) > 3.4 * 3.4) {
+            inputNote(p, "space: jumped at once (" + (tg == null ? "no one to launch" : !tg.isOnGround() ? tg.getId() + " not on the ground" : String.format(java.util.Locale.ROOT, "%d is %.1f away, over 3.4", tg.getId(), tg.distanceTo(p))) + ")");
+            return false;
+        }
+        inputNote(p, String.format(java.util.Locale.ROOT, "space: jump held 0.2s for a launcher click (%d at %.1f)", tg.getId(), tg.distanceTo(p)));
         jumpDeferAt = clock();
         return true;
     }
@@ -364,6 +371,7 @@ public final class Fight {
         jumpDeferAt = 0;
         // (Still held: the game's own jump goes now. Tapped and let go already: it's jumped for you.)
         if (cur != null || !p.isOnGround() || MinecraftClient.getInstance().options.jumpKey.isPressed()) return;
+        inputNote(p, "space: no click came in 0.2s, jumped");
         jumpBypass = true;
         try {
             p.jump();
@@ -1047,6 +1055,7 @@ public final class Fight {
         }
         // A kept press goes stale after a moment (it isn't fired long after you meant it).
         if (pendingLight && pendingSince != 0 && secs(pendingSince) > 0.35f && cur == null) {
+            inputNote(p, "queued click dropped: waited over 0.35s");
             pendingLight = false;
             pendingSince = 0;
         }
@@ -1057,6 +1066,7 @@ public final class Fight {
             if (held && charging && secs(chargeAt) >= Fighting.FULL_CHARGE) held = false;
             if (!held) {
                 pressing = false;
+                inputNote(p, String.format(java.util.Locale.ROOT, "release after %.2fs: %s", secs(pressAt), charging ? "the heavy goes" : pressFired ? "the light already thrown" : secs(pressAt) < Fighting.HEAVY_AFTER ? "a light now" : "held long enough for a heavy but it never charged (" + (grounding(p) ? "air string over" : cur != null && cur.from() == Fighting.From.AIR ? "an air strike was going" : "see STRIKE") + "), a light now"));
                 if (charging) {
                     charging = false;
                     send(KataNet.CHARGE, 0, 0);
@@ -1349,7 +1359,7 @@ public final class Fight {
     public static boolean attack() {
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
         if (p == null) return false;
-        if (limp(p)) return true; // a limp body throws nothing (and doesn't swing either)
+        if (limp(p)) { inputNote(p, "click ignored: down"); return true; } // a limp body throws nothing (and doesn't swing either)
         if (KitClient.working()) {
             // At work: a block is mined; a click at someone ends the work and it's a punch again.
             var t = MinecraftClient.getInstance().crosshairTarget;
@@ -1357,16 +1367,18 @@ public final class Fight {
             KitClient.send(net.pglol.kata.Kit.WORK, 0, 0);
             KitClient.working = false;
         }
-        if (juggled() || Parkour.splatted()) return true; // knocked up in their string (or stuck on a wall): nothing to throw
+        if (juggled() || Parkour.splatted()) { inputNote(p, "click ignored: " + (juggled() ? "juggled" : "stuck on a wall")); return true; } // knocked up in their string (or stuck on a wall): nothing to throw
         if (Cover.active()) Cover.exit(p); // out from cover with the strike
         if (!fists(p) && !Grip.involved()) return false;
         if (Grip.click(p)) return true; // a grab (guard up and a click), or in a hold the hold's
         // Coming out of a dodge: not lost, it goes the moment you can.
         if (recovering() && !guard) {
             pendingLight = true;
+            pendingSince = clock();
+            inputNote(p, "click kept: coming out of a dodge");
             return true;
         }
-        if (guard || staggered() || flinching() || concussed(p)) return true; // hands up, off balance or reeling: nothing to throw
+        if (guard || staggered() || flinching() || concussed(p)) { inputNote(p, "click ignored: " + (guard ? "guard up" : staggered() ? "staggered" : flinching() ? "flinching from a hit" : "concussed")); return true; } // hands up, off balance or reeling: nothing to throw
         pressing = true;
         pressAt = clock();
         pressInAir = airborne(p); // a smash comes only from a press made in the air
@@ -1376,7 +1388,8 @@ public final class Fight {
         if (cur == null && !charging && clock() >= readyAt) {
             light(p);
             pressFired = cur != null;
-        }
+            inputNote(p, "click: " + (cur != null ? cur.id() + " thrown" : "nothing thrown (see STRIKE)"));
+        } else inputNote(p, "click: held for now (" + (charging ? "a heavy charging" : cur != null ? cur.id() + " still going" : String.format(java.util.Locale.ROOT, "%.2fs till the beat", (readyAt - clock()) / 1e9)) + "); a light on release or a heavy if held");
         return true;
     }
 
@@ -1413,8 +1426,10 @@ public final class Fight {
         // Space with the click, on your feet: the launcher. An uppercut (or a rising kick) from the ground that
         // sends them up off theirs, planted, for you to jump up after and string them.
         MinecraftClient lmc = MinecraftClient.getInstance();
+        if ((lmc.options.jumpKey.isPressed() || secs(jumpDeferAt) < 0.25f) && !p.isOnGround()) inputNote(p, "space+click: already off the ground (the jump went first): an air strike, not the launcher");
         if ((lmc.options.jumpKey.isPressed() || secs(jumpDeferAt) < 0.25f) && p.isOnGround()) {
             Move lm = launcherMove();
+            if (lm == null) inputNote(p, "space+click: this style has no launcher in its deck");
             if (lm != null) {
                 jumpDeferAt = 0; // the space was the launcher's: no jump after it
                 launcherNext = true;
@@ -1422,8 +1437,10 @@ public final class Fight {
                 begin(p, lm, 1);
                 if (cur == lm) {
                     pendingLight = false;
+                    inputNote(p, "space+click: launcher " + lm.id());
                     return;
                 }
+                inputNote(p, "space+click: launcher " + lm.id() + " didn't go (see STRIKE): a light instead");
                 launcherNext = false;
             }
         }
@@ -2548,6 +2565,11 @@ public final class Fight {
                 if (g < passGap) { passGap = g; passAt = at; passWho = e.getId(); }
             }
         }
+    }
+
+    /** A line in the trace about your input: each click and space, and what it became (or why nothing). */
+    private static void inputNote(ClientPlayerEntity p, String what) {
+        if (p != null && Telemetry.on) Telemetry.note(p.getId(), "INPUT", what);
     }
 
     /** A line in the trace about your strikes (what was pressed, and why one didn't go). */
