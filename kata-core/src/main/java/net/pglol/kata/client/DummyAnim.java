@@ -23,6 +23,9 @@ import java.util.Map;
  * Springs smooth everything so it moves like a body.
  */
 public final class DummyAnim {
+    /** The last knock each dummy's trace line was written for. */
+    private static final java.util.Map<Integer, Integer> NOTED_KNOCKS = new java.util.HashMap<>();
+
     private DummyAnim() {}
 
     private static final class State {
@@ -131,6 +134,15 @@ public final class DummyAnim {
         s.wasDown = d.down() > 0;
         // (Thrown while its body had been put away: a new flight needs a body to fly.)
         if (s.ragdoll && Ragdoll.of(d) == null && d.down() > 0 && d.knocks() != s.knocks) s.ragdoll = false;
+        // The trace: each knock it takes, and whether the body goes limp for it (a new fall, or the one it's in sent on).
+        if (NOTED_KNOCKS.getOrDefault(d.getId(), -1) != d.knocks()) {
+            NOTED_KNOCKS.put(d.getId(), d.knocks());
+            if (NOTED_KNOCKS.size() > 256) NOTED_KNOCKS.clear();
+            Vec3d kv = d.knockVelocity();
+            Telemetry.note(d.getId(), "RAGDOLL", String.format(java.util.Locale.ROOT, "knocked (down %d, sent %.2f at %.0f deg): %s", d.down(),
+                kv.horizontalLength(), Math.toDegrees(Math.atan2(-kv.x, kv.z)),
+                d.down() <= 0 ? "not down, no fall shown" : fresh && !s.ragdoll ? "falls limp" : Ragdoll.of(d) != null ? "already limp, sent on" : "down but no body to show it"));
+        }
         if (fresh && !s.ragdoll) {
             s.ragdoll = true;
             Ragdoll.nextCombat = true;
