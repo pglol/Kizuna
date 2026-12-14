@@ -391,6 +391,10 @@ public final class Grapple {
     private record Thrown(LivingEntity by, LivingEntity body, int until) { }
 
     private static final Map<Integer, Thrown> THROWN = new HashMap<>();
+    /** When each body was last sent flying in a pile-up (server ticks): not bowled again by the same one. */
+    private static final Map<Integer, Integer> BOWLED = new HashMap<>();
+    /** Bodies just sent flying by a pile-up, joining the flights next tick (not while they're being gone through). */
+    private static final Map<Integer, Thrown> NEXT_THROWN = new HashMap<>();
 
     /**
      * Everyone (but the thrower and the body itself) within `reach` of `at` is bowled over: knocked off their
@@ -399,11 +403,15 @@ public final class Grapple {
      */
     private static void bowl(LivingEntity by, LivingEntity body, Vec3d at, Vec3d along, double reach) {
         if (!(by.getWorld() instanceof net.minecraft.server.world.ServerWorld sw)) return;
+        int now = sw.getServer().getTicks();
+        BOWLED.put(body.getId(), now);
+        if (BOWLED.size() > 512) BOWLED.clear();
         boolean any = false;
         for (LivingEntity o : sw.getEntitiesByClass(LivingEntity.class, body.getBoundingBox().expand(reach), e -> e.isAlive() && e != by && e != body)) {
             if (!(o instanceof ServerPlayerEntity || o instanceof Dummy)) continue;
             if (o instanceof ServerPlayerEntity sp && (sp.isCreative() || sp.isSpectator())) continue;
             if (o.squaredDistanceTo(at) > reach * reach) continue;
+            if (now - BOWLED.getOrDefault(o.getId(), -100) < 10) continue; // (already sent flying in this pile-up)
             Vec3d away = o.getPos().subtract(at).multiply(1, 0, 1);
             away = away.lengthSquared() > 1e-4 ? away.normalize() : Vec3d.fromPolar(0, by.getYaw());
             Vec3d dir = along != null ? new Vec3d(along.x, 0, along.z).normalize().multiply(0.6).add(away.multiply(0.4)) : away;
@@ -411,6 +419,9 @@ public final class Grapple {
             o.timeUntilRegen = 0;
             o.damage(by instanceof ServerPlayerEntity bp ? by.getDamageSources().playerAttack(bp) : by.getDamageSources().mobAttack(by), 1.5f);
             Fighting.relayAround(o, KataNet.FREEZE, 5);
+            // Sent flying that way too: whoever's next in its path goes down with it (the pile-up carries on).
+            BOWLED.put(o.getId(), now);
+            if (along != null) NEXT_THROWN.put(o.getId(), new Thrown(by, o, now + 20)); // (joins the flights next tick)
             any = true;
         }
         if (any) {
@@ -422,6 +433,10 @@ public final class Grapple {
 
     /** Thrown bodies in flight: whoever they hit on the way goes down with them. */
     private static void flights(MinecraftServer server) {
+        if (!NEXT_THROWN.isEmpty()) {
+            THROWN.putAll(NEXT_THROWN);
+            NEXT_THROWN.clear();
+        }
         if (THROWN.isEmpty()) return;
         int now = server.getTicks();
         for (var it = THROWN.values().iterator(); it.hasNext(); ) {
@@ -434,7 +449,7 @@ public final class Grapple {
             if (v.horizontalLength() < 0.12) continue; // (come to rest)
             if (!(th.body().getWorld() instanceof net.minecraft.server.world.ServerWorld sw)) continue;
             boolean hit = !sw.getEntitiesByClass(LivingEntity.class, th.body().getBoundingBox().expand(0.35),
-                e -> e.isAlive() && e != th.by() && e != th.body() && (e instanceof ServerPlayerEntity || e instanceof Dummy)).isEmpty();
+                e -> e.isAlive() && e != th.by() && e != th.body() && (e instanceof ServerPlayerEntity || e instanceof Dummy) && now - BOWLED.getOrDefault(e.getId(), -100) >= 10).isEmpty();
             if (!hit) continue;
             bowl(th.by(), th.body(), th.body().getPos(), v, 1.3);
             th.body().setVelocity(th.body().getVelocity().multiply(0.45, 1, 0.45)); // it loses most of its flight in them
