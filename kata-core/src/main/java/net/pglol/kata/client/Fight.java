@@ -963,6 +963,7 @@ public final class Fight {
                 p.setVelocity(v.x, hop, v.z);
                 p.setOnGround(false);
                 hopping = true;
+                if (cur != null && cur.from() != Fighting.From.AIR) hopLanding = true; // a ground move's hop: down again before any air strike
                 floated = false;
                 pendingHopMove = null;
             }
@@ -1448,6 +1449,12 @@ public final class Fight {
             if ((cur.from() == Fighting.From.AIR) == airborne(p) || (hopping && Fighting.flip(cur) != 2)) pendingLight = true;
             return;
         }
+        if (hopLanding && airborne(p)) {
+            // Still coming down from a ground move's hop: kept, it goes once you're on your feet.
+            pendingLight = true;
+            pendingSince = clock();
+            return;
+        }
         if (clock() < readyAt) {
             pendingLight = true; // too soon: it goes on the beat
             return;
@@ -1525,6 +1532,7 @@ public final class Fight {
                 return;
             }
         }
+        if (m != null && m.from() == Fighting.From.AIR && hopLanding && !p.isOnGround()) { strikeNote(p, what + " refused: still coming down from a ground move's hop"); return; }
         if (flinching()) { strikeNote(p, what + " refused: flinching"); return; } // reeling from a hit: block or parry, not throw
         if (grounding(p)) { strikeNote(p, what + " refused: air string over, not landed"); return; } // the air string's over: nothing more till your feet are down
         if (m == null || staggered()) { strikeNote(p, what + " refused: " + (m == null ? "no move in that slot" : "staggered")); return; }
@@ -1638,6 +1646,7 @@ public final class Fight {
                 p.setVelocity(v.x, hop * (m.heavy() ? 0.85f + 0.15f * curPower : 1), v.z);
                 p.setOnGround(false);
                 hopping = true;
+                if (cur != null && cur.from() != Fighting.From.AIR) hopLanding = true; // a ground move's hop: down again before any air strike
                 floated = false;
             }
         }
@@ -1652,6 +1661,8 @@ public final class Fight {
     private static int lungeAt = -1;
     /** In a flying kick (sprung off the floor by it), and whether it has reached the float at its top yet. */
     private static boolean hopping, floated;
+    /** Off the ground from a ground move's hop (a stepping knee, a hop kick): no air strike till you land. */
+    private static boolean hopLanding;
     /** A light's hop waiting for its press to be let go (see begin). */
     private static float pendingHop;
     private static Move pendingHopMove;
@@ -1949,6 +1960,16 @@ public final class Fight {
             if ((p.isOnGround() && secs(launchAt) > 0.2f) || cur == null || cur.from() != Fighting.From.AIR || cur.heavy() || frozen(p)) {
                 if ((p.isOnGround() && secs(launchAt) > 0.2f) || cur == null) airPullTicks = 0;
             } else airSteer(p);
+        }
+        // A ground move's hop: once its last blow has gone, straight back down (heavier than a jump's fall).
+        if (hopLanding) {
+            if (p.isOnGround() || p.isTouchingWater() || p.isClimbing()) hopLanding = false;
+            else if (cur == null || secs(curStart) > cur.contactOf(cur.hits() - 1)) {
+                Vec3d hv = p.getVelocity();
+                if (hv.y > -0.9) p.setVelocity(hv.x, Math.min(hv.y, 0) - 0.12, hv.z);
+                hangUntil = 0;
+                floated = true; // (no hang at the top after this)
+            }
         }
         // A flying kick: up off the floor, then it hangs at the top (nearly weightless) through the kick.
         if (hopping) {
