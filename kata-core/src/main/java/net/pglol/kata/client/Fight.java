@@ -4070,6 +4070,14 @@ public final class Fight {
             if (m.path() == Path.SIDE_KICK && m.heavy()) out.set(Bone.CHEST, Pose.ROLL, out.get(Bone.CHEST, Pose.ROLL) - out_ * 20 * kk);
         }
 
+        if (rising) {
+            // Squared up to them as the leg comes up: the fighting stance's side-on turn (hips and chest)
+            // taken out, so the kick rises straight up the middle, not off a bladed body. (Before the leg's
+            // frame is taken, so the foot goes where it's aimed.)
+            float sq = Math.min(1, kk * 1.6f);
+            out.set(Bone.ROOT, Pose.YAW, MathHelper.lerp(sq, out.get(Bone.ROOT, Pose.YAW), 0));
+            out.set(Bone.CHEST, Pose.YAW, MathHelper.lerp(sq, out.get(Bone.CHEST, Pose.YAW), 0));
+        }
         Matrix4f inv = Ragdoll.rootFrame(out).invert();
         if (m.path() == Path.KNEE) {
             // The knee drives up into them; the foot tucked under.
