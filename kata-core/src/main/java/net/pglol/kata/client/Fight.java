@@ -1124,6 +1124,7 @@ public final class Fight {
                 if (cur.leg() && nextHit == cur.hits() - 1) late = Math.max(late, c + (cur.length() - c) * 0.5f);
                 if (drawn && s >= c - cur.contact() * 0.85f && s <= late) {
                     var others = nearby(p);
+                    if (Telemetry.on) closestPass(others, s);
                     double r = cur.leg() ? 0.15 : 0.12; // a fist or shin's thickness, and a little
                     // The tip reaches a touch past the drawn fist or foot (a strike that visibly meets
                     // someone always counts).
@@ -1500,6 +1501,7 @@ public final class Fight {
         // (A spinning one keeps its whole turn: the spin is timed from the start; other kicks skip less.)
         if (m.heavy() && m.from() != Fighting.From.AIR && !m.turns()) curStart -= (long) (m.contact() * (m.leg() ? 0.3f : 0.6f) * 1e9);
         nextHit = 0;
+        passGap = Double.MAX_VALUE;
         limbNow = limbPrev = limbMid = limbMidPrev = limbRoot = null;
         if (m.heavy()) {
             chain = 0;
@@ -2513,8 +2515,27 @@ public final class Fight {
         float off = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - p.getYaw());
         Vec3d body = near.getBoundingBox().getCenter();
         String tip = limbNow != null ? String.format(java.util.Locale.ROOT, ", hand/foot %.2f from their middle", limbNow.distanceTo(body)) : ", limb not drawn";
-        strikeNote(p, head + String.format(java.util.Locale.ROOT, ": nearest %d at %.2f, %+.0f deg off facing, %+.2f higher%s%s",
-            near.getId(), best, off, near.getY() - p.getY(), tip, drawn ? "" : " (first person)"));
+        String pass = passGap < 50 ? String.format(java.util.Locale.ROOT, "; closest pass %.2f from %d's body at %.2fs", passGap, passWho, passAt) : "; never near anyone in its window";
+        strikeNote(p, head + String.format(java.util.Locale.ROOT, ": nearest %d at %.2f, %+.0f deg off facing, %+.2f higher%s%s%s",
+            near.getId(), best, off, near.getY() - p.getY(), tip, pass, drawn ? "" : " (first person)"));
+    }
+
+    /** The closest the striking hand or foot (or knee, elbow) came to anyone's body this strike, and when. */
+    private static double passGap = Double.MAX_VALUE;
+    private static float passAt;
+    private static int passWho = -1;
+
+    /** Each frame of the swing: how near the hand/foot and the elbow/knee are to each body's surface (0: in it). */
+    private static void closestPass(java.util.List<Entity> others, float at) {
+        for (Entity e : others) {
+            net.minecraft.util.math.Box b = e.getBoundingBox();
+            for (Vec3d q : new Vec3d[] {limbNow, limbMid}) {
+                if (q == null) continue;
+                double dx = Math.max(0, Math.max(b.minX - q.x, q.x - b.maxX)), dy = Math.max(0, Math.max(b.minY - q.y, q.y - b.maxY)), dz = Math.max(0, Math.max(b.minZ - q.z, q.z - b.maxZ));
+                double g = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (g < passGap) { passGap = g; passAt = at; passWho = e.getId(); }
+            }
+        }
     }
 
     /** A line in the trace about your strikes (what was pressed, and why one didn't go). */
