@@ -1205,6 +1205,15 @@ public final class Fight {
                     // Which side of them the limb as drawn actually came in on (the server blocks by that).
                     if (hit >= 0 && limbNow != null && mc.world.getEntityById(hit) instanceof LivingEntity hv)
                         packed |= (Contact.sideOf(hv, limbNow) > 0 ? 2 : 1) << 18;
+                    // The way you were going as it met (before the hit-stop stops you): the server sends the
+                    // body on that way (its own view of you is a tick behind and already stopped).
+                    Vec3d gone = p.getVelocity();
+                    double goneH = Math.hypot(gone.x, gone.z);
+                    if (goneH > 0.04) {
+                        int yb = Math.floorMod(Math.round((float) Math.toDegrees(Math.atan2(-gone.x, gone.z)) / 360f * 64), 64);
+                        int sq = MathHelper.clamp((int) Math.round(goneH / 0.08), 1, 7);
+                        packed |= yb << 22 | sq << 28;
+                    }
                     send(KataNet.STRIKE, packed, hit);
                     HitDebug.sent(cur, hit, early >= 0);
                     if (hit < 0 && wallTouch(p, right)) {

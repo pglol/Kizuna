@@ -701,7 +701,7 @@ public final class Fighting {
         // Sent on by the blow: along the line it came in, harder the faster the striker was coming (their
         // momentum goes into the body), lifted a little (off the ground, more); then hanging light in the
         // air, slowing, for the striker to chase down with the next one. Not pinned to a spot in front of them.
-        Vec3d mom = by.getPos().subtract(by.prevX, by.prevY, by.prevZ);
+        Vec3d mom = momentum(by);
         double along = Math.max(0, mom.dotProduct(flat));
         double push = 0.2 + Math.min(0.35, along * 0.6);
         double rise = t.isOnGround() ? 0.32 : 0.07 + Math.max(0, mom.y) * 0.4;
@@ -1385,7 +1385,19 @@ public final class Fighting {
         int geo = (packed >> 18) & 3;
         strikeSide = geo == 2 ? 1 : geo == 1 ? -1 : 0;
         try {
-            boolean landed = land(p, t, m, power, part, look, p.getDamageSources().playerAttack(p));
+            // The way they were going as it met, as their own game saw it (sent with the strike).
+            int sq = (packed >> 28) & 7;
+            travelBy = sq > 0 ? p : null;
+            if (sq > 0) {
+                Vec3d dir = Vec3d.fromPolar(0, ((packed >> 22) & 63) * 360f / 64);
+                travel = new Vec3d(dir.x * sq * 0.08, p.getY() - p.prevY, dir.z * sq * 0.08);
+            }
+            boolean landed;
+            try {
+                landed = land(p, t, m, power, part, look, p.getDamageSources().playerAttack(p));
+            } finally {
+                travelBy = null;
+            }
             int code = dealt ? (invulnerableNote ? 14 : 0) : t instanceof ServerPlayerEntity vp && vp.isCreative() ? 9 : refusal != 0 ? refusal : landed ? 13 : 8;
             dbg(p, code, Math.round(t.getHealth() * 10));
 
@@ -1417,7 +1429,22 @@ public final class Fighting {
             ServerPlayNetworking.send(p, new KataNet.FightOf(p.getId(), KataNet.DEBUG, code | (Math.max(0, Math.min(0xFFFFFF, value)) << 4)));
     }
 
+    /** The striker of the hit being landed and the way their own game says they were going as it met. */
+    private static LivingEntity travelBy;
+    private static Vec3d travel = Vec3d.ZERO;
+
+    /**
+     * How the striker was moving as the blow met: as their own game sent it with the strike (the server's
+     * view of a player is a tick behind, and by then their hit-stop has stopped them); otherwise how far
+     * they went this tick.
+     */
+    static Vec3d momentum(LivingEntity by) {
+        if (by == travelBy) return travel;
+        return by.getPos().subtract(by.prevX, by.prevY, by.prevZ);
+    }
+
     /** A strike landing (from a player or a dummy): damage by part, guard, parry, knockback, launch, knockdown. */
+
     /** A strike landed with this limb (right or left): the side it comes in on, for the guard, is the limb's. */
     static boolean land(LivingEntity by, LivingEntity t, Move m, float power, Part part, Vec3d look, net.minecraft.entity.damage.DamageSource src, boolean rightLimb) {
         Boolean was = strikeRight;
@@ -1578,7 +1605,7 @@ public final class Fighting {
         // In the air: hits keep them up there (a juggle); the held one smashes them into the ground.
         // The striker's own momentum (where they really went this tick): a body coming in fast carries the
         // one it hits on with it.
-        Vec3d mom = by.getPos().subtract(by.prevX, by.prevY, by.prevZ);
+        Vec3d mom = momentum(by);
         double momH = Math.hypot(mom.x, mom.z);
         if (launching && t.isOnGround()) {
             launch(by, t, look);
