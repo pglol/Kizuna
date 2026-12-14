@@ -371,7 +371,7 @@ public final class Fighting {
     /** A heavy held this long (seconds) is fully charged: full power, and it breaks guard. */
     public static final float FULL_CHARGE = 0.35f;
     /** Pressed longer than this, a click becomes a charged heavy. */
-    public static final float HEAVY_AFTER = 0.12f;
+    public static final float HEAVY_AFTER = 0.20f;
 
     // ---- server ----
 
