@@ -1171,7 +1171,11 @@ public final class Fight {
                     // server will have it.
                     if (hit >= 0) {
                         React dg = DODGES.get(hit);
-                        if (dg != null && secs(dg.at()) < (net.pglol.kata.Fighting.DODGE_IFRAMES + 5) / 20f) hit = -1;
+                        if (dg != null && secs(dg.at()) < (net.pglol.kata.Fighting.DODGE_IFRAMES + 5) / 20f) {
+                            dodgedBy = hit;
+                            dodgedAgo = secs(dg.at());
+                            hit = -1;
+                        }
                     }
                     boolean right = Fighting.rightLimb(cur, curStance, nextHit);
                     int packed = Fighting.id(cur) | (right ? 1 << 8 : 0) | (Math.round(curPower * 100) << 9) | (lastPart.ordinal() << 16) | (launcher ? 1 << 20 : 0) | (kickoff && cur.from() == Fighting.From.AIR ? 1 << 21 : 0);
@@ -2515,6 +2519,11 @@ public final class Fight {
         float off = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - p.getYaw());
         Vec3d body = near.getBoundingBox().getCenter();
         String tip = limbNow != null ? String.format(java.util.Locale.ROOT, ", hand/foot %.2f from their middle", limbNow.distanceTo(body)) : ", limb not drawn";
+        if (dodgedBy >= 0) {
+            strikeNote(p, head + String.format(java.util.Locale.ROOT, ": met %d but slipped, %.2fs into their dodge", dodgedBy, dodgedAgo));
+            dodgedBy = -1;
+            return;
+        }
         String pass = passGap < 50 ? String.format(java.util.Locale.ROOT, "; closest pass %.2f from %d's body at %.2fs", passGap, passWho, passAt) : "; never near anyone in its window";
         strikeNote(p, head + String.format(java.util.Locale.ROOT, ": nearest %d at %.2f, %+.0f deg off facing, %+.2f higher%s%s%s",
             near.getId(), best, off, near.getY() - p.getY(), tip, pass, drawn ? "" : " (first person)"));
@@ -2522,6 +2531,9 @@ public final class Fight {
 
     /** The closest the striking hand or foot (or knee, elbow) came to anyone's body this strike, and when. */
     private static double passGap = Double.MAX_VALUE;
+    /** A strike that met someone mid-dodge (thrown away as slipped): who, and how long after their dodge began. */
+    private static int dodgedBy = -1;
+    private static float dodgedAgo;
     private static float passAt;
     private static int passWho = -1;
 

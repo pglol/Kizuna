@@ -228,7 +228,7 @@ public final class Animator {
             s.ragdolled = false;
             // How the body came up: the get-up played out, or cut short into whatever came next.
             Ragdoll gone = Ragdoll.of(p);
-            String how = gone == null ? "body stopped early (a tech roll, a ledge)" : gone.finished() ? "got up" : gone.resting() ? String.format(java.util.Locale.ROOT, "get-up cut at %.0f%%", gone.getUp * 100) : "cut while still limp";
+            String how = gone == null ? (rv.mode() == Parkour.Mode.LAND ? "rolled up off the ground" : rv.mode() == Parkour.Mode.HANG ? "caught a ledge" : "got up") : gone.finished() ? "got up" : gone.resting() ? String.format(java.util.Locale.ROOT, "get-up cut at %.0f%%", gone.getUp * 100) : "cut while still limp";
             Telemetry.note(p.getId(), "RAGDOLL", "up: " + how + ", into " + rv.mode() + (rv.mode() == Parkour.Mode.LAND ? " kind " + Parkour.landKind(rv.side()) : ""));
             Ragdoll.stop(p);
             // Nothing from before the fall carries on in the springs.
