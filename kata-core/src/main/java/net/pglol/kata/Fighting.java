@@ -1279,6 +1279,7 @@ public final class Fighting {
         int id = packed & 0xFF;
         if (id >= MOVES.length || !p.isAlive() || p.isSpectator()) return;
         if (juggled(p)) return; // hanging helpless in someone's air string
+        if (Grapple.heldIn(p) != null) return; // caught in someone's hold: only struggling (and the elbow back) gets you out
         int[] md = KataNet.MODES.get(p.getUuid());
         if (md != null && md[0] == KataNet.SPLATTED) return; // stuck stunned against a wall
         Move m = MOVES[id];
