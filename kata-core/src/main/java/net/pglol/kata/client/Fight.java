@@ -1111,6 +1111,9 @@ public final class Fight {
                 // the fist (or foot) along its path, and the whole forearm (or shin) as it is now.
                 boolean drawn = limbNow != null;
                 float late = c + (cur.heavy() ? 0.12f : 0.08f);
+                // A kick's leg stays out after its moment (the recoil comes after): still extended, it still
+                // hits whoever walks into it, through the first half of the recovery.
+                if (cur.leg() && nextHit == cur.hits() - 1) late = Math.max(late, c + (cur.length() - c) * 0.5f);
                 if (drawn && s >= c - cur.contact() * 0.85f && s <= late) {
                     var others = nearby(p);
                     double r = cur.leg() ? 0.15 : 0.12; // a fist or shin's thickness, and a little
