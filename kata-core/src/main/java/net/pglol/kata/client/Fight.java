@@ -1483,6 +1483,15 @@ public final class Fight {
                 return;
             }
         }
+        // A dropkick goes at what's in front: never while backing off (holding back, or going backwards).
+        if (m != null && m.path() == Path.DROPKICK) {
+            Vec3d face = Vec3d.fromPolar(0, p.getYaw());
+            Vec3d gv = p.getVelocity();
+            if (p.input.movementForward < -0.1f || gv.x * face.x + gv.z * face.z < -0.05) {
+                strikeNote(p, what + " refused: going backwards");
+                return;
+            }
+        }
         if (flinching()) { strikeNote(p, what + " refused: flinching"); return; } // reeling from a hit: block or parry, not throw
         if (grounding(p)) { strikeNote(p, what + " refused: air string over, not landed"); return; } // the air string's over: nothing more till your feet are down
         if (m == null || staggered()) { strikeNote(p, what + " refused: " + (m == null ? "no move in that slot" : "staggered")); return; }
@@ -1557,6 +1566,9 @@ public final class Fight {
                 Vec3d look = Vec3d.fromPolar(0, p.getYaw());
                 double hs = Math.hypot(v.x, v.z);
                 Vec3d along = hs > 0.15 ? new Vec3d(v.x / hs, 0, v.z / hs).lerp(look, 0.5).normalize() : look;
+                // Always the way the body faces: never more than 45 deg off it (drifting sideways, it goes
+                // where you look; it never flies out behind you).
+                if (along.dotProduct(look) < 0.707) along = look;
                 double sp = Math.max(hs * 1.15, 0.55);
                 p.setVelocity(along.x * sp, Math.max(v.y, 0.08), along.z * sp);
             } else if (m.heavy()) {
