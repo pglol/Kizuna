@@ -1165,7 +1165,11 @@ public final class Fight {
                 // A kick's leg stays out after its moment (the recoil comes after): still extended, it still
                 // hits whoever walks into it, through the first half of the recovery.
                 if (cur.leg() && nextHit == cur.hits() - 1) late = Math.max(late, c + (cur.length() - c) * 0.5f);
-                if (drawn && s >= c - cur.contact() * 0.85f && s <= late) {
+                // A kick only counts once the leg's on its way out (the last third before full extension): the leg
+                // lifting into its chamber, or turning through a spin, isn't the kick yet.
+                float open = c - cur.contact() * (cur.leg() ? 0.3f : 0.85f);
+                boolean bodyOfLeg = !cur.leg() || cur.path() == Path.KNEE; // (a kick lands with the shin and foot; a knee with the knee)
+                if (drawn && s >= open && s <= late) {
                     var others = nearby(p);
                     if (Telemetry.on) closestPass(others, s);
                     double r = cur.leg() ? 0.15 : 0.12; // a fist or shin's thickness, and a little
@@ -1175,9 +1179,9 @@ public final class Fight {
                         ? limbNow.add(limbNow.subtract(limbMid).normalize().multiply(cur.leg() ? 0.16 : 0.13)) : limbNow;
                     Hitbox.Contact touch = limbPrev != null && limbPrev.squaredDistanceTo(limbNow) > 1e-6 ? Hitbox.sweep(others, td, limbPrev, tip, r) : null;
                     if (touch == null && limbMid != null) touch = Hitbox.sweep(others, td, limbMid, tip, r);
-                    if (touch == null && limbMid != null && limbMidPrev != null) touch = Hitbox.sweep(others, td, limbMidPrev, limbMid, r); // the elbow (or knee) on its way
+                    if (touch == null && bodyOfLeg && limbMid != null && limbMidPrev != null) touch = Hitbox.sweep(others, td, limbMidPrev, limbMid, r); // the elbow (or knee) on its way
                     // The whole limb counts: the upper arm (or thigh) as it is now, shoulder (hip) to elbow (knee).
-                    if (touch == null && limbMid != null && limbRoot != null && limbRoot.squaredDistanceTo(limbMid) > 1e-6) touch = Hitbox.sweep(others, td, limbRoot, limbMid, r + 0.02);
+                    if (touch == null && bodyOfLeg && limbMid != null && limbRoot != null && limbRoot.squaredDistanceTo(limbMid) > 1e-6) touch = Hitbox.sweep(others, td, limbRoot, limbMid, r + 0.02);
                     HitDebug.swing(p, cur, limbRoot, limbMid, tip, limbPrev, r, touch, others, td);
                     if (touch != null) {
                         lastPart = touch.hit().part();
