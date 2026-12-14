@@ -37,6 +37,8 @@ public final class Grapple {
     static final class Hold {
         final LivingEntity by, held;
         int phase = CHOKE, since, slams, lastHit, lastStruggle, slamAt = -1, lastSlip = -99, lastElbow = -99;
+        /** The last tick they were worn down enough to drag (their grip under SUBMIT). */
+        int wornAt = -999;
         float grip, drag = 1;
 
         Hold(LivingEntity by, LivingEntity held, float grip, int now) {
@@ -94,7 +96,9 @@ public final class Grapple {
         Hold h = holding(p);
         int now = p.getServer().getTicks();
         if (h != null) {
-            if (h.phase == CHOKE && h.grip < SUBMIT) {
+            // Worn down (or were, a moment ago: an elbow back that loosened it just now doesn't turn the
+            // drag you went for into letting go of them).
+            if (h.phase == CHOKE && (h.grip < SUBMIT || now - h.wornAt <= 30)) {
                 h.phase = DRAG;
                 h.drag = 1;
                 h.since = now;
@@ -174,6 +178,7 @@ public final class Grapple {
         h.lastHit = now;
         if (h.phase == CHOKE) {
             h.grip = Math.max(0, h.grip - 0.13f);
+            if (h.grip < SUBMIT) h.wornAt = now;
             h.held.timeUntilRegen = 0;
             h.held.damage(p instanceof ServerPlayerEntity sp ? p.getDamageSources().playerAttack(sp) : p.getDamageSources().mobAttack(p), part == 1 ? 0.25f : 0.3f); // a short dig to loosen them, not a beating
             Fighting.relayAround(h.held, KataNet.HIT, (part == 1 ? Fighting.Part.LEG : Fighting.Part.TORSO).ordinal() | Fighting.Path.HOOK.ordinal() << 2);
@@ -532,6 +537,7 @@ public final class Grapple {
                     t.damage(t.getDamageSources().generic(), 0.3f);
                 }
                 h.grip = MathHelper.clamp(h.grip, 0, 1);
+                if (h.grip < SUBMIT) h.wornAt = now;
                 if (h.grip >= 1) {
                     breakOut(h);
                     continue;
