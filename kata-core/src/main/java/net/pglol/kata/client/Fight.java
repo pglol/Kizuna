@@ -255,8 +255,27 @@ public final class Fight {
      */
     private static long lastMidNote;
 
+    /** The last time space was pressed while locked on (it doesn't jump: it's the launcher's, with a click). */
+    private static long lockSpaceAt;
+
+    /**
+     * Locked on, on your feet: space doesn't jump. With a click it's the launcher; knocked down it gets you up
+     * (handled apart). The one jump left: after the one you're locked on to, once they're up in the air.
+     */
+    private static boolean lockedSpace(ClientPlayerEntity p) {
+        if (!locked() || !fists(p) || p.isTouchingWater() || p.isClimbing()) return false;
+        Entity tg = targetEntity(MinecraftClient.getInstance());
+        if (tg == null || !tg.isOnGround()) return false; // (they're in the air: up after them)
+        return true;
+    }
+
     public static boolean deferJump(ClientPlayerEntity p) {
         if (jumpBypass) return false;
+        if (lockedSpace(p)) {
+            if (secs(lockSpaceAt) > 0.3f) inputNote(p, "space (locked on): no jump; a click with it is the launcher");
+            lockSpaceAt = clock();
+            return true;
+        }
         if (jumpDeferAt != 0) return secs(jumpDeferAt) < 0.2f; // still waiting on a click
         boolean midString = cur != null && cur.from() != Fighting.From.AIR;
         if (!p.isOnGround() || (cur != null && !midString) || !fists(p)) return false;
@@ -931,7 +950,8 @@ public final class Fight {
             smashLanding = false;
             send(KataNet.SMASH_LAND, 0, 0);
         }
-        boolean fresh = jumpNow && !jumpWas && releasedInAir && airTicks > 2;
+        // (Locked on to someone still on their feet: no double jumps or flips either.)
+        boolean fresh = jumpNow && !jumpWas && releasedInAir && airTicks > 2 && !lockedSpace(p);
         jumpWas = jumpNow;
         landRoll(p);
         dashTick(p);
@@ -1447,8 +1467,9 @@ public final class Fight {
         // Space with the click, on your feet: the launcher. An uppercut (or a rising kick) from the ground that
         // sends them up off theirs, planted, for you to jump up after and string them.
         MinecraftClient lmc = MinecraftClient.getInstance();
-        if ((lmc.options.jumpKey.isPressed() || secs(jumpDeferAt) < 0.25f) && !p.isOnGround()) inputNote(p, "space+click: already off the ground (the jump went first): an air strike, not the launcher");
-        if ((lmc.options.jumpKey.isPressed() || secs(jumpDeferAt) < 0.25f) && p.isOnGround()) {
+        boolean spaced = lmc.options.jumpKey.isPressed() || secs(jumpDeferAt) < 0.25f || (locked() && secs(lockSpaceAt) < 0.25f);
+        if (spaced && !p.isOnGround()) inputNote(p, "space+click: already off the ground (the jump went first): an air strike, not the launcher");
+        if (spaced && p.isOnGround()) {
             Move lm = launcherMove();
             if (lm == null) inputNote(p, "space+click: this style has no launcher in its deck");
             if (lm != null) {
