@@ -2010,7 +2010,7 @@ public final class Fight {
                     }
                 }
             }
-            if (d < (cur.leg() ? 1.4 : 1.1)) lungeLeft = 0; // there: no further, or you'd be in them
+            if (d < (cur.leg() ? 1.1 : 0.95)) lungeLeft = 0; // there (in the limb's reach): no further, or you'd be in them
         }
         // Front-loaded: the first tick takes the biggest share (a burst), tailing off into the strike.
         int done = lungeTotal - lungeTicks;
@@ -2067,7 +2067,7 @@ public final class Fight {
         pushTarget = at;
         pushTicks = m.heavy() ? 8 : 7;
         pushFrom = clock() + (long) (stop * 1e9);
-        pushGap = m.leg() ? 1.45 : 1.15;
+        pushGap = m.leg() ? 1.15 : 0.95;
     }
 
     private static void pushOnTick(ClientPlayerEntity p) {
