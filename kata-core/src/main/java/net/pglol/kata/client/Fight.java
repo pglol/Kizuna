@@ -1217,6 +1217,7 @@ public final class Fight {
                         say("strike " + cur.name() + " (" + (drawn ? "limb touch" : "first-person line") + "): "
                             + (he != null ? "touched " + he.getName().getString() + " " + lastPart : "touched nobody" + (drawn ? "" : "")) + ", nearby " + nearby(p).size());
                     }
+                    strikeResult(p, hit, early >= 0, drawn, secs(curStart));
                     nextHit++;
                     if (hit >= 0 && cur.from() == Fighting.From.AIR) airLanded = true;
                     // It lands: the strike holds still for a moment (the impact), longer for a heavy.
@@ -2487,6 +2488,33 @@ public final class Fight {
         // leaves you in the back stance after it, not turned to the front).
         if (cur != null) queuedStance = want;
         else stanceTo(want);
+    }
+
+    /**
+     * A line in the trace for each strike as it resolves: what it touched and how, or, missing, who was
+     * nearest (how far, how far off your facing, how much higher or lower) and how close the striking
+     * hand or foot came to them.
+     */
+    private static void strikeResult(ClientPlayerEntity p, int hit, boolean touched, boolean drawn, float at) {
+        if (!Telemetry.on) return;
+        String head = String.format(java.util.Locale.ROOT, "%s %s at %.2fs", hit >= 0 ? "hit" : "miss", cur.id(), at);
+        if (hit >= 0) {
+            strikeNote(p, head + " on " + hit + (touched ? " (limb touched)" : " (in line, not touched)"));
+            return;
+        }
+        Entity near = null;
+        double best = 3.5;
+        for (Entity e : nearby(p)) {
+            double d = e.distanceTo(p);
+            if (d < best) { best = d; near = e; }
+        }
+        if (near == null) { strikeNote(p, head + ": nobody within 3.5"); return; }
+        Vec3d to = near.getPos().subtract(p.getPos());
+        float off = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - p.getYaw());
+        Vec3d body = near.getBoundingBox().getCenter();
+        String tip = limbNow != null ? String.format(java.util.Locale.ROOT, ", hand/foot %.2f from their middle", limbNow.distanceTo(body)) : ", limb not drawn";
+        strikeNote(p, head + String.format(java.util.Locale.ROOT, ": nearest %d at %.2f, %+.0f deg off facing, %+.2f higher%s%s",
+            near.getId(), best, off, near.getY() - p.getY(), tip, drawn ? "" : " (first person)"));
     }
 
     /** A line in the trace about your strikes (what was pressed, and why one didn't go). */
