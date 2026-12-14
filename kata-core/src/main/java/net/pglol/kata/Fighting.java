@@ -275,6 +275,9 @@ public final class Fighting {
             // (lights most, heavies a little less, air strings least so juggles still connect).
             boolean heavyM = "heavy".equals(m.get("kind").getAsString()), airM = "air".equals(from);
             float tempo = airM ? 1.2f : heavyM ? 1.25f : 1.35f;
+            // Kicks from the ground a fifth quicker than that: a slow kick is seen coming and stepped
+            // out of before it lands. (Air kicks keep theirs: the air string's float is timed to them.)
+            if (!airM && Path.valueOf(m.get("path").getAsString().toUpperCase(java.util.Locale.ROOT)).leg()) tempo *= 0.8f;
             if (m.has("anim")) ANIM.put(sid + ":" + m.get("id").getAsString(), m.get("anim").getAsString());
             if (m.has("hop")) HOP.put(sid + ":" + m.get("id").getAsString(), m.get("hop").getAsFloat());
             if (m.has("flip")) FLIP.put(sid + ":" + m.get("id").getAsString(), switch (m.get("flip").getAsString()) { case "front" -> 2; case "corkscrew" -> 3; default -> 1; });
