@@ -244,6 +244,11 @@ public final class Animator {
         // Fighting: the guard comes up through the springs like any pose.
         float[] fw = new float[1];
         Pose guard = Fight.pose(p, fw);
+        // Rolling (a roll or scramble out of a landing, the tech roll up off the ground): the whole body
+        // goes over, arms and chest with it; no guard held up and no chest turned to the fight through it.
+        Parkour.View lv = Parkour.view(p);
+        int lk = lv.mode() == Parkour.Mode.LAND ? Parkour.landKind(lv.side()) : -1;
+        if (lk == Parkour.LAND_ROLL || lk == Parkour.LAND_SCRAMBLE) fw[0] = 0;
         if (guard != null && fw[0] > 0) {
             for (Bone b : FIGHT_BONES) for (int a = 0; a < 3; a++) want.set(b, a, MathHelper.lerp(fw[0], want.get(b, a), guard.get(b, a)));
         }
