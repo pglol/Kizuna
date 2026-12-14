@@ -2061,7 +2061,7 @@ public final class Fight {
     /** After the hit-stop, for a few ticks: follow them in to where you hit them from. */
     private static void pushOn(int at, Move m, float stop) {
         pushTarget = at;
-        pushTicks = m.heavy() ? 7 : 5;
+        pushTicks = m.heavy() ? 8 : 7;
         pushFrom = clock() + (long) (stop * 1e9);
         pushGap = m.leg() ? 1.45 : 1.15;
     }
@@ -2078,7 +2078,7 @@ public final class Fight {
         double d = to.length(), over = d - pushGap;
         if (over <= 0.02 || d < 1e-3) return;
         // Their give, matched step for step (a little short of it: they're moved, you choose to follow).
-        double step = Math.min(0.32, over * 0.6);
+        double step = Math.min(0.4, over * 0.65);
         Vec3d v = p.getVelocity();
         p.setVelocity(v.x * 0.3 + to.x / d * step, v.y, v.z * 0.3 + to.z / d * step);
     }

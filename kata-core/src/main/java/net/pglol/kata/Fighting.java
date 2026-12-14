@@ -1652,7 +1652,14 @@ public final class Fighting {
             // back across the ground once the hit-stop lets go, harder the longer it was held. Only
             // knockdowns send anyone flying.
             Vec3d flat = new Vec3d(look.x, 0, look.z);
-            double k = m.heavy() ? 0.5 + 0.6 * power : 0.22; // a light: a step back, still in range (the striker follows in)
+            // Swung blows (a hook, a roundhouse, a backfist, an elbow) turn the body away round the way the
+            // limb was going: the push bends off to that side, not straight back.
+            if (flat.lengthSquared() > 1e-4 && strikeRight != null && (m.path() == Path.HOOK || m.path() == Path.ROUNDHOUSE || m.path() == Path.BACKFIST || m.path() == Path.ELBOW || m.path() == Path.LOW_KICK)) {
+                Vec3d fl = flat.normalize();
+                Vec3d across = strikeRight ? new Vec3d(fl.z, 0, -fl.x) : new Vec3d(-fl.z, 0, fl.x); // (the right limb sweeps them to the striker's left)
+                flat = fl.multiply(0.6).add(across.multiply(0.8));
+            }
+            double k = m.heavy() ? 0.5 + 0.6 * power : 0.38; // a light: a slide back, still in range (the striker follows in)
             float lift0 = m.lift() > 0 ? m.lift() * (m.heavy() ? 0.6f + 0.6f * power : 1) : 0;
             // An uppercut under the chin rocks them up onto their toes (a little air under the heels).
             final float lift = m.path() == Path.UPPER && part == Part.HEAD ? Math.max(lift0, m.heavy() ? 0.2f : 0.12f) : lift0;
@@ -1660,8 +1667,9 @@ public final class Fighting {
             // heavy, a good way), on the line the striker was moving.
             double carry = momH > 0.25 ? (momH - 0.15) * (m.heavy() ? 0.7 : 0.3) : 0;
             Vec3d carryDir = momH > 1e-3 ? new Vec3d(mom.x / momH, 0, mom.z / momH) : Vec3d.ZERO;
+            final Vec3d pushDir = flat;
             afterStop(t, stop, () -> {
-                if (flat.lengthSquared() > 1e-4) shove(t, flat.normalize(), sh * k);
+                if (pushDir.lengthSquared() > 1e-4) shove(t, pushDir.normalize(), sh * k);
                 if (carry > 0) shove(t, carryDir, carry);
                 if (lift > 0) {
                     t.addVelocity(0, lift, 0);
