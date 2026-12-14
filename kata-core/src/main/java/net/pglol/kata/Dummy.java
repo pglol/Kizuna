@@ -512,7 +512,9 @@ public class Dummy extends PathAwareEntity {
         if (guarding() && (age > guardUntil || busy)) setGuard(false);
         if (dodgeAt >= 0 && age >= dodgeAt) {
             dodgeAt = -1;
-            if (!busy && swing == null) dodgeNow();
+            // (Not while still reeling from a blow: the push it took would hold it where it stands, out of
+            // reach of nothing yet untouchable.)
+            if (!busy && swing == null && age >= reelUntil) dodgeNow();
         }
         if (airCooldown > 0) airCooldown--;
 
