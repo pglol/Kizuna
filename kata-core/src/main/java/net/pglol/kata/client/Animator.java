@@ -184,6 +184,7 @@ public final class Animator {
                 // A fight's knockdown gets up quickly; someone else's, if they were just hit.
                 Ragdoll.nextCombat = local ? Parkour.takeCombatDown() : Fight.hitRecently(p);
                 Ragdoll.start(p, s.out, by, local ? Parkour.impact(p) : Vec3d.ZERO);
+                Telemetry.note(p.getId(), "RAGDOLL", "down" + (Ragdoll.nextCombat ? " (fight knockdown)" : ""));
             }
             Ragdoll r = Ragdoll.of(p);
             if (r != null && !r.finished()) {
@@ -225,6 +226,10 @@ public final class Animator {
             if (r != null && r.finished()) Ragdoll.stop(p);
         } else if (s.ragdolled) {
             s.ragdolled = false;
+            // How the body came up: the get-up played out, or cut short into whatever came next.
+            Ragdoll gone = Ragdoll.of(p);
+            String how = gone == null ? "body stopped early (a tech roll, a ledge)" : gone.finished() ? "got up" : gone.resting() ? String.format(java.util.Locale.ROOT, "get-up cut at %.0f%%", gone.getUp * 100) : "cut while still limp";
+            Telemetry.note(p.getId(), "RAGDOLL", "up: " + how + ", into " + rv.mode() + (rv.mode() == Parkour.Mode.LAND ? " kind " + Parkour.landKind(rv.side()) : ""));
             Ragdoll.stop(p);
             // Nothing from before the fall carries on in the springs.
             for (float[] v : s.vel) java.util.Arrays.fill(v, 0);
