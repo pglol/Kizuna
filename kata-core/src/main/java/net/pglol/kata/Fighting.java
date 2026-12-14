@@ -1655,9 +1655,9 @@ public final class Fighting {
             // Swung blows (a hook, a roundhouse, a backfist, an elbow) turn the body away round the way the
             // limb was going: the push bends off to that side, not straight back.
             if (flat.lengthSquared() > 1e-4 && strikeRight != null && (m.path() == Path.HOOK || m.path() == Path.ROUNDHOUSE || m.path() == Path.BACKFIST || m.path() == Path.ELBOW || m.path() == Path.LOW_KICK)) {
-                Vec3d fl = flat.normalize();
-                Vec3d across = strikeRight ? new Vec3d(fl.z, 0, -fl.x) : new Vec3d(-fl.z, 0, fl.x); // (the right limb sweeps them to the striker's left)
-                flat = fl.multiply(0.6).add(across.multiply(0.8));
+                Vec3d back = flat.normalize();
+                Vec3d across = strikeRight ? new Vec3d(back.z, 0, -back.x) : new Vec3d(-back.z, 0, back.x); // (the right limb sweeps them to the striker's left)
+                flat = back.multiply(0.6).add(across.multiply(0.8));
             }
             double k = m.heavy() ? 0.5 + 0.6 * power : 0.38; // a light: a slide back, still in range (the striker follows in)
             float lift0 = m.lift() > 0 ? m.lift() * (m.heavy() ? 0.6f + 0.6f * power : 1) : 0;
