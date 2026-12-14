@@ -51,13 +51,17 @@ public final class Fight {
     private static int lastStruck = -1;
     /** Knocked up in someone's air string: helpless until then (fight clock). */
     private static long juggledUntil;
+    /** When the last air hit you took was heard (fight clock). */
+    private static long juggledAt;
 
     /** Hanging helpless in an air string (you): nothing to throw, block or dodge with. */
     static boolean juggled() {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (clock() >= juggledUntil) return false;
-        if (mc.player != null && (mc.player.isOnGround() || mc.player.isTouchingWater())) {
-            juggledUntil = 0; // down: it's over
+        // Down: it's over. (Not in the first moments after the hit: it's heard while you're still
+        // standing, before the pop has lifted you, and that isn't landing.)
+        if (mc.player != null && clock() - juggledAt > 300_000_000L && (mc.player.isOnGround() || mc.player.isTouchingWater())) {
+            juggledUntil = 0;
             return false;
         }
         return true;
@@ -3003,6 +3007,7 @@ public final class Fight {
                         // Taken: knocked up and held, helpless (limp in the air) until the string ends;
                         // whatever you were throwing is gone.
                         juggledUntil = until + 150_000_000L;
+                        juggledAt = clock();
                         if (charging) send(KataNet.CHARGE, 0, 0);
                         cur = null;
                         charging = pressing = pendingLight = false;
