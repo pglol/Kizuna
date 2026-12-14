@@ -2766,7 +2766,31 @@ public final class Fight {
     /** Others charging a heavy (since), hanging in the air from a hit (until), concussed (until). */
     private static final Map<Integer, Long> CHARGES = new HashMap<>(), HANGS = new HashMap<>(), CONCUSSED = new HashMap<>();
 
+    /** Fight events by number, for the trace. */
+    private static final java.util.Map<Integer, String> EVENT_NAMES = new java.util.HashMap<>();
+    static {
+        for (var f : KataNet.class.getFields()) {
+            try {
+                if (f.getType() == int.class && java.lang.reflect.Modifier.isStatic(f.getModifiers()))
+                    EVENT_NAMES.merge(f.getInt(null), f.getName(), (x, y) -> x + "/" + y); // (a few numbers are shared)
+            } catch (IllegalAccessException ignored) { }
+        }
+    }
+
+    /** A fight event heard, written to the trace: what, about whom, and its value (a strike's move by name). */
+    private static void noteEvent(int entity, int kind, int a) {
+        if (kind == KataNet.GAIT || kind == KataNet.BREATH || kind == KataNet.AIM_AT || kind == KataNet.DUMMY_AT || kind == KataNet.FLY) return; // every few ticks: not events
+        String what = EVENT_NAMES.getOrDefault(kind, "K" + kind);
+        String val = "a=" + a;
+        if ((kind == KataNet.STRIKE || kind == KataNet.WINDUP) && (a & 0xFF) < Fighting.MOVES.length) val = Fighting.MOVES[a & 0xFF].id() + " " + val;
+        if (kind == KataNet.AIR_HIT) val = ((a >> 16 & 1) != 0 ? "taken, " : "given, ") + (a & 0xFFFF) + " ticks";
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player != null && entity == mc.player.getId()) val += " (you)";
+        Telemetry.note(entity, "NET", what + " " + val);
+    }
+
     static void remote(int entity, int kind, int a) {
+        noteEvent(entity, kind, a);
         if (kind == KataNet.HOLD || kind == KataNet.GRIP || kind == KataNet.CLINCH_HIT || kind == KataNet.CLINCH_TRY || kind == KataNet.THROW_AIM) {
             Grip.heard(entity, kind, a);
             return;
