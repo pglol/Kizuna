@@ -11,3 +11,4 @@ _site/
 party/node_modules/
 party/.wrangler/
 __pycache__/
+kata-core/build/

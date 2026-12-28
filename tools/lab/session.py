@@ -56,7 +56,13 @@ def dodge(a):
     a.tap('r', then=0.4)
     for k in ('a', 'd', 's'):
         a.down(k); a.wait(0.04); a.tap('alt', s=0.06); a.up(k); a.wait(0.8)
-DRILLS = {'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge}
+def shadow(a):
+    """The string and the light strikes each way, at nobody: the clean look at the shapes."""
+    string(a)
+    for k in ('a', 'd', 's'):
+        a.down(k); a.wait(0.05); a.tap('left', s=0.06, then=0.05); a.up(k); a.wait(0.8)
+SOLO = {'shadow'}
+DRILLS = {'shadow': shadow, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge}
 
 def main(name, drills):
     out = lab.LAB / 'runs' / name; out.mkdir(parents=True, exist_ok=True)
@@ -70,7 +76,7 @@ def main(name, drills):
         with play.Recorder([a, b], out / 'raw.mp4') as r:
             trace('start'); a.wait(0.7)
             for d in drills:
-                scene(a); marks.append([d, round(r.now(), 2)]); DRILLS[d](a)
+                scene(a, dummy=d not in SOLO); say(f"tp @e[tag=cam] {'1.2 -59.0 1.3' if d in SOLO else '0 -58.9 2.2'} -90 4"); a.wait(0.3); marks.append([d, round(r.now(), 2)]); DRILLS[d](a)
     except play.Stopped as e: why = str(e)
     finally:
         a.release(); trace('stop'); play.unplace(a); play.unplace(b)

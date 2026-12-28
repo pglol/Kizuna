@@ -38,7 +38,9 @@ def mods(src, dst, wanted):
     for j in src.glob('*.jar'):
         if j.name.startswith(wanted): copy(j, dst / j.name)
     # Kata Core alone: kata.jar would build its whole town on the blank world first.
-    copy(REPO / 'dist' / 'kata-core.jar', dst / 'kata-core.jar')
+    # (The one build.py made here if there is one, else CI's. KATA_JAR names another, to compare builds.)
+    mine = LAB / 'built' / 'kata-core.jar'
+    copy(Path(os.environ.get('KATA_JAR') or (mine if mine.exists() else REPO / 'dist' / 'kata-core.jar')), dst / 'kata-core.jar')
 
 def setup():
     s = LAB / 'server'
@@ -104,6 +106,7 @@ def client(name, fps=120, w=1280, h=720):
 
 def server():
     s = LAB / 'server'
+    mods(SERV / 'mods', s / 'mods', SERVER_MODS)
     box = s / 'console.in'
     box.write_text('')
     p = subprocess.Popen([str(JAVA), '-Xmx3G', '-jar', 'server.jar', 'nogui'], cwd=s, stdin=subprocess.PIPE, text=True)
