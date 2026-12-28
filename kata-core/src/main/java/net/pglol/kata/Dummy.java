@@ -64,6 +64,10 @@ public class Dummy extends PathAwareEntity {
     /** Whose friend it is, for the screens (-1 nobody's). */
     private static final TrackedData<Integer> FRIEND = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
 
+    /** Someone's squared up to it and it's seen them do it: hands up (see Awareness). */
+    private static final TrackedData<Boolean> WARY = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private int warySeen, waryUntil;
+
     private BlockPos home;
     private LivingEntity foe;
 
@@ -199,6 +203,25 @@ public class Dummy extends PathAwareEntity {
         return true;
     }
 
+    public boolean wary() {
+        return dataTracker.get(WARY);
+    }
+
+    /** Told each time it's looked, and there's someone in front of it squared up to it (every five ticks): it takes a moment to be sure. */
+    void facedBy(net.minecraft.server.network.ServerPlayerEntity p) {
+        if (foe != null || down() > 0 || friendly(p)) return;
+        warySeen = age <= waryUntil ? warySeen + 1 : 1;
+        waryUntil = age + 24;
+        if (warySeen < 3) return;
+        if (!wary()) dataTracker.set(WARY, true);
+        getLookControl().lookAt(p, 20, 20);
+    }
+
+    /** Has a life of its own to go about (someone in the street): it isn't for squaring up to. */
+    boolean living() {
+        return life != null;
+    }
+
     /** In a fight with someone (even someone too far off for this screen to have loaded). */
     public boolean inFight() {
         return getWorld().isClient ? dataTracker.get(FOE) >= 0 : foe != null;
@@ -236,6 +259,7 @@ public class Dummy extends PathAwareEntity {
     protected void initDataTracker(DataTracker.Builder b) {
         super.initDataTracker(b);
         b.add(GUARD, false);
+        b.add(WARY, false);
         b.add(MOVE, -1);
         b.add(MOVE_AT, 0);
         b.add(DOWN, 0);
@@ -564,6 +588,7 @@ public class Dummy extends PathAwareEntity {
         }
         getNavigation().stop();
         // While it's flying the dummy goes with its body; at rest, getting up takes a moment, then it's back on its feet.
+        if (resting && Pummel.under(this)) return; // (not while there's somebody on top of it)
         if (resting) bodyRested = true;
         if (resting && grounded()) dataTracker.set(DOWN, Math.min(down(), 24));
     }
@@ -639,6 +664,12 @@ public class Dummy extends PathAwareEntity {
         getNavigation().stop();
     }
 
+    /** Nothing more keeping it down: up from where it lies. */
+    void settled() {
+        bodyRested = true;
+        dataTracker.set(DOWN, 26);
+    }
+
     void knockdown(Vec3d v) {
         giveFall();
         knockedAt = age;
@@ -679,6 +710,7 @@ public class Dummy extends PathAwareEntity {
         super.tick();
         if (getWorld().isClient) return;
         if (home == null) home = getBlockPos();
+        if (wary() && (age > waryUntil || down() > 0)) dataTracker.set(WARY, false);
         if (down() > 0) dataTracker.set(DOWN, down() - 1);
         else relaunched = false;
         // Never up again while still in the air, nor before the body's been seen to come to rest (it may have
@@ -740,7 +772,7 @@ public class Dummy extends PathAwareEntity {
         }
 
         // Calm: let it go after a while, or if they're gone or far off.
-        if (foe != null) unseen = canSee(foe) ? 0 : unseen + 1;
+        if (foe != null && (age + getId()) % 5 == 0) unseen = canSee(foe) ? 0 : unseen + 5; // (a look costs a line through the world: not every tick)
         boolean letGo = training ? age > calmAt || foe != null && foe.squaredDistanceTo(this) > 20 * 20
             : foe != null && (foe.squaredDistanceTo(this) > 40 * 40 || unseen > 600);
         if (foe != null && (!foe.isAlive() || foe.isSpectator() || Meditation.untouchable(foe) || letGo
@@ -750,7 +782,7 @@ public class Dummy extends PathAwareEntity {
             dataTracker.set(FOE, -1);
         }
 
-        if (busy || Finisher.busy(this)) return;
+        if (busy || Finisher.busy(this) || Pummel.giving(this)) return;
         holdOn();
         if (Grapple.busy(this)) getNavigation().stop(); // caught in a hold (or holding one): it goes where it's taken
         else if (foe != null) fight(foe);
@@ -1454,6 +1486,10 @@ public class Dummy extends PathAwareEntity {
     private void attack(LivingEntity foe, double d, boolean air) {
         getNavigation().stop();
         if (swing != null || cooldown > 0) return;
+        if (Pummel.under(foe)) { // one of its own's on top of them: let them have it
+            cooldown = 8;
+            return;
+        }
         // One blow at a time, however many are in there: each to be seen, and met.
         if (pack(foe) > 0) for (Dummy m : getWorld().getEntitiesByClass(Dummy.class, foe.getBoundingBox().expand(5), m -> m != this && m.foe == foe && m.swing != null))
             if (m.contactAt - m.age > -5) {
@@ -1464,8 +1500,9 @@ public class Dummy extends PathAwareEntity {
         String[] picks;
         boolean breaker = !air && Flow.count(this) >= Flow.FULL; // (full: the heavy that goes through all of them)
         if (!air && Fighting.lying(foe, 40, 8)) { // on the floor: a kick down at them, or it waits for them to get up
-            if (random.nextFloat() < 0.6f) {
-                cooldown = 12;
+            if (random.nextFloat() < 0.35f + 0.1f * skill && Pummel.begin(this, foe)) return;
+            if (random.nextFloat() < 0.75f) {
+                cooldown = 6;
                 return;
             }
             picks = new String[] {"low_kick"};
@@ -1621,7 +1658,7 @@ public class Dummy extends PathAwareEntity {
     }
 
     /** Its own kind of damage: a fighter's strike, the same on every difficulty (mob attacks do nothing on Peaceful). */
-    private net.minecraft.entity.damage.DamageSource strikeSource() {
+    net.minecraft.entity.damage.DamageSource strikeSource() {
         var key = net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, net.minecraft.util.Identifier.of(KataCore.ID, "strike"));
         var type = getWorld().getRegistryManager().get(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).getEntry(key);
         return type.isPresent() ? new net.minecraft.entity.damage.DamageSource(type.get(), this) : getDamageSources().mobAttack(this);

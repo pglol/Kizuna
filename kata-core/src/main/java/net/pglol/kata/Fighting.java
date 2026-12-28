@@ -77,11 +77,20 @@ public final class Fighting {
      *  - knockdown: lands hard enough to put them down (for a heavy, only near full charge)
      */
     /**
-     * Thrown off a sprint: one committed straight punch, the run carried into it (an entry, not a
-     * flurry). Not in any deck: a left click while sprinting on the ground is always this.
+     * Thrown off a sprint: everything into one punch, the run and the whole body behind it, and a stumble
+     * out of it (now and then a fall: see client RunPunch). Not in any deck: a left click while sprinting on the ground is always this.
      */
     public static final Move RUN_THRUST = new Move("core:run_thrust", "Running thrust", Path.STRAIGHT, false, false, From.FRONT, false,
-        0.26f, 0.66f, 4, 0.55f, 0.05f, 1, 0, false, false, Role.OPENER);
+        0.30f, 1.15f, 5.5f, 0.55f, 0.05f, 1, 0, false, false, Role.OPENER);
+
+    /** The same with the button held through the run: cocked all the way in, and it sends them. As often as not they go down after it. */
+    public static final Move RUN_HAYMAKER = new Move("core:run_haymaker", "Running haymaker", Path.STRAIGHT, false, true, From.FRONT, false,
+        0.34f, 1.35f, 12f, 1.1f, 0.25f, 1, 0, false, true, Role.FINISHER);
+
+    /** One of the two thrown off a sprint. */
+    public static boolean offRun(Move m) {
+        return m == RUN_THRUST || m == RUN_HAYMAKER;
+    }
 
     public record Move(String id, String name, Path path, boolean lead, boolean heavy, From from, boolean spin,
                        float contact, float length, float damage, float push, float lift,
@@ -212,8 +221,8 @@ public final class Fighting {
 
     static void lookChosen(ServerPlayerEntity p, int a) {
         if (LOOKS.size() > 1024) LOOKS.clear();
-        LOOKS.put(p.getUuid(), a & 0x7FFF);
-        relayAround(p, KataNet.LOOK, a & 0x7FFF);
+        LOOKS.put(p.getUuid(), a & 0x3FFFF);
+        relayAround(p, KataNet.LOOK, a & 0x3FFFF);
     }
 
     /** The base of whoever this is (dummies and everything else: ordinary). */
@@ -278,6 +287,7 @@ public final class Fighting {
         java.util.List<Move> all = new java.util.ArrayList<>();
         for (Style st : STYLES) all.addAll(java.util.List.of(st.pool()));
         all.add(RUN_THRUST);
+        all.add(RUN_HAYMAKER);
         MOVES = all.toArray(new Move[0]);
     }
 
@@ -1190,25 +1200,69 @@ public final class Fighting {
     }
 
     /** Where a limp player's body really is, as their own game last told it: when, and its points (x, y, z in the world). */
-    private record Lying(int at, double[] pts) { }
+    private record Lying(int at, double[] pts, int up, double speed) { }
     private static final Map<Integer, Lying> LYING = new HashMap<>();
 
-    static void lies(Entity e, short[] p) {
-        int n = p.length / 3 * 3;
-        if (e.getServer() == null || n < 45) return;
+    static void lies(Entity e, Vec3d from, short[] p) {
+        if (e.getServer() == null || p.length < 46) return;
         double[] at = new double[45];
         for (int i = 0; i < 45; i++) {
             if (Math.abs(p[i]) > 8 * 256) return; // (nobody's arm is that long)
-            at[i] = p[i] / 256.0 + (i % 3 == 0 ? e.getX() : i % 3 == 1 ? e.getY() : e.getZ());
+            at[i] = p[i] / 256.0 + (i % 3 == 0 ? from.x : i % 3 == 1 ? from.y : from.z);
         }
         if (LYING.size() > 256) LYING.clear();
-        LYING.put(e.getId(), new Lying(e.getServer().getTicks(), at));
+        Lying was = LYING.get(e.getId());
+        int now = e.getServer().getTicks();
+        double speed = was == null || now - was.at > 10 || now == was.at ? 0 : Math.sqrt((at[0] - was.pts[0]) * (at[0] - was.pts[0]) + (at[1] - was.pts[1]) * (at[1] - was.pts[1]) + (at[2] - was.pts[2]) * (at[2] - was.pts[2])) / (now - was.at);
+        LYING.put(e.getId(), new Lying(now, at, p[45] < 0 ? -1 : p[45] % 2000, speed));
+    }
+
+    /** Rolling out from where they lay: hard to hit for the first of it, as any dodge. */
+    static void rolledOut(ServerPlayerEntity p) {
+        if (fresh(p) == null) return;
+        DODGE_AT.put(p.getUuid(), p.getServer().getTicks());
+        DODGE_KIND.put(p.getUuid(), 1);
+    }
+
+    /** On their own feet again. */
+    static void upAgain(Entity e) {
+        LYING.remove(e.getId());
+    }
+
+    private static Lying fresh(Entity e) {
+        Lying l = LYING.get(e.getId());
+        return l != null && e.getServer() != null && e.getServer().getTicks() - l.at < 8 ? l : null;
+    }
+
+    /** Limp right now, or no more than this far (of 1000) through getting up. */
+    static boolean limp(LivingEntity e, int up) {
+        Lying l = fresh(e);
+        return l != null && l.up <= up;
+    }
+
+    /** The body's all but come to a stop (or nobody's said how it's going). */
+    static boolean slowBody(LivingEntity e) {
+        Lying l = fresh(e);
+        return l == null || l.speed < 0.3;
+    }
+
+    /** The middle of the trunk, where the body lies. */
+    static Vec3d chest(LivingEntity e) {
+        Lying l = fresh(e);
+        return l == null ? e.getPos().add(0, 0.15, 0) : new Vec3d(l.pts[0] * 0.35 + l.pts[3] * 0.65, l.pts[1] * 0.35 + l.pts[4] * 0.65, l.pts[2] * 0.35 + l.pts[5] * 0.65);
+    }
+
+    /** Which way along the floor their head is from their hips, or null (not laid out, or not known). */
+    static Vec3d headward(LivingEntity e) {
+        Lying l = fresh(e);
+        Vec3d v = l == null ? Vec3d.ZERO : new Vec3d(l.pts[3] - l.pts[0], 0, l.pts[5] - l.pts[2]);
+        return v.length() < 0.2 ? null : v.normalize();
     }
 
     /** The nearest of their body to this point: where it lies if they're down, or anywhere up the height of them on their feet. */
     static Vec3d nearest(LivingEntity e, Vec3d from) {
-        Lying l = LYING.get(e.getId());
-        if (l != null && e.getServer() != null && e.getServer().getTicks() - l.at < 8) {
+        Lying l = fresh(e);
+        if (l != null) {
             Vec3d best = null;
             for (int i = 0; i < 45; i += 3) {
                 Vec3d q = new Vec3d(l.pts[i], l.pts[i + 1], l.pts[i + 2]), to = from.subtract(q);
@@ -1271,6 +1325,19 @@ public final class Fighting {
         }
     }
 
+    /** Who's off balance (thrown everything into a punch, stumbling after it), and till when (server ticks). */
+    private static final Map<UUID, Integer> REELING = new HashMap<>();
+
+    static void offBalance(LivingEntity e, int ticks) {
+        if (REELING.size() > 512) REELING.clear();
+        if (e.getServer() != null) REELING.put(e.getUuid(), e.getServer().getTicks() + ticks);
+    }
+
+    private static boolean caught(LivingEntity t) {
+        Integer u = REELING.remove(t.getUuid());
+        return u != null && t.getServer() != null && t.getServer().getTicks() <= u;
+    }
+
     public static int packVelocity(Vec3d v) {
         int x = MathHelper.clamp((int) Math.round(v.x * 64) + 128, 0, 255), y = MathHelper.clamp((int) Math.round(v.y * 64) + 128, 0, 255), z = MathHelper.clamp((int) Math.round(v.z * 64) + 128, 0, 255);
         return x << 16 | y << 8 | z;
@@ -1319,8 +1386,18 @@ public final class Fighting {
         return 1 | GUARD_SIDE.getOrDefault(p.getUuid(), 0) << 1;
     }
 
+    /** When each player was last heard to be squared up: on someone, hands up or swinging (told every second while they are). */
+    private static final Map<UUID, Integer> SQUARED = new HashMap<>();
+
+    static boolean squared(ServerPlayerEntity p) {
+        Integer at = SQUARED.get(p.getUuid());
+        return guarding(p) || at != null && p.getServer().getTicks() - at <= 25;
+    }
+
     static void stance(ServerPlayerEntity p, int stance) {
         STANCE.put(p.getUuid(), stance & 3);
+        if ((stance & KataNet.AT_EASE) != 0) SQUARED.remove(p.getUuid());
+        else SQUARED.put(p.getUuid(), p.getServer().getTicks());
         if (STANCE.size() > 1024) STANCE.clear();
         relay(p, KataNet.STANCE, stance & (3 | KataNet.AT_EASE));
     }
@@ -1501,6 +1578,7 @@ public final class Fighting {
         }
         aimAt(p, target >= 0 ? p.getWorld().getEntityById(target) : null);
         relay(p, KataNet.STRIKE, packed);
+        if (offRun(m)) offBalance(p, Math.round((m.length() - m.contact()) * 20) - 1);
         Meditation.stop(p); // a strike thrown ends any meditation
         if (target < 0 || guarding(p)) {
             dbg(p, target < 0 ? 4 : 5, 0);
@@ -1715,6 +1793,7 @@ public final class Fighting {
             dealt = true;
             return true;
         }
+        if (hit) Pummel.broken(t);
         if (hit) Injuries.struck(t, part, power, m.heavy());
         // The finishing blow (a death, or a bout's knockout): the moment held for both of them (the world slows,
         // K.O.), and a dead body sent the way the blow drove it, as hard as it was thrown.
@@ -1740,6 +1819,9 @@ public final class Fighting {
         boolean downing = m.heavy() ? power >= 0.75f || (charge > 0.2 && power >= 0.35f) : m.knockdown() || (charge > 0.3 && m.push() > 0);
         // Just put down and getting up: not put straight back down (no keeping someone on the floor).
         boolean downs = !tanked && m.from() != From.AIR && downing && !justDowned(t, 70);
+        // Caught stumbling out of a punch they put everything into: nothing under them, over they go.
+        final boolean swept = !tanked && caught(t);
+        downs |= swept || m == RUN_HAYMAKER && !tanked;
         for (Landed l : LANDED) l.landed(by, t, m, part, power, downs);
         // The breaker, or a held blow well into a roll: off their feet, whatever.
         final boolean wrecked = (Flow.landed(by, t, m, power, counter, look) || roll >= 4 && m.heavy() && power >= 0.35f && m.from() != From.AIR) && !tanked;
@@ -1754,8 +1836,9 @@ public final class Fighting {
         double fl = Math.max(1e-3, Math.hypot(from.x, from.z)), sideOnR = (from.x * -Math.cos(ty) + from.z * -Math.sin(ty)) / fl;
         boolean fromRight = strikeSide != 0 ? strikeSide > 0 : Math.abs(sideOnR) > 0.5 || strikeRight == null ? sideOnR > 0 : !strikeRight;
         // How charged a heavy was (0 barely, 1 half, 2 well): the impact frame it gets.
-        int tier = !m.heavy() ? 0 : power < 0.4f ? 0 : power < 0.8f ? 1 : 2;
-        int react = part.ordinal() | m.path().ordinal() << 2 | (fromRight ? 1 << 7 : 0) | (m.heavy() ? 1 << 8 : 0) | tier << 9;
+        boolean big = m.heavy() || m == RUN_THRUST; // (everything they had: it rocks them as a heavy does)
+        int tier = m == RUN_THRUST ? 1 : !m.heavy() ? 0 : power < 0.4f ? 0 : power < 0.8f ? 1 : 2;
+        int react = part.ordinal() | m.path().ordinal() << 2 | (fromRight ? 1 << 7 : 0) | (big ? 1 << 8 : 0) | tier << 9;
         relayAround(t, KataNet.HIT, react);
         if (tanked) {
             t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, SoundCategory.PLAYERS, 0.8f, 0.8f);
@@ -1766,7 +1849,7 @@ public final class Fighting {
         }
         // Hitstun: long enough for the attacker's next strike in the string to arrive first.
         int stop = stopTicks(m, power);
-        int stun = Math.round(m.length() * 20 * 0.85f) + (m.heavy() ? 6 : 3) + stop;
+        int stun = Math.round((m == RUN_THRUST ? 0.7f : m.length()) * 20 * 0.85f) + (m.heavy() ? 6 : 3) + stop;
         // The longer the string, the less each hit holds them (they come back into it): no endless strings.
         stun = Math.max(stop + 3, Math.round(stun * Math.max(0.55f, 1 - 0.06f * inString)));
         flinch(t, stun);
@@ -1783,6 +1866,16 @@ public final class Fighting {
         // one it hits on with it.
         Vec3d mom = momentum(by);
         double momH = Math.hypot(mom.x, mom.z);
+        if (swept) {
+            // The way it hit them: the top of them goes with it, their feet the other way.
+            Vec3d go = new Vec3d(look.x, 0, look.z);
+            go = go.lengthSquared() < 1e-6 ? Vec3d.fromPolar(0, by.getYaw()) : go.normalize();
+            final Vec3d kv = go.multiply(m.heavy() ? 0.32 + 0.16 * power : 0.22).add(0, m.heavy() ? 0.36 : 0.32, 0);
+            relayAround(t, KataNet.SWEPT, 0);
+            afterStop(t, Math.min(stop, 2), () -> knockdown(t, kv, 0.6, 0.46));
+            t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 1f, 0.8f);
+            return true;
+        }
         if (launching && t.isOnGround()) {
             launch(by, t, look);
             t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 0.9f, 1.2f);
@@ -1842,7 +1935,7 @@ public final class Fighting {
             // How far it carries them (blocks): a light, a short slide the striker follows in on; a foot driven
             // straight in, further; a heavy, right across the ground.
             boolean thrust = m.path() == Path.FRONT_KICK || m.path() == Path.SIDE_KICK || m.path() == Path.BACK_KICK || m.path() == Path.DROPKICK;
-            final double far = (m.heavy() ? 1.0 + sh * 1.6 : 0.35 + sh * 0.75) * (thrust ? 1.35 : 1) * (1 + 0.12 * roll);
+            final double far = m == RUN_THRUST ? 2.6 : (m.heavy() ? 1.0 + sh * 1.6 : 0.35 + sh * 0.75) * (thrust ? 1.35 : 1) * (1 + 0.12 * roll);
             float lift0 = m.lift() > 0 ? m.lift() * (m.heavy() ? 0.6f + 0.6f * power : 1) : 0;
             // An uppercut under the chin rocks them up onto their toes (a little air under the heels).
             final float lift = m.path() == Path.UPPER && part == Part.HEAD ? Math.max(lift0, m.heavy() ? 0.2f : 0.12f) : lift0;

@@ -22,7 +22,7 @@ final class FinishForm {
 
     private static final Map<String, float[]> SHAPES = new HashMap<>();
 
-    private static void shape(String name, String is) {
+    static void shape(String name, String is) {
         SHAPES.put(name, words(new float[N], is));
     }
 
@@ -112,9 +112,9 @@ final class FinishForm {
     }
 
     /** A shape at a time (seconds), with anything of it changed. */
-    private record At(float t, float[] v) { }
+    record At(float t, float[] v) { }
 
-    private static At at(double t, String shape, String... but) {
+    static At at(double t, String shape, String... but) {
         float[] v = SHAPES.get(shape).clone();
         for (String b : but) words(v, b);
         return new At((float) t, v);
@@ -157,9 +157,26 @@ final class FinishForm {
         return Finisher.KINDS[which].length() / 20f;
     }
 
+    /** The same shape thrown off the other side. */
+    static float[] mirror(float[] v) {
+        float[] o = v.clone();
+        for (int i : new int[] {Z, W, Y, C + 1, C + 2, H + 1}) o[i] = -v[i];
+        for (int i = 0; i < 4; i++) {
+            int s = i == 1 || i == 2 ? -1 : 1;
+            o[A + i] = v[L + i] * s;
+            o[L + i] = v[A + i] * s;
+            o[R + i] = v[K + i] * s;
+            o[K + i] = v[R + i] * s;
+        }
+        return o;
+    }
+
     /** Every channel of one of the two, s seconds in. */
     private static float[] value(int which, boolean on, float s) {
-        At[] run = SCENES.get(Finisher.KINDS[which].id())[on ? 1 : 0];
+        return value(SCENES.get(Finisher.KINDS[which].id())[on ? 1 : 0], s);
+    }
+
+    static float[] value(At[] run, float s) {
         int n = run.length;
         float[] t = new float[n], v = new float[n], o = new float[N];
         for (int i = 0; i < n; i++) t[i] = run[i].t;
@@ -179,7 +196,11 @@ final class FinishForm {
 
     /** The body, standing where it is and facing down the line (its place is put on after: see Finish). w: how far into it. */
     static void pose(Pose out, int which, boolean on, float s, float w) {
-        float[] v = value(which, on, s);
+        pose(out, value(which, on, s), w, false);
+    }
+
+    /** A body in this shape; kneeling: its knees may be what it's resting on. */
+    static void pose(Pose out, float[] v, float w, boolean kneeling) {
         out.gait = true;
         out.headFollow = w;
         for (int i = 0; i < 3; i++) out.offset[i] *= 1 - w;
@@ -192,7 +213,7 @@ final class FinishForm {
         limb(out, Bone.LEFT_LEG, Bone.LEFT_SHIN, w, v, K);
         // On the floor, the hips are as high as the legs under them hold them (worked out, so nobody floats or sinks).
         float ground = 1 - MathHelper.clamp(v[U] / 0.35f, 0, 1);
-        out.offset[1] += w * ground * (12 - Math.max(under(v[R], v[R + 3]), under(v[K], v[K + 3])));
+        out.offset[1] += w * ground * (12 - Math.max(under(v[R], v[R + 3], kneeling), under(v[K], v[K + 3], kneeling)));
         if (v[T] != 0) Fight.tipAboutWaist(out, new Vector3f(1, 0, 0), v[T] * w);
         if (v[W] != 0) Fight.tipAboutWaist(out, new Vector3f(0, 0, 1), v[W] * w);
         out.headFollow = w;
@@ -203,8 +224,9 @@ final class FinishForm {
         Fluid.toward(out, lower, w, Math.max(0, v[at + 3]), 0, 0);
     }
 
-    private static float under(float thigh, float knee) {
-        return 6 * MathHelper.cos((float) Math.toRadians(thigh)) + 6 * MathHelper.cos((float) Math.toRadians(thigh + knee));
+    private static float under(float thigh, float knee, boolean kneeling) {
+        float down = 6 * MathHelper.cos((float) Math.toRadians(thigh)) + 1.8f;
+        return Math.max(kneeling ? down : 0, 6 * MathHelper.cos((float) Math.toRadians(thigh)) + 6 * MathHelper.cos((float) Math.toRadians(thigh + knee)));
     }
 
     /** Which limb is landing it, for its light: the leg or the arm, by finisher and hit. */

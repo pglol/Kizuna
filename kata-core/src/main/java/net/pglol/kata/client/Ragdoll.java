@@ -234,6 +234,14 @@ public final class Ragdoll {
     /** The next one to go limp pitches over this fast as it falls (radians a second; a long fall tumbles, it doesn't drop standing). */
     static double nextTopple = 0.5;
 
+    private static final java.util.Map<Integer, Long> SWEPT = new java.util.HashMap<>();
+
+    /** Their feet are going out from under them: the fall about to start turns them right over. */
+    static void sweep(int id) {
+        if (SWEPT.size() > 64) SWEPT.clear();
+        SWEPT.put(id, System.nanoTime());
+    }
+
     /** Go limp from the pose last shown, carrying on at velocity v (blocks per second). */
     public static void start(LivingEntity p, Pose from, float bodyYaw, Vec3d v) {
         float before = Animator.sized(p);
@@ -278,7 +286,14 @@ public final class Ragdoll {
         // Knocked off its feet it goes over the way it's sent, head first or feet first (the same for everyone
         // watching), it doesn't sail off standing; and the guard it had falls open.
         double go = Math.hypot(v.x, v.z);
-        if (r.combat && go > 2.5) {
+        Long sw = SWEPT.remove(p.getId());
+        if (sw != null && System.nanoTime() - sw < 1_000_000_000L && go > 0.5) {
+            // Slipped: the head goes the way the blow went, the feet up the other way, clean over in the air.
+            r.measure();
+            double w = 9.5 / 240;
+            r.solid(r.mvx, r.mvy, r.mvz, v.z / go * w, 0, -v.x / go * w, 1);
+            r.loose = true;
+        } else if (r.combat && go > 2.5) {
             r.measure();
             double w = (2.6 + Math.min(2.2, go * 0.16)) / 240 * (spin > -0.12 ? 1 : -1);
             r.solid(r.mvx, r.mvy, r.mvz, v.z / go * w, spin * 2 / 240, -v.x / go * w, 0.9);
@@ -865,6 +880,33 @@ public final class Ragdoll {
     Vec3d pinHips;
 
     /** Driven down out of a slam: let go of, all of it going this way (blocks a second). */
+    /** Where one of its points is. */
+    Vec3d at(int i) {
+        return new Vec3d(x[i], y[i], z[i]);
+    }
+
+    /** Kept down: somebody's on top of it. */
+    void hold() {
+        still = 0;
+        if (getUp < 0) return;
+        getUp = told = -1;
+        comeRound = quickUp = false;
+    }
+
+    /** How far through getting up it is (0 while it's limp). */
+    float risen() {
+        return Math.max(0, getUp);
+    }
+
+    /** Struck where it lies: the chest driven down, the head and limbs jumping off the floor with it (v: blocks a tick). */
+    void jar(double v) {
+        double k = 20 / 240.0 * v;
+        for (int i = 0; i < N; i++) {
+            boolean trunk = i == PELVIS || i == NECK || i == RS || i == LS || i == RHIP || i == LHIP;
+            py[i] -= trunk ? -k * 0.4 : k * (i == HEAD ? 0.8 : i == RH || i == LH || i == RF || i == LF ? 1.3 : 0.9);
+        }
+    }
+
     void drive(Vec3d v) {
         pinHead = pinHips = null;
         for (int i = 0; i < N; i++) {

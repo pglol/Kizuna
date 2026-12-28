@@ -185,6 +185,21 @@ public final class KataNet {
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Server -> everyone near: a ground pummel begins (see Pummel): who, on whom, which (-1: cut short), kneeling where and facing which way. */
+    public record PummelOf(int by, int on, int which, double x, double y, double z, float yaw) implements CustomPayload {
+        public static final Id<PummelOf> ID = new Id<>(Identifier.of(KataCore.ID, "pummel_of"));
+        public static final PacketCodec<RegistryByteBuf, PummelOf> CODEC = PacketCodec.of((v, b) -> {
+            b.writeVarInt(v.by);
+            b.writeVarInt(v.on);
+            b.writeVarInt(v.which);
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.yaw);
+        }, b -> new PummelOf(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat()));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Server -> everyone near: a finisher begins (see Finisher): who, on whom, which, from where and which way. */
     public record FinishOf(int by, int on, int which, double x, double y, double z, float yaw) implements CustomPayload {
         public static final Id<FinishOf> ID = new Id<>(Identifier.of(KataCore.ID, "finish_of"));
@@ -226,6 +241,8 @@ public final class KataNet {
 
     /** Act mode meaning "crouched to catch a landing" (for the server's fall damage; not shown). */
     public static final int BRACE = 31;
+    /** Limp (client Parkour.Mode.RAGDOLL) and landing (LAND), as an Act's mode. */
+    static final int LAND_ACT = 8, RAGDOLL_ACT = 10;
     /** Act mode meaning "slammed into a wall"; side carries the speed (twentieths of a block a tick). */
     public static final int IMPACT = 32;
     /** The parkour mode a body stuck stunned against a wall it was knocked into is in (as its number is sent). */
@@ -279,6 +296,10 @@ public final class KataNet {
     /** Flow, fighting several at once (see Flow). Server -> everyone seeing them (FightOf): how much they have (a), the turn, the breaker (a: who it hit). */
     /** Server -> everyone seeing them (FightOf, a: 1 or 0): one blow from the end, open to a finisher. */
     public static final int OPEN = 81;
+    /** Client -> server (Fight, a: who): down onto them, to pummel them where they lie (see Pummel). */
+    public static final int PUMMEL = 82;
+    /** S2C: caught off balance, their feet are going out from under them (the knockdown that follows turns them right over). */
+    public static final int SWEPT = 83;
     public static final int FLOW = 78, TURN = 79, BREAK = 80;
     /** How a player looks fighting, as they picked it (C2S and back out): a = three bits a part (see client Look). */
     public static final int LOOK = 77;
@@ -304,6 +325,7 @@ public final class KataNet {
                 if (other != p && ServerPlayNetworking.canSend(other, SwingOf.ID)) ServerPlayNetworking.send(other, new SwingOf(p.getId(), payload.top(), payload.held()));
         });
         PayloadTypeRegistry.playS2C().register(FinishOf.ID, FinishOf.CODEC);
+        PayloadTypeRegistry.playS2C().register(PummelOf.ID, PummelOf.CODEC);
         PayloadTypeRegistry.playS2C().register(Dent.ID, Dent.CODEC);
         PayloadTypeRegistry.playC2S().register(Rag.ID, Rag.CODEC);
         PayloadTypeRegistry.playS2C().register(RagOf.ID, RagOf.CODEC);
@@ -318,7 +340,10 @@ public final class KataNet {
             }
             // A fighter who's down goes where its body is, and gets up where that has come to rest.
             if (p.getWorld().getEntityById(payload.dead()) instanceof Dummy down && down.isAlive() && payload.points().length > 46 && !Grapple.busy(down))
+                {
+                Fighting.lies(down, new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points());
                 down.settleAt(new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points()[45] >= 0);
+            }
             if (Math.abs(payload.ax() - p.getX()) > 96 || Math.abs(payload.az() - p.getZ()) > 96) return;
             for (ServerPlayerEntity other : p.getServerWorld().getPlayers()) {
                 if (other != p && other.squaredDistanceTo(p) < 96 * 96 && ServerPlayNetworking.canSend(other, Corpse.ID)) ServerPlayNetworking.send(other, payload);
@@ -332,7 +357,7 @@ public final class KataNet {
             // Lying there limp (not already getting up): grabbable by the collar.
             short[] pts = payload.points();
             if (pts.length < 46 || pts[45] < 0 || pts[45] % 2000 < 150) Fighting.ragged(p);
-            Fighting.lies(p, pts);
+            Fighting.lies(p, p.getPos(), pts);
             for (ServerPlayerEntity other : PlayerLookup.tracking(p)) {
                 if (other != p && ServerPlayNetworking.canSend(other, RagOf.ID)) ServerPlayNetworking.send(other, new RagOf(p.getId(), payload.points()));
             }
@@ -358,6 +383,7 @@ public final class KataNet {
                 case STYLE -> Fighting.styleChosen(p, payload.a());
                 case LOOK -> Fighting.lookChosen(p, payload.a());
                 case CLINCH -> Grapple.clinch(p, payload.a());
+                case PUMMEL -> Pummel.ask(p, payload.a());
                 case CLINCH_HIT -> Grapple.hit(p, payload.a());
                 case CLINCH_THROW -> Grapple.throwThem(p, payload.a(), payload.b());
                 case STRUGGLE -> Grapple.struggle(p, payload.a());
@@ -388,6 +414,11 @@ public final class KataNet {
             }
             int mode = Math.max(0, Math.min(23, payload.mode())), side = Math.max(-1, Math.min(63, payload.side())); // (a landing: kind | way << 2 | held 16 | burst 32; a climb over a wall is 5)
             MODES.put(p.getUuid(), new int[] {mode, side});
+            if (mode != RAGDOLL_ACT) {
+                if (mode == LAND_ACT && (side & 3) == 1) Fighting.rolledOut(p);
+                Fighting.upAgain(p);
+                Pummel.escaped(p); // rolled out from under it
+            }
             if (MODES.size() > 1024) MODES.clear();
             for (ServerPlayerEntity other : PlayerLookup.tracking(p)) {
                 if (other != p && ServerPlayNetworking.canSend(other, ActOf.ID)) ServerPlayNetworking.send(other, new ActOf(p.getId(), mode, side));

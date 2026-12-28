@@ -110,6 +110,10 @@ public final class Animator {
         float backW;
         // Movement, from position (works for other players too).
         float fwd, side, accFwd, accSide, lastYaw, yawRate;
+        /** Which way they're going over the ground, and how fast that's turning (by the keys or by looking round, all one). */
+        float going, turning;
+        /** Which way the body was drawn facing when it was last limp. */
+        float lay;
         /** Flying (creative): how much it shows, the smoothed velocity, and the body's pitch and bank on springs. */
         float flyW, flyPitch, flyPitchV, flyRoll, flyRollV, flyT;
         /** Up out of a slide into the run: time left of the rise (seconds). */
@@ -233,6 +237,8 @@ public final class Animator {
                     // Up the way it landed (see Ragdoll.UPS), and round to where you face only as it steps up.
                     shown = r.rise(p, p.getLerpedPos(td), by, td, MathHelper.lerp(td, p.prevPitch, p.getPitch()), MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw));
                 }
+                if (!previewing) HeadTurn.ease(p, td, by, shown, !r.resting());
+                s.lay = by;
                 s.out = shown;
                 s.first = true; // the springs pick up from wherever this leaves the body
                 // Noted as drawn, so getting up (or catching a ledge) eases out of it, not a cut.
@@ -247,6 +253,8 @@ public final class Animator {
             String how = gone == null ? (rv.mode() == Parkour.Mode.LAND ? "rolled up off the ground" : rv.mode() == Parkour.Mode.HANG ? "caught a ledge" : "got up") : gone.finished() ? "got up" : gone.resting() ? String.format(java.util.Locale.ROOT, "get-up cut at %.0f%%", gone.getUp * 100) : "cut while still limp";
             Telemetry.note(p.getId(), "RAGDOLL", "up: " + how + ", into " + rv.mode() + (rv.mode() == Parkour.Mode.LAND ? " kind " + Parkour.landKind(rv.side()) : ""));
             Ragdoll.stop(p);
+            LAY.put(p.getId(), new Lay(rootOf(s.out), s.lay));
+            if (LAY.size() > 128) LAY.clear();
             // Nothing from before the fall carries on in the springs.
             for (float[] v : s.vel) java.util.Arrays.fill(v, 0);
             java.util.Arrays.fill(s.offVel, 0);
@@ -417,7 +425,6 @@ public final class Animator {
         LeapTurn.apply(p, out); // round once on the way over a gap, on into a wall run or the ground
         Fight.styleLayer(p, td, dt, out);
         Fight.breathLayer(p, td, dt, out); // out of breath: it shows // squared up in your style (over the fight's own guard)
-        Fight.runLegs(p, td, out); // the running thrust: the stride carried into the plant and the drive
         Rigging.repin(p, td, out); // holding on: the hands stay on the chain through a kick
         Clips.pose(p, out); // authored animations: a move's own, or one an addon plays
         net.pglol.kata.api.client.KataClientApi.runLayers(p, td, out); // addons' layers (a weapon held, a power)
@@ -428,18 +435,23 @@ public final class Animator {
         Contact.slip(p, td, out); // a slip: off the line of what's coming
         Grip.pose(p, out); // a grapple over everything
         Bow.pose(p, out);
-        if (!(Fight.previewing && p == MinecraftClient.getInstance().player)) Finish.pose(p, td, out); // a finisher, over all of it
+        if (!(Fight.previewing && p == MinecraftClient.getInstance().player)) {
+            Finish.pose(p, td, out); // a finisher, over all of it
+            Pummels.pose(p, td, out);
+        }
         // Last: nothing jumps from one frame to the next (not for a frame export, whose frames are posed
         // out of time: those show the raw shape, snaps and all, for reviewing the moves themselves).
         // (The deck's preview is drawn from the same player as the body in the world, in the same frame:
         // it keeps its own track, so neither drags the other.)
         boolean preview = Fight.previewing && p == MinecraftClient.getInstance().player;
         // The body's weight: sway, blows, contact (see Physique).
-        if (!preview && Fight.previewFixed < 0 && !Finish.on(p.getId())) Physique.apply(p, td, out);
+        if (!preview && Fight.previewFixed < 0 && !Finish.on(p.getId()) && !Pummels.giving(p.getId())) Physique.apply(p, td, out);
         // The feet on the real ground under them (a step, a kerb, a ledge's edge): last on the legs, so it
         // stays out of everything that owns them.
-        if (!preview) ground(p, td, dt, out, Parkour.view(p).mode() == Parkour.Mode.NONE && Rigging.of(p) == Rigging.Mode.NONE && !Fight.kicking(p) && !Finish.on(p.getId()));
+        if (!preview) ground(p, td, dt, out, Parkour.view(p).mode() == Parkour.Mode.NONE && Rigging.of(p) == Rigging.Mode.NONE && !Fight.kicking(p) && !Finish.on(p.getId()) && !Pummels.giving(p.getId()) && !Fight.allOut(p));
+        if (preview && Fight.previewRun) MoveForm.show(out, Fight.secs(Fight.previewStart), Look.mine(Look.RUN));
         if (Fight.previewFixed < 0) Fluid.settle(preview ? ~p.getId() : p.getId(), out);
+        if (!preview) HeadTurn.ease(p, td, MathHelper.lerpAngleDegrees(td, p.prevBodyYaw, p.bodyYaw), out, false);
         if (!preview) Rigging.pinHands(p, td, out); // hands on a chain stay exactly on it, whatever's drawn over them
         if (!preview) Rigging.pinFeet(p, td, out); // and feet on one
         if (!preview) Contact.record(p, out, td); // where its limbs are, for anything that has to meet them
@@ -469,6 +481,64 @@ public final class Animator {
     /** How much of the limp shows, per body (eased: 1 walking about, 0 hanging, climbing, on a wall, flying). */
     private static final java.util.Map<Integer, Float> LIMP_K = new java.util.HashMap<>();
 
+    /** How a body lay when it stopped being limp: its turn, and which way it was drawn facing. */
+    private record Lay(Quaternionf root, float yaw) {}
+
+    private static final java.util.Map<Integer, Lay> LAY = new java.util.HashMap<>();
+
+    private static Quaternionf rootOf(Pose p) {
+        return new Quaternionf().rotationZYX(p.rad(Bone.ROOT, Pose.ROLL), p.rad(Bone.ROOT, Pose.YAW), p.rad(Bone.ROOT, Pose.PITCH));
+    }
+
+    /**
+     * Rolling out from lying: on from however the body lies (never stood up first and thrown over from there). It gathers
+     * itself, goes over once the way it's told, no more of a turn than it needs, and comes up on its feet.
+     */
+    private static void floorRoll(PlayerEntity p, Pose out, float k, float side, boolean back) {
+        float w = smooth(MathHelper.clamp(k / 0.2f, 0, 1)) * (1 - smooth(MathHelper.clamp((k - 0.8f) / 0.2f, 0, 1)));
+        float ball = smooth(MathHelper.clamp(k / 0.3f, 0, 1)) * (1 - smooth(MathHelper.clamp((k - 0.62f) / 0.34f, 0, 1)));
+        if (side != 0) out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + 90 * side * (1 - smooth(MathHelper.clamp((k - 0.66f) / 0.34f, 0, 1))));
+        Fluid.toward(out, Bone.RIGHT_LEG, w, -112 * ball - 10, 0, 8);
+        Fluid.toward(out, Bone.LEFT_LEG, w, -98 * ball - 24 * (1 - ball), 0, -8);
+        Fluid.toward(out, Bone.RIGHT_SHIN, w, 122 * ball + 14, 0, 0);
+        Fluid.toward(out, Bone.LEFT_SHIN, w, 112 * ball + 34 * (1 - ball), 0, 0);
+        Fluid.toward(out, Bone.RIGHT_ARM, w, -62 * ball, 0, 18);
+        Fluid.toward(out, Bone.LEFT_ARM, w, -58 * ball, 0, -22);
+        Fluid.toward(out, Bone.RIGHT_FOREARM, w, 20 + 76 * ball, 0, 0);
+        Fluid.toward(out, Bone.LEFT_FOREARM, w, 20 + 76 * ball, 0, 0);
+        Fluid.toward(out, Bone.CHEST, w, 48 * ball, 0, 8 * ball);
+        Fluid.toward(out, Bone.HEAD, w, 40 * ball, 0, 0);
+        Quaternionf up = rootOf(out);
+        Vector3f axis = new Quaternionf().rotationY((float) Math.toRadians(out.get(Bone.ROOT, Pose.YAW))).transform(new Vector3f(1, 0, back ? 0.42f : -0.42f).normalize());
+        Lay lay = LAY.get(p.getId());
+        Quaternionf from = lay == null ? null : new Quaternionf().rotationY((float) Math.toRadians(MathHelper.wrapDegrees(lay.yaw - p.bodyYaw))).mul(lay.root);
+        // Joined where the turn's nearest to how it lies.
+        float at = 120;
+        if (from != null) {
+            float best = -1;
+            for (int a = 70; a <= 210; a += 10) {
+                float dot = Math.abs(new Quaternionf().rotationAxis((float) Math.toRadians(back ? -a : a), axis).mul(up).dot(from));
+                if (dot > best) {
+                    best = dot;
+                    at = a;
+                }
+            }
+        }
+        float turn = MathHelper.lerp(smooth(MathHelper.clamp(k / 0.86f, 0, 1)), at, 360);
+        Fight.tip(out, axis, back ? -turn : turn);
+        float join = 1 - smooth(MathHelper.clamp(k / 0.42f, 0, 1));
+        if (from != null && join > 0) {
+            Quaternionf now = rootOf(out), q = new Quaternionf(now).slerp(from, join);
+            Vector3f a = now.transform(new Vector3f(0, -12, 0)), b = q.transform(new Vector3f(0, -12, 0));
+            out.offset[0] += a.x - b.x;
+            out.offset[1] += a.y - b.y;
+            out.offset[2] += a.z - b.z;
+            Vector3f e = new org.joml.Matrix3f().set(q).getEulerAnglesZYX(new Vector3f());
+            out.set(Bone.ROOT, (float) Math.toDegrees(e.x), (float) Math.toDegrees(e.y), (float) Math.toDegrees(e.z));
+        }
+        hug(out, 1 - smooth(MathHelper.clamp((k - 0.88f) / 0.12f, 0, 1)));
+    }
+
     /**
      * Caught landings that move (see Parkour.land): drawn over the springs, since the roll turns the body
      * right over (springs on angles would take it round the long way).
@@ -493,11 +563,15 @@ public final class Animator {
         // Rolls and scrambles go the way the body was going: sideways, it turns into it (and back out to
         // where it faced as it comes up); backwards, a back roll, or a scramble sat back on the hands.
         float side = way == Parkour.WAY_LEFT ? -1 : way == Parkour.WAY_RIGHT ? 1 : 0;
-        if (side != 0) {
+        if (side != 0 && !(kind == Parkour.LAND_ROLL && (v.side() & Parkour.FROM_FLOOR) != 0)) {
             float turnIn = smooth(MathHelper.clamp(k / 0.14f, 0, 1)) * (1 - smooth(MathHelper.clamp((k - 0.78f) / 0.2f, 0, 1)));
             out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + 90 * side * turnIn);
         }
         boolean back = way == Parkour.WAY_BACK;
+        if (kind == Parkour.LAND_ROLL && (v.side() & Parkour.FROM_FLOOR) != 0) {
+            floorRoll(p, out, k, side, back);
+            return;
+        }
         if (kind == Parkour.LAND_ROLL) {
             // A tight ball: knees to the chest, chin tucked, arms wrapped in, so it rolls on its back and
             // shoulders, round, not a stiff body turned over.
@@ -923,6 +997,12 @@ public final class Animator {
         float yr = MathHelper.wrapDegrees(p.headYaw - p.prevHeadYaw) * 20;
         s.yawRate += (yr - s.yawRate) * (1 - (float) Math.exp(-dt / 0.2f));
         s.lastYaw = face;
+        if (vx * vx + vz * vz > 9) {
+            float g = (float) Math.toDegrees(Math.atan2(-vx, vz)), by = MathHelper.wrapDegrees(g - s.going);
+            float rate = dt > 0 && Math.abs(by) < 100 ? MathHelper.clamp(by / dt, -420, 420) : 0; // (turned right round is the dig's)
+            s.turning += (rate - s.turning) * (1 - (float) Math.exp(-dt / (Math.abs(rate) > Math.abs(s.turning) ? 0.09f : 0.24f))); // (into it at once, out of it easily)
+            s.going = g;
+        } else s.turning *= (float) Math.exp(-dt / 0.2f);
     }
 
     private static Pose target(PlayerEntity p, float td, State s, float dt) {
@@ -1008,8 +1088,9 @@ public final class Animator {
         // front of its swing), not Minecraft's own count of distance.
         if (p == MinecraftClient.getInstance().player && ground && !special) {
             float stepW = s.gaitW * (1 - s.air);
-            if (stepW > 0.25f && s.lastSn != 0 && Math.signum(sn) != Math.signum(s.lastSn)) Footsteps.step(p, stepW, s.run);
-            s.lastSn = sn == 0 ? 1e-4f : sn;
+            float beat = s.run > 0.5f && Look.of(p, Look.RUN) == Look.SCRAPPY ? MathHelper.sin(phase * MoveForm.QUICK) : sn;
+            if (stepW > 0.25f && s.lastSn != 0 && Math.signum(beat) != Math.signum(s.lastSn)) Footsteps.step(p, stepW, s.run);
+            s.lastSn = beat == 0 ? 1e-4f : beat;
         }
         // Rough: no two steps quite the same when pushing it (a little more or less on each one).
         float rough = 1 + 0.16f * jitter(MathHelper.floor(phase / MathHelper.PI)) * (fast + run);
@@ -1050,15 +1131,15 @@ public final class Animator {
         // at the elbow, bouncing with each stride, a bit out from the body (delinquent, not textbook).
         float armAmp = (34 + 24 * fast) * rough * (1 - 0.6f * Math.abs(sideK));
         float rSwing = -c * armAmp * w, lSwing = c * armAmp * w;
-        float back = 68 * rough;
-        o.set(Bone.RIGHT_ARM, Pose.PITCH, MathHelper.lerp(run, rSwing, w * (back + c * 20 + Math.abs(sn) * 6)));
-        o.set(Bone.LEFT_ARM, Pose.PITCH, MathHelper.lerp(run, lSwing, w * (back - c * 20 + Math.abs(sn) * 6)));
+        float back = 34 * rough; // (on top of the lean and the hunch: in all, trailing out long behind, below the shoulders)
+        o.set(Bone.RIGHT_ARM, Pose.PITCH, MathHelper.lerp(run, rSwing, w * (back + c * 9 + Math.abs(sn) * 4)));
+        o.set(Bone.LEFT_ARM, Pose.PITCH, MathHelper.lerp(run, lSwing, w * (back - c * 9 + Math.abs(sn) * 4)));
         // Running, the swept-back arms flap loose with each stride (out and in, a beat behind it).
-        o.set(Bone.RIGHT_ARM, Pose.ROLL, 5 + w * (2 + 9 * fast + 17 * run + run * 9 * MathHelper.sin(phase + 0.9f)));
-        o.set(Bone.LEFT_ARM, Pose.ROLL, -5 - w * (2 + 9 * fast + 17 * run - run * 9 * MathHelper.sin(phase + 0.9f)));
+        o.set(Bone.RIGHT_ARM, Pose.ROLL, 5 + w * (2 + 9 * fast + 8 * run + run * 4 * MathHelper.sin(phase + 0.9f)));
+        o.set(Bone.LEFT_ARM, Pose.ROLL, -5 - w * (2 + 9 * fast + 8 * run - run * 4 * MathHelper.sin(phase + 0.9f)));
         // The arms answer the body: flung out of turns, dragged behind a strafe, thrown back harder as
         // you set off. Both swing the same way (same roll as the body's lean, so the hands trail it).
-        float swingOut = w * (MathHelper.clamp(s.yawRate * 0.025f, -8, 8) + sideK * 7) * (0.5f + 0.5f * (fast + run));
+        float swingOut = w * (MathHelper.clamp(-s.turning * 0.05f, -14, 14) + sideK * 7) * (0.5f + 0.5f * (fast + run));
         add(o, Bone.RIGHT_ARM, Pose.ROLL, swingOut);
         add(o, Bone.LEFT_ARM, Pose.ROLL, swingOut);
         float kick = run * w * MathHelper.clamp(s.accFwd * 0.8f, -5, 8);
@@ -1070,8 +1151,8 @@ public final class Animator {
         float rElbow = w * (6 + 12 * fast + Math.max(0, c) * (24 + 6 * fast));
         float lElbow = w * (6 + 12 * fast + Math.max(0, -c) * (24 + 6 * fast));
         float loose = w * (12 + 14 * Math.abs(MathHelper.sin(phase + 0.6f)));
-        o.set(Bone.RIGHT_FOREARM, Pose.PITCH, MathHelper.lerp(run, rElbow, loose));
-        o.set(Bone.LEFT_FOREARM, Pose.PITCH, MathHelper.lerp(run, lElbow, loose));
+        o.set(Bone.RIGHT_FOREARM, Pose.PITCH, MathHelper.lerp(run, rElbow, loose * 0.22f));
+        o.set(Bone.LEFT_FOREARM, Pose.PITCH, MathHelper.lerp(run, lElbow, loose * 0.22f));
 
         // The body: drops as far as the planted leg is angled (feet stay down), bobbing twice a stride;
         // sways over the planted foot; shoulders turn against the hips.
@@ -1081,7 +1162,7 @@ public final class Animator {
         o.offset[0] = w * sn * (0.3f + 0.35f * fast + 0.7f * run);
         o.offset[1] += w * run * 1.4f * Math.abs(c); // up off each stride, down onto the next
         o.set(Bone.ROOT, Pose.ROLL, -w * sn * (0.8f + 1.8f * fast + 2.6f * run));
-        o.set(Bone.CHEST, Pose.YAW, w * c * (6 + 10 * fast + 17 * run) * rough);
+        o.set(Bone.CHEST, Pose.YAW, -w * c * (6 + 10 * fast + 17 * run) * rough);
         o.set(Bone.CHEST, Pose.ROLL, w * sn * (1.2f + 2.8f * fast + 4.5f * run));
         o.set(Bone.HEAD, Pose.ROLL, -w * sn * run * 3);
         // Pushing forward: shoulders hunched over it.
@@ -1106,14 +1187,24 @@ public final class Animator {
         float lean = w * (1.5f + 5 * fast + 17 * run) - backK * w * 5 + MathHelper.clamp(s.accFwd * 0.7f, -5, 5 + 6 * run);
         o.set(Bone.ROOT, Pose.PITCH, lean);
         // Strafing leans into the way they're going (more as they set off), turning banks into the turn.
-        float bank = MathHelper.clamp(s.yawRate * 0.012f * w, -6, 6) + turned * w * 5 + MathHelper.clamp(s.accSide * 0.4f, -3, 3);
+        float bank = -11 * (float) Math.tanh(s.turning / 130) * w * (0.4f + 0.6f * run) + turned * w * 5 + MathHelper.clamp(s.accSide * 0.4f, -3, 3);
         add(o, Bone.ROOT, Pose.ROLL, bank);
+        // The shoulders go into it first and furthest: the inside one dropped, the outside one coming round; the eyes stay level.
+        // The inside shoulder tucks down and in, elbow to the ribs; an ordinary turn already shows it, a hard one hardly goes further.
+        float dip = (30 * (float) Math.tanh(s.turning / 95) - sideK * 12 * run) * w * (0.3f + 0.2f * fast + 0.7f * run) * (1 - 0.5f * sideAbs);
+        add(o, Bone.CHEST, Pose.ROLL, -dip);
+        add(o, Bone.CHEST, Pose.YAW, dip * 0.75f);
+        add(o, Bone.CHEST, Pose.PITCH, Math.abs(dip) * 0.2f);
+        add(o, Bone.HEAD, Pose.ROLL, dip * 0.75f);
+        add(o, Bone.HEAD, Pose.PITCH, -Math.abs(dip) * 0.15f);
+        add(o, dip > 0 ? Bone.RIGHT_ARM : Bone.LEFT_ARM, Pose.ROLL, -dip * 0.3f); // held in close
+        add(o, dip > 0 ? Bone.LEFT_ARM : Bone.RIGHT_ARM, Pose.ROLL, -dip * 0.35f); // and the outside one thrown wide
 
         add(o, Bone.ROOT, Pose.YAW, s.hips * w);
         add(o, Bone.CHEST, Pose.YAW, -s.hips * 0.62f * w);
         // The sprint's own stride, and digging in to stop or turn round.
         float[] knees = {rKnee, lKnee};
-        MoveForm.run(o, phase, run * w * (1 - sideAbs) * (1 - backK) * (1 - s.crouch), knees);
+        MoveForm.run(o, phase, run * w * (1 - sideAbs) * (1 - backK) * (1 - s.crouch), knees, Look.of(p, Look.RUN));
         rKnee = knees[0];
         lKnee = knees[1];
 

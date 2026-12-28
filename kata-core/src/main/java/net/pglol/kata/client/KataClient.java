@@ -108,6 +108,7 @@ public final class KataClient implements ClientModInitializer {
             Fight.guideFrame(); // the view turned where it's being guided, smoothly, a little each frame
             Fight.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false), dt);
             Finish.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false));
+            Pummels.frame(MinecraftClient.getInstance());
             Grip.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false));
         });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Stance::render);
@@ -145,7 +146,7 @@ public final class KataClient implements ClientModInitializer {
         Frames.init();
         HudRenderCallback.EVENT.register((c, tick) -> Grip.hud(c));
         HudRenderCallback.EVENT.register((c, tick) -> Bow.hud(c));
-        HudRenderCallback.EVENT.register((c, tick) -> Finish.hud(c));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.PummelOf.ID, (payload, ctx) -> Pummels.heard(payload));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.FinishOf.ID, (payload, ctx) -> Finish.heard(payload));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Dent.ID,
             (d, ctx) -> Dents.add(d.x(), d.y(), d.z(), d.face(), d.size(), d.seed(), d.hole()));
@@ -204,6 +205,7 @@ public final class KataClient implements ClientModInitializer {
         KitClient.tick(mc);
         Grip.tick(mc);
         Finish.tick(mc);
+        Pummels.tick(mc);
         Bow.tick(mc);
         Meditate.tick(mc);
         SkillsClient.tick(mc);

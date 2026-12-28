@@ -93,7 +93,11 @@ public final class Finisher {
 
     /** One good blow from the end. */
     public static boolean low(LivingEntity t) {
-        return t.isAlive() && t.getHealth() <= Math.max(2.2f, t.getMaxHealth() * 0.11f);
+        return t.isAlive() && t.getHealth() <= brink(t);
+    }
+
+    private static float brink(LivingEntity t) {
+        return Math.max(2.2f, t.getMaxHealth() * 0.11f);
     }
 
     static void struck(LivingEntity by, LivingEntity t) {
@@ -107,9 +111,10 @@ public final class Finisher {
         return Math.abs(by.getY() - t.getY()) < 1.3 && by.squaredDistanceTo(t) < 4.5 * 4.5 && may.test(by, t);
     }
 
-    /** This strike would end them (or they're open to it): the scene's theirs, if there's to be one. */
+    /** This strike would end them, or leave them one blow from it: that's the finisher, there and then (never a knock
+     *  away and a chase after them for the last click). In the air too, on someone with their feet on the floor. */
     static boolean due(LivingEntity by, LivingEntity t, Fighting.Move m, float dmg) {
-        return m.from() != Fighting.From.AIR && (dmg >= t.getHealth() - 0.01f || low(t)) && fit(by, t);
+        return (m.from() != Fighting.From.AIR || t.isOnGround()) && t.getHealth() - dmg <= brink(t) && fit(by, t);
     }
 
     /** It got through: begin. */

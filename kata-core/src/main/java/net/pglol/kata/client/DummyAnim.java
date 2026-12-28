@@ -341,7 +341,8 @@ public final class DummyAnim {
                 s.lastPel = pel;
                 Pose limp = r.pose(d, d.getLerpedPos(td), by, td);
                 r.onto = r.resting() ? target(d, td) : null; // (straight up into its guard)
-                s.shown = r.resting() ? r.rise(d, d.getLerpedPos(td), by, td, 0, by) : limp;
+                s.shown = r.resting() ? r.rise(d, d.getLerpedPos(td), by, td, MathHelper.lerp(td, d.prevPitch, d.getPitch()), MathHelper.lerpAngleDegrees(td, d.prevHeadYaw, d.headYaw)) : limp;
+                HeadTurn.ease(d, td, by, s.shown, !r.resting());
                 s.prev = s.shown.copy(); // getting up carries on from where the body lies
                 return s.shown;
             }
@@ -391,9 +392,11 @@ public final class DummyAnim {
         Grip.pose(d, out); // caught in a hold
         Bow.pose(d, out);
         Finish.pose(d, td, out);
-        if (!Finish.on(d.getId())) Physique.apply(d, td, out); // its weight: sway, blows, contact
-        Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Fight.kicking(d) && !Finish.on(d.getId())); // its feet on the real ground under them
+        Pummels.pose(d, td, out);
+        if (!Finish.on(d.getId()) && !Pummels.giving(d.getId())) Physique.apply(d, td, out); // its weight: sway, blows, contact
+        Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Fight.kicking(d) && !Finish.on(d.getId()) && !Pummels.giving(d.getId())); // its feet on the real ground under them
         Fluid.settle(d.getId(), out); // last: nothing jumps from one frame to the next
+        HeadTurn.ease(d, td, by, out, false);
         Contact.record(d, out, td);
         Afterimages.record(d, out, td);
         s.shown = out;
@@ -471,11 +474,9 @@ public final class DummyAnim {
             st.sit += ((d.isOnGround() ? 1 : 0) - st.sit) * 0.05f;
             return Animator.splatShape((System.nanoTime() - st.splatSince) / 1e9f, st.sit * st.sit * (3 - 2 * st.sit));
         }
-        // Hands up whenever it's in a fight (anyone it's after, seen from any distance), or squaring up to
-        // you close by; otherwise at ease.
-        // (Only squaring up to someone close who's squared up themselves, locked on, guarding or swinging:
-        // walking past isn't a challenge.)
-        boolean near = d.inFight() || mc.player != null && mc.player.squaredDistanceTo(d) < 6 * 6 && (Fight.locked() || Fight.guard || Fight.striking());
+        // Hands up whenever it's in a fight (anyone it's after, seen from any distance), or it's seen someone square up to
+        // it (the server's word, the same on every screen: see Awareness); otherwise at ease, whoever else is near.
+        boolean near = d.inFight() || d.wary();
         Pose o;
         if (d.guarding()) {
             o = Presets.GUARD.copy();

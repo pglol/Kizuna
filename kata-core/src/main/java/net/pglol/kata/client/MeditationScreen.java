@@ -923,23 +923,24 @@ public class MeditationScreen extends Screen implements Stash.Host {
                 float hv = hover("look" + r + "." + k, on || sel, dt);
                 c.fill(bx, by, bx + bw, by + 15, Ui.alpha(sel ? 0xD9472B : 0xF0E9DC, (sel ? 0.3f : 0.06f + 0.06f * hv) * in));
                 c.fill(bx, by + 14, bx + (int) (bw * hv), by + 15, Ui.alpha(sel ? VERMILION : GOLD, in));
-                float ts = Math.min(0.6f, 0.6f * (bw - 6) / Math.max(1, Ui.width(textRenderer, Look.KIND[k], 0.6f)));
-                Ui.text(c, textRenderer, Look.KIND[k], bx + (ts < 0.6f ? 3 : 5), by + 5, ts, Ui.alpha(sel ? PAPER : SOFT, in));
+                float ts = Math.min(0.6f, 0.6f * (bw - 6) / Math.max(1, Ui.width(textRenderer, Look.name(r, k), 0.6f)));
+                Ui.text(c, textRenderer, Look.name(r, k), bx + (ts < 0.6f ? 3 : 5), by + 5, ts, Ui.alpha(sel ? PAPER : SOFT, in));
                 hots.add(new Hot(bx, by, bw, 15, () -> {
                     Look.pick(part, kind);
                     lookPart = Math.max(0, part);
                     Fight.previewStart = Fight.clock();
                 }));
             }
-            yy += 27;
+            yy += 25;
         }
         int dx = x + listW + 14, dw = w - listW - 14;
         if (dw < 80) return;
-        // You, as you'd look: throwing something, or getting out of the way.
+        // You, as you'd look: throwing something, getting out of the way, or running.
         int ph = Math.min(150, h - 60);
         c.fill(dx, y + 18, dx + dw, y + 18 + ph, Ui.alpha(0x000000, 0.25f * a));
         Fighting.Move kick = Deck.move(Fighting.id(Fighting.byId("taijutsu:roundhouse")));
-        Fight.previewMove = lookPart == Look.DODGE ? null : kick;
+        Fight.previewMove = lookPart == Look.DODGE || lookPart == Look.RUN ? null : kick;
+        Fight.previewRun = lookPart == Look.RUN;
         Fight.previewDodge = lookPart == Look.DODGE ? 0 : -1;
         Fight.previewStance = Fight.stance();
         Fight.previewing = true;
@@ -948,6 +949,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
         } finally {
             Fight.previewing = false;
             Fight.previewDodge = -1;
+            Fight.previewRun = false;
         }
         int ty = y + 18 + ph + 6;
         for (int r = 0; r < Look.PARTS && ty < y + h - 6; r++, ty += 9)

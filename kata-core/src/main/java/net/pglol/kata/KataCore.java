@@ -168,6 +168,31 @@ public final class KataCore implements ModInitializer {
                     c.getSource().sendFeedback(() -> Text.literal(Finisher.forced < 0 ? "Finishers: any." : "Finishers: only " + which + "."), false);
                     return 1;
                 })))
+            // Everyone close by off balance for ten seconds, to look at being caught like that.
+            .then(CommandManager.literal("stumble").executes(c -> {
+                var at = c.getSource().getPosition();
+                for (var e : c.getSource().getWorld().getEntitiesByClass(net.minecraft.entity.LivingEntity.class, net.minecraft.util.math.Box.of(at, 24, 8, 24), x -> true)) Fighting.offBalance(e, 200);
+                return 1;
+            }))
+            // One ground pummel over and over, to look at (or any: the usual).
+            .then(CommandManager.literal("pummel").then(CommandManager.argument("which", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((c, b) -> {
+                    b.suggest("any");
+                    b.suggest("me");
+                    for (Pummel.Kind k : Pummel.KINDS) b.suggest(k.id());
+                    return b.buildFuture();
+                })
+                .executes(c -> {
+                    String which = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "which");
+                    if (which.equals("me") && c.getSource().getEntity() instanceof net.minecraft.server.network.ServerPlayerEntity me) {
+                        Pummel.me(me);
+                        return 1;
+                    }
+                    Pummel.forced = -1;
+                    for (int i = 0; i < Pummel.KINDS.length; i++) if (Pummel.KINDS[i].id().equals(which)) Pummel.forced = i;
+                    c.getSource().sendFeedback(() -> Text.literal(Pummel.forced < 0 ? "Pummels: any." : "Pummels: only " + which + "."), false);
+                    return 1;
+                })))
             .then(CommandManager.literal("walls")
                 .then(CommandManager.literal("on").executes(c -> {
                     Walls.breaking = true;
@@ -199,6 +224,7 @@ public final class KataCore implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Kit::tick);
         ServerTickEvents.END_SERVER_TICK.register(Grapple::tick);
         ServerTickEvents.END_SERVER_TICK.register(Finisher::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Pummel::tick);
         ServerTickEvents.END_SERVER_TICK.register(Dummy::comeBack);
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((h, s, server) -> Kit.sync(h.getPlayer()));
         Awareness.register();

@@ -48,6 +48,8 @@ public final class Awareness {
         /** Where they last saw (or heard) you, and how long ago (ticks). */
         Vec3d lastKnown;
         int since;
+        /** What the player was last told of it, and when. */
+        int told = -1, toldAt;
     }
 
     /** Per player: what every watcher near them makes of them. */
@@ -234,8 +236,10 @@ public final class Awareness {
             Vec3d now = p.getPos(), was = LAST.put(p.getUuid(), now);
             if (was != null) SPEED.put(p.getUuid(), Math.hypot(now.x - was.x, now.z - was.z));
         }
-        if (s.getTicks() % 5 != 0) return;
+        int turn = 0;
         for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {
+            if ((s.getTicks() + turn++) % 5 != 0) continue; // (each their own tick of the five: the work's spread out)
+            faced(p);
             Map<Integer, Eye> m = EYES.computeIfAbsent(p.getUuid(), k -> new HashMap<>());
             if (p.isCreative() || p.isSpectator()) {
                 if (!m.isEmpty()) calm(p);
@@ -274,10 +278,37 @@ public final class Awareness {
         }
     }
 
+    /**
+     * Someone squared up (guard up, locked on, swinging) is squared up to one person: whoever's most in front of them,
+     * close by. Only that one, and only if they can see it, takes it as a threat.
+     */
+    private static void faced(ServerPlayerEntity p) {
+        if (p.isSpectator() || !Fighting.squared(p)) return;
+        Vec3d look = Vec3d.fromPolar(0, p.getHeadYaw());
+        Dummy on = null;
+        double best = 0;
+        for (Dummy d : p.getServerWorld().getEntitiesByClass(Dummy.class, p.getBoundingBox().expand(5, 2, 5), d -> d.isAlive() && !d.living())) {
+            Vec3d to = d.getPos().subtract(p.getPos()).multiply(1, 0, 1);
+            double far = to.length(), dot = far < 1e-3 ? 1 : to.dotProduct(look) / far;
+            if (far > 5 || dot < 0.9) continue; // (within 25 degrees of where they're looking)
+            double score = dot * 2 - far * 0.12;
+            if (on == null || score > best) {
+                on = d;
+                best = score;
+            }
+        }
+        if (on != null && !on.inFight() && sees(on, p)) on.facedBy(p);
+    }
+
     private static void send(ServerPlayerEntity p, Map<Integer, Eye> m) {
+        int now = p.getServer().getTicks();
         for (var en : m.entrySet()) {
             Eye e = en.getValue();
-            tell(p, en.getKey(), Math.round(Math.min(1, e.level) * 100) | (e.sees ? 1 << 8 : 0) | (e.alerted ? 1 << 9 : 0));
+            int is = Math.round(Math.min(1, e.level) * 100) | (e.sees ? 1 << 8 : 0) | (e.alerted ? 1 << 9 : 0);
+            if (is == e.told && now - e.toldAt < 20) continue; // (nothing new: only a word now and then that it still holds)
+            e.told = is;
+            e.toldAt = now;
+            tell(p, en.getKey(), is);
         }
     }
 

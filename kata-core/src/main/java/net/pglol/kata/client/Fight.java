@@ -177,7 +177,7 @@ public final class Fight {
     }
 
     public static boolean guarding() {
-        return guard || charging;
+        return guard || charging && !runHold; // (cocked at a run, you're still running)
     }
 
     /** Throwing a strike or winding one up. */
@@ -1177,21 +1177,32 @@ public final class Fight {
             airTicks++;
             if (!jumpNow) releasedInAir = true;
         }
-        // Down (not in water): space gets you up straight away, if you've the breath for it.
-        if (jumpNow && !jumpWas && limp(p) && net.pglol.kata.client.Move.stamina >= 0.2f) {
+        // Down (not in water): space gets you out of it. With a way pressed, a roll that way, off the floor the moment the
+        // body's on it (a press a little early waits for that), even out of the start of getting up. With none, straight
+        // up where you lie; or, with someone on top of you, rolled out from under them to the side.
+        boolean tapped = false; // (every press counts, also one over between two ticks)
+        while (mc.options.jumpKey.wasPressed()) tapped = mc.currentScreen == null;
+        if (!limp(p)) rollAsked = 0;
+        else {
             Ragdoll rd = Ragdoll.of(p);
-            // (Once it's going, more presses are ignored: no cancelling it, no paying for it twice.)
-            // (resting() is the get-up already under way: a press then does nothing, it never starts over.)
-            if (rd != null && !rd.comeRound && !rd.resting() && !rd.inWater() && p.isOnGround()) {
-                // A way pressed: rolled out of it that way (any way). None: straight up where you lie.
+            boolean under = Pummels.under(p.getId());
+            float cost = under ? 0.1f : 0.14f;
+            if ((tapped || jumpNow && !jumpWas) && (under || net.pglol.kata.client.Move.stamina >= cost)) rollAsked = clock();
+            if (rollAsked != 0 && secs(rollAsked) > 0.45f) rollAsked = 0;
+            boolean floor = p.isOnGround() || !p.getWorld().isSpaceEmpty(p, p.getBoundingBox().offset(0, -0.3, 0));
+            if (rollAsked != 0 && rd != null && !rd.inWater() && floor) {
                 float f = p.input.movementForward, sw = p.input.movementSideways;
                 Vec3d look = Vec3d.fromPolar(0, p.getYaw());
                 Vec3d wish = look.multiply(f).add(new Vec3d(look.z, 0, -look.x).multiply(sw));
-                if (!(Math.abs(f) + Math.abs(sw) > 0.2f && Parkour.techRoll(p, wish))) {
-                    rd.comeRound = true;
-                    rd.quickUp = true;
+                boolean way = Math.abs(f) + Math.abs(sw) > 0.2f, went = false;
+                if (!way && under) wish = Pummels.aside(p);
+                if ((way || under) && rd.risen() < 0.55f) went = Parkour.techRoll(p, wish);
+                else if (!way && !rd.comeRound && !rd.resting() && p.isOnGround()) went = rd.comeRound = rd.quickUp = true;
+                if (went) {
+                    rollAsked = 0;
+                    net.pglol.kata.client.Move.stamina = Math.max(0, net.pglol.kata.client.Move.stamina - cost);
+                    net.pglol.kata.client.Move.exert();
                 }
-                net.pglol.kata.client.Move.stamina -= 0.2f; net.pglol.kata.client.Move.exert();
             }
         }
         // Stringing someone in the air: you hang at their height, right with them.
@@ -1318,7 +1329,7 @@ public final class Fight {
             cur = null;
             lastEnd = clock();
         }
-        guard = free && !Finish.local() && !Cover.active() && !juggled() && !Parkour.splatted() && !Grip.involved() && !net.pglol.kata.client.Move.winded() && mc.options.useKey.isPressed() && cur == null && !charging && !staggered() && !recovering() && clock() > brokenUntil;
+        guard = free && !Finish.local() && !Pummels.local() && !Cover.active() && !juggled() && !Parkour.splatted() && !Grip.involved() && !net.pglol.kata.client.Move.winded() && mc.options.useKey.isPressed() && cur == null && !charging && !staggered() && !recovering() && clock() > brokenUntil;
         if (guard && target < 0) target = pick(p, 8, 50, true); // raising a guard locks onto whoever's in front (not someone just standing about)
         // The guard covers the side of your stance (a left stance on the diamond guards the left); pressing
         // left or right while guarding turns it to that side instead; raised while pressing one, it's a
@@ -1358,7 +1369,8 @@ public final class Fight {
         if (pressing) {
             boolean held = mc.options.attackKey.isPressed();
             // Held all the way: it goes by itself at full power (no letting go needed).
-            if (held && charging && secs(chargeAt) >= Fighting.FULL_CHARGE) held = false;
+            // (At a run it stays cocked till it's let go, there's someone to put it into, or it's been carried a good while.)
+            if (held && charging && secs(chargeAt) >= Fighting.FULL_CHARGE && (!runHold || secs(chargeAt) > 2.5f || !p.isSprinting() || inReach(p))) held = false;
             if (!held) {
                 pressing = false;
                 inputNote(p, String.format(java.util.Locale.ROOT, "release after %.2fs: %s", secs(pressAt), charging ? "the heavy goes" : pressFired ? "the light already thrown" : secs(pressAt) < Fighting.HEAVY_AFTER ? "a light now" : "held long enough for a heavy but it never charged (" + (grounding(p) ? "air string over" : cur != null && cur.from() == Fighting.From.AIR ? "an air strike was going" : "see STRIKE") + "), a light now"));
@@ -1370,7 +1382,14 @@ public final class Fight {
                     if (cur != null || clock() < readyAt) {
                         pendingHeavy = power;
                         strikeNote(p, String.format(java.util.Locale.ROOT, "heavy released at %.2f power: waiting for %s", power, cur != null ? cur.id() + " to end" : "the beat"));
+                    } else if (runHold && p.isOnGround() && p.getVelocity().horizontalLength() > 0.15) {
+                        // Held through the run: all of it goes in, and very likely them after it.
+                        runThrustSpeed = p.getVelocity().horizontalLength();
+                        thrustReadyAt = clock() + 1_500_000_000L;
+                        chain = 0;
+                        begin(p, Fighting.RUN_HAYMAKER, Math.max(0.6f, power));
                     } else begin(p, Deck.pick(row(p), true, 0), power);
+                    runHold = false;
                 } else if (!pressFired) {
                     boolean idle = cur == null;
                     float down = secs(pressAt);
@@ -1413,6 +1432,7 @@ public final class Fight {
                 else if (pressFired && cur != null && cur.turns()) queuedStance = curStance;
                 pressFired = false;
                 charging = true;
+                runHold = p.isSprinting() && p.isOnGround();
                 pendingLight = false;
                 chargeAt = clock();
                 strikeNote(p, "heavy charging" + (cur != null ? " (during " + cur.id() + ")" : ""));
@@ -1558,7 +1578,7 @@ public final class Fight {
                     // It lands: the strike holds still for a moment (the impact), longer for a heavy.
                     if (hit >= 0) {
                         // The hit stop: a heavy holds on contact longer the more it was charged.
-                        float stop = stopOf(cur.heavy(), curPower);
+                        float stop = stopOf(big(cur), power(cur));
                         curStart += (long) (stop * 1e9);
                         // Both bodies hold still for it, and you stop where you are (you don't skate on through them).
                         // You hold on it; they don't: their body takes the blow the frame it lands (not after
@@ -1576,7 +1596,7 @@ public final class Fight {
                             airPullTicks = 0;
                             controlledUntil = clock() + 800_000_000L;
                         }
-                        if (p.isOnGround() && cur.from() != Fighting.From.AIR) pushOn(hit, cur, stop);
+                        if (p.isOnGround() && cur.from() != Fighting.From.AIR && !Fighting.offRun(cur)) pushOn(hit, cur, stop);
                         predictHit(mc, p, hit, packed, right, stop);
                         // The view kicks the way the strike went: a hook from the right swings it left, a
                         // straight or a kick drives it in.
@@ -1692,10 +1712,11 @@ public final class Fight {
             KitClient.send(net.pglol.kata.Kit.WORK, 0, 0);
             KitClient.working = false;
         }
-        if (Finish.local()) return true;
+        if (Finish.local() || Pummels.local()) return true;
         if (juggled() || Parkour.splatted()) { inputNote(p, "click ignored: " + (juggled() ? "juggled" : "stuck on a wall")); return true; } // knocked up in their string (or stuck on a wall): nothing to throw
         if (Cover.active()) Cover.exit(p); // out from cover with the strike
         if (!fists(p) && !Grip.involved()) return false;
+        if (!guard && !Grip.involved() && Pummels.click(p)) return true; // someone down right here: onto them
         if (Grip.click(p)) return true; // a grab (guard up and a click), or in a hold the hold's
         // Coming out of a dodge: not lost, it goes the moment you can.
         if (recovering() && !guard) {
@@ -1756,12 +1777,11 @@ public final class Fight {
         // on; it bends onto anyone close ahead, or goes straight.
         if (p.isSprinting() && p.isOnGround() && !airborne(p)) {
             if (clock() < thrustReadyAt) return; // not again straight away: no spamming it
-            thrustReadyAt = clock() + 1_100_000_000L;
+            thrustReadyAt = clock() + 1_500_000_000L;
             runThrustSpeed = p.getVelocity().horizontalLength();
             chain = 0;
             begin(p, Fighting.RUN_THRUST, 1);
             pendingLight = false;
-            if (cur == Fighting.RUN_THRUST) p.setSprinting(false); // the run ends in the punch
             return;
         }
         // Space with the click, on your feet: the launcher. An uppercut (or a rising kick) from the ground that
@@ -1800,6 +1820,8 @@ public final class Fight {
     /** When the running thrust can go again, and how fast you were running into it. */
     private static long thrustReadyAt;
     private static double runThrustSpeed;
+    /** The heavy being held was started at a run (it's the running one, and the run goes on under it). */
+    private static boolean runHold;
 
     private static long lastBegin;
 
@@ -1807,7 +1829,7 @@ public final class Fight {
         lastBegin = clock();
         launcher = launcherNext;
         launcherNext = false;
-        if (!launcher && m != null && p.isOnGround() && crowd(p) >= 2) m = Fighting.planted(m, chain); // a brawl: planted, hard, no flying about
+        if (!launcher && m != null && p.isOnGround() && !Fighting.offRun(m) && crowd(p) >= 2) m = Fighting.planted(m, chain); // a brawl: planted, hard, no flying about
         // Holding on to something: the strike that fits it (a swing kick hanging, nothing that leaves a rope).
         String what = m == null ? "nothing" : m.id() + (m.heavy() ? String.format(java.util.Locale.ROOT, " heavy %.2f", power) : "");
         if (Rigging.active()) {
@@ -1972,21 +1994,15 @@ public final class Fight {
         if (tg == null) tg = lungeTarget(p);
         Vec3d f = Vec3d.fromPolar(0, p.getYaw());
         double max = (m.heavy() ? 1.0 + 0.9 * curPower : m.leg() ? 0.95 : 0.9) * Fighting.lungeScale(m);
-        if (m == Fighting.RUN_THRUST) {
-            // The run carries into it: further the faster you came, drawn onto who's close (within a couple
-            // of blocks and a narrow cone), otherwise a straight drive on.
-            max = 1.6 + MathHelper.clamp(runThrustSpeed * 4, 0, 1.2);
+        if (Fighting.offRun(m)) {
+            // The run carries into it: onto who's close ahead, otherwise a straight drive on.
             Entity near = lungeTarget(p);
-            tg = near != null && near.distanceTo(p) < 3.6 ? near : null;
-            if (tg == null) {
-                lungeDir = f;
-                lungeLeft = max * 0.8;
-                lungeAt = -1;
-                lungeTurn = 1;
-                lungeTicks = Math.max(3, Math.round(m.contactOf(0) * 20 * 0.9f));
-                lungeTotal = lungeTicks;
-                return;
-            }
+            tg = near != null && near.distanceTo(p) < 4.4 ? near : null;
+            lungeDir = f;
+            lungeAt = tg == null ? -1 : tg.getId();
+            lungeTurn = 1;
+            lungeTicks = 0; // (carried by thrustTick, not as a lunge)
+            return;
         }
         if (Fighting.hop(m) > 0) max += 0.5; // a flying kick covers ground
         int crowd = crowd(p);
@@ -1998,7 +2014,7 @@ public final class Fight {
         // One on one: a strike steps you in, it doesn't fly you across to them (closing distance is your feet's job).
         // (Someone you've just hit is still going back from it: you go with them, or the next one falls short.)
         boolean onThem = tg != null && tg.getId() == lastStruck && secs(lastStruckAt) < 1.2f;
-        if (crowd < 2 && m != Fighting.RUN_THRUST) max = onThem ? Math.max(max, m.heavy() ? 1.7 : 1.25) : Math.min(max, m.heavy() ? 0.95 : m.leg() ? 0.85 : 0.65);
+        if (crowd < 2 && !Fighting.offRun(m)) max = onThem ? Math.max(max, m.heavy() ? 1.7 : 1.25) : Math.min(max, m.heavy() ? 0.95 : m.leg() ? 0.85 : 0.65);
         if (Fighting.flip(m) != 0 || m.leg() && m.turns()) max = Math.max(max, m.heavy() ? 1.6 : 1.2); // (thrown with the whole body: it carries)
         // A dropkick is a leap: the whole body thrown at them, as far as it takes to go through them.
         boolean leap = m.path() == Path.DROPKICK && Fighting.hop(m) > 0;
@@ -2346,6 +2362,10 @@ public final class Fight {
                 hangUntil = Math.max(hangUntil, clock() + (long) (MathHelper.clamp(left * 0.5f, 0.12f, 0.32f) * 1e9)); // a beat at the top, not a slow drift
             }
         }
+        if (Fighting.offRun(cur)) {
+            thrustTick(p);
+            return;
+        }
         if (lungeTicks <= 0) return;
         boolean air = hopping;
         if (cur == null || !(p.isOnGround() || air) || frozen(p)) {
@@ -2386,6 +2406,64 @@ public final class Fight {
         double k = 1.0;
         // The lunge replaces your own running for its moment (a strike, not a sprint).
         p.setVelocity(v.x * 0.15 + lungeDir.x * step * k, v.y, v.z * 0.15 + lungeDir.z * step * k);
+    }
+
+    /** How far off them the running punch pulls up: the arm's full length, never into them or through them. */
+    private static final double THRUST_STOP = 1.2;
+
+    /**
+     * The running punch, tick by tick. Someone there: the run's speed carries you to an arm's length of them just as the
+     * fist gets there, and it all goes into them: you stop dead on the plant, they go. Nobody: you run on through it.
+     */
+    private static void thrustTick(ClientPlayerEntity p) {
+        if (!p.isOnGround() || frozen(p)) return;
+        float s = secs(curStart), c = cur.contact();
+        if (lungeAt < 0 && s < c) { // someone's come into it
+            Entity near = lungeTarget(p);
+            if (near != null && near.distanceTo(p) < 2.6) lungeAt = near.getId();
+        }
+        Entity tg = lungeAt >= 0 ? p.getWorld().getEntityById(lungeAt) : null;
+        Vec3d v = p.getVelocity();
+        p.setSprinting(false);
+        // It's gone, and so have they, over their front foot: carried on after it, less with every scrambled step. Now and
+        // then the feet don't make it, a good deal likelier with nobody there to have stopped it.
+        if (s >= c + 0.06f) {
+            boolean met = lungeAt >= 0 && lastStruck == lungeAt && secs(lastStruckAt) < s + 0.1f;
+            float gone = MathHelper.clamp((s - c) / (cur.length() - c), 0, 1);
+            if (!reeled && s > c + 0.24f) {
+                reeled = true;
+                if (p.getRandom().nextFloat() < (cur.heavy() ? met ? 0.35f : 0.6f : met ? 0.07f : 0.33f)) {
+                    double sp = met ? 0.2 : 0.32;
+                    Parkour.knockdown(p, new Vec3d(lungeDir.x * sp, 0.1, lungeDir.z * sp));
+                    return;
+                }
+            }
+            double on = (met ? 0.15 : Math.max(0.3, runThrustSpeed * 0.7)) * (1 - gone) * (1 - 0.5 * gone);
+            p.setVelocity(lungeDir.x * on, v.y, lungeDir.z * on);
+            return;
+        }
+        if (s < 0.1f) reeled = false;
+        if (tg == null) {
+            double sp = Math.max(0.3, runThrustSpeed * 0.95);
+            p.setVelocity(lungeDir.x * sp, v.y, lungeDir.z * sp);
+            return;
+        }
+        Vec3d to = tg.getPos().subtract(p.getPos()).multiply(1, 0, 1);
+        double d = to.length();
+        if (d > 1e-3 && s < c) {
+            lungeDir = lungeDir.multiply(0.5).add(to.multiply(0.5 / d)).normalize();
+            float diff = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - p.getYaw());
+            if (target < 0 && Math.abs(diff) < 75) guide(MathHelper.clamp(diff * 0.55f, -18, 18));
+        }
+        double step = s >= c ? 0 : MathHelper.clamp((d - THRUST_STOP) / Math.max(1, (c - s) * 20 - 1), 0, Math.max(0.45, runThrustSpeed));
+        p.setVelocity(lungeDir.x * step, v.y, lungeDir.z * step);
+    }
+
+    private static boolean reeled;
+
+    /** In the running punch and the stumble out of it: your feet are its own. */
+    private static boolean planted() {
+        return Fighting.offRun(cur) && secs(curStart) < cur.length() - 0.15f;
     }
 
     /** Just sprung off: the game may still call you on the ground for the tick you left it. */
@@ -2667,16 +2745,35 @@ public final class Fight {
         int sideBits = (packed >> 18) & 3;
         // Which side of them it came in on: as drawn, or else from the limb (a right hand lands on their left).
         boolean fromRight = sideBits == 2 || (sideBits == 0 && !right);
-        int tier = !cur.heavy() ? 0 : curPower < 0.4f ? 0 : curPower < 0.8f ? 1 : 2;
-        int react = lastPart.ordinal() | cur.path().ordinal() << 2 | (fromRight ? 1 << 7 : 0) | (cur.heavy() ? 1 << 8 : 0) | tier << 9;
+        boolean big = big(cur);
+        float pw = power(cur);
+        int tier = !big ? 0 : pw < 0.4f ? 0 : pw < 0.8f ? 1 : 2;
+        int react = lastPart.ordinal() | cur.path().ordinal() << 2 | (fromRight ? 1 << 7 : 0) | (big ? 1 << 8 : 0) | tier << 9;
         HITS.put(hit, new React(react, clock()));
-        Physique.struck(hit, lastPart, cur.path(), fromRight ? 1 : -1, cur.heavy(), curPower);
-        Physique.landed(p.getId(), right, cur.leg(), cur.heavy(), curPower);
+        Physique.struck(hit, lastPart, cur.path(), fromRight ? 1 : -1, big, pw);
+        Physique.landed(p.getId(), right, cur.leg(), big, pw);
         // The crack of it, now (the server's sound of it isn't played for you).
         mc.world.playSound(he.getX(), he.getY() + he.getHeight() * 0.6, he.getZ(),
             cur.heavy() ? net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_STRONG,
             net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, (cur.heavy() ? 0.75f : 1f) + mc.world.random.nextFloat() * 0.2f, false);
-        impactFx(mc, he, p, cur.heavy(), cur.heavy() ? (curPower >= 0.8f ? 1 : curPower >= 0.4f ? 0.6f : 0.3f) : 1, tier, react & 3);
+        impactFx(mc, he, p, big, big ? (pw >= 0.8f ? 1 : pw >= 0.4f ? 0.6f : 0.3f) : 1, tier, react & 3, false);
+    }
+
+    /** Someone right ahead, near enough that the punch being carried in would get there as it lands. */
+    private static boolean inReach(ClientPlayerEntity p) {
+        Entity e = lungeTarget(p);
+        if (e == null) return false;
+        Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1);
+        return to.length() < THRUST_STOP + p.getVelocity().horizontalLength() * 4.5 && to.normalize().dotProduct(Vec3d.fromPolar(0, p.getYaw())) > 0.9;
+    }
+
+    /** Lands like a heavy: a heavy, and the punch off a sprint. */
+    private static boolean big(Move m) {
+        return m.heavy() || m == Fighting.RUN_THRUST;
+    }
+
+    private static float power(Move m) {
+        return m == Fighting.RUN_THRUST ? 0.65f : curPower;
     }
 
     private static void impact(MinecraftClient mc, int entity, int a) {
@@ -2727,14 +2824,20 @@ public final class Fight {
             ImpactFrames.jolt(yaw, pitch, heavy ? 0.7f + 0.5f * power : 0.55f);
             ImpactFrames.struck();
         }
-        impactFx(mc, he, mine ? mc.player : null, heavy, power, tier, a & 3);
+        impactFx(mc, he, mine ? mc.player : null, heavy, power, tier, a & 3, path == Path.OVERHAND && tier == 2 && (a & 3) == Fighting.Part.TORSO.ordinal());
     }
 
     /** Where it met: sparks thrown off it and a ring of air pushed out round the blow. */
-    private static void impactFx(MinecraftClient mc, Entity he, Entity src, boolean heavy, float power, int tier, int part) {
+    private static void impactFx(MinecraftClient mc, Entity he, Entity src, boolean heavy, float power, int tier, int part, boolean floor) {
         double hgt = he.getHeight();
         double y = switch (part) { case 0 -> hgt * 0.88; case 3 -> hgt * 0.3; default -> hgt * 0.62; };
         Vec3d at = he.getLerpedPos(1).add(0, y, 0);
+        Ragdoll limp = he instanceof LivingEntity hl ? Ragdoll.of(hl) : null;
+        if (limp != null) at = limp.at(part == 0 ? Ragdoll.HEAD : Ragdoll.NECK).add(0, 0.2, 0); // down: where the body is
+        if (floor) { // slammed: where they met the ground, not where they'd stand
+            var g = mc.world.raycast(new net.minecraft.world.RaycastContext(at, at.add(0, -5, 0), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, he));
+            if (g.getType() != net.minecraft.util.hit.HitResult.Type.MISS) at = g.getPos().add(0, 0.3, 0);
+        }
         Vec3d along = he.getPos().subtract(mc.player.getPos()).multiply(1, 0, 1);
         if (src == null) {
             Entity best = null;
@@ -2748,7 +2851,7 @@ public final class Fight {
         }
         if (src != null) along = he.getPos().subtract(src.getPos()).multiply(1, 0, 1);
         along = along.lengthSquared() > 1e-4 ? along.normalize() : Vec3d.fromPolar(0, he.getYaw());
-        at = at.add(along.multiply(-0.3)); // on the near side of the body, where the limb met it
+        if (limp == null) at = at.add(along.multiply(-0.3)); // on the near side of the body, where the limb met it
         var r = mc.world.random;
         Fx.burst(at, along, heavy, power, Look.of(src, Look.IMPACT));
         HitFx.add(at, along, heavy, power, Look.of(src, Look.IMPACT)); // a hard ring of light and impact streaks, not smoke
@@ -3168,6 +3271,8 @@ public final class Fight {
     private static Vec3d dodgeDir;
     private static float dodgeSpeed;
     private static int dodgeTick = 99;
+    /** Space pressed while down, waiting for the body to be on the floor. */
+    private static long rollAsked;
     private static boolean flipUsed, jumpWas, clungThisJump, releasedInAir;
     private static boolean ranThisJump, upDashed, rollBraced, doubled, groundWas = true;
     private static int clingGrant;
@@ -3224,7 +3329,7 @@ public final class Fight {
 
     /** A strike is moving you right now (its lunge, a hop, an air strike's steer): ground movement leaves you to it. */
     static boolean drivesMovement() {
-        return lungeTicks > 0 || dashStep < DASH.length || hopping || airPullTicks > 0 || cur != null && cur == Fighting.RUN_THRUST;
+        return lungeTicks > 0 || dashStep < DASH.length || hopping || airPullTicks > 0 || cur != null && Fighting.offRun(cur);
     }
 
     /** A launch you meant from something else (off a chain's swing, say): no speed ragdoll for it for this long. */
@@ -3540,6 +3645,10 @@ public final class Fight {
                 Vec3d back = pe == null ? Vec3d.ZERO : Vec3d.fromPolar(0, pe.getYaw()).multiply(-0.8);
                 Afterimages.parried(entity, back);
             } else if (kind == KataNet.DODGE && a < 16) Afterimages.dodge(entity);
+        }
+        if (kind == KataNet.SWEPT) {
+            Ragdoll.sweep(entity);
+            return;
         }
         if (kind == KataNet.HIT) {
             impact(mc, entity, a);
@@ -4206,42 +4315,16 @@ public final class Fight {
      * chest turning through, weight shifting, leaning in or back), then the striking limb is solved so
      * the fist or foot travels its path from where it is to where it lands.
      */
-    /**
-     * The running thrust's legs, drawn over the run: the last strides carry on into it (the stride keeps
-     * its beat), the lead foot reaches out and plants as the fist goes out with the back leg driving long
-     * behind it, then the body comes up out of it into a stride again.
-     */
-    static void runLegs(PlayerEntity p, float td, Pose out) {
-        float s;
-        boolean right;
-        if (mine(p)) {
-            if (cur != Fighting.RUN_THRUST) return;
-            s = secs(curStart);
-            right = Fighting.rightLimb(cur, curStance, 0);
-        } else {
-            Act a = MOVES.get(p.getId());
-            if (a == null || a.move() != Fighting.RUN_THRUST || secs(a.start()) >= a.move().length()) return;
-            s = secs(a.start());
-            right = Fighting.rightLimb(a.move(), a.stance(), 0);
-        }
-        Move m = Fighting.RUN_THRUST;
-        float c = m.contact(), len = m.length();
-        Bone lead = right ? Bone.LEFT_LEG : Bone.RIGHT_LEG, back = right ? Bone.RIGHT_LEG : Bone.LEFT_LEG;
-        Bone leadS = right ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN, backS = right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN;
-        // Into it (a stride and the plant), held through the hit, then up out of it.
-        float in = ease(MathHelper.clamp(s / c, 0, 1));
-        float outK = ease(MathHelper.clamp((s - c - 0.08f) / Math.max(0.05f, len - c - 0.08f), 0, 1));
-        float w = in * (1 - outK);
-        out.set(lead, MathHelper.lerp(w, out.get(lead, Pose.PITCH), -46), out.get(lead, Pose.YAW), out.get(lead, Pose.ROLL));
-        out.set(leadS, Pose.PITCH, MathHelper.lerp(w, out.get(leadS, Pose.PITCH), 34));
-        out.set(back, MathHelper.lerp(w, out.get(back, Pose.PITCH), 34), out.get(back, Pose.YAW), out.get(back, Pose.ROLL));
-        out.set(backS, Pose.PITCH, MathHelper.lerp(w, out.get(backS, Pose.PITCH), 26));
-        out.offset[1] -= 0.5f * w; // a touch down into it (the fist's line stays level with the head)
-        out.gait = false;
+    /** Throwing the punch off a sprint (or stumbling out of it). */
+    static boolean allOut(LivingEntity e) {
+        if (e instanceof PlayerEntity p && mine(p)) return Fighting.offRun(cur);
+        Act a = MOVES.get(e.getId());
+        return a != null && Fighting.offRun(a.move()) && secs(a.start()) < a.move().length();
     }
 
     /** The menu's preview: a dodge over and over instead of a move (which way, or -1). */
     static int previewDodge = -1;
+    static boolean previewRun;
 
     static void apply(PlayerEntity p, float td, Pose out) {
         StrikeGlow.clear(p.getId());
@@ -4264,7 +4347,7 @@ public final class Fight {
             power = curPower;
             if (charging && cur == null) {
                 ClientPlayerEntity cp = (ClientPlayerEntity) p;
-                m = Deck.pick(row(cp), true, 0);
+                m = runHold ? Fighting.RUN_HAYMAKER : Deck.pick(row(cp), true, 0);
                 st = stance;
                 wind = Math.min(1, secs(chargeAt) / Fighting.FULL_CHARGE);
                 s = 0;
@@ -4275,7 +4358,7 @@ public final class Fight {
             if (ch != null && (a == null || secs(a.start) >= a.move.length())) {
                 // Someone else winding up a heavy: we don't know which yet, so it's their back-stance-free
                 // heavy from where they stand (the load-up reads the same).
-                m = Fighting.MOVES.length > 0 ? heavyFor(STANCES.getOrDefault(p.getId(), Fighting.TR)) : null;
+                m = p.isSprinting() ? Fighting.RUN_HAYMAKER : Fighting.MOVES.length > 0 ? heavyFor(STANCES.getOrDefault(p.getId(), Fighting.TR)) : null;
                 st = STANCES.getOrDefault(p.getId(), Fighting.TR);
                 wind = Math.min(1, secs(ch) / Fighting.FULL_CHARGE);
                 s = 0;
@@ -4382,6 +4465,16 @@ public final class Fight {
             : aimPoint(p, td, m);
         Vector3f aim = Animator.toModel(aimW, pos, bodyYaw);
 
+        if (Fighting.offRun(m)) {
+            if (wind > 0) {
+                RunPunch.cocked(out, wind, right);
+                return;
+            }
+            RunPunch.pose(out, s, right, m);
+            if (s < c + 0.2f) trail(p.getId(), right ? Ragdoll.RH : Ragdoll.LH, m);
+            if (mine(p) && cur != null) limbTd = td;
+            return;
+        }
         if (CloseForm.fits(m)) {
             CloseForm.pose(out, m, u, c, k, wind, right, aim);
             if (m.leg() || CloseForm.axe(m)) kickEnds(p, out, m, right, pos, bodyYaw);
@@ -5518,7 +5611,7 @@ public final class Fight {
 
     /** How far below the eyes a strike aims when there's no one to aim at (blocks). */
     private static double aimDrop(Move m) {
-        if (m == Fighting.RUN_THRUST) return -0.05; // the running thrust: straight out, level with the head
+        if (Fighting.offRun(m)) return -0.05; // the running thrust: straight out, level with the head
         return switch (m.path()) {
             case PALM -> -0.45;
             case FRONT_KICK, SIDE_KICK, BACK_KICK, DROPKICK -> -0.95;
@@ -5548,13 +5641,13 @@ public final class Fight {
             else if (f < -0.1f) s = Fighting.top(stance) ? 0.85f : 1.15f;
         }
         if (guard) s *= 0.75f;
-        if (charging) s *= 0.8f;
+        if (charging && !runHold) s *= 0.8f;
         if (staggered()) s *= 0.5f;
         if (concussed(p)) s *= 0.55f;
         // Reeling from a hit: rooted where you stand for its moment, so the next one in the string finds you.
         if (flinching()) s *= 0.35f;
         if (Grip.holding()) s *= 0.8f; // carrying someone (dragging, you can still run)
-        if (Grip.held() || Finish.local()) s = 0; // held: you go where you're taken
+        if (Grip.held() || Finish.local() || Pummels.local() || planted()) s = 0; // held: you go where you're taken
         return s;
     }
 

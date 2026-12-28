@@ -563,7 +563,7 @@ public final class Parkour {
         if (lasting ? (System.nanoTime() - r.heard) / 1e9f > 4 : secs > (r.mode == Mode.SPLAT ? 3.2f : 2)) return View.NONE; // lasting: until their heartbeat stops
         if (r.mode == Mode.PULL || r.mode == Mode.MANTLE) secs = Math.max(0, secs - 0.1f); // (their body gets here that much after the word of it)
         float moved = (float) Math.sqrt(p.squaredDistanceTo(p.prevX, p.prevY, p.prevZ));
-        int landT = landTicksOf(landKind(r.side), 0.5f);
+        int landT = (r.side & FROM_FLOOR) != 0 ? FLOOR_ROLL : landTicksOf(landKind(r.side), 0.5f);
         if ((r.side & SPIDER_BURST) != 0) landT = Math.round(landT * SPIDER_SET) + BURST_TICKS;
         float prog = r.mode == Mode.LAND ? ((r.side & SPIDER_HOLD) != 0 ? Math.min(SPIDER_SET, secs / (landT / 20f)) : Math.min(1, secs / (landT / 20f)))
             : (r.mode == Mode.PULL || r.mode == Mode.MANTLE) && over(r.side) ? Math.min(1, secs / ((r.mode == Mode.PULL ? OVER_TICKS : OVER_MANTLE_TICKS) / 20f))
@@ -1240,7 +1240,7 @@ public final class Parkour {
                 int lk = landKind(side);
                 if (lk == LAND_ROLL || lk == LAND_SCRAMBLE) {
                     float k = ticks / (float) landTicks;
-                    double sp = lk == LAND_ROLL ? Math.max(0.2, landSpeed * 0.92) : landSpeed * (k < 0.55f ? 0.35 : MathHelper.lerp((k - 0.55f) / 0.45f, 0.35f, 0.8f));
+                    double sp = (side & FROM_FLOOR) != 0 && lk == LAND_ROLL ? Math.max(0.1, landSpeed * 0.93) : lk == LAND_ROLL ? Math.max(0.2, landSpeed * 0.92) : landSpeed * (k < 0.55f ? 0.35 : MathHelper.lerp((k - 0.55f) / 0.45f, 0.35f, 0.8f));
                     Vec3d look = Vec3d.fromPolar(0, p.getYaw());
                     if (k > 0.5f && fwd > 0.1 && landWay(side) == WAY_FWD) landDir = landDir.lerp(look, 0.15).normalize();
                     Vec3d v = p.getVelocity();
@@ -1520,20 +1520,20 @@ public final class Parkour {
     static boolean techRoll(ClientPlayerEntity p, Vec3d wish) {
         if (mode != Mode.RAGDOLL || wish.lengthSquared() < 1e-4) return false;
         Ragdoll r = Ragdoll.of(p);
-        if (r == null || r.inWater() || !p.isOnGround()) return false;
+        if (r == null || r.inWater()) return false; // (on the floor or as good as: see Fight)
         Vec3d pel = r.pelvis();
         if (empty(p, column(pel.x, p.getY(), pel.z, 1.8))) p.setPosition(pel.x, p.getY(), pel.z);
         Ragdoll.stop(p);
         stoodUp = true;
         landRough = 0;
-        landTicks = landTicksOf(LAND_ROLL, 0);
-        landSpeed = 0.34;
+        landTicks = FLOOR_ROLL;
+        landSpeed = 0.34; // out of there, not just over
         landDir = new Vec3d(wish.x, 0, wish.z).normalize();
         float rel = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-landDir.x, landDir.z)) - p.getYaw());
         int way = Math.abs(rel) < 55 ? WAY_FWD : Math.abs(rel) > 125 ? WAY_BACK : rel > 0 ? WAY_LEFT : WAY_RIGHT;
         p.setBodyYaw(p.getYaw());
         set(Mode.LAND);
-        side = LAND_ROLL | way << 2;
+        side = LAND_ROLL | way << 2 | FROM_FLOOR;
         p.setVelocity(landDir.x * landSpeed, p.getVelocity().y, landDir.z * landSpeed);
         return true;
     }
@@ -1547,6 +1547,8 @@ public final class Parkour {
 
     /** The spider catch held (low, waiting) and bursting out of it (sent in the side's bits 16 and 32). */
     static final int SPIDER_HOLD = 16, SPIDER_BURST = 32;
+    /** A roll up off the floor, from lying (the same bits' next one), and how long it takes. */
+    static final int FROM_FLOOR = 64, FLOOR_ROLL = 21;
     /** How far into the spider catch it settles and holds; how long the burst out of it takes. */
     static final float SPIDER_SET = 0.58f;
     static final int BURST_TICKS = 7;
@@ -2526,6 +2528,7 @@ public final class Parkour {
         stoodUp = false;
         stepIn = 0;
         p.setSprinting(false);
+        Ragdoll.stop(p); // (never an old body, lying where you last were: it'd be taken for you having been moved, and the fall called off)
         set(Mode.RAGDOLL);
     }
 

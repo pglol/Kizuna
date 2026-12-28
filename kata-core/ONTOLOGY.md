@@ -715,3 +715,21 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 - Straight off a wall run, a drop under 9, however fast, lands in a roll by itself (`OFF_WALL`). A landing roll eases up before an edge and never goes off it.
 - Hanging from a lip with bars or a low fence on it, up and over is one move (`barsOn`).
 - Sprinting while already up against something low goes over it, no run-up needed.
+
+## Over someone who's down (`Pummel`, `client/PummelForm`, `client/Pummels`)
+- Close to them, a strike goes down on one knee over the body instead of swinging at it: hammer, hammer and both fists, a rain of short ones, held by the collar, or a quick one-two. Never the same twice running. The server says when each lands; both bodies are drawn from the same timeline on every screen.
+- The one underneath rolls out with jump, sideways if a side is held, and the one on top is thrown off balance. The same press rolls you up from any knockdown (`Parkour.FLOOR_ROLL`), slower than a landing roll and starting from how the body lies.
+
+## Finishers and prompts
+- The hit that would have ended them starts the finisher by itself. Nothing on screen says a finisher, a pummel or a pick-up is there: no key, no highlight.
+
+## Punches off a run (`client/RunPunch`)
+- Click: everything into one punch, then a stumble. Held: cocked through the run, thrown when let go, when someone's in reach or after 2.5 s: 12 damage, always knocks down. Now and then the thrower goes down with it (light 7% met, 33% missed; heavy 35% and 60%).
+- Hit while stumbling out of one (`Fighting.offBalance`), the feet go out from under them: the body turns right over, the way the blow was going (`KataNet.SWEPT`), low and short.
+
+## How you run
+- Your Look has a Run row: Swept back (arms long and straight behind, under the shoulders) or Scrappy (short, choppy, fists low). Weight goes into each step and the shoulders dip into a turn, by keys or by mouse, on either.
+
+## Who puts their hands up
+- The server decides (`Dummy.WARY`, `Awareness.faced`): only whoever is locked on to, struck at or guarded against, and sees it. Everyone else stands easy. Awareness is worked out in turns across ticks and sent only when it changes (and once a second).
+- Heads turn at a neck's pace out of a get-up (`client/HeadTurn`), never straight on to whoever they're watching.

@@ -142,7 +142,6 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
         PlayerEntityModel<T> model = getContextModel();
         if (!e.isInvisible()) {
             Bow.line(e, model, ms, vcp);
-            Finish.line(e, model, ms, vcp);
         }
         if (g == null || e.isInvisible()) {
             WAS.remove(e.getId());

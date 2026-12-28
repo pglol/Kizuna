@@ -1,11 +1,7 @@
 package net.pglol.kata.client;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.hit.HitResult;
@@ -25,7 +21,7 @@ import java.util.Map;
 /**
  * Finishers on this side (see Finisher): the two bodies drawn through the scene from where it began, the view brought in
  * on it for the two in it, each blow's jar and the last one's impact frame; and before it, whoever's one blow from the end:
- * swaying on their feet, a red line beating round them, the click named under the crosshair.
+ * swaying on their feet (nothing on the screen says so: any strike that gets through is the finisher).
  */
 final class Finish {
     private Finish() {}
@@ -187,36 +183,6 @@ final class Finish {
         out.set(Bone.RIGHT_ARM, Pose.PITCH, out.get(Bone.RIGHT_ARM, Pose.PITCH) + w * 24);
         out.set(Bone.LEFT_ARM, Pose.PITCH, out.get(Bone.LEFT_ARM, Pose.PITCH) + w * 18);
         out.set(Bone.ROOT, Pose.ROLL, out.get(Bone.ROOT, Pose.ROLL) + w * 3.5f * b);
-    }
-
-    /** The red line round them, beating. */
-    static void line(LivingEntity e, PlayerEntityModel<?> model, MatrixStack ms, VertexConsumerProvider vcp) {
-        Long at = OPEN.get(e.getId());
-        if (at == null || !e.isAlive()) return;
-        float s = (System.nanoTime() - at) / 1e9f, beat = (float) Math.exp(-(s * 1.9f % 1) * 3.2f), k = smooth(s / 0.2f) * (0.35f + 0.65f * beat);
-        Edge.round(vcp, 0.014f + 0.012f * k, (int) (235 * k) << 24 | 0xFF3B2E, 0, null, vc -> model.render(ms, vc, 0xF000F0, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, -1));
-    }
-
-    /** Someone open in reach in front of you: what to press, by the crosshair. */
-    static void hud(DrawContext c) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (OPEN.isEmpty() || mc.player == null || mc.world == null || mc.options.hudHidden || mc.currentScreen != null || local()) return;
-        Vec3d look = Vec3d.fromPolar(0, mc.player.getYaw());
-        for (int id : OPEN.keySet()) {
-            Entity e = mc.world.getEntityById(id);
-            if (e == null || e == mc.player || !e.isAlive() || e.squaredDistanceTo(mc.player) > 3.6 * 3.6) continue;
-            Vec3d to = e.getPos().subtract(mc.player.getPos()).multiply(1, 0, 1);
-            if (to.lengthSquared() > 1e-4 && to.normalize().dotProduct(look) < 0.4) continue;
-            String k = "LEFT CLICK", what = "FINISH";
-            var tr = mc.textRenderer;
-            int kw = tr.getWidth(k) + 8, total = kw + 6 + tr.getWidth(what), x = c.getScaledWindowWidth() / 2 - total / 2, y = (int) (c.getScaledWindowHeight() * 0.62f);
-            float beat = 0.8f + 0.2f * MathHelper.sin((System.nanoTime() % 6_283_000_000L) / 1e9f * 9);
-            c.fill(x - 4, y - 3, x + total + 4, y + 12, 0x990E0F11);
-            c.fill(x, y - 1, x + kw, y + 10, Ui.alpha(0xD9352B, beat));
-            c.drawText(tr, k, x + 4, y + 1, 0xFFFFFFFF, false);
-            c.drawText(tr, what, x + kw + 6, y + 1, 0xFFF0E9DC, false);
-            return;
-        }
     }
 
     // ---- the view
