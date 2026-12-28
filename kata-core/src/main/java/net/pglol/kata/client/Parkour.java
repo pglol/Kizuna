@@ -231,7 +231,7 @@ public final class Parkour {
         reachShown += (want - reachShown) * Math.min(1, dt * (want > reachShown ? 24 : 6));
         return reachShown;
     }
-    private static int pressAge = 99, intentAge;
+    private static int pressAge = 99, intentAge, edgeHold;
 
     /** The marker: where your hands would go (the lip's edge), and whether space grabs it right now. */
     public static volatile Vec3d marker;
@@ -851,6 +851,16 @@ public final class Parkour {
             if (mode == Mode.NONE && !free && p.getVelocity().y < -0.5) brace(p);
         }
 
+        // Just set down on a short floor behind something vaulted: the feet stop at its edge for a moment, not run on off it (a jump goes).
+        if (edgeHold > 0 && --edgeHold > 0 && ground && mode == Mode.NONE) {
+            Vec3d v = p.getVelocity();
+            if (jump) edgeHold = 0;
+            else if (v.horizontalLength() > 0.02) {
+                Vec3d to = p.getPos().add(new Vec3d(v.x, 0, v.z).normalize().multiply(0.35 + v.horizontalLength()));
+                if (!floorAt(p, to, p.getY() - 1.3, p.getY() + 0.1)) p.setVelocity(0, v.y, 0);
+            }
+        }
+
         switch (mode) {
             case NONE -> {
                 if (free || cooldown > 0) break;
@@ -905,7 +915,7 @@ public final class Parkour {
                         // (Never slower than the run it came out of: a touch quicker.)
                         double boost = Math.max(Math.min(0.62, hs * 1.25), Math.min(LEAP_MOST, moved * LEAP_PUSH)) / hs;
                         p.setVelocity(v.x * boost, v.y + 0.04, v.z * boost);
-                        int trick = moved > 0.4 ? trick(p) : 0;
+                        int trick = moved > 0.4 ? turn(p) : 0;
                         if (trick > 0) {
                             // Out over a drop, and over in the air on the way (then it's a fall like any other).
                             leapWay = new Vec3d(v.x / hs, 0, v.z / hs);
@@ -916,6 +926,7 @@ public final class Parkour {
                             p.setVelocity(leapWay.x * vaultSpeed, 0.47, leapWay.z * vaultSpeed);
                             set(Mode.VAULT);
                             side = trick;
+                            leapOpen = true;
                             Fight.launched(2.2f);
                             break;
                         }
@@ -940,7 +951,8 @@ public final class Parkour {
                 // after running into it.)
                 double runSp = Math.max(lastVel.horizontalLength(), p.getVelocity().horizontalLength());
                 Vec3d vaultAt = null;
-                if (ground && fwd > 0.1 && Move.mode == Move.Mode.RUN && runSp > 0.12) {
+                // (Or already up against it and still pushing to run: over it from there, no run-up wanted.)
+                if (ground && fwd > 0.1 && (Move.mode == Move.Mode.RUN && runSp > 0.12 || Move.sprintHeld(mc) && p.horizontalCollision && !Fight.locked())) {
                     Vec3d dvv = new Vec3d(dir.getOffsetX(), 0, dir.getOffsetZ());
                     double look = MathHelper.clamp(runSp * 2.6, 0.15, 0.9);
                     for (double d = 0; d <= look + 1e-6 && vaultAt == null; d += 0.15) {
@@ -1064,6 +1076,12 @@ public final class Parkour {
                     slideSpeed = Math.max(0.3, vaultSpeed);
                     if (edgeCatch(p, false)) break;
                     if (Rigging.trace) p.sendMessage(net.minecraft.text.Text.literal("vault: no edge to catch behind"), false);
+                }
+                // Half way round with a wall there to run on: onto it, the turn finishing as the feet do.
+                if (LeapTurn.is(side) && !ground && ticks >= 5 && fwd > 0.3 && Fight.canRun(p, leapOpen)) {
+                    set(Mode.NONE);
+                    Fight.runOn(p);
+                    break;
                 }
                 if (side >= VAULT_LEAP && ground && ticks > 3) {
                     // Down and straight on running: the run it was made at goes on through the landing.
@@ -1577,20 +1595,21 @@ public final class Parkour {
     /** A deep box (up to four long) taken at a run: a step up onto its edge and a front flip clean over the rest,
      *  one leg out long. A gap taken at a run: a stride leap over it (lead leg right or left), no jump needed. */
     static final int VAULT_FLIP = 4, VAULT_LEAP = 5, VAULT_LEAP_L = 6;
-    /** Now and then a leap off an edge is a flip: tucked over forwards, an aerial, a full spin upright, a corkscrew, a gainer (over backwards, still going forwards). */
-    static final int TRICK_FRONT = 7, TRICK_SIDE = 8, TRICK_SPIN = 9, TRICK_CORK = 10, TRICK_GAINER = 11;
     static final String[] FLIPS = {"off", "rare", "often", "always"};
     private static final float[] FLIP_ODDS = {0, 0.12f, 0.4f, 1};
     static int flips = 1;
-    private static int lastTrick;
 
-    /** This leap's flip, or 0 for a plain one (mostly). Never the same twice running. */
-    private static int trick(ClientPlayerEntity p) {
+    private static int lastTurn;
+    /** A leap with nowhere across to land (out over a drop, along a wall). */
+    private static boolean leapOpen;
+
+    /** How this leap goes round (see LeapTurn), or 0: it doesn't, mostly. Never the same twice running. */
+    private static int turn(ClientPlayerEntity p) {
         var r = p.getRandom();
         if (r.nextFloat() >= FLIP_ODDS[flips]) return 0;
-        int t = TRICK_FRONT + r.nextInt(5);
-        if (t == lastTrick) t = TRICK_FRONT + (t - TRICK_FRONT + 1 + r.nextInt(4)) % 5;
-        return lastTrick = t;
+        int t = LeapTurn.SPIN + r.nextInt(3);
+        if (t == lastTurn) t = LeapTurn.SPIN + (t - LeapTurn.SPIN + 1 + r.nextInt(2)) % 3;
+        return lastTurn = t;
     }
 
     private static final int FLIP_TICKS = 15, LEAP_TICKS = 13;
@@ -1701,6 +1720,39 @@ public final class Parkour {
             railFrom = at;
             railDone = false;
         }
+        // Where it comes down: on the floor past it, never on over the edge of a roof. A short floor: paced to touch
+        // down with a step to spare. None at all, and no roof in reach over the way: slow enough for the hands to
+        // take its far edge.
+        String held = "";
+        if (kind != VAULT_STEP && kind != VAULT_FLIP) {
+            double past = 0.1;
+            while (past < 2 && empty(p, column(ahead(at, past).x, feet + 0.05, ahead(at, past).z, Math.max(0.3, h - 0.1)))) past += 0.1;
+            // (Too thin to hang from its far edge: bars, a fence, a post.)
+            BlockPos in = BlockPos.ofFloored(ahead(at, past + 0.1).x, feet + 0.2, ahead(at, past + 0.1).z);
+            var shape = p.getWorld().getBlockState(in).getCollisionShape(p.getWorld(), in);
+            boolean slim = !shape.isEmpty() && (dir.getAxis() == Direction.Axis.X ? shape.getBoundingBox().getLengthX() : shape.getBoundingBox().getLengthZ()) < 0.6;
+            past = Math.max(past, reachOn);
+            while (past < 4.4 && !empty(p, column(ahead(at, past).x, feet + 0.05, ahead(at, past).z, Math.max(0.3, h - 0.1)))) past += 0.1;
+            double end = past - 0.4;
+            while (end < 9 && floorAt(p, ahead(at, end + 0.2), feet - 1.3, feet + 0.1)) end += 0.2;
+            boolean across = false;
+            for (double d = end + 1; d < Math.min(end + 5, 8) && !across; d += 0.4) across = floorAt(p, ahead(at, d), feet - 3, feet + 0.6);
+            double carry = vaultSpeed * airTicks(vaultRail ? 0.2 : vy, 0) + (vaultRail ? past : 0);
+            if (end < past + 0.5) {
+                if (!across) {
+                    if ((vaultRail || slim) && pressAge > 12) {
+                        vaultRail = false;
+                        return false; // (a fence with nothing behind it stops you: jump, and you mean it)
+                    }
+                    vaultSpeed = Math.min(vaultSpeed, 0.3);
+                    held = ", a drop behind: held";
+                }
+            } else if (end < 9 && carry > end - 0.4) {
+                vaultSpeed = MathHelper.clamp((Math.max(end - 0.6, past + 0.3) - (vaultRail ? past : 0)) / airTicks(vaultRail ? 0.2 : vy, 0), 0.18, vaultSpeed);
+                edgeHold = 26;
+                held = String.format(java.util.Locale.ROOT, ", floor to %.1f: paced", end);
+            }
+        }
         // (A flip is carried on its path from the first tick: launched forward at ground level as well, the
         // body would run into the box's face before the path lifts it.)
         double go = kind == VAULT_FLIP ? 0 : vaultSpeed;
@@ -1713,7 +1765,7 @@ public final class Parkour {
         if (kind == VAULT_FLIP) railDone = false;
         Telemetry.note(p.getId(), "VAULT", String.format(java.util.Locale.ROOT,
             "kind %d over %.2f high (feet %.2f top %.2f) box %.1f deep%s, speed %.2f, up %.2f%s%s",
-            kind, h, feet, low, boxFar, thin ? " (thin)" : "", vaultSpeed, vy, vaultRail ? ", rail" : "", reachOn > 0 ? String.format(java.util.Locale.ROOT, ", on to %.1f", reachOn) : ""));
+            kind, h, feet, low, boxFar, thin ? " (thin)" : "", vaultSpeed, vy, vaultRail ? ", rail" + held : held, reachOn > 0 ? String.format(java.util.Locale.ROOT, ", on to %.1f", reachOn) : ""));
         Fight.launched(1.2f);
         return true;
     }
@@ -1789,7 +1841,7 @@ public final class Parkour {
             if (on.dotProduct(leapWay) > 0.8) {
                 double most = Math.min(LEAP_MOST, was * LEAP_PUSH);
                 // (Low and long: the speed carries it over, not height.)
-                trick = trick(p);
+                trick = turn(p);
                 double low = MathHelper.clamp((trick > 0 ? 0.47 : 0.42) + Math.max(0, rise) * 0.32, 0.42, 0.62);
                 int air = airTicks(low, rise);
                 for (double s = most; s > Math.max(vaultSpeed, 0.36); s -= 0.03) {
@@ -1812,6 +1864,7 @@ public final class Parkour {
         p.setOnGround(false);
         set(Mode.VAULT);
         vaultRail = false;
+        leapOpen = false;
         side = full && trick > 0 ? trick : (vaultAlt = !vaultAlt) ? VAULT_LEAP : VAULT_LEAP_L;
         Telemetry.note(p.getId(), "VAULT", String.format(java.util.Locale.ROOT,
             "kind %d leap: edge %.2f, land %.2f (%.2f up), speed %.2f, up %.2f%s", side, edge, land, rise, vaultSpeed, vy, jumped ? ", jumped" : ""));
@@ -1828,13 +1881,18 @@ public final class Parkour {
     /** What a leap adds to the run, and the most it ever goes at (blocks a tick). */
     private static final double LEAP_PUSH = 1.1, LEAP_MOST = 0.7;
 
+    /** Something to stand on right under this point, between these heights. */
+    private static boolean floorAt(ClientPlayerEntity p, Vec3d a, double from, double to) {
+        return !p.getWorld().isSpaceEmpty(p, new Box(a.x - 0.05, from, a.z - 0.05, a.x + 0.05, to, a.z + 0.05));
+    }
+
     /** How long a jump of this much up is in the air before it's down to a floor this much higher (ticks). */
     private static int airTicks(double vy, double rise) {
         double y = 0, v = vy;
         int t = 0;
         while (t < 40) {
             y += v;
-            v = (v - 0.08) * 0.98;
+            v = (v - KataCore.GRAVITY) * 0.98;
             t++;
             if (v < 0 && y <= rise) break;
         }

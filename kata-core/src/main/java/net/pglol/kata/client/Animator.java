@@ -399,20 +399,6 @@ public final class Animator {
             float u = MathHelper.clamp((Parkour.view(p).progress() - (p == MinecraftClient.getInstance().player ? 0.2f : 0.36f)) / 0.62f, 0, 1), over = u * u * (3 - 2 * u) * 0.6f + u * 0.4f;
             if (over > 0 && over < 1) Fight.tipAboutWaist(out, new Vector3f(1, 0, 0), 360 * over);
         }
-        // A flip off an edge: the same way, off the take-off and round before the feet are wanted.
-        if (Parkour.view(p).mode() == Parkour.Mode.VAULT && Parkour.view(p).side() >= Parkour.TRICK_FRONT) {
-            float u = MathHelper.clamp((Parkour.view(p).progress() - (p == MinecraftClient.getInstance().player ? 0.1f : 0.2f)) / 0.76f, 0, 1), over = u * u * (3 - 2 * u) * 0.5f + u * 0.5f;
-            if (over > 0 && over < 1) switch (Parkour.view(p).side()) {
-                case Parkour.TRICK_SIDE -> Fight.tipAboutWaist(out, new Vector3f(0, 0, 1), 360 * over);
-                case Parkour.TRICK_SPIN -> Fight.tipAboutWaist(out, new Vector3f(0, 1, 0), 360 * over);
-                case Parkour.TRICK_CORK -> {
-                    Fight.tipAboutWaist(out, new Vector3f(0, 1, 0), 360 * over);
-                    Fight.tipAboutWaist(out, new Vector3f(1, 0, 0), 360 * over);
-                }
-                case Parkour.TRICK_GAINER -> Fight.tipAboutWaist(out, new Vector3f(1, 0, 0), -360 * over);
-                default -> Fight.tipAboutWaist(out, new Vector3f(1, 0, 0), 360 * over);
-            }
-        }
         // Vaulting: the hand goes down on top of it and stays there as the body passes over, then lifts off.
         Vec3d[] vh = Parkour.vaultHands(p);
         if (vh != null && vh[0] != null && vh[1] != null && Parkour.view(p).side() < Parkour.VAULT_FLIP) {
@@ -435,6 +421,7 @@ public final class Animator {
         }
         // A strike lands on top of the springs: the body drives it, the fist travels its path.
         Fight.apply(p, td, out);
+        LeapTurn.apply(p, out); // round once on the way over a gap, on into a wall run or the ground
         Fight.styleLayer(p, td, dt, out);
         Fight.breathLayer(p, td, dt, out); // out of breath: it shows // squared up in your style (over the fight's own guard)
         Fight.runLegs(p, td, out); // the running thrust: the stride carried into the plant and the drive
@@ -1265,8 +1252,8 @@ public final class Animator {
                     int vk = pv.side();
                     if (vk == Parkour.VAULT_FLIP) {
                         want = flipVault(k);
-                    } else if (vk >= Parkour.TRICK_FRONT) {
-                        want = trick(vk, k);
+                    } else if (LeapTurn.is(vk)) {
+                        want = LeapTurn.pose(vk, k, vaultOpen());
                     } else if (vk == Parkour.VAULT_LEAP || vk == Parkour.VAULT_LEAP_L) {
                         want = strideLeap(k);
                         if (vk == Parkour.VAULT_LEAP_L) want = mirror(want);
@@ -1480,57 +1467,6 @@ public final class Animator {
         if (k < 0.6f) return leap;
         if (k < 0.85f) return Pose.lerp(leap, reach, ease((k - 0.6f) / 0.25f));
         return Pose.lerp(reach, new Pose(), ease((k - 0.85f) / 0.15f));
-    }
-
-    /** The body's shape through a flip off an edge (the turn itself goes on after the springs): thrown up off one leg, the shape held, opened out to land running. */
-    private static Pose trick(int kind, float k) {
-        Pose up = new Pose();
-        up.set(Bone.CHEST, -6, 0, 0).set(Bone.HEAD, -4, 0, 0);
-        up.set(Bone.RIGHT_ARM, -150, 0, 14).set(Bone.LEFT_ARM, -140, 0, -14);
-        up.set(Bone.RIGHT_LEG, -72, 0, 3).set(Bone.RIGHT_SHIN, 88, 0, 0);
-        up.set(Bone.LEFT_LEG, 26, 0, -3).set(Bone.LEFT_SHIN, 18, 0, 0);
-        Pose air = new Pose();
-        switch (kind) {
-            case Parkour.TRICK_SIDE -> { // an aerial: the legs scissored wide over the top, no hands
-                air.set(Bone.CHEST, 8, 0, 0);
-                air.set(Bone.RIGHT_LEG, -14, 0, 56).set(Bone.RIGHT_SHIN, 8, 0, 0);
-                air.set(Bone.LEFT_LEG, 10, 0, -58).set(Bone.LEFT_SHIN, 14, 0, 0);
-                air.set(Bone.RIGHT_ARM, -30, 0, 34).set(Bone.RIGHT_FOREARM, 70, 0, 0);
-                air.set(Bone.LEFT_ARM, -30, 0, -34).set(Bone.LEFT_FOREARM, 70, 0, 0);
-            }
-            case Parkour.TRICK_SPIN -> { // upright, wrapped in tight, one knee up
-                air.set(Bone.ROOT, 12, 0, 0).set(Bone.CHEST, 10, 0, 0);
-                air.set(Bone.RIGHT_LEG, -82, 0, 4).set(Bone.RIGHT_SHIN, 104, 0, 0);
-                air.set(Bone.LEFT_LEG, 20, 0, -3).set(Bone.LEFT_SHIN, 46, 0, 0);
-                air.set(Bone.RIGHT_ARM, -46, 0, -14).set(Bone.RIGHT_FOREARM, 104, 0, 0);
-                air.set(Bone.LEFT_ARM, -38, 0, 14).set(Bone.LEFT_FOREARM, 100, 0, 0);
-            }
-            case Parkour.TRICK_CORK -> { // long and narrow, twisting as it goes over
-                air.set(Bone.CHEST, -8, 14, 0);
-                air.set(Bone.RIGHT_LEG, -26, 0, 5).set(Bone.RIGHT_SHIN, 34, 0, 0);
-                air.set(Bone.LEFT_LEG, 22, 0, -5).set(Bone.LEFT_SHIN, 26, 0, 0);
-                air.set(Bone.RIGHT_ARM, -52, 0, -10).set(Bone.RIGHT_FOREARM, 98, 0, 0);
-                air.set(Bone.LEFT_ARM, -30, 0, 8).set(Bone.LEFT_FOREARM, 88, 0, 0);
-            }
-            case Parkour.TRICK_GAINER -> { // laid out long, arms wide, one leg trailing the other over
-                air.set(Bone.CHEST, -20, 0, 0).set(Bone.HEAD, -16, 0, 0);
-                air.set(Bone.RIGHT_LEG, -44, 0, 5).set(Bone.RIGHT_SHIN, 12, 0, 0);
-                air.set(Bone.LEFT_LEG, 24, 0, -5).set(Bone.LEFT_SHIN, 38, 0, 0);
-                air.set(Bone.RIGHT_ARM, -20, 0, 78).set(Bone.RIGHT_FOREARM, 14, 0, 0);
-                air.set(Bone.LEFT_ARM, -20, 0, -78).set(Bone.LEFT_FOREARM, 14, 0, 0);
-            }
-            default -> { // tucked tight, hands on the shins
-                air.set(Bone.CHEST, 36, 0, 0).set(Bone.HEAD, 14, 0, 0);
-                air.set(Bone.RIGHT_LEG, -114, 0, 5).set(Bone.RIGHT_SHIN, 122, 0, 0);
-                air.set(Bone.LEFT_LEG, -108, 0, -5).set(Bone.LEFT_SHIN, 118, 0, 0);
-                air.set(Bone.RIGHT_ARM, -66, 0, 6).set(Bone.RIGHT_FOREARM, 44, 0, 0);
-                air.set(Bone.LEFT_ARM, -62, 0, -6).set(Bone.LEFT_FOREARM, 44, 0, 0);
-            }
-        }
-        if (k < 0.14f) return Pose.lerp(new Pose(), up, ease(k / 0.14f));
-        if (k < 0.34f) return Pose.lerp(up, air, ease((k - 0.14f) / 0.2f));
-        if (k < 0.7f) return air;
-        return Pose.lerp(air, vaultOpen(), ease(Math.min(1, (k - 0.7f) / 0.26f)));
     }
 
     private static Pose vaultOpen() {

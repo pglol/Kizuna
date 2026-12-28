@@ -669,5 +669,11 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 ## Leaps off an edge
 - A running leap keeps the run's own speed and way and adds a touch (`LEAP_PUSH` 1.1, never over 0.7 a tick), low and long, and runs on through the landing. Only where there's no room past the far edge is it paced to touch down just over it (`Parkour.roomFor`).
 - A thrown chain gives at most 0.85 across and 0.58 up: a roof's width past the next gap, no more.
-- Now and then the leap is a flip (`Parkour.trick`, sides 7 to 11 of a vault, so everyone sees the same one): front, aerial, upright 360, corkscrew, gainer. Never the same twice running. `/kfx flips off|rare|often|always` (rare: about one in eight).
+- Now and then the leap goes round once (`LeapTurn`, sides 9 to 11 of a vault, so everyone sees the same one): an upright 360, a leaned-over whirl the other way, or a laid-out backflip still going forwards. Never the same twice running. `/kfx flips off|rare|often|always` (rare: about one in eight).
+- The turn keeps its own time: half way round with a wall alongside, the leap becomes a wall run (`Fight.canRun`, `runOn`) and the rest of the turn is whipped round as the feet reach the wall.
 - Air (`Wind.tick`, worked out on every client from how a player moves): a faint strand now and then flat out, four longer ones off an edge.
+
+## Vaults near an edge
+- A vault looks at the floor past what it's going over: plenty, and it keeps the run's speed; a short one, and it's paced to touch down with a step to spare, the feet stopping at the edge for just over a second even with run held (`edgeHold`; a jump goes).
+- A drop right behind a wall: slowed so the hands take its far edge. Behind a fence or bars, nothing: it stops you, unless you jump at it.
+- Sprinting while already up against something low goes over it, no run-up needed.

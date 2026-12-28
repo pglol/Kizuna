@@ -157,6 +157,14 @@ public final class Injuries {
         return healed;
     }
 
+    /** Whole again, at once (put back somewhere to start over). */
+    public static void mend(ServerPlayerEntity p) {
+        FALL.remove(p.getUuid());
+        if (LEFT.remove(p.getUuid()) == null) return;
+        apply(p);
+        relay(p);
+    }
+
     /** The stat side, easing as it mends: a broken leg slows you (both, a lot) and you can't spring as high. */
     static void apply(ServerPlayerEntity p) {
         float legs = severity(p, 0) + severity(p, 1);

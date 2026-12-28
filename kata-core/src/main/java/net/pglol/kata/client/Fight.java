@@ -800,6 +800,21 @@ public final class Fight {
         return clock() < thrustUntil;
     }
 
+    /** In the middle of a leap, a wall alongside to run on (any: whichever's there, else only one you're going into). */
+    static boolean canRun(ClientPlayerEntity p, boolean any) {
+        Vec3d n = wallNormal(p), v = p.getVelocity();
+        if (n == null || ranThisJump || clock() < thrustGrace || !canCling(n)) return false;
+        // (Already well up in the air: wall as far up as the body's enough, not a whole storey over it.)
+        for (double up : new double[] {0.2, 1.1, 2.0})
+            if (!wallAt(p.getWorld(), net.minecraft.util.math.BlockPos.ofFloored(p.getX() - n.x * 0.8, p.getY() + up, p.getZ() - n.z * 0.8))) return false;
+        double hs = Math.hypot(v.x, v.z), into = -(v.x * n.x + v.z * n.z);
+        return hs > 0.2 && Math.abs(into) / hs < 0.55 && (any || into / hs > 0.1);
+    }
+
+    static void runOn(ClientPlayerEntity p) {
+        startRun(p, wallNormal(p));
+    }
+
     /** Running along a wall: sideways on it, momentum kept, an arc up then falling away. */
     private static void startRun(ClientPlayerEntity p, Vec3d n) {
         Vec3d v = p.getVelocity();
