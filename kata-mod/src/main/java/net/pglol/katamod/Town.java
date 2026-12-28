@@ -75,7 +75,7 @@ public final class Town {
     /** The tree belt round the outside. */
     static final int BELT = 24;
     /** Bump to rebuild the town on every server that has an older one. */
-    private static final int VERSION = 5;
+    private static final int VERSION = 6;
 
     static int lx(int i) { return MIN + R + i * P; }
     static int lz(int j) { return MIN + R + j * P; }
@@ -141,12 +141,14 @@ public final class Town {
         }
         file = s.getSavePath(WorldSavePath.ROOT).resolve("kata_core").resolve("town.txt");
         TownEdits.open(s);
+        TownStory.open(s);
         int v = 0;
         try {
             if (Files.exists(file)) v = Integer.parseInt(Files.readString(file, StandardCharsets.UTF_8).trim());
         } catch (Exception e) {
             KataCore.LOG.warn("Could not read town.txt", e);
         }
+        TownEdits.recentred = v > 0 && v < 6;
         if (v == VERSION && intact()) {
             ready = true;
             KataCore.LOG.info("Town ready");
@@ -218,8 +220,14 @@ public final class Town {
         }
     }
 
-    /** To the school courtyard, and that's where they come back to. */
+    /** Into town: home and the run to school the first time, else the school courtyard. */
     static void bring(ServerPlayerEntity p) {
+        if (TownStory.fresh(p)) TownStory.start(p);
+        else toSchool(p);
+    }
+
+    /** To the school courtyard, and that's where they come back to. */
+    static void toSchool(ServerPlayerEntity p) {
         ServerWorld tw = server.getWorld(WORLD);
         if (tw == null) return;
         p.teleport(tw, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 180f, 0f);
@@ -228,7 +236,7 @@ public final class Town {
     }
 
     /** Players don't dig the town up: survival players get adventure mode (operators keep theirs). */
-    private static void adventure(ServerPlayerEntity p) {
+    static void adventure(ServerPlayerEntity p) {
         if (p.interactionManager.getGameMode() == GameMode.SURVIVAL && !server.getPlayerManager().isOperator(p.getGameProfile()))
             p.changeGameMode(GameMode.ADVENTURE);
     }

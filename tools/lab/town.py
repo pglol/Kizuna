@@ -202,7 +202,62 @@ def drops(a):
     for z, y, how in ((-39.6, 103.4, 'ctrl'), (-18.8, 102, 'ctrl'), (-39.6, 103.4, 'space')):
         go(-41.5, y, z, 180, 4); a.wait(1.2); a.down('w'); a.wait(1.7); a.up('w'); a.tap(how, s=0.12, then=0.1); a.wait(5.2)
     camera(); go(*STREET); say(*[D + c for c in ('fill -50 105 -40 -34 105 -40 air', 'fill -42 101 -20 -42 112 -20 air')])
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops)}
+VIEWS = [(100, 112, -90, 130, 25), (0, 95, -92, 180, 20), (50, 118, -100, 180, 35), (0, 66, -100, 180, -10), (88, 66, -150.5, 90, -5), (48, 66, -150.5, 90, -5), (50, 66, -199, 0, -15), (86, 93.5, -178, 90, 12),
+    (56, 90, -186, 90, 15), (32, 86, -170, 180, 5), (31, 86, -168, 200, 20), (12, 82, -139, 90, 5), (-14, 82, -122, 0, 0), (-45, 100, -110, 270, 30), (84, 88.6, -189, 0, 15), (33, 66, -174, 270, 0)]
+def city(a):
+    """Round the new blocks, one look after another (spectating)."""
+    say('gamemode spectator LabA'); a.wait(0.3)
+    for v in VIEWS: go(*v); a.wait(1.5)
+    say('gamemode survival LabA'); go(*STREET)
+# The other screen brought along to where LabA has gone (a watcher more than a few chunks off loses the camera it rides).
+def bring():
+    x, y, z = where(); say('execute as LabB run spectate', D + f'tp LabB {x} {y + 2} {z + 3}'); time.sleep(2); say(D + 'spectate @e[tag=cam,limit=1] LabB'); time.sleep(.4)
+# The run to school, a roof at a time (x, z of lots as TownCity has them): where from, facing, what's pressed, where it should get to.
+CX, WX, CZ = 7, -93, -193
+def leg(a, name, frm, yaw, keys, there, most=5):
+    go(*frm, yaw, 5); a.wait(1.0); past(a, lambda p: abs(p[0] - frm[0]) + abs(p[2] - frm[2]) < 1.5, 2)
+    a.down('w', 'shift')
+    for test, key, hold in keys:
+        past(a, test, 3)
+        if key: a.tap(key, s=hold, then=0)
+    ok = past(a, there, most); a.release(); a.wait(0.7); j = where(); print(name, 'OK' if ok and there(j) else 'MISSED', [round(v, 1) for v in j], flush=True)
+def legs(a, only=None):
+    r = lambda n: only is None or n in only
+    say('execute as LabA run story'); a.wait(1.6)
+    if r('jump'): leg(a, 'jump', (CX + 78.5, 92, CZ + 14.5), 90, [(lambda p: p[0] < CX + 74.2, 'space', .08)], lambda p: p[0] < CX + 67.5 and 87.5 < p[1] < 89.5)
+    if r('vault'): leg(a, 'vault', (CX + 66.5, 88, CZ + 9.5), 90, [], lambda p: p[0] < CX + 56.5 and p[1] > 87.5)
+    if r('climb'): leg(a, 'climb', (CX + 54.8, 88, CZ + 9.5), 90, [(lambda p: p[0] < CX + 51.8, 'space', .1)], lambda p: p[0] < CX + 49.5 and p[1] > 91.5)
+    if r('slide'): leg(a, 'slide', (CX + 48.5, 92, CZ + 9.5), 90, [(lambda p: p[0] < CX + 46.4, 'ctrl', .7)], lambda p: p[0] < CX + 42.5 and p[1] > 91.5)
+    if r('drop'): leg(a, 'drop', (CX + 42, 92, CZ + 9.5), 90, [(lambda p: p[0] < CX + 38.8, 'space', .08), (lambda p: p[1] < 87, 'ctrl', .4)], lambda p: p[0] < CX + 32.5 and 83.5 < p[1] < 85.5)
+    if r('alley'): leg(a, 'alley', (CX + 30, 84, CZ + 6.5), 0, [(lambda p: p[2] > CZ + 17.2, 'space', .08)], lambda p: p[2] > CZ + 22 and p[1] > 83.5)
+    if r('wall'): leg(a, 'wall', (CX + 27.6, 84, CZ + 26.5), -4, [(lambda p: p[2] > CZ + 36.8, 'space', .08)], lambda p: p[2] > CZ + 48 and p[1] > 79.5)
+    if r('next'): leg(a, 'next', (CX + 24.5, 80, CZ + 55.5), 90, [(lambda p: p[0] < CX + 19.8, 'space', .08)], lambda p: p[0] < CX + 14.8 and p[1] > 79.5)
+    if r('chain'): leg(a, 'chain', (CX + 13, 80, CZ + 55.5), 90, [(lambda p: p[0] < 6.9, 'space', .08), (lambda p: p[0] < -1.4, 'space', .08)], lambda p: p[0] < -5 and p[1] > 79.5)
+    if r('pipe'): leg(a, 'pipe', (WX + 79.5, 80, CZ + 55.5), 0, [(lambda p: p[2] > CZ + 63.2, 'space', .08)], lambda p: p[2] > CZ + 68 and p[1] > 79.5)
+    if r('two'): leg(a, 'two', (WX + 79.5, 80, CZ + 69.5), 0, [(lambda p: p[2] > CZ + 86.3, 'space', .08), (lambda p: p[2] > -99.6, 'space', .08), (lambda p: p[2] > -91.4, 'space', .08)], lambda p: p[2] > -88 and p[1] > 78.5, 6)
+def route(a): go(CX + 78.5, 92, CZ + 14.5, 90, 5); a.wait(1); camera(5, 3, 3); bring(); a.enter(); legs(a, os.environ.get('LEGS', '').split() or None); camera()
+# Home: the room as the story opens, looking about it.
+def home(a):
+    say('execute as LabA run story'); a.wait(1.2); x, y, z = CX + 77.5, 88, CZ + 8
+    for yaw in (20, 110, 200, 290): go(x, y, z, yaw, 8); a.wait(1)
+# Every leap a flip: the gap between C1 and C0 over and over, then the drop from A2 to A1.
+def flips(a):
+    go(CX + 24.5, 80, CZ + 55.5, 90, 5); a.wait(1.2); camera(-1, 1, 6); bring(); a.enter(); a.wait(.4); a.type('/kfx flips always'); a.wait(.5)
+    for n in range(3): leg(a, 'flip%d' % n, (CX + 24.5, 80, CZ + 55.5), 90, [(lambda p: p[0] < CX + 20.6, 'space', .08)], lambda p: p[0] < CX + 14.8 and p[1] > 79.5, 2)
+    camera(-5, 1, 1)
+    for n in range(3): leg(a, 'wall%d' % n, (CX + 27.9, 84, CZ + 26.5), -2, [(lambda p: p[2] > CZ + 35.6, 'space', .08)], lambda p: p[2] > CZ + 48 and p[1] > 79.5, 3)
+    a.type('/kfx flips rare'); camera()
+# Vaults with little or nothing behind them, on a platform of its own in the air (y 120): a wall with floor to 2, 4 and 12 past it, one right on the edge, a rail on the edge.
+def vaults(a):
+    y = 120; say(D + f'fill 0 {y - 1} -60 40 {y + 4} -20 air')
+    for i, (far, what) in enumerate(((2, "smooth_stone"), (4, 'smooth_stone'), (12, 'smooth_stone'), (0, 'smooth_stone'), (0, 'iron_bars'))):
+        z = -56 + i * 8; say(D + f'fill 0 {y - 1} {z} {20 + far} {y - 1} {z + 4} white_concrete', D + f'fill 20 {y} {z} 20 {y} {z + 4} {what}')
+    go(8, y, -53.5, -90, 5); a.wait(1.2); camera(1, 1.5, -7); bring(); a.enter(); a.wait(.4)
+    for i, n in enumerate(('floor2', 'floor4', 'floor12', 'edge', 'railedge')):
+        go(8, y, -53.5 + i * 8, -90, 5); a.wait(.8); past(a, lambda p: abs(p[0] - 8) < 1, 2); a.down('w', 'shift'); past(a, lambda p: p[0] > 20.6, 3); a.wait(.35); a.release(); a.wait(.9)
+        j = where(); print(n, 'OK' if j[1] > y - 3 else 'FELL', [round(v, 1) for v in j], flush=True)
+    camera(); say(D + f'fill 0 {y - 1} -60 40 {y + 4} -20 air')
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

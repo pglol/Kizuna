@@ -99,9 +99,9 @@ final class Townsfolk {
 
     private static Dummy born(ServerWorld w, Vec3d at, float yaw, Person who, Folk f) {
         // On whatever's underfoot there (a pavement's a half step up).
-        BlockPos foot = BlockPos.ofFloored(at.x, Town.G, at.z);
+        BlockPos foot = BlockPos.ofFloored(at.x, at.y, at.z);
         var shape = w.getBlockState(foot).getCollisionShape(w, foot);
-        at = new Vec3d(at.x, Town.G + (shape.isEmpty() ? 0 : shape.getMax(Direction.Axis.Y)), at.z);
+        at = new Vec3d(at.x, foot.getY() + (shape.isEmpty() ? 0 : shape.getMax(Direction.Axis.Y)), at.z);
         Dummy d = People.make(w, at, yaw, who);
         d.life = f;
         d.mortal = f.fights; // (nobody passing by is ever killed)
@@ -388,7 +388,11 @@ final class Townsfolk {
     // ---- everyone with a place
 
     private static void put(Person who, String role, double x, double z, float yaw, BiFunction<Folk, ServerPlayerEntity, Line> says) {
-        POSTS.add(new Post(who, role, new Vec3d(x, Town.G, z), yaw, says));
+        put(who, role, x, Town.G, z, yaw, says);
+    }
+
+    private static void put(Person who, String role, double x, double y, double z, float yaw, BiFunction<Folk, ServerPlayerEntity, Line> says) {
+        POSTS.add(new Post(who, role, new Vec3d(x, y, z), yaw, says));
     }
 
     private static void posts() {
@@ -421,8 +425,11 @@ final class Townsfolk {
         double x = Town.lx(1), z = Town.lz(1);
         put(People.REN, "Student", x + 58.5, z + 37.5, 135, says("Kurosawa Ren. You'll have heard the name. Try not to make a thing of it.",
             "Your family runs this town.", "My family runs meetings. Other people run this town.", "Right."));
-        put(People.KENTA, "Student", x + 56.5, z + 39.5, -45, says("Hey! Did you eat? My family's shops are right down the road.",
-            "What's good?", "The bakery. Go before the lunch rush or don't go at all.", "Later, Kenta."));
+        // Kenta waits on the north roof, where the run from home comes down.
+        put(People.KENTA, "Student", x + 76.5, Town.G + 15, z + 12.5, 180, says("Over the ROOFS. You're insane. Did any of the Kaze lot see you?",
+            "Who are the Kaze?", "Runners. They think everything above the third floor is theirs. Every crew in town has a bit they think is theirs. Learn which, or learn to run. Come on. Bell.", "Let's get to class."));
+        put(People.member(r, People.KAZE, 2), "Kaze Runner", TownCity.x(1, 21) + 0.5, TownCity.stand(1, 0, 1), TownCity.z(4) + 0.5, -90, crewTalk("That's a new face. On our roofs. Keep moving, then."));
+        put(People.member(r, People.KAZE, 1), "Kaze Runner", TownCity.x(0, 75) + 0.5, TownCity.stand(0, 2, 4), TownCity.z(51) + 0.5, -90, crewTalk("You made the chain. Huh. Sho'll want to hear about you."));
         put(People.MIO, "Student", x + 34.5, z + 44.5, 180, says("One second. Okay. Saved. Hi.",
             "What are you working on?", "A map of every camera in town. For school. Mostly.", "I'll leave you to it."));
         String[] idle = {"First bell's soon.", "Did you do the reading? Please say you did the reading.", "Somebody got jumped by the rail yard. Did you hear?", "I'm joining a dojo this year. Probably.",
