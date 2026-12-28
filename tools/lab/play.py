@@ -28,7 +28,7 @@ class IU(ctypes.Union): _fields_ = [('mi', MI), ('ki', KI)]
 class INPUT(ctypes.Structure): _fields_ = [('type', W.DWORD), ('u', IU)]
 
 SCAN = dict(zip('1234567890', range(2, 12))) | dict(zip('qwertyuiop', range(16, 26))) | dict(zip('asdfghjkl', range(30, 39))) | dict(zip('zxcvbnm', range(44, 51))) \
-    | {'esc': 1, 'ctrl': 29, 'shift': 42, 'alt': 56, 'space': 57, 'enter': 28, 'tab': 15, '/': 53, 'f1': 59, 'f3': 61}
+    | {'esc': 1, 'ctrl': 29, 'shift': 42, 'alt': 56, 'space': 57, 'enter': 28, 'tab': 15, '/': 53, 'f1': 59, 'f3': 61, 'grave': 41}
 MOUSE = {'left': (2, 4), 'right': (8, 16)}
 
 def _send(i): u.SendInput(1, ctypes.byref(i), ctypes.sizeof(INPUT))

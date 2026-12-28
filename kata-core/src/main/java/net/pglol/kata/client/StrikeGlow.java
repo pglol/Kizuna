@@ -47,7 +47,10 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
             return;
         }
         float charge = wind > 0 ? wind : power;
+        if (wind > 0) Aura.swell(id, wind);
         int rgb = !heavy ? 0x6FD2FF : charge >= 0.98f ? 0xFFD54A : 0xFF6A26;
+        int[] own = {rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255}, hue = Aura.tint(id, own);
+        if (hue != own) rgb = hue[0] << 16 | hue[1] << 8 | hue[2];
         GLOWS.put(id, new Glow(limb, MathHelper.clamp(a, 0, 0.85f), rgb, heavy, wind <= 0 && k > 0));
         if (GLOWS.size() > 256) GLOWS.clear();
     }
@@ -142,6 +145,7 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
         PlayerEntityModel<T> model = getContextModel();
         if (!e.isInvisible()) {
             Bow.line(e, model, ms, vcp);
+            Aura.line(e, model, ms, vcp);
         }
         if (g == null || e.isInvisible()) {
             WAS.remove(e.getId());

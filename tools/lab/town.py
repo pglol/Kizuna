@@ -203,9 +203,16 @@ def lines(a):
     a.type('/kfx line flash')
 def frames(a):
     """A held heavy in every impact-frame look."""
-    for k in (os.environ.get('LOOKS') or 'none ink negative lines duo').split():
-        a.type('/kfx frames ' + k); fresh(a); MARKS.append((k, time.time())); held(a)
+    for k in (os.environ.get('FRAMES') or 'none ink negative lines duo manga star void').split():
+        a.type('/kfx frames ' + k); fresh(a); say('execute as @e[type=kata_core:dummy,name="Training dummy"] run data merge entity @s {Skill:0}'); a.wait(0.2); MARKS.append((k, time.time())); held(a)
     a.type('/kfx frames negative')
+def aura(a):
+    """Every aura let out on the player's own screen and the watcher's: stood, a run, two strikes, a held heavy, then put away."""
+    camera(-1.4, 0.9, 3.4)
+    for n, k in enumerate((os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split()):
+        look, tint = k.split(':'); a.type('/kfx aura ' + look); a.type('/kfx aura ' + tint); fresh(a); a.wait(0.4); MARKS.append((k, time.time()))
+        a.tap('grave', then=2.2); click(a, then=0.4); click(a, then=0.5); held(a); a.down('shift', 's'); a.wait(1.1); a.release(); a.wait(0.3); a.tap('grave', then=0.6)
+    camera()
 def bow(a):
     """A bow, seen from the front."""
     go(-43.5, 64, 0.5, 180, 5); a.wait(1.0); a.tap('v'); a.wait(2.6)
@@ -383,7 +390,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, aura, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

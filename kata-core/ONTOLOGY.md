@@ -733,3 +733,17 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 ## Who puts their hands up
 - The server decides (`Dummy.WARY`, `Awareness.faced`): only whoever is locked on to, struck at or guarded against, and sees it. Everyone else stands easy. Awareness is worked out in turns across ticks and sent only when it changes (and once a second).
 - Heads turn at a neck's pace out of a get-up (`client/HeadTurn`), never straight on to whoever they're watching.
+
+## Effects: one language
+
+Every effect is drawn the same way: flat colour in hard steps, a white-hot core, an ink line round it, and it goes by thinning, tearing or shrinking, never by fading to a blur. None of the vanilla ones. In the owner's order, best first:
+
+1. Hit marks. Settled: leave them.
+2. Impact frames: `/kfx frames negative` (default), ink, lines, duo, and three that draw the two fighters as cut-out bodies (limbs projected with the world's own matrices): manga (pencil, burst, cross of light, scratched black), star, void. Kept with the look.
+3. The outline of whoever strikes.
+4. Wind. Very light on runs, light on throws.
+5. Ash and smoke. Only for joining, leaving, spawning and dying. The body's own pixels: white hot, orange, dull red, then ash, wound one way round it.
+6. Limb trails: strips behind the limb, each torn to a point at its own length, thinner the nearer the eye.
+7. Dents: slabs tipped up round a dark bowl, two-tone with hatched sides and ink edges; big ones burn inside and throw up jagged white spikes. Never overlap: they merge.
+8. Aura (silent key, `` ` ``): Blaze, Shroud, Night, Cinder, Storm, in eight colours. Leans with the body, swells with a heavy being held, colours the outline and trails. No sound, no prompt; out on death.
+9. Finishers and the last stand. 10. Slam and throw camera. 11. Afterimages (a parry, a slipped strike). 12. Flow marks and bursts. 13. Bow. 14. The stance star at your feet: ink, the current stance in white. 15. Speed streaks, footsteps, splashes.

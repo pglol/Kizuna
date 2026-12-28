@@ -300,6 +300,8 @@ public final class KataNet {
     public static final int PUMMEL = 82;
     /** S2C: caught off balance, their feet are going out from under them (the knockdown that follows turns them right over). */
     public static final int SWEPT = 83;
+    /** Aura let out (a: 1) or put away (0): C2S, and back out to everyone seeing them (see client Aura). */
+    public static final int AURA = 84;
     public static final int FLOW = 78, TURN = 79, BREAK = 80;
     /** How a player looks fighting, as they picked it (C2S and back out): a = three bits a part (see client Look). */
     public static final int LOOK = 77;
@@ -382,6 +384,7 @@ public final class KataNet {
                 case MEDITATE -> Meditation.request(p, payload.a() != 0);
                 case STYLE -> Fighting.styleChosen(p, payload.a());
                 case LOOK -> Fighting.lookChosen(p, payload.a());
+                case AURA -> Fighting.remember(p, AURA, payload.a() != 0 ? 1 : 0);
                 case CLINCH -> Grapple.clinch(p, payload.a());
                 case PUMMEL -> Pummel.ask(p, payload.a());
                 case CLINCH_HIT -> Grapple.hit(p, payload.a());

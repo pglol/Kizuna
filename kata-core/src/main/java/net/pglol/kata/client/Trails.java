@@ -4,6 +4,7 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
@@ -15,7 +16,8 @@ import java.util.Map;
 
 /**
  * Flowing trails behind a striking fist or foot, along the path it took, in the look picked for it (see Look):
- * a short hot streak, long strands of wind, or one wide golden cut. Bigger for heavies.
+ * a smear, long strands of wind, or one wide golden cut. Bigger for heavies. All of them drawn the way the hit marks
+ * and the outline are: flat colour, a white hot line in it, ink round it, and gone by thinning out, never by fading.
  */
 public final class Trails {
     private Trails() {}
@@ -31,7 +33,7 @@ public final class Trails {
             case Look.BRAWLER -> 0.17e9f;
             case Look.WHIRLWIND -> 0.42e9f;
             case Look.HEAVENLY -> 0.3e9f;
-            default -> 0.25e9f;
+            default -> 0.19e9f;
         };
     }
 
@@ -50,17 +52,21 @@ public final class Trails {
         long now = System.nanoTime();
         Matrix4f m = ms.peek().getPositionMatrix();
         List<Point[]> curves = new ArrayList<>();
-        for (var it = TRAILS.values().iterator(); it.hasNext(); ) {
-            ArrayDeque<Point> q = it.next();
+        List<Integer> whose = new ArrayList<>();
+        for (var it = TRAILS.entrySet().iterator(); it.hasNext(); ) {
+            var one = it.next();
+            ArrayDeque<Point> q = one.getValue();
             while (!q.isEmpty() && now - q.peekFirst().time > LIFE) q.removeFirst();
             if (q.isEmpty()) it.remove();
-            else if (q.size() > 1) curves.add(smooth(q.toArray(new Point[0])));
+            else if (q.size() > 1) {
+                curves.add(smooth(q.toArray(new Point[0])));
+                whose.add(one.getKey());
+            }
         }
         // Its colour first, laid over what's behind it (light added to a bright sky only turns white), then the hot line of it.
         VertexConsumer body = vcp.getBuffer(RenderLayer.getDebugQuads());
-        for (Point[] p : curves) draw(body, m, p, cam, now, false);
-        VertexConsumer hot = vcp.getBuffer(RenderLayer.getLightning());
-        for (Point[] p : curves) draw(hot, m, p, cam, now, true);
+        for (int i = 0; i < curves.size(); i++) draw(body, m, curves.get(i), whose.get(i), cam, now, false);
+        for (int i = 0; i < curves.size(); i++) draw(body, m, curves.get(i), whose.get(i), cam, now, true);
     }
 
     /** A smooth curve through the points (Catmull-Rom): the arc the limb swept, however the frames fell. */
@@ -80,7 +86,7 @@ public final class Trails {
         return sm.toArray(new Point[0]);
     }
 
-    private static void draw(VertexConsumer vc, Matrix4f m, Point[] p, Vec3d cam, long now, boolean hot) {
+    private static void draw(VertexConsumer vc, Matrix4f m, Point[] p, int entity, Vec3d cam, long now, boolean hot) {
         // Which way each point's edge goes: across the line there (shared by both pieces that meet at it), and in towards the middle of the arc.
         Vec3d mid = Vec3d.ZERO;
         int n = 0;
@@ -105,38 +111,59 @@ public final class Trails {
             if (a == null || b == null) continue;
             float ka = Math.max(0, 1 - (now - a.time) / life(a)), kb = Math.max(0, 1 - (now - b.time) / life(b));
             if (ka <= 0 && kb <= 0) continue;
-            int[] c = StyleForm.light(b.look, b.heavy);
+            int[] c = Aura.tint(entity, StyleForm.light(b.look, b.heavy));
             float big = b.heavy ? 1.35f : 1;
             switch (b.look) {
-                case Look.BRAWLER -> { // a thick streak, white hot down the middle
-                    if (hot) ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.05 * big * ka, 0.05 * big * kb, WHITE, ka * 0.8f, kb * 0.8f);
-                    else ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.15 * big * ka, 0.15 * big * kb, c, ka * 0.75f, kb * 0.75f);
-                }
                 case Look.WHIRLWIND -> { // wind: three long strands turning slowly round each other, spreading as they fade
                     for (int k = 0; k < 3; k++) {
                         Vec3d oa = strand(a, k, ka, side[i - 1], cam, big), ob = strand(b, k, kb, side[i], cam, big);
-                        double wide = hot ? 0.014 : 0.05;
-                        ribbon(vc, m, cam, a.at.add(oa), b.at.add(ob), side[i - 1], side[i], wide * big * Math.sqrt(ka), wide * big * Math.sqrt(kb), hot ? WHITE : c, ka * (hot ? 0.5f : 0.7f), kb * (hot ? 0.5f : 0.7f));
+                        double wa = 0.05 * big * blade(ka), wb = 0.05 * big * blade(kb);
+                        if (hot) ribbon(vc, m, cam, a.at.add(oa), b.at.add(ob), side[i - 1], side[i], wa * 0.35, wb * 0.35, WHITE, 0.9f, 0.9f, 0.998);
+                        else {
+                            ribbon(vc, m, cam, a.at.add(oa), b.at.add(ob), side[i - 1], side[i], wa + 0.014 * Math.min(1, ka * 4), wb + 0.014 * Math.min(1, kb * 4), INK, 0.85f, 0.85f, 1.004);
+                            ribbon(vc, m, cam, a.at.add(oa), b.at.add(ob), side[i - 1], side[i], wa, wb, c, 0.95f, 0.95f, 1);
+                        }
                     }
                 }
-                case Look.HEAVENLY -> { // one clean cut: a bright edge where the foot went, filled in towards the middle of the arc
-                    if (hot) ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.035 * big * blade(ka), 0.035 * big * blade(kb), WHITE, ka * 0.85f, kb * 0.85f);
+                case Look.HEAVENLY -> { // one clean cut: a bright edge where the foot went, a hard crescent filled in towards the middle of the arc
+                    if (hot) ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.035 * big * blade(ka), 0.035 * big * blade(kb), WHITE, 0.95f, 0.95f, 0.998);
                     else {
-                        Vec3d ia = a.at.add(mid.subtract(a.at).multiply(0.6 * blade(ka))), ib = b.at.add(mid.subtract(b.at).multiply(0.6 * blade(kb)));
-                        ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.07 * big * blade(ka), 0.07 * big * blade(kb), c, ka * 0.85f, kb * 0.85f);
-                        vertex(vc, m, a.at.subtract(cam), c[0], c[1], c[2], ka * 0.7f);
-                        vertex(vc, m, ia.subtract(cam), c[0], c[1], c[2], 0);
-                        vertex(vc, m, ib.subtract(cam), c[0], c[1], c[2], 0);
-                        vertex(vc, m, b.at.subtract(cam), c[0], c[1], c[2], kb * 0.7f);
+                        Vec3d ia = mid.subtract(a.at).multiply(0.5 * blade(ka)), ib = mid.subtract(b.at).multiply(0.5 * blade(kb));
+                        ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.075 * big * blade(ka) + 0.016 * Math.min(1, ka * 4), 0.075 * big * blade(kb) + 0.016 * Math.min(1, kb * 4), INK, 0.85f, 0.85f, 1.004);
+                        ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.07 * big * blade(ka), 0.07 * big * blade(kb), c, 0.95f, 0.95f, 1);
+                        // Two flat steps of it, the inner one thinner: painted, not blurred.
+                        for (int k = 0; k < 2; k++) {
+                            float in = k == 0 ? 0.45f : 1, al = k == 0 ? 0.6f : 0.28f;
+                            vertex(vc, m, a.at.subtract(cam).multiply(1.002 + k * 0.001), c[0], c[1], c[2], al);
+                            vertex(vc, m, a.at.add(ia.multiply(in)).subtract(cam).multiply(1.002 + k * 0.001), c[0], c[1], c[2], al);
+                            vertex(vc, m, b.at.add(ib.multiply(in)).subtract(cam).multiply(1.002 + k * 0.001), c[0], c[1], c[2], al);
+                            vertex(vc, m, b.at.subtract(cam).multiply(1.002 + k * 0.001), c[0], c[1], c[2], al);
+                        }
                     }
                 }
-                default -> {
-                    if (hot) ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.09 * Math.pow(ka, 0.7), 0.09 * Math.pow(kb, 0.7), c, ka * 0.55f, kb * 0.55f);
+                default -> { // a smear: one flat stroke right behind the limb, tearing into points further back, white hot down its leading side
+                    // (thinner the nearer the eye: one coming back past the camera is a slash there too, not a beam)
+                    double full = (b.look == Look.BRAWLER ? 0.14 : 0.11) * big * MathHelper.clamp(b.at.distanceTo(cam) / 3.6, 0.18, 1);
+                    if (hot) ribbon(vc, m, cam, a.at.add(side[i - 1].multiply(full * 0.35 * ka)), b.at.add(side[i].multiply(full * 0.35 * kb)), side[i - 1], side[i], full * 0.2 * tear(ka, 1), full * 0.2 * tear(kb, 1), WHITE, 0.95f, 0.95f, 0.997);
+                    else for (int k = -2; k <= 2; k++) {
+                        Vec3d pa = a.at.add(side[i - 1].multiply(full * 0.5 * k * (0.35 + 0.65 * ka))), pb = b.at.add(side[i].multiply(full * 0.5 * k * (0.35 + 0.65 * kb)));
+                        double own = 0.13 + 0.12 * Math.abs(Math.sin(k * 1.9 + 0.8)), wa = full * own * tear(ka, k), wb = full * own * tear(kb, k);
+                        if (wa <= 0 && wb <= 0) continue;
+                        ribbon(vc, m, cam, pa, pb, side[i - 1], side[i], wa * 1.35 + (wa > 0 ? 0.004 : 0), wb * 1.35 + (wb > 0 ? 0.004 : 0), INK, 0.85f, 0.85f, 1.004);
+                        ribbon(vc, m, cam, pa, pb, side[i - 1], side[i], wa, wb, c, 0.95f, 0.95f, 1);
+                    }
                 }
             }
         }
     }
 
+    /** A strip of the smear's share of its width: whole near the limb, then each strip running out to a point at its own length. */
+    private static double tear(float k, int strip) {
+        double ends = 0.04 + 0.34 * Math.abs(Math.sin(strip * 2.3 + 1)) + 0.06 * Math.abs(strip);
+        return Math.max(0, Math.min(1, (k - ends) / (0.97 - ends))) * Math.min(1, (1.02 - k) * 9 + 0.25);
+    }
+
+    private static final int[] INK = {16, 14, 22};
     private static final int[] WHITE = {255, 250, 238};
 
     /** Widest a third of the way back from the limb, a point at both ends. */
@@ -150,11 +177,11 @@ public final class Trails {
         return side.multiply(Math.cos(a) * far).add(up.multiply(Math.sin(a) * far));
     }
 
-    private static void ribbon(VertexConsumer vc, Matrix4f m, Vec3d cam, Vec3d a, Vec3d b, Vec3d sa, Vec3d sb, double wa, double wb, int[] c, float aa, float ab) {
-        vertex(vc, m, a.add(sa.multiply(wa)).subtract(cam), c[0], c[1], c[2], aa);
-        vertex(vc, m, a.subtract(sa.multiply(wa)).subtract(cam), c[0], c[1], c[2], aa);
-        vertex(vc, m, b.subtract(sb.multiply(wb)).subtract(cam), c[0], c[1], c[2], ab);
-        vertex(vc, m, b.add(sb.multiply(wb)).subtract(cam), c[0], c[1], c[2], ab);
+    private static void ribbon(VertexConsumer vc, Matrix4f m, Vec3d cam, Vec3d a, Vec3d b, Vec3d sa, Vec3d sb, double wa, double wb, int[] c, float aa, float ab, double far) { // (far: a hair nearer or further than it is, to lie over or under the rest)
+        vertex(vc, m, a.add(sa.multiply(wa)).subtract(cam).multiply(far), c[0], c[1], c[2], aa);
+        vertex(vc, m, a.subtract(sa.multiply(wa)).subtract(cam).multiply(far), c[0], c[1], c[2], aa);
+        vertex(vc, m, b.subtract(sb.multiply(wb)).subtract(cam).multiply(far), c[0], c[1], c[2], ab);
+        vertex(vc, m, b.add(sb.multiply(wb)).subtract(cam).multiply(far), c[0], c[1], c[2], ab);
     }
 
     private static void vertex(VertexConsumer vc, Matrix4f m, Vec3d p, int r, int g, int b, float a) {

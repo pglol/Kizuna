@@ -23,7 +23,7 @@ public final class Look {
     private Look() {
     }
 
-    public static final int STRIKES = 0, DODGE = 1, TRAIL = 2, IMPACT = 3, RUN = 4, PARTS = 5;
+    public static final int STRIKES = 0, DODGE = 1, TRAIL = 2, IMPACT = 3, RUN = 4, AURA = 5, TINT = 6, PARTS = 7;
     public static final int CLASSIC = 0, BRAWLER = 1, WHIRLWIND = 2, HEAVENLY = 3, KINDS = 4;
     /** Only for the dodge: gone from sight, and back off the line. */
     public static final int VANISH = 4;
@@ -32,13 +32,15 @@ public final class Look {
     public static final int SWEPT = 0, SCRAPPY = 1;
     private static final String[] RUNS = {"Swept back", "Scrappy"};
 
-    static final String[] PART = {"Strikes", "Dodge", "Trail", "Impact", "Run"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
+    static final String[] PART = {"Strikes", "Dodge", "Trail", "Impact", "Run", "Aura", "Aura colour"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
     static final String[][] ABOUT = {
         {"As each move is made", "Fists tight by the chin", "Arms thrown wide like wings", "Hands hung low, the legs do it all"},
         {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside", "Slip a strike and you're gone"},
         {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
         {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"},
-        {"Arms swept back behind you", "Never taught: heavy feet, arms all over"}};
+        {"Arms swept back behind you", "Never taught: heavy feet, arms all over"},
+        {"Broad ragged flame, pieces tearing off", "Still air, held close to the skin", "Tall black blades, bright at the edge", "Squares of fire coming apart", "Spikes, and lightning jumping off"},
+        {"Aura: gold", "Aura: azure", "Aura: crimson", "Aura: jade", "Aura: violet", "Aura: rose", "Aura: ember", "Aura: pearl"}};
 
     private static final int[] mine = new int[PARTS];
     private static final Map<Integer, Integer> OTHERS = new HashMap<>();
@@ -56,11 +58,11 @@ public final class Look {
 
     /** How many there are to pick from for a part. */
     static int kinds(int part) {
-        return part == RUN ? RUNS.length : part == DODGE ? KINDS + 1 : KINDS;
+        return part == AURA ? Aura.STYLES.length : part == TINT ? Aura.COLOURS.length : part == RUN ? RUNS.length : part == DODGE ? KINDS + 1 : KINDS;
     }
 
     static String name(int part, int kind) {
-        return part == RUN ? RUNS[kind] : KIND[kind];
+        return part == AURA ? Aura.STYLES[kind] : part == TINT ? Aura.COLOURS[kind] : part == RUN ? RUNS[kind] : KIND[kind];
     }
 
     static int mine(int part) {
@@ -71,7 +73,7 @@ public final class Look {
     /** Pick one (part -1: all of them at once). */
     static void pick(int part, int kind) {
         load();
-        for (int i = 0; i < PARTS; i++) if (part < 0 && i != RUN || part == i) mine[i] = MathHelper.clamp(kind, 0, kinds(i) - 1);
+        for (int i = 0; i < PARTS; i++) if (part < 0 && i < RUN || part == i) mine[i] = MathHelper.clamp(kind, 0, kinds(i) - 1);
         save();
         send();
     }

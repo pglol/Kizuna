@@ -3893,6 +3893,7 @@ public final class Fight {
                 STYLE_OF.put(entity, a);
             }
             case KataNet.LOOK -> Look.heard(entity, a);
+            case KataNet.AURA -> Aura.heard(entity, a);
             case KataNet.FLY -> { if (a != 0) FLYING.add(entity); else FLYING.remove(entity); }
             case KataNet.CONCUSS -> CONCUSSED.put(entity, clock() + a * 50_000_000L);
             case KataNet.STANCE -> {

@@ -68,7 +68,7 @@ public final class Wind {
     }
 
     /** Where a body's wind comes off: its feet, or, limp, where the limp body really is. */
-    private static Vec3d body(Entity e, float td) {
+    static Vec3d body(Entity e, float td) {
         Ragdoll r = e instanceof net.minecraft.entity.LivingEntity l ? Ragdoll.of(l) : null;
         return r == null ? e.getLerpedPos(td) : r.pelvis().subtract(0, 0.9, 0);
     }
@@ -236,9 +236,8 @@ public final class Wind {
         for (int i = 1; i < n; i++) {
             if (a[i] <= 0.01f && a[i - 1] <= 0.01f) continue;
             Vec3d p = at[i - 1], q = at[i], ps = side[i - 1].multiply(w[i - 1]), qs = side[i].multiply(w[i]);
-            // A soft cool edge either side, a clean white line down the middle.
-            strip(vc, m, p.add(ps.multiply(2.1)), q.add(qs.multiply(2.1)), p, q, edge, 0, 0, 0.55f * a[i - 1], 0.55f * a[i]);
-            strip(vc, m, p, q, p.subtract(ps.multiply(2.1)), q.subtract(qs.multiply(2.1)), edge, 0.55f * a[i - 1], 0.55f * a[i], 0, 0);
+            // A cool edge either side, cut clean, a white line down the middle.
+            strip(vc, m, p.add(ps.multiply(1.5)), q.add(qs.multiply(1.5)), p.subtract(ps.multiply(1.5)), q.subtract(qs.multiply(1.5)), edge, 0.5f * a[i - 1], 0.5f * a[i], 0.5f * a[i - 1], 0.5f * a[i]);
             Vec3d f = p.multiply(0.998), g = q.multiply(0.998);
             strip(vc, m, f.add(ps.multiply(0.6)), g.add(qs.multiply(0.6)), f.subtract(ps.multiply(0.6)), g.subtract(qs.multiply(0.6)), 0xF6FBFF, 0.9f * a[i - 1], 0.9f * a[i], 0.9f * a[i - 1], 0.9f * a[i]);
         }
