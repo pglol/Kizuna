@@ -76,9 +76,21 @@ final class FlowFx {
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * (i + R.nextDouble() * 0.6) / n, sp = speed * (0.7 + 0.6 * R.nextDouble());
             Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
-            Fx.streak(at.add(out.multiply(0.5)).add(0, 0.12 + 0.2 * R.nextDouble(), 0), out.multiply(sp).add(0, 0.8 + R.nextDouble(), 0), 0.05f, 0.42f, 0.5f, i % 3 == 0 ? 0xFFFFFF : rgb);
+            Fx.streak(at.add(out.multiply(0.5)).add(0, 0.12 + 0.2 * R.nextDouble(), 0), out.multiply(sp).add(0, 0.8 + R.nextDouble(), 0), 0.075f, 0.48f, 0.7f, i % 3 == 0 ? 0xFFFFFF : rgb);
         }
-        for (int i = 0; i < n / 3; i++) rise(e, rgb, 5);
+        // The front of it: broad blades of light sweeping out low, all the way to whoever it throws off.
+        for (int i = 0; i < n / 3; i++) {
+            double a = Math.PI * 2 * (i + 0.5 * R.nextDouble()) / (n / 3);
+            Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
+            Fx.streak(at.add(out.multiply(0.9)).add(0, 0.25 + 0.5 * R.nextDouble(), 0), out.multiply(speed * 1.7).add(0, 0.5, 0), 0.13f, 0.34f, 1.1f, i % 2 == 0 ? 0xFFFFFF : rgb);
+        }
+        Fx.star(at.add(0, 0.9, 0), speed * 0.16f, 0.22f, 0xFFFFFF);
+        // And up round them, a column of it.
+        for (int i = 0; i < n / 2; i++) {
+            double a = Math.PI * 2 * i / (n / 2.0);
+            Vec3d r = new Vec3d(Math.cos(a) * 0.75, 0, Math.sin(a) * 0.75);
+            Fx.streak(e.getPos().add(r).add(0, 0.1 + 0.5 * R.nextDouble(), 0), new Vec3d(r.x * 0.8, 6 + 5 * R.nextDouble(), r.z * 0.8), 0.05f, 0.45f, 0.8f, i % 3 == 0 ? 0xFFFFFF : rgb);
+        }
         BlockState floor = mc.world.getBlockState(BlockPos.ofFloored(at.x, at.y - 0.3, at.z));
         if (!floor.isAir()) for (int i = 0; i < n / 3; i++) {
             double a = R.nextDouble() * Math.PI * 2;

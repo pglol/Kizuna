@@ -228,6 +228,20 @@ public final class Fighting {
         return m == null ? 0 : HOP.getOrDefault(m.id(), 0f);
     }
 
+    private static final String[] BRAWL = {"straight", "lead_hook", "lead_elbow", "rear_hook", "front_kick", "uppercut"}, BRAWL_HEAVY = {"overhand", "driving_palm", "push_kick"};
+
+    /**
+     * Several on you, there's no room for showing off: a strike that leaves the floor or turns its back on them (a
+     * flip, a hop, a spin, a dropkick) is a planted one in its place, thrown from where you stand. Any other: itself.
+     */
+    public static Move planted(Move m, int step) {
+        if (m == null || m.from() == From.AIR || flip(m) == 0 && hop(m) == 0 && !m.turns() && m.path() != Path.DROPKICK) return m;
+        Style s = style("taijutsu");
+        String[] in = m.heavy() ? BRAWL_HEAVY : BRAWL;
+        Move o = s == null ? null : s.move(s.index(in[Math.floorMod(step, in.length)]));
+        return o == null ? m : o;
+    }
+
     /** Every style, loaded from the mod's kata_core/styles/ files (see index.json there). */
     public static final Style[] STYLES;
     /** Every move of every style, numbered in style order (the same on both sides, for the network). */
@@ -477,6 +491,12 @@ public final class Fighting {
             // on (judged below, with the guard).
             Entity cb = source.getAttacker();
             boolean counterRead = cb != null && striking != null && countered(victim, cb);
+            // Several on you: reading it in time is enough, whichever side it's from (there's no squaring up to four people).
+            if (counterRead && Flow.foes(victim).size() >= 2) {
+                parry(victim, cb, striking);
+                refusal = 11;
+                return false;
+            }
             if (!guarding(victim)) return true;
             Entity by = source.getAttacker();
             if (by == null || source.isIn(DamageTypeTags.BYPASSES_SHIELD)) return true;
@@ -1588,6 +1608,9 @@ public final class Fighting {
             dmg *= (float) (1 + MathHelper.clamp(closing * 1.2, -0.15, 0.25));
             dmg *= 0.75f + 0.25f * Math.min(1, poise(by) * 2);
         }
+        // On a roll through several of them: every blow has more in it.
+        final int roll = Flow.count(by);
+        dmg *= 1 + 0.07f * roll;
         // A light into someone throwing a heavy: they take it (a little less) and keep going.
         boolean tanked = !m.heavy() && armoured(t);
         if (tanked) dmg *= 0.75f;
@@ -1660,7 +1683,8 @@ public final class Fighting {
         // Just put down and getting up: not put straight back down (no keeping someone on the floor).
         boolean downs = !tanked && m.from() != From.AIR && downing && !justDowned(t, 70);
         for (Landed l : LANDED) l.landed(by, t, m, part, power, downs);
-        if (Flow.landed(by, t, m, power, counter, look) && !tanked) downs = true; // (the breaker: off their feet, whatever)
+        // The breaker, or a held blow well into a roll: off their feet, whatever.
+        final boolean wrecked = (Flow.landed(by, t, m, power, counter, look) || roll >= 4 && m.heavy() && power >= 0.35f && m.from() != From.AIR) && !tanked;
         // A fight is loud: anyone watching nearby hears the blow (and who threw it).
         if (by instanceof ServerPlayerEntity sp) Awareness.noise(sp, m.heavy() ? 14 : 9, m.heavy() ? 0.6f : 0.35f);
         // The hit's reaction, for everyone to see: where it landed, what kind of strike, from which side.
@@ -1731,7 +1755,7 @@ public final class Fighting {
         float shove = m.push() * (m.heavy() ? 0.6f + 0.6f * power : 1) * might(by);
         // Heavies push people back across the ground, harder the longer they were held; only a full hold
         // puts them down.
-        boolean down = downing;
+        boolean down = downing || wrecked;
         final float sh = shove;
         if (down) {
             // Sent flying: a couple of body lengths from a standing blow, much further off a run.
@@ -1739,7 +1763,11 @@ public final class Fighting {
             // a good few body lengths).
             double full = m.heavy() ? Math.max(0, (power - 0.7) / 0.3) : 0;
             Vec3d kv = look.multiply(sh * 1.25 + 0.3 + 0.55 * full + charge * 1.4).add(0, 0.3 + 0.2 * full + m.lift() * 0.6 + charge * 0.3, 0);
-            afterStop(t, stop, () -> knockdown(t, kv, 0.95 + 0.6 * full + charge * 1.4, 0.75));
+            if (wrecked) {
+                Vec3d go = new Vec3d(look.x, 0, look.z).normalize().multiply(0.95).add(0, 0.34, 0);
+                afterStop(t, stop, () -> knockdown(t, go, 1.1, 0.4));
+                Flow.bowl(by, t, look, stop);
+            } else afterStop(t, stop, () -> knockdown(t, kv, 0.95 + 0.6 * full + charge * 1.4, 0.75));
         } else {
             // A light hit doesn't push anyone away: it snaps the body (the reaction) and roots them there for
             // the hitstun, so the next strike in the string finds them where they stood. A heavy pushes them
@@ -1756,7 +1784,7 @@ public final class Fighting {
             // How far it carries them (blocks): a light, a short slide the striker follows in on; a foot driven
             // straight in, further; a heavy, right across the ground.
             boolean thrust = m.path() == Path.FRONT_KICK || m.path() == Path.SIDE_KICK || m.path() == Path.BACK_KICK || m.path() == Path.DROPKICK;
-            final double far = (m.heavy() ? 1.0 + sh * 1.6 : 0.35 + sh * 0.75) * (thrust ? 1.35 : 1);
+            final double far = (m.heavy() ? 1.0 + sh * 1.6 : 0.35 + sh * 0.75) * (thrust ? 1.35 : 1) * (1 + 0.12 * roll);
             float lift0 = m.lift() > 0 ? m.lift() * (m.heavy() ? 0.6f + 0.6f * power : 1) : 0;
             // An uppercut under the chin rocks them up onto their toes (a little air under the heels).
             final float lift = m.path() == Path.UPPER && part == Part.HEAD ? Math.max(lift0, m.heavy() ? 0.2f : 0.12f) : lift0;

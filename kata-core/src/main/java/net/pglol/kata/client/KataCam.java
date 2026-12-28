@@ -132,7 +132,7 @@ public final class KataCam {
     private static float rollNow;
 
     public static float roll() {
-        return rollNow;
+        return rollNow + wallTilt;
     }
 
     private static Cam shoulder(float td, float dt) {
@@ -275,6 +275,8 @@ public final class KataCam {
     private static double wallLen = Double.NaN;
     private static Vec3d wallMid;
     private static boolean wallLost;
+    private static long wallAt;
+    private static float wallTilt;
 
     /**
      * Stuck to a wall you were thrown into: the view comes round to stand off it, a little to one side, you
@@ -298,6 +300,12 @@ public final class KataCam {
             wallSide = new Vec3d(c.x, c.y, c.z).subtract(mid).dotProduct(across) < 0 ? -1 : 1;
             if (room(p, mid, off(wallSide)) < room(p, mid, off(-wallSide)) - 0.4) wallSide = -wallSide;
             wallLen = Double.NaN;
+            // The hit itself: the world holds its breath, the view's thrown in at them, tipped over, lines closing on them.
+            wallAt = System.nanoTime();
+            wallMid = mid = real;
+            Fight.slowDown();
+            ImpactFrames.hit(real, 1.5f, ImpactFrames.VICTIM);
+            ImpactFrames.jolt(wallSide * 5, -4, 1.6f);
         }
         // Gone on through it (or somewhere there's no seeing them from out there): the usual view has them again.
         if (on && wallNow > 0 && room(p, real, off(wallSide)) < 1.3) {
@@ -307,10 +315,20 @@ public final class KataCam {
                 on = false;
             }
         }
-        wallNow = MathHelper.clamp(wallNow + (on ? dt / 0.4f : -dt / 0.7f), 0, 1);
-        if (wallNow <= 0) return c;
+        if (on && !Parkour.splatted() && wallNow > 0 && System.nanoTime() - wallAt > 1_500_000_000L) { // the moment's gone: yours to see from again
+            wallLost = true;
+            on = false;
+        }
+        wallNow = MathHelper.clamp(wallNow + (on ? dt / 0.07f : -dt / 0.45f), 0, 1);
+        if (wallNow <= 0) {
+            wallTilt = 0;
+            return c;
+        }
         float s = wallNow * wallNow * wallNow * (wallNow * (wallNow * 6 - 15) + 10) * k;
-        Vec3d o = off(wallSide);
+        // In tight and low at the hit, drawn back and round as it hangs there.
+        float since = (System.nanoTime() - wallAt) / 1e9f, ease = 1 - (float) Math.exp(-since * 2.6f);
+        wallTilt = -wallSide * s * (4 + 15 * (float) Math.exp(-since * 2.2f));
+        Vec3d o = off(wallSide).multiply(0.5 + 0.5 * ease).add(0, -0.85 * (1 - ease), 0);
         double len = o.length(), ok = room(p, mid, o);
         wallLen = Double.isNaN(wallLen) || ok < wallLen ? ok : wallLen + (ok - wallLen) * (1 - Math.exp(-dt * 4));
         Vec3d at = mid.add(o.multiply(wallLen / len)), to = mid.subtract(at);
@@ -323,7 +341,7 @@ public final class KataCam {
     /** The nearest wall beside a body lying or thrown there (a step away at most), or null. */
     private static net.minecraft.util.math.Direction wallBeside(net.minecraft.client.network.ClientPlayerEntity p, Vec3d mid) {
         net.minecraft.util.math.Direction best = null;
-        double near = 1.3;
+        double near = 0.95;
         for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
             Vec3d from = mid.add(0, 0.5, 0);
             var h = p.getWorld().raycast(new RaycastContext(from, from.add(d.getOffsetX() * near, 0, d.getOffsetZ() * near), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, p));

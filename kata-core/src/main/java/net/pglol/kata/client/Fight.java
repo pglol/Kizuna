@@ -1222,6 +1222,7 @@ public final class Fight {
         boolean aloft = !p.isOnGround() && !p.isTouchingWater() && !p.getAbilities().flying && Parkour.view(p).mode() == Parkour.Mode.NONE;
         dashKeys(mc, p);
         crossTick(p);
+        if (Telemetry.on && p.age % 2 == 0) for (Threat th : threats(p)) if (th.left() > 0.08f && th.left() < 0.24f) Telemetry.note(th.e().getId(), "INCOMING", "lands in " + th.left()); // (for the lab's drills)
         shedding(mc);
         if (wallRunning()) runTick(p, fresh);
         else if (startDown(mc, p, false, aloft)) { }
@@ -1790,6 +1791,7 @@ public final class Fight {
         lastBegin = clock();
         launcher = launcherNext;
         launcherNext = false;
+        if (!launcher && m != null && p.isOnGround() && crowd(p) >= 2) m = Fighting.planted(m, chain); // a brawl: planted, hard, no flying about
         // Holding on to something: the strike that fits it (a swing kick hanging, nothing that leaves a rope).
         String what = m == null ? "nothing" : m.id() + (m.heavy() ? String.format(java.util.Locale.ROOT, " heavy %.2f", power) : "");
         if (Rigging.active()) {
@@ -2156,16 +2158,11 @@ public final class Fight {
         float off = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - p.getYaw());
         guidePending = off;
         if (d > 2.5) {
-            if (!crossRan) { // the dash in, as every screen shows it
+            if (!crossRan) { // a hard step or two across: on your feet the whole way
                 crossRan = true;
-                int code = DashForm.CODE;
-                air(p, code);
-                Afterimages.dodge(p.getId());
-                DODGES.put(p.getId(), new React(code, clock()));
-                send(KataNet.DODGE, code, 0);
-                p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.3f, 1.4f, false);
+                send(KataNet.FLOW, 0, 0);
             }
-            double sp = Math.min(0.72, (d - 1.3) * 0.5); // (a run in you can follow, not a blink)
+            double sp = Math.min(0.46, (d - 1.3) * 0.5); // (a stride you can follow, not a blink)
             p.setVelocity(to.x / d * sp, p.getVelocity().y, to.z / d * sp);
             return;
         }
@@ -2844,9 +2841,18 @@ public final class Fight {
      * straight back as it lands, a counter.
      */
     private static void senseCounter(ClientPlayerEntity p) {
-        if (cur != null || staggered() || juggled() || net.pglol.kata.client.Move.stamina < 0.06f) return;
+        // (In a brawl a light of yours gives way to it: you're always in the middle of one.)
+        boolean cut = cur != null && !cur.heavy() && cur.from() != Fighting.From.AIR && p.isOnGround() && crowd(p) >= 2;
+        if (cur != null && !cut || staggered() || juggled() || net.pglol.kata.client.Move.stamina < 0.06f) return;
         for (Threat t : threats(p)) {
             if (t.left() > Sense.WINDOW || t.e().squaredDistanceTo(p) > 5.5 * 5.5) continue;
+            if (cut) {
+                endStance(cur, curStance);
+                cur = null;
+                lungeTicks = 0;
+                pendingLight = false;
+                lastEnd = readyAt = clock();
+            }
             send(KataNet.COUNTER_REQ, t.e().getId(), 0);
             counterOn = t.e().getId();
             parriedWho = -1; // (a new read: only a parry from now on counts for it)
@@ -3104,12 +3110,14 @@ public final class Fight {
     public static Move nextLight() {
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
         int step = cur != null || secs(lastEnd) <= 0.55f ? chain : 0;
-        return Deck.pick(p != null ? row(p) : stance, false, step);
+        Move m = Deck.pick(p != null ? row(p) : stance, false, step);
+        return p != null && p.isOnGround() && crowd(p) >= 2 ? Fighting.planted(m, step) : m;
     }
 
     public static Move nextHeavy() {
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
-        return Deck.pick(p != null ? row(p) : stance, true, 0);
+        Move m = Deck.pick(p != null ? row(p) : stance, true, 0);
+        return p != null && p.isOnGround() && crowd(p) >= 2 ? Fighting.planted(m, chain) : m;
     }
 
     public static boolean chargingHeavy() {

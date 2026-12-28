@@ -27,10 +27,11 @@ def click(a, *way, then=0.2):
 def jumped(a):
     """Four of a crew on LabA: beaten on a while, then the comeback, one to the next."""
     go(*STREET); a.wait(1.0); say('execute as LabA at LabA run kata crew sabi 4 1'); a.wait(3.2)
-    for n in range(22):  # clicks with a guard tapped now and then, a way pushed now and then
-        if n % 4 == 3: a.tap('right', s=0.12, then=0.05)
-        click(a, *(('wasd'[n // 3 % 4],) if n % 3 == 0 else ()), then=0.17)
-        if n in (11, 21): a.down('left'); a.wait(0.7); a.up('left'); a.wait(0.8)
+    say(D + 'damage LabA 9')  # worse for wear already
+    for n in range(20):  # slips and clicks, then a held one
+        if n % 3 == 0: a.down('a' if n % 2 else 'd'); a.tap('alt', s=0.05, then=0.12); a.up('a' if n % 2 else 'd'); a.wait(0.15)
+        click(a, then=0.2); click(a, then=0.17)
+        if n in (9, 14, 19): a.down('left'); a.wait(0.7); a.up('left'); a.wait(0.7)
     a.wait(0.6); clean()
 def stand(a):
     """An NPC jumped by a crew, on its own: does it turn it round?"""
@@ -54,6 +55,22 @@ def cover(a):
         if top == 67: a.down('d'); a.wait(2.4); a.up('d'); a.down('right'); a.wait(1.3); a.up('right'); a.wait(0.3)
         a.tap('q', then=0.4); say(D + 'fill -48 64 3 -44 67 3 air')
     camera()
+def comeback(a):
+    """Nearly beaten by four, then fought as a player would: each blow slipped as it comes, answered, a held one at full flow."""
+    go(*STREET); a.wait(1.0); say('execute as LabA at LabA run kata crew sabi 4 2'); a.wait(3.6); say('gamerule naturalRegeneration false', D + 'damage LabA 38', D + 'execute as LabA run data get entity @s Health'); a.wait(0.4)
+    f = max((lab.LAB / 'LabA/kata_trace').glob('anom*'), key=lambda x: x.stat().st_mtime).open(errors='ignore'); f.seek(0, 2)
+    end = time.perf_counter() + 24; flow = 0
+    while time.perf_counter() < end:
+        new = f.read().splitlines(); coming = False
+        for l in new:
+            if 'FLOW a=' in l and '(you)' in l: flow = int(l.split('FLOW a=')[1].split()[0])
+            if 'INCOMING' in l: coming = True
+        if coming:
+            say('data get entity LabA Health')
+            a.tap('right', s=0.05, then=0.3)  # (the counter)
+        elif flow >= 8: a.down('left'); a.wait(0.55); a.up('left'); flow = 0; a.wait(0.5)
+        else: a.tap('left', s=0.04, then=0.11)
+    a.wait(0.8); clean()
 def thrown(a):
     """Back to a wall, beaten into it: does the view come round to it?"""
     say(D + 'fill -50 64 3 -38 68 3 stone_bricks'); go(-44, 64, 1.6, 180, 5); a.wait(0.6); say('execute as LabA at LabA run kata crew sabi 3 3'); a.wait(13)
@@ -72,7 +89,7 @@ def air(a):
     for n in range(6):
         a.down('w'); a.wait(0.12); a.tap('space', s=0.08, then=0.12); a.tap('left', s=0.04, then=0.25); a.tap('left', s=0.04, then=0.2); a.up('w'); a.wait(0.8)
     clean(); a.wait(0.5)
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, cover, thrown, hurled, air)}
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
@@ -89,7 +106,7 @@ def main(run, names):
     P = [play.Player(int((lab.LAB / n / 'pid').read_text())) for n in ('LabA', 'LabB')]; a, b = P; OTHER[:] = [b]
     play.place(a, 0, 360); play.place(b, 1280, 360); camera(); clean(); go(*STREET)
     say(D + 'gamerule doDaylightCycle false', D + 'time set 6000', 'gamerule doDaylightCycle false', 'time set 6000', 'weather clear 1000000', 'gamemode adventure LabA', 'gamemode spectator LabB', D + 'kill @e[tag=cam]', D + f'summon item_display {STREET[0]} 66 {STREET[2] - 3} {{teleport_duration:3,Tags:["cam"]}}', D + f'tp LabB {STREET[0]} 66 {STREET[2] - 3}')
-    time.sleep(1.5); say(D + 'spectate @e[tag=cam,limit=1] LabB'); session.clear_menu(b); a.enter(); session.clear_menu(a); marks, why = [], None
+    time.sleep(1.5); say(D + 'spectate @e[tag=cam,limit=1] LabB'); session.clear_menu(b); a.enter(); session.clear_menu(a); say(D + 'fill -50 64 3 -38 68 3 air'); marks, why = [], None
     try:
         with play.Recorder(P, out / 'raw.mp4') as r:
             session.trace('start'); a.wait(0.3)

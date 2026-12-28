@@ -865,7 +865,7 @@ public class Dummy extends PathAwareEntity {
                     claim(foe, 50);
                     // Now and then from out at the edge, it comes in through the air: a leap in, the strike thrown
                     // on the way down (one to read and meet, or to step out from under).
-                    if (skill >= 1 && rDist > 2.8 && rDist < 5 && isOnGround() && random.nextFloat() < 0.12f + 0.05f * skill) {
+                    if (skill >= 1 && rDist > 2.8 && rDist < 5 && isOnGround() && !brawl(foe) && random.nextFloat() < 0.12f + 0.05f * skill) {
                         Vec3d in = new Vec3d(foe.getX() - getX(), 0, foe.getZ() - getZ()).normalize();
                         setVelocity(in.x * 0.42, 0.44, in.z * 0.42);
                         velocityModified = true;
@@ -944,7 +944,6 @@ public class Dummy extends PathAwareEntity {
         cooldown = 0;
         setGuard(false);
         Flow.carry(this);
-        if (next.distanceTo(this) > 2.6) Fighting.dodgeOf(this, 5);
         return true;
     }
 
@@ -967,7 +966,7 @@ public class Dummy extends PathAwareEntity {
             attack(foe, d, false);
             return true;
         }
-        double sp = Math.min(0.95, (d - 1.3) * 0.7);
+        double sp = Math.min(0.46, (d - 1.3) * 0.5);
         setVelocity(to.x / d * sp, getVelocity().y, to.z / d * sp);
         velocityModified = true;
         lastLegs = Vec3d.ZERO;
@@ -978,6 +977,11 @@ public class Dummy extends PathAwareEntity {
 
     /** Who's going in on each foe right now (foe id -> {dummy id, until age-free server tick}). */
     private static final java.util.Map<Integer, int[]> TURN = new java.util.HashMap<>();
+
+    /** In a brawl (one of several on someone, or several on it): feet on the floor, no dashing about. */
+    private boolean brawl(LivingEntity foe) {
+        return foe != null && (pack(foe) > 0 || Flow.foes(this).size() >= 2);
+    }
 
     /** How many other fighters (NPCs) are on this same foe close by. */
     private int pack(LivingEntity foe) {
@@ -1095,7 +1099,7 @@ public class Dummy extends PathAwareEntity {
             case EXCHANGE, PRESS -> {
                 if (d < CLINCH_R) {
                     // Chest to chest: grab (now and then), or a half step out.
-                    if (cooldown <= 0 && random.nextFloat() < 0.04f + 0.03f * skill && !Grapple.busy(foe) && !Fighting.guarding(foe) && foe.isOnGround()) {
+                    if (cooldown <= 0 && random.nextFloat() < (0.04f + 0.03f * skill) * (brawl(foe) ? 0.25f : 1) && !Grapple.busy(foe) && !Fighting.guarding(foe) && foe.isOnGround()) {
                         Grapple.clinch(this, foe);
                         cooldown = 20;
                         phase(Phase.EXIT);
@@ -1187,7 +1191,7 @@ public class Dummy extends PathAwareEntity {
 
     /** A dash this way (way: eighths round to its left from straight at them), if it has the breath for it. */
     private boolean dash(Vec3d dir, int way) {
-        if (age < dashReadyAt || rOwnBreath < 0.3f) return false;
+        if (age < dashReadyAt || rOwnBreath < 0.3f || foe != null && distanceTo(foe) < 5 && brawl(foe)) return false;
         dashReadyAt = age + 24 + random.nextInt(30);
         dashDir = dir;
         dashTicks = DASHES.length;
@@ -1392,6 +1396,7 @@ public class Dummy extends PathAwareEntity {
         else picks = new String[] {"jab", "jab", "straight", "one_two", "lead_hook", "rear_hook", "uppercut", "low_kick"};
         Fighting.Move m = s.move(s.index(picks[random.nextInt(picks.length)]));
         if (m == null) return;
+        if (!air && brawl(foe)) m = Fighting.planted(m, random.nextInt(6));
         swing = m;
         Fighting.setPoise(this, Fighting.poise(this) - (m.heavy() ? 0.14f : m.from() == Fighting.From.AIR ? 0.04f : 0.05f));
         if (!air && isOnGround()) {

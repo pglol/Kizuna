@@ -275,6 +275,7 @@ public final class KataNet {
             switch (payload.kind()) {
                 case GUARD -> Fighting.guard(p, payload.a());
                 case DODGE -> Fighting.dodge(p, payload.a());
+                case FLOW -> Flow.carry(p); // going across to the next of them
                 case COUNTER_REQ -> Fighting.counterReady(p, payload.a());
                 case CHARGE -> Fighting.charge(p, payload.a());
                 case SMASH_LAND -> Fighting.smashLand(p);

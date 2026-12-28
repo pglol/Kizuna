@@ -53,7 +53,7 @@ public final class Flow {
 
     /** How far a strike can carry them across to someone (centre to centre). */
     public static double reach(int flow) {
-        return Math.min(7.5, 4.6 + 0.45 * flow);
+        return Math.min(5, 3.7 + 0.17 * flow);
     }
 
     /** Going across to the next of them, or well into their flow: a light doesn't stop them (they still feel it). */
@@ -141,14 +141,34 @@ public final class Flow {
         } else set(s, s.n + 2);
     }
 
+    private record Later(int at, Runnable what) { }
+    private static final List<Later> LATER = new java.util.ArrayList<>();
+
+    /** Somebody sent flying: whoever of theirs is standing in the way goes down under them, as they get there. */
+    static void bowl(LivingEntity by, LivingEntity t, Vec3d look, int stop) {
+        Vec3d way = new Vec3d(look.x, 0, look.z).normalize();
+        for (LivingEntity o : foes(by)) {
+            if (o == t || o instanceof Dummy d && d.down() > 0) continue;
+            Vec3d to = o.getPos().subtract(t.getPos()).multiply(1, 0, 1);
+            double d = to.length();
+            if (d > 4.5 || d > 0.6 && to.dotProduct(way) / d < 0.72) continue;
+            LATER.add(new Later(now(by) + stop + 1 + (int) Math.round(d * 1.6), () -> {
+                if (o.isAlive()) Fighting.knockdown(o, way.multiply(0.55).add(0, 0.28, 0), 0.6, 0.32);
+            }));
+        }
+    }
+
     /** The turn: thrown off them, all at once, and it's their fight now. */
     private static void turn(LivingEntity e, List<LivingEntity> on) {
         Fighting.setPoise(e, 1);
         Fighting.relayAround(e, KataNet.TURN, 0);
         for (LivingEntity o : on) {
-            if (o.distanceTo(e) > 3.6 || o instanceof Dummy d && d.down() > 0) continue;
-            Fighting.stagger(o, 14);
-            Fighting.slide(o, away(e, o), 1.3);
+            if (o.distanceTo(e) > 4.2 || o instanceof Dummy d && d.down() > 0) continue;
+            if (o.distanceTo(e) < 2.8) Fighting.knockdown(o, away(e, o).multiply(0.62).add(0, 0.32, 0), 0.7, 0.36);
+            else {
+                Fighting.stagger(o, 22);
+                Fighting.slide(o, away(e, o), 2.2);
+            }
         }
         e.getWorld().playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1f, 0.55f);
     }
@@ -159,12 +179,12 @@ public final class Flow {
         for (LivingEntity o : foes(by)) {
             if (o == t || o instanceof Dummy d && d.down() > 0) continue;
             double far = Math.min(o.distanceTo(t), o.distanceTo(by));
-            if (far > 4.8) continue;
+            if (far > 6) continue;
             Vec3d out = away(by, o).multiply(0.75).add(new Vec3d(look.x, 0, look.z).multiply(0.35));
-            if (far < 2.8) Fighting.knockdown(o, out.multiply(0.42).add(0, 0.3, 0));
+            if (far < 4.4) Fighting.knockdown(o, out.multiply(0.8).add(0, 0.36, 0), 0.85, 0.4);
             else {
                 Fighting.stagger(o, 20);
-                Fighting.slide(o, out, 1.6);
+                Fighting.slide(o, out, 2.4);
             }
         }
         by.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.5f, 1.5f);
@@ -176,6 +196,11 @@ public final class Flow {
     }
 
     static void tick(MinecraftServer server) {
+        if (!LATER.isEmpty()) {
+            List<Later> due = LATER.stream().filter(l -> l.at <= server.getTicks()).toList();
+            LATER.removeAll(due);
+            due.forEach(l -> l.what.run());
+        }
         int now = server.getTicks();
         for (Iterator<State> it = STATES.values().iterator(); it.hasNext(); ) {
             State s = it.next();
