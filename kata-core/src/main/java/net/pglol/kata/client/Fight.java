@@ -1217,7 +1217,7 @@ public final class Fight {
                     : Math.max(late, c + (cur.length() - c) * 0.5f);
                 // A kick only counts once the leg's on its way out (the last third before full extension): the leg
                 // lifting into its chamber, or turning through a spin, isn't the kick yet.
-                float open = c - cur.contact() * (cur.path() == Path.UPPER ? 0.14f : Fighting.flip(cur) != 0 || cur.leg() && cur.turns() ? 0.08f : KickForm.fits(cur) ? 0.16f : cur.leg() ? 0.3f : 0.5f); // (not while the body's still coiled: the hold would show the crouch, not the blow)
+                float open = c - cur.contact() * (cur.path() == Path.UPPER || CloseForm.fits(cur) ? 0.14f : Fighting.flip(cur) != 0 || cur.leg() && cur.turns() ? 0.08f : KickForm.fits(cur) ? 0.16f : cur.leg() ? 0.3f : 0.5f); // (not while the body's still coiled: the hold would show the crouch, not the blow)
                 boolean bodyOfLeg = !cur.leg() || cur.path() == Path.KNEE; // (a kick lands with the shin and foot; a knee with the knee)
                 if (drawn && s >= open && s <= late) {
                     var others = nearby(p);
@@ -1275,9 +1275,10 @@ public final class Fight {
                         }
                     }
                     boolean right = Fighting.rightLimb(cur, curStance, nextHit);
-                    int packed = Fighting.id(cur) | (right ? 1 << 8 : 0) | (Math.round(curPower * 100) << 9) | (lastPart.ordinal() << 16) | (launcher ? 1 << 20 : 0) | (kickoff && cur.from() == Fighting.From.AIR ? 1 << 21 : 0);
+                    boolean off = kickoff && cur.from() == Fighting.From.AIR && nextHit == cur.hits() - 1; // (its last blow: the first of two sent them out of the second's reach)
+                    int packed = Fighting.id(cur) | (right ? 1 << 8 : 0) | (Math.round(curPower * 100) << 9) | (lastPart.ordinal() << 16) | (launcher ? 1 << 20 : 0) | (off ? 1 << 21 : 0);
                     // The kick-off: whatever it met, you spring back off it, up and away (space between you).
-                    if (kickoff && cur.from() == Fighting.From.AIR) {
+                    if (off) {
                         kickoff = false;
                         stringEnded = true; // that was the end of it: no more strikes till you land
                         stringEndedAt = clock();
@@ -1787,7 +1788,9 @@ public final class Fight {
             Vec3d to = tg.getPos().subtract(p.getPos()).multiply(1, 0, 1);
             double d = to.length();
             lungeDir = d > 1e-3 ? to.multiply(1 / d) : f;
-            lungeLeft = MathHelper.clamp(d - stop, 0, max);
+            // Too close for a leg to straighten: a hop back into it, as far as it needs (a knee or a flip wants to be in there).
+            boolean room = m.leg() && KickForm.fits(m) && !m.turns() && p.isOnGround();
+            lungeLeft = MathHelper.clamp(d - stop, room ? -0.4 : 0, max);
             lungeAt = tg.getId();
         } else {
             lungeDir = f;
@@ -2076,7 +2079,7 @@ public final class Fight {
                     }
                 }
             }
-            if (d < (cur.path() == Path.DROPKICK ? 0.75 : cur.path() == Path.KNEE || cur.path() == Path.ELBOW ? 0.8 : cur.leg() ? Fighting.flip(cur) != 0 || cur.turns() && cur.heavy() ? 0.9 : 1.1 : cur.path() == Path.UPPER ? 0.85 : 0.95)) lungeLeft = 0; // there (in the limb's reach): no further, or you'd be in them
+            if (lungeLeft > 0 && d < (cur.path() == Path.DROPKICK ? 0.75 : cur.path() == Path.KNEE || cur.path() == Path.ELBOW ? 0.8 : cur.leg() ? Fighting.flip(cur) != 0 || cur.turns() && cur.heavy() ? 0.9 : 1.1 : cur.path() == Path.UPPER ? 0.85 : 0.95)) lungeLeft = 0; // there (in the limb's reach): no further, or you'd be in them
         }
         // Front-loaded: the first tick takes the biggest share (a burst), tailing off into the strike.
         int done = lungeTotal - lungeTicks;
@@ -2133,7 +2136,7 @@ public final class Fight {
         pushTarget = at;
         pushTicks = m.heavy() ? 8 : 7;
         pushFrom = clock() + (long) (stop * 1e9);
-        pushGap = m.path() == Path.KNEE || m.path() == Path.ELBOW ? 0.85 : m.leg() ? 1.15 : 0.95;
+        pushGap = m.path() == Path.KNEE || m.path() == Path.ELBOW ? 0.9 : m.leg() ? 1.2 : 1.02;
     }
 
     private static void pushOnTick(ClientPlayerEntity p) {
@@ -3627,7 +3630,7 @@ public final class Fight {
                 while (spin > 0 && to < ac + on) to += 360;
                 while (spin < 0 && to > ac - on) to -= 360;
                 float cT = Math.max(0.05f, m.contact()), T = Math.max(cT + 0.1f, m.length() * 0.8f);
-                float even = Math.abs(ac - from) > 260 ? 0.7f : 0.35f; // (most of a lap to get there: turned evenly, or the end of it is a blur)
+                float even = Math.abs(ac - from) > 170 ? 0.7f : 0.35f; // (most of a lap to get there: turned evenly, or the end of it is a blur)
                 if (s <= cT) {
                     float x = MathHelper.clamp(s / cT, 0, 1);
                     c = from + (ac - from) * (even * x + (1 - even) * x * x); // winding up into it, fastest as it lands, never a flick
@@ -3959,16 +3962,16 @@ public final class Fight {
             kChest = Math.max(kChest, out1);
         }
         boolean right = Fighting.rightLimb(m, st, hit);
-        StrikeGlow.set(p.getId(), m.leg() ? (right ? StrikeGlow.RIGHT_LEG : StrikeGlow.LEFT_LEG) : (right ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM), m.heavy(), k, wind, power);
+        StrikeGlow.set(p.getId(), m.leg() || CloseForm.axe(m) ? (right ? StrikeGlow.RIGHT_LEG : StrikeGlow.LEFT_LEG) : (right ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM), m.heavy(), k, wind, power);
         if (wind <= 0) {
-            if (m.leg()) Fluid.striking(p.getId(), right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, s, c);
+            if (m.leg() || CloseForm.axe(m)) Fluid.striking(p.getId(), right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, s, c);
             else Fluid.striking(p.getId(), right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, s, c);
         }
         float out_ = right ? -1 : 1; // the limb's outside (model x: right is negative)
         float mass = m.heavy() ? 0.6f + 0.8f * power : 1;
         float sign = right ? -1 : 1; // a right-side strike turns the chest to the left
 
-        if (wind > 0 && whirlwind(m)) {
+        if (wind > 0 && whirlwind(m) && !CloseForm.axe(m)) {
             // Gathering the wind: both arms turning slow circles out to the sides, sinking lower as it builds.
             float tt = (System.nanoTime() % 6_283_185_307L) / 1e9f * 6;
             float g = ease(wind);
@@ -4023,6 +4026,18 @@ public final class Fight {
             ? pos.add(0, p.getStandingEyeHeight(), 0).add(Vec3d.fromPolar(0, bodyYaw).multiply(m.leg() ? 1.1 : 1.0)).add(0, aimDrop(m), 0)
             : aimPoint(p, td, m);
         Vector3f aim = Animator.toModel(aimW, pos, bodyYaw);
+
+        if (CloseForm.fits(m)) {
+            CloseForm.pose(out, m, u, c, k, wind, right, aim);
+            if (m.leg() || CloseForm.axe(m)) kickEnds(p, out, m, right, pos, bodyYaw);
+            else {
+                if (wind <= 0) trail(p.getId(), m.path() == Path.ELBOW ? right ? Ragdoll.RE : Ragdoll.LE : right ? Ragdoll.RH : Ragdoll.LH, m);
+                handEnds(p, out, right, td, pos, bodyYaw);
+            }
+            StyleForm.carry(Look.of(p, Look.STRIKES), out, m, k);
+            if (mine(p) && cur != null) limbTd = td;
+            return;
+        }
 
         if (m.leg()) {
             kick(p, out, m, k, right, out_, sign, mass, aim, pos, bodyYaw);
@@ -4214,7 +4229,7 @@ public final class Fight {
             return;
         }
         if (KickForm.fits(m)) {
-            KickForm.pose(out, m, kk, right, aim);
+            KickForm.pose(out, m, kk, moveWind > 0 || moveS > m.contact() ? 0 : moveS / m.contact(), right, aim);
             kickEnds(p, out, m, right, pos, bodyYaw);
             return;
         }
@@ -4817,7 +4832,6 @@ public final class Fight {
         for (int i = 0; i < 2 + Math.round(4 * w); i++)
             e.getWorld().addParticle(new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, ground),
                 e.getX() + (rnd.nextDouble() - 0.5) * 0.7, e.getY() + 0.08, e.getZ() + (rnd.nextDouble() - 0.5) * 0.7, -vx * 2, 0.12, -vz * 2);
-        if (w > 0.5f) e.getWorld().addParticle(net.pglol.kata.KataFx.PUFF, e.getX(), e.getY() + 0.1, e.getZ(), -vx * 0.2, 0.02, -vz * 0.2);
     }
 
     /**

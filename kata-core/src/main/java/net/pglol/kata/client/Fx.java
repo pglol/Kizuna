@@ -29,7 +29,7 @@ import java.util.Random;
 /**
  * Every effect of a fight, drawn by hand the way an anime does it: flat colour with hard edges, an ink line round the
  * smoke, light as sharp tapering streaks, and everything gone by getting smaller, not by fading. All of Kata's own
- * particles (see KataFx) are drawn here, whoever spawns them; and the vanishing dodge.
+ * particles (see KataFx) are drawn here, whoever spawns them; and the vanishing dodge. (Smoke, ash and embers: only for coming, going and dying.)
  */
 public final class Fx {
     private Fx() {
@@ -57,7 +57,14 @@ public final class Fx {
 
     static void init() {
         own(KataFx.SPARK, (x, y, z, v) -> streak(new Vec3d(x, y, z), v.multiply(9), 0.03f, 0.24f, 0.3f, 0xFFD27A));
-        own(KataFx.PUFF, (x, y, z, v) -> puff(new Vec3d(x, y, z), v.multiply(14), 0.34f, 0.8f, DUST));
+        own(KataFx.PUFF, (x, y, z, v) -> { // (a score of them at once as a mob goes: a few billows, and the rest of it ash and embers)
+            Vec3d at = new Vec3d(x, y, z);
+            int k = R.nextInt(10);
+            if (k < 2) puff(at, v.multiply(14), 0.42f, 1.2f, SOOT);
+            else if (k < 3) wisp(at, v.multiply(14), 0.4f, 1.4f, SOOT);
+            else if (k < 8) for (int i = 0; i < 3; i++) flake(at.add(any().multiply(0.3)), v.multiply(16).add(0, 0.5, 0));
+            else ember(at, v.multiply(20).add(0, 0.6, 0));
+        });
         own(KataFx.WISP, (x, y, z, v) -> wisp(new Vec3d(x, y, z), v.multiply(12), 0.24f, 0.8f, 0xE9E6E0));
         own(KataFx.SOOT, (x, y, z, v) -> {
             if (R.nextInt(3) == 0) puff(new Vec3d(x, y, z), v.multiply(16), 0.5f, 1.5f, SOOT);
@@ -65,6 +72,7 @@ public final class Fx {
         });
         own(KataFx.EMBER, (x, y, z, v) -> ember(new Vec3d(x, y, z), v.multiply(16)));
         own(KataFx.FLAKE, (x, y, z, v) -> flake(new Vec3d(x, y, z), v.multiply(12)));
+        own(KataFx.LINE, (x, y, z, v) -> slash(new Vec3d(x, y, z), v.multiply(16), 0.018f, 0.28f, 0xFFFFFF));
         own(KataFx.STAR, (x, y, z, v) -> star(new Vec3d(x, y, z), 1.1f, 0.2f, 0xFFF3D0));
         own(KataFx.MOTE, (x, y, z, v) -> mote(new Vec3d(x, y, z), v.multiply(16), 0xFFE9B0));
         own(KataFx.DROP, (x, y, z, v) -> drop(new Vec3d(x, y, z), v.multiply(16)));
@@ -91,7 +99,9 @@ public final class Fx {
         ParticleType<?> t = was.getType();
         if (t == ParticleTypes.CRIT || t == ParticleTypes.ENCHANTED_HIT || t == ParticleTypes.DAMAGE_INDICATOR || t == ParticleTypes.ELECTRIC_SPARK) return KataFx.SPARK;
         if (t == ParticleTypes.SWEEP_ATTACK || t == ParticleTypes.FLASH) return KataFx.STAR;
-        if (t == ParticleTypes.POOF || t == ParticleTypes.CLOUD || t == ParticleTypes.EXPLOSION) return KataFx.PUFF;
+        if (t == ParticleTypes.EXPLOSION) return KataFx.STAR;
+        if (t == ParticleTypes.CLOUD) return KataFx.LINE;
+        if (t == ParticleTypes.POOF) return KataFx.PUFF; // (something dying)
         if (t == ParticleTypes.BLOCK && was instanceof BlockStateParticleEffect b) return new BlockStateParticleEffect(KataFx.CHUNK, b.getBlockState());
         return was;
     }
@@ -192,7 +202,7 @@ public final class Fx {
 
     // ---- put together ----
 
-    /** A strike landing: streaks fanned out off the far side of them, and inked dust jumping off them for a heavy. */
+    /** A strike landing: streaks fanned out off the far side of them, more of them and further for a heavy. */
     static void burst(Vec3d at, Vec3d along, boolean heavy, float power, int look) {
         int[] c = StyleForm.light(look, heavy);
         int rgb = c[0] << 16 | c[1] << 8 | c[2], n = heavy ? 12 + (int) (10 * power) : 7;
@@ -201,15 +211,6 @@ public final class Fx {
             streak(at, v, heavy ? 0.045f : 0.028f, heavy ? 0.36f : 0.24f, heavy ? 0.42f : 0.3f, i % 3 == 0 ? 0xFFFFFF : rgb);
         }
         star(at, heavy ? 0.9f + 0.6f * power : 0.42f, heavy ? 0.17f : 0.11f, 0xFFFFFF);
-        if (heavy) for (int i = 0; i < 4; i++) puff(at.add(along.multiply(0.75)), along.multiply(4 + 5 * R.nextDouble()).add(any().multiply(1.3)), 0.19f, 0.5f, DUST); // (out behind them, never over the one it's thrown on)
-    }
-
-    /** A ring of dust thrown out along the floor. */
-    static void ring(Vec3d feet, double speed, int n, float size) {
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2 * i / n + R.nextDouble() * 0.3;
-            puff(feet.add(Math.cos(a) * 0.25, 0.14, Math.sin(a) * 0.25), new Vec3d(Math.cos(a) * speed, 0.35, Math.sin(a) * speed), size, 0.5f, DUST);
-        }
     }
 
     private static Vec3d any() {
@@ -255,17 +256,6 @@ public final class Fx {
             Vec3d from = at.add((R.nextDouble() - 0.5) * 0.5, 0.15 + 1.65 * i / 10.0, (R.nextDouble() - 0.5) * 0.5).subtract(g.way.multiply(0.5));
             slash(from, g.way.multiply(13 + 9 * R.nextDouble()), 0.022f + 0.03f * R.nextFloat(), 0.26f + 0.1f * R.nextFloat(), i % 3 == 1 ? 0xFFFFFF : INK);
         }
-        ring(at, 4.2, 6, 0.17f);
-        // What's left of them burns off as ash, drawn along after them, a thread of smoke going up out of it.
-        if (g.shape != null) for (float[] q : LIMBS) {
-            Vec3d a = g.shape[(int) q[0]], b = g.shape[(int) q[1]];
-            for (int k = 0; k < 6; k++) {
-                Vec3d p = a.lerp(b, R.nextDouble()).add(any().multiply(q[2] * 0.7)), v = g.way.multiply(0.6 + 1.6 * R.nextDouble()).add(any().multiply(0.5));
-                if (k < 4) flake(p, v);
-                else ember(p, v.multiply(1.5));
-            }
-            if (q[2] > 0.2f || R.nextInt(4) == 0) wisp(a.lerp(b, 0.5), g.way.multiply(1.8), 0.36f, 0.75f, SOOT);
-        }
         return true;
     }
 
@@ -281,7 +271,7 @@ public final class Fx {
         return s > OUT && s < IN;
     }
 
-    /** Back again: the lines rushing in to where they are now, a glint, and the floor feeling it. */
+    /** Back again: the lines rushing in to where they are now, and a glint. */
     private static void returns(MinecraftClient mc) {
         if (GONE.isEmpty()) return;
         long now = System.nanoTime();
@@ -300,7 +290,6 @@ public final class Fx {
                     slash(at.add(off), to.multiply(9), 0.02f + 0.02f * R.nextFloat(), 0.16f, i % 2 == 0 ? INK : 0xFFFFFF);
                 }
                 star(at.add(0, 1.5, 0), 0.55f, 0.16f, 0xFFFFFF);
-                ring(at, 3, 5, 0.14f);
             }
             if (s > 1) it.remove();
         }

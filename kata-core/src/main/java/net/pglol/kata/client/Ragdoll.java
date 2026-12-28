@@ -870,7 +870,6 @@ public final class Ragdoll {
             for (int n = 0; n < 8 + (int) (14 * k); n++)
                 w.addParticle(fx, bumpAt.x + (Math.random() - 0.5) * 0.5, bumpAt.y + (Math.random() - 0.5) * 0.5, bumpAt.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.3, Math.random() * 0.25, (Math.random() - 0.5) * 0.3);
             for (int n = 0; n < 3 + (int) (4 * k); n++)
-                w.addParticle(net.pglol.kata.KataFx.PUFF, bumpAt.x, bumpAt.y, bumpAt.z, (Math.random() - 0.5) * 0.08, 0.03, (Math.random() - 0.5) * 0.08);
             if (w instanceof net.minecraft.client.world.ClientWorld cw) {
                 cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, bumpState.getSoundGroup().getHitSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.8f + 0.4f * k, 0.7f, false);
                 cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f + 0.5f * k, 0.55f, false);

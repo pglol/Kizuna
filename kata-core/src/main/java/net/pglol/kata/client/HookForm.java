@@ -19,7 +19,7 @@ final class HookForm {
     }
 
     static boolean fits(Move m) {
-        return m.path() == Path.HOOK && !Fight.whirlwind(m) || m.path() == Path.OVERHAND && m.from() != net.pglol.kata.Fighting.From.AIR;
+        return m.path() == Path.HOOK && (!Fight.whirlwind(m) || m.from() != net.pglol.kata.Fighting.From.AIR) || m.path() == Path.OVERHAND && m.from() != net.pglol.kata.Fighting.From.AIR;
     }
 
     /** As UpperForm.pose: s seconds in, c when it lands, k how far out it is, wind how charged it's held, aim in the model's space. */

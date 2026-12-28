@@ -54,7 +54,7 @@ public final class FlightFx {
                 Vec3d c = tailWas.lerp(tail, k);
                 for (int s = -1; s <= 1; s += 2) {
                     Vec3d q = c.add(side.multiply(0.12 * s));
-                    mc.world.addParticle(net.pglol.kata.KataFx.WISP, q.x, q.y, q.z, 0, 0, 0);
+                    mc.world.addParticle(net.pglol.kata.KataFx.LINE, q.x, q.y, q.z, dir.x * 0.5, dir.y * 0.5, dir.z * 0.5);
                 }
             }
         }
@@ -85,7 +85,7 @@ public final class FlightFx {
                 Vec3d r = u.multiply(Math.cos(a)).add(w.multiply(Math.sin(a)));
                 Vec3d q = c.add(r.multiply(0.6));
                 Vec3d v = r.multiply(0.35).subtract(ax.multiply(0.05));
-                p.getWorld().addParticle(net.pglol.kata.KataFx.PUFF, q.x, q.y, q.z, v.x, v.y, v.z);
+                p.getWorld().addParticle(net.pglol.kata.KataFx.LINE, q.x, q.y, q.z, v.x, v.y, v.z);
             }
         }
         wasFlying = flying;

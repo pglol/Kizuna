@@ -443,6 +443,10 @@ public final class DummyAnim {
         }
         if (aimW == null) aimW = d.getEyePos().add(Vec3d.fromPolar(0, by).multiply(1.0)).add(0, m.leg() ? -0.75 : -0.2, 0);
         Vector3f aim = Animator.toModel(aimW, pos, by);
+        if (CloseForm.fits(m)) {
+            CloseForm.pose(out, m, u, c, k, 0, right, aim);
+            return;
+        }
         if (HookForm.fits(m)) {
             HookForm.pose(out, m, u, c, k, 0, right, aim);
             return;
@@ -466,7 +470,7 @@ public final class DummyAnim {
             }
         }
         if (m.leg() && KickForm.fits(m)) {
-            KickForm.pose(out, m, k, right, aim); // the same body behind it as a player's
+            KickForm.pose(out, m, k, u < c ? u / c : 0, right, aim); // the same body behind it as a player's
         } else if (m.leg()) {
             Bone leg = right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, shin = right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN;
             Vector3f hip = new Vector3f(right ? -1.9f : 1.9f, 12, 0);
