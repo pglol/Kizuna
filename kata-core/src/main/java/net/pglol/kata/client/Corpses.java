@@ -86,6 +86,9 @@ public final class Corpses {
             HIDDEN.clear();
             return;
         }
+        // (Listed first, bodied after: a body added to the world while its list is being walked can turn the walk
+        // round on itself for good, and the game with it.)
+        java.util.List<LivingEntity> fallen = new java.util.ArrayList<>();
         for (Entity e : w.getEntities()) {
             if (!(e instanceof AbstractClientPlayerEntity || e instanceof Dummy) || is(e.getId())) continue;
             LivingEntity l = (LivingEntity) e;
@@ -94,8 +97,9 @@ public final class Corpses {
                 continue;
             }
             if (HIDDEN.contains(e.getId()) || l.deathTime > 3) continue;
-            spawn(w, l);
+            fallen.add(l);
         }
+        for (LivingEntity l : fallen) spawn(w, l);
         long now = System.nanoTime();
         for (Iterator<Map.Entry<Integer, Body>> it = BODIES.entrySet().iterator(); it.hasNext(); ) {
             Body b = it.next().getValue();
