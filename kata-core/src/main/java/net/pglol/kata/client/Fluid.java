@@ -92,7 +92,7 @@ public final class Fluid {
     /** The rate the limits above were set at (frames a second): on a slower frame everything turns further. */
     private static final float JUMP_FPS = 120;
     /** A striking limb's joins settle this much quicker: it has to be out there by the time the strike lands. */
-    private static final float STRIKE_QUICK = 6;
+    private static final float STRIKE_QUICK = 10;
 
     /** The two bones each body is striking with this frame (see {@link #striking}). */
     private static final Map<Integer, Bone[]> STRIKING = new HashMap<>();

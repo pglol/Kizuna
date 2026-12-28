@@ -102,7 +102,8 @@ public final class Contact {
      * A strike's extension (k: 1 at full reach) for an attacker whose strike was just blocked: held
      * where it met the block, short of full reach, then drawn back off it.
      */
-    static float stopK(int attacker, float k) {
+    /** near: the defender is close enough that the limb can't go out straight without passing through them. */
+    static float stopK(int attacker, float k, boolean near) {
         Long t = STOPPED.get(attacker);
         if (t == null || k <= 0) return k;
         float since = (System.nanoTime() - t) / 1e9f;
@@ -110,7 +111,7 @@ public final class Contact {
             STOPPED.remove(attacker);
             return k;
         }
-        float met = 0.82f;
+        float met = near ? 0.82f : 1; // (from further off it meets them at full length: stopped, not folded)
         if (since < 0.07f) return Math.min(k, met);
         float back = smooth((since - 0.07f) / 0.3f);
         return Math.min(k, met * (1 - 0.75f * back));
@@ -185,16 +186,22 @@ public final class Contact {
     }
 
     /** Someone with their guard up right in front of this body, in reach of its strike (it stops at the guard). */
-    static boolean guardAhead(LivingEntity e) {
+    /** Closer than this (blocks, centre to centre) a raised guard is inside a straight limb's reach: further off, strikes go out in full. */
+    static boolean guardNear(LivingEntity e, boolean leg) {
+        return guardAhead(e, leg ? 0.95 : 1.2); // (a foot goes in under the arms, a fist meets them)
+    }
+
+    /** Someone with their guard up in front, within this many blocks (centre to centre). */
+    static boolean guardAhead(LivingEntity e, double within) {
         if (e.getWorld() == null) return false;
         Vec3d f = Vec3d.fromPolar(0, e.getYaw());
-        for (Entity o : e.getWorld().getOtherEntities(e, e.getBoundingBox().expand(2.8))) {
+        for (Entity o : e.getWorld().getOtherEntities(e, e.getBoundingBox().expand(within))) {
             if (!(o instanceof LivingEntity a)) continue;
             boolean guard = a instanceof net.minecraft.entity.player.PlayerEntity pa ? Fight.guardUpOf(pa) : a instanceof net.pglol.kata.Dummy d && d.guarding();
             if (!guard) continue;
             Vec3d to = a.getPos().subtract(e.getPos()).multiply(1, 0, 1);
             double d = to.length();
-            if (d < 2.8 && d > 1e-3 && to.dotProduct(f) / d > 0.55) return true;
+            if (d < within && d > 1e-3 && to.dotProduct(f) / d > 0.55) return true;
         }
         return false;
     }

@@ -410,8 +410,8 @@ public final class DummyAnim {
         } else if (u < c + 0.05f) k = 1;
         else k = 1 - MathHelper.clamp((u - c - 0.05f) / Math.max(0.05f, end - c - 0.05f), 0, 1);
         k = k * k * (3 - 2 * k);
-        k = Contact.stopK(d.getId(), k); // blocked: stopped where it met the block, then drawn back
-        if (k > 0.86f && Contact.guardAhead(d)) k = 0.86f; // never drawn through a raised arm
+        k = Contact.stopK(d.getId(), k, Contact.guardNear(d, m.leg())); // blocked: stopped where it met the block, then drawn back
+        if (k > 0.86f && Contact.guardNear(d, m.leg())) k = 0.86f; // never drawn through a raised arm
         boolean right = Fighting.rightLimb(m, Fighting.TR, hit);
         float out_ = right ? -1 : 1, sign = right ? -1 : 1;
         // The striking limb glows as it comes (the same as a player's).

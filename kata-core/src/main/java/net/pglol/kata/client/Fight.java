@@ -3759,14 +3759,25 @@ public final class Fight {
         int hit = m.hits() > 1 && m.interval() > 0 ? Math.min(m.hits() - 1, (int) (s / m.interval())) : 0;
         float u = s - hit * m.interval();
         float end = hit < m.hits() - 1 ? m.interval() : m.length() - hit * m.interval();
-        float c = m.contact(), hold = (m.heavy() ? 0.07f : 0.04f) + (m.leg() ? 0.03f : 0); // a kick holds its full extension a beat longer
-        float k = Contact.stopK(p.getId(), strikeK(m, u, c, end, hold, hit, wind)); // blocked: stopped where it met the block
+        float c = m.contact();
+        // Held out at full extension long enough to be seen (three or four frames even at 30), a kick a beat longer;
+        // never more than half of what's left of the move.
+        float hold = Math.min((m.heavy() ? 0.11f : 0.09f) + (m.leg() ? 0.03f : 0), Math.max(0.04f, (end - c) * 0.5f));
+        boolean near = Contact.guardNear(p, m.leg());
+        float k = Contact.stopK(p.getId(), strikeK(m, u, c, end, hold, hit, wind), near); // blocked: stopped where it met the block
         // Into a raised guard: the limb meets it, it doesn't pass into it (whether it lands is the server's
         // to say; what's drawn never goes through an arm).
-        if (k > 0.86f && Contact.guardAhead(p)) k = 0.86f;
+        if (k > 0.86f && near) k = 0.86f;
         // Part by part: the hips lead, the chest follows a beat later, the arm last (the fist arrives
         // after the body has already turned into it), and they settle back in the same order.
         float kHips = strikeK(m, u + 0.24f * c, c, end, hold, hit, wind), kChest = strikeK(m, u + 0.12f * c, c, end, hold, hit, wind);
+        if (!m.leg() && u > c) {
+            // ...but not before the arm: it's still out straight for the first part of its way back (the line it
+            // travels is longer than it is), and a body standing up behind a straight arm has let go of the punch.
+            float out1 = Math.min(1, k * 1.6f);
+            kHips = Math.max(kHips, out1);
+            kChest = Math.max(kChest, out1);
+        }
         boolean right = Fighting.rightLimb(m, st, hit);
         StrikeGlow.set(p.getId(), m.leg() ? (right ? StrikeGlow.RIGHT_LEG : StrikeGlow.LEFT_LEG) : (right ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM), m.heavy(), k, wind, power);
         if (wind <= 0) {
@@ -3841,7 +3852,7 @@ public final class Fight {
 
         // The body behind a hand strike.
         float twist = (switch (m.path()) {
-            case STRAIGHT -> m.lead() ? 12 : 28;
+            case STRAIGHT -> m.lead() ? 24 : 40; // the shoulder goes in behind the fist
             case HOOK -> 30;
             case UPPER -> 18;
             case OVERHAND, PALM -> 32;
@@ -3849,7 +3860,7 @@ public final class Fight {
             default -> 0; // spinning strikes: the spin itself turns the body (see bodyTurn)
         }) * mass;
         out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + sign * twist * kChest);
-        out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + sign * twist * 0.4f * kHips);
+        out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + sign * twist * 0.5f * kHips);
         if (m.path() == Path.UPPER) {
             // Dip into the legs, then drive up through them onto the toes, chest rising and leaning back.
             // (A quick dip, then the whole drive up: the legs, hips and chest snap up behind the fist.)
@@ -3873,6 +3884,19 @@ public final class Fight {
             out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + (m.heavy() ? 9 : 5) * k);
             out.offset[2] -= (m.heavy() ? 3.5f * mass : 2f) * k;
             if (m.heavy()) out.offset[1] += 0.9f * Math.abs(k);
+            if ((m.path() == Path.STRAIGHT || m.path() == Path.OVERHAND || m.path() == Path.HOOK) && p.isOnGround() && !onTheRun && kHips > 0) {
+                // Driven from the floor: the weight goes onto a bending front leg, the back leg pushes out straight behind.
+                float drive = (m.lead() ? 0.7f : 1) * kHips;
+                boolean frontRight = m.lead() == right;
+                Bone fl = frontRight ? Bone.RIGHT_LEG : Bone.LEFT_LEG, fs = frontRight ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN;
+                Bone bl = frontRight ? Bone.LEFT_LEG : Bone.RIGHT_LEG, bs = frontRight ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN;
+                out.set(fl, Pose.PITCH, MathHelper.lerp(drive, out.get(fl, Pose.PITCH), -34));
+                out.set(fs, Pose.PITCH, MathHelper.lerp(drive, out.get(fs, Pose.PITCH), 36));
+                out.set(bl, Pose.PITCH, MathHelper.lerp(drive, out.get(bl, Pose.PITCH), 30));
+                out.set(bs, Pose.PITCH, MathHelper.lerp(drive, out.get(bs, Pose.PITCH), 6));
+                out.offset[1] += 1.1f * drive;
+                out.offset[2] -= 1.5f * drive;
+            }
         }
 
         boolean wind_ = whirlwind(m);
@@ -3898,6 +3922,12 @@ public final class Fight {
         // The fist's path, from where the guard holds it to where it lands.
         Bone arm = right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, fore = right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM;
         Vector3f shoulder = new Vector3f(right ? -5 : 5, 2, 0);
+        if (!near && (m.path() == Path.STRAIGHT || m.path() == Path.PALM || m.path() == Path.OVERHAND)) {
+            // Thrown through them, not at them: the line from the shoulder is carried on to the arm's full length.
+            Vector3f from = Animator.armFrame(out).transformPosition(new Vector3f(shoulder)), line = new Vector3f(aim).sub(from);
+            float len = line.length();
+            if (len > 1e-2f && len < 11) aim = from.add(line.mul(11 / len));
+        }
         Vector3f guardFist = Ragdoll.joints(out)[right ? Ragdoll.RH : Ragdoll.LH];
         // A straight from wherever the hand was (swinging low on the run, hanging loose): it starts up at
         // the cheek, never from under the waist, so it travels level out to them.
@@ -4016,6 +4046,7 @@ public final class Fight {
             case ROUNDHOUSE -> 45;
             case SIDE_KICK -> 70;
             case LOW_KICK -> 25;
+            case FRONT_KICK -> 28; // the hip pushed in behind the foot
             default -> 8;
         } * mass;
         float lean = rising ? -5 : switch (m.path()) {
@@ -4023,6 +4054,7 @@ public final class Fight {
             case KNEE -> 8;
             case DROPKICK -> 0;
             case SIDE_KICK -> -22;
+            case FRONT_KICK -> -24; // the chest back as the hip goes in
             default -> -14;
         };
         // The hips turn over the standing foot (it stays planted, the body pivoting on it), the chest
@@ -4039,7 +4071,7 @@ public final class Fight {
         out.set(standLeg, Pose.YAW, out.get(standLeg, Pose.YAW) - sign * hips * 0.6f * kk); // the foot stays pointing where it was
         out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + lean * kk);
         if (m.path() == Path.SIDE_KICK) out.set(Bone.CHEST, Pose.ROLL, out.get(Bone.CHEST, Pose.ROLL) - out_ * 18 * kk);
-        out.set(standShin, Pose.PITCH, out.get(standShin, Pose.PITCH) + 14 * kk);
+        out.set(standShin, Pose.PITCH, out.get(standShin, Pose.PITCH) + (m.path() == Path.FRONT_KICK ? 24 : 14) * kk);
         // Hands stay up to guard while the leg works.
         if (m.path() == Path.DROPKICK) {
             // Laid out behind both feet, the hips kept up at their height and carried forward into it (the
@@ -4098,7 +4130,10 @@ public final class Fight {
             // leg is straight (a kick that lands bent-kneed has no snap).
             Vector3f toAim = new Vector3f(aim).sub(hip);
             // (11.9 of a 12-pixel leg: straight, with only a hint of give at the knee.)
-            Vector3f target = toAim.lengthSquared() < 1e-4f ? clampReach(hip, aim, 11.9f) : new Vector3f(hip).add(toAim.normalize().mul(11.9f));
+            // (Measured from where the hip really is once the body has turned and leaned: from where it stands at
+            // rest, a turned hip was already three pixels nearer and the knee folded to make up for it.)
+            Vector3f hipAt = Ragdoll.rootFrame(out).transformPosition(new Vector3f(hip));
+            Vector3f target = toAim.lengthSquared() < 1e-4f ? clampReach(hipAt, aim, 11.9f) : hipAt.add(toAim.normalize().mul(11.9f));
             Vector3f foot;
             if (m.turns() && spinReach(m, right) != null) {
                 // A spinning kick: the leg chambers through the turn and goes out along its own line in the
