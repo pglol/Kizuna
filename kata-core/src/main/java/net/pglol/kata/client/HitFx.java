@@ -19,31 +19,38 @@ import java.util.Random;
 public final class HitFx {
     private HitFx() {}
 
-    private record Fx(Vec3d at, Vec3d along, long start, boolean heavy, float power, long seed) { }
+    private record Fx(Vec3d at, Vec3d along, long start, boolean heavy, float power, long seed, int style) { }
 
     private static final List<Fx> FX = new ArrayList<>();
 
-    static void add(Vec3d at, Vec3d along, boolean heavy, float power) {
+    static void add(Vec3d at, Vec3d along, boolean heavy, float power, int style) {
         if (FX.size() > 32) FX.remove(0);
         long now = System.nanoTime();
-        FX.add(new Fx(at, along, now, heavy, power, now ^ (long) (at.x * 1000) ^ (long) (at.z * 7919)));
+        FX.add(new Fx(at, along, now, heavy, power, now ^ (long) (at.x * 1000) ^ (long) (at.z * 7919), style));
     }
 
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam) {
         if (FX.isEmpty()) return;
         long now = System.nanoTime();
-        VertexConsumer vc = vcp.getBuffer(RenderLayer.getLightning());
         Matrix4f m = ms.peek().getPositionMatrix();
+        // The style's mark first, in its own colour laid over what's behind it (added light turns white against the sky).
+        VertexConsumer body = vcp.getBuffer(RenderLayer.getDebugQuads());
+        for (Fx f : FX) {
+            float t = (now - f.start) / 1e9f / (f.heavy ? 0.3f : 0.2f);
+            if (t < 1) shape(body, m, f, t, cam, StyleForm.light(f.style, f.heavy));
+        }
+        VertexConsumer vc = vcp.getBuffer(RenderLayer.getLightning());
         for (var it = FX.iterator(); it.hasNext(); ) {
             Fx f = it.next();
-            float life = f.heavy ? 0.24f : 0.14f;
+            float life = f.heavy ? 0.3f : 0.2f;
             float t = (now - f.start) / 1e9f / life;
             if (t >= 1) {
                 it.remove();
                 continue;
             }
             Vec3d u = new Vec3d(-f.along.z, 0, f.along.x), w = new Vec3d(0, 1, 0);
-            int r = f.heavy ? 255 : 225, g = f.heavy ? 222 : 240, b = f.heavy ? 170 : 255;
+            int[] col = StyleForm.light(f.style, f.heavy);
+            int r = col[0], g = col[1], b = col[2];
             // The ring: out fast, thinning as it goes.
             float reach = f.heavy ? 0.7f + 0.7f * f.power : 0.5f;
             float e = 1 - (1 - t) * (1 - t) * (1 - t);
@@ -63,6 +70,65 @@ public final class HitFx {
                 }
             }
         }
+    }
+
+    /** The style's own mark over it: a jagged star for the brawler, a spiral of wind, one long cut for the kicker. */
+    private static void shape(VertexConsumer vc, Matrix4f m, Fx f, float t, Vec3d cam, int[] c) {
+        Random rnd = new Random(f.seed * 31);
+        double size = f.heavy ? 0.75 + 0.5 * f.power : 0.5;
+        float e = 1 - (1 - t) * (1 - t) * (1 - t), a = (1 - t) * (1 - t);
+        // Facing whoever's looking, and just in front of the two bodies.
+        Vec3d at = f.at.add(f.along.multiply(0.12)).subtract(cam), n0 = at.normalize();
+        Vec3d u = n0.crossProduct(new Vec3d(0, 1, 0));
+        u = u.lengthSquared() < 1e-6 ? new Vec3d(1, 0, 0) : u.normalize();
+        Vec3d w = u.crossProduct(n0);
+        at = at.subtract(n0.multiply(Math.min(0.45, at.length() * 0.3)));
+        switch (f.style) {
+            case StyleForm.TAIJUTSU -> {
+                int n = f.heavy ? 11 : 8;
+                double turn = rnd.nextDouble() * Math.PI;
+                for (int i = 0; i < n; i++) {
+                    double mid = turn + Math.PI * 2 * i / n, half = Math.PI / n * 0.9, far = size * (0.55 + rnd.nextDouble() * 0.6) * (0.5 + 0.5 * e);
+                    for (int lay = 0; lay < 2; lay++) { // the colour, and a white heart in it
+                        double in = 0.13 * size * (1 - t), out = lay == 0 ? far : far * 0.5;
+                        int g = lay == 0 ? c[1] : 250, b = lay == 0 ? c[2] : 235;
+                        Vec3d l = at.add(on(u, w, mid - half, in)), r = at.add(on(u, w, mid + half, in)), tip = at.add(on(u, w, mid, out));
+                        v(vc, m, at, 255, g, b, a);
+                        v(vc, m, l, 255, g, b, a);
+                        v(vc, m, tip, 255, g, b, a * 0.7f);
+                        v(vc, m, r, 255, g, b, a);
+                    }
+                }
+            }
+            case StyleForm.SENPU -> {
+                double turn = rnd.nextDouble() * Math.PI * 2 + t * 5;
+                for (int arm = 0; arm < 3; arm++) for (int i = 0; i < 14; i++) {
+                    double p0 = i / 14.0, p1 = (i + 1) / 14.0, r0 = size * 1.25 * e * p0, r1 = size * 1.25 * e * p1, th = 0.11 * size * (1 - t);
+                    double a0 = turn + arm * Math.PI * 2 / 3 + p0 * 3.4, a1 = turn + arm * Math.PI * 2 / 3 + p1 * 3.4;
+                    v(vc, m, at.add(on(u, w, a0, r0)), c[0], c[1], c[2], a * (float) (1 - p0));
+                    v(vc, m, at.add(on(u, w, a0, r0 + th)), c[0], c[1], c[2], a * (float) (1 - p0));
+                    v(vc, m, at.add(on(u, w, a1, r1 + th)), c[0], c[1], c[2], a * (float) (1 - p1));
+                    v(vc, m, at.add(on(u, w, a1, r1)), c[0], c[1], c[2], a * (float) (1 - p1));
+                }
+            }
+            case StyleForm.TENKYAKU -> {
+                double tilt = (rnd.nextBoolean() ? 1 : -1) * (0.35 + rnd.nextDouble() * 0.4), len = size * 1.7 * (0.55 + 0.45 * e), th = 0.13 * size * (1 - t);
+                for (int lay = 0; lay < 2; lay++) {
+                    double l = lay == 0 ? len : len * 0.75, h = lay == 0 ? th : th * 0.4;
+                    int b = lay == 0 ? c[2] : 225, g = lay == 0 ? c[1] : 250;
+                    Vec3d along = on(u, w, tilt, 1), over = on(u, w, tilt + Math.PI / 2, 1);
+                    v(vc, m, at.add(along.multiply(-l)), c[0], g, b, a);
+                    v(vc, m, at.add(over.multiply(h)), c[0], g, b, a);
+                    v(vc, m, at.add(along.multiply(l)), c[0], g, b, a);
+                    v(vc, m, at.add(over.multiply(-h)), c[0], g, b, a);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    private static Vec3d on(Vec3d u, Vec3d w, double angle, double far) {
+        return u.multiply(Math.cos(angle) * far).add(w.multiply(Math.sin(angle) * far));
     }
 
     private static void ring(VertexConsumer vc, Matrix4f m, Vec3d c, Vec3d u, Vec3d w, double rad, double thick, int r, int g, int b, float a) {

@@ -435,7 +435,7 @@ public final class Fighting {
             Map<Integer, Integer> last = LASTING.get(p.getUuid());
             if (last != null) last.forEach((k, v) -> ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), k, v)));
             Integer st = STANCE.get(p.getUuid());
-            if (st != null) ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.STANCE, st));
+            if (st != null) ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.STANCE, st | KataNet.AT_EASE)); // (squared up: they say so themselves within the second)
             int[] md = KataNet.MODES.get(p.getUuid()); // down, hanging...: as they are now
             if (md != null && md[0] != 0 && ServerPlayNetworking.canSend(viewer, KataNet.ActOf.ID))
                 ServerPlayNetworking.send(viewer, new KataNet.ActOf(p.getId(), md[0], md[1]));
@@ -1213,9 +1213,9 @@ public final class Fighting {
     }
 
     static void stance(ServerPlayerEntity p, int stance) {
-        STANCE.put(p.getUuid(), MathHelper.clamp(stance, 0, 3));
+        STANCE.put(p.getUuid(), stance & 3);
         if (STANCE.size() > 1024) STANCE.clear();
-        relay(p, KataNet.STANCE, MathHelper.clamp(stance, 0, 3));
+        relay(p, KataNet.STANCE, stance & (3 | KataNet.AT_EASE));
     }
 
     /**

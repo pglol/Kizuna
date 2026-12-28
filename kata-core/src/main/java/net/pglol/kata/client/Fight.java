@@ -910,8 +910,11 @@ public final class Fight {
     }
 
     static void tick(MinecraftClient mc) {
-        if (mc.player != null) syncOut(mc.player);
-        else {
+        if (mc.player != null) {
+            syncOut(mc.player);
+            squaredUp(mc.player);
+        } else {
+            squaredAt = 0;
             FLYING.clear();
             flyWas = airWas = false;
             gaitSent = breathSent = -1;
@@ -2463,7 +2466,7 @@ public final class Fight {
             Vec3d sv = along.multiply(0.3 + r.nextDouble() * 0.4).add((r.nextDouble() - 0.5) * 0.5, r.nextDouble() * 0.3, (r.nextDouble() - 0.5) * 0.5);
             mc.world.addParticle(i % 3 == 0 ? net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK : net.minecraft.particle.ParticleTypes.CRIT, at.x, at.y, at.z, sv.x, sv.y, sv.z);
         }
-        HitFx.add(at, along, heavy, power); // a hard ring of light and impact streaks, not smoke
+        HitFx.add(at, along, heavy, power, StyleForm.of(src)); // a hard ring of light and impact streaks, not smoke
         // A heavy lands with weight: a low thud under the crack.
         if (heavy) mc.world.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS,
             0.5f + 0.4f * power, 0.5f, false);
@@ -2472,6 +2475,21 @@ public final class Fight {
     /** How long a landing strike holds both bodies (seconds): a beat for a light, longer the more a heavy was held. */
     static float stopOf(boolean heavy, float power) {
         return !heavy ? 0.07f : power >= 0.8f ? 0.2f : power >= 0.4f ? 0.14f : 0.1f;
+    }
+
+    /** When it last told the others it's squared up (0: they know it's at ease). */
+    private static long squaredAt;
+
+    /** Squared up or not is this player's to say: told to everyone as it starts and ends, and once a second between (for anyone just come near). */
+    private static void squaredUp(PlayerEntity p) {
+        if (!previewing && engaged(p)) {
+            if (squaredAt != 0 && secs(squaredAt) < 1) return;
+            squaredAt = clock();
+            send(KataNet.STANCE, stance, 0);
+        } else if (squaredAt != 0) {
+            squaredAt = 0;
+            send(KataNet.STANCE, stance | KataNet.AT_EASE, 0);
+        }
     }
 
     private static void stanceTo(int s) {
@@ -3046,18 +3064,14 @@ public final class Fight {
         // Moving at all (the legs are the walk's, footwork's or a side step's then, only the arms take the
         // stance): judged by the stride as well as the step, since others' positions arrive in jumps over the
         // network and a slow step can read as standing still between them.
-        boolean moving = Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) > 0.008 || p.limbAnimator.getSpeed() > 0.06;
+        boolean moving = Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) > 0.02 || p.limbAnimator.getSpeed() > 0.14; // (nudged by whoever's up against you isn't a step)
+        StyleForm.alive(StyleForm.of(st), want, (p.age + td) / 20f, mirror, !moving);
         Bone[] upper = {Bone.ROOT, Bone.CHEST, Bone.HEAD, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM};
         Bone[] all = {Bone.ROOT, Bone.CHEST, Bone.HEAD, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM, Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN};
         for (Bone b : moving ? upper : all)
             toward(out, b, w, want.get(b, Pose.PITCH), want.get(b, Pose.YAW), want.get(b, Pose.ROLL)); // (as one turn: number by number, a turned back went over sideways)
-        if (!moving) out.offset[1] += (want.offset[1] - out.offset[1]) * w;
-        String base = st.substring(st.indexOf(':') + 1);
-        if (base.equals("tenkyaku")) {
-            // The kicker never stands flat: up on the balls of the feet, bouncing in rhythm.
-            float t = (p.age + td) / 20f;
-            out.offset[1] += (Math.abs(MathHelper.sin(t * 5.2f)) * 1.1f - 0.3f) * w;
-        }
+        for (int i = 0; i < 3; i++)
+            if (!moving || i == 1 && StyleForm.of(st) == StyleForm.TENKYAKU) out.offset[i] += (want.offset[i] - out.offset[i]) * w;
     }
 
     private static final Map<Integer, Float> WINDED_W = new HashMap<>();
@@ -3451,8 +3465,9 @@ public final class Fight {
             case KataNet.FLY -> { if (a != 0) FLYING.add(entity); else FLYING.remove(entity); }
             case KataNet.CONCUSS -> CONCUSSED.put(entity, clock() + a * 50_000_000L);
             case KataNet.STANCE -> {
-                STANCES.put(entity, MathHelper.clamp(a, 0, 3));
-                STANCE_AT.put(entity, clock());
+                STANCES.put(entity, a & 3);
+                if ((a & KataNet.AT_EASE) != 0) STANCE_AT.remove(entity);
+                else STANCE_AT.put(entity, clock());
             }
             default -> { }
         }
@@ -3488,15 +3503,19 @@ public final class Fight {
         Act a = MOVES.get(p.getId());
         if (running && !GUARDS.getOrDefault(p.getId(), false) && !(a != null && secs(a.start) < a.move.length())) return false;
         Long at = STANCE_AT.get(p.getId());
-        return GUARDS.getOrDefault(p.getId(), false) || (a != null && secs(a.start) < a.move.length()) || (at != null && secs(at) < 2.5f)
+        return GUARDS.getOrDefault(p.getId(), false) || (a != null && secs(a.start) < a.move.length()) || (at != null && secs(at) < 4) // (told every second: see squaredUp)
+           
             || othersStaggered(p) || (PARRIES.containsKey(p.getId()) && secs(PARRIES.get(p.getId()).at) < 0.5f);
     }
 
     /** Which limb leaves a trail this frame (joint, heavy), by body: laid down from the pose as it's finally drawn. */
     private static final Map<Integer, int[]> TRAIL = new HashMap<>();
 
-    private static void trail(int id, int joint, boolean heavy) {
-        TRAIL.put(id, new int[] {joint, heavy ? 1 : 0});
+    private static void trail(int id, int joint, Move m) {
+        // Out to them and a little past: not the limb being brought home.
+        float u = moveS - (m.hits() > 1 && m.interval() > 0 ? Math.min(m.hits() - 1, (int) (moveS / m.interval())) * m.interval() : 0);
+        if (u > m.contact() + (m.turns() || Fighting.flip(m) != 0 ? 0.2f : 0.1f)) return;
+        TRAIL.put(id, new int[] {joint, m.heavy() ? 1 : 0, StyleForm.of(m.id())});
     }
 
     /** The trail's point, from the pose as it's drawn (after everything, joins smoothed). */
@@ -3504,7 +3523,7 @@ public final class Fight {
         int[] t = TRAIL.remove(e.getId());
         if (t == null) return;
         Vector3f[] jj = Ragdoll.joints(out);
-        Trails.add(e.getId(), Ragdoll.toWorld(jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw)), t[1] == 1);
+        Trails.add(e.getId(), Ragdoll.toWorld(jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw)), t[1] == 1, t[2]);
     }
 
     /** The strike someone's throwing right now, as drawn on this screen, or null. */
@@ -3671,31 +3690,31 @@ public final class Fight {
         if (style == null) return;
         switch (style.substring(style.indexOf(':') + 1)) {
             case "taijutsu" -> {
-                // Karate's front stance: deep and side-on, the lead hand out at the line of their chest,
-                // the rear fist chambered at the hip ready to drive.
-                g.set(Bone.ROOT, 0, 26, 0).set(Bone.CHEST, 4, 6, 0).set(Bone.HEAD, -4, -28, 0);
-                g.set(Bone.LEFT_ARM, -78, 14, -4).set(Bone.LEFT_FOREARM, 22, 0, 0);
-                g.set(Bone.RIGHT_ARM, 26, -8, 12).set(Bone.RIGHT_FOREARM, 104, 0, 0);
+                // The brawler: hunched forward over bent knees, the chin behind the shoulders, the lead fist
+                // half out and low, the rear one cocked by the jaw.
+                g.set(Bone.ROOT, 0, 26, 0).set(Bone.CHEST, 17, 6, 0).set(Bone.HEAD, -15, -28, 0);
+                g.set(Bone.LEFT_ARM, -62, 10, -12).set(Bone.LEFT_FOREARM, 74, 0, 0);
+                g.set(Bone.RIGHT_ARM, -46, -14, 20).set(Bone.RIGHT_FOREARM, 122, 0, 0);
                 g.set(Bone.LEFT_LEG, -26, -8, -6).set(Bone.LEFT_SHIN, 30, 0, 0);
                 g.set(Bone.RIGHT_LEG, 22, 6, 8).set(Bone.RIGHT_SHIN, 8, 0, 0);
                 g.offset[1] = 1.6f;
             }
             case "tenkyaku" -> {
-                // The kicker: bladed right round and upright, light on the toes, the hands low and loose by
-                // the waist (the legs do the work), the lead knee soft and ready to lift.
+                // The kicker: bladed right round and upright, light on the toes, the hands hung low by
+                // the hips (the legs do the work), the lead knee soft and ready to lift.
                 g.set(Bone.ROOT, 0, 38, 0).set(Bone.CHEST, -6, 4, 0).set(Bone.HEAD, -2, -38, 0);
-                g.set(Bone.LEFT_ARM, -34, 10, -18).set(Bone.LEFT_FOREARM, 58, 0, 0);
-                g.set(Bone.RIGHT_ARM, -12, -8, 16).set(Bone.RIGHT_FOREARM, 82, 0, 0);
+                g.set(Bone.LEFT_ARM, -6, 6, -15).set(Bone.LEFT_FOREARM, 30, 0, 0);
+                g.set(Bone.RIGHT_ARM, 14, -6, 17).set(Bone.RIGHT_FOREARM, 24, 0, 0);
                 g.set(Bone.LEFT_LEG, -16, 0, -2).set(Bone.LEFT_SHIN, 26, 0, 0);
                 g.set(Bone.RIGHT_LEG, 10, 0, 4).set(Bone.RIGHT_SHIN, 12, 0, 0);
                 g.offset[1] = -0.4f;
             }
             case "senpu" -> {
-                // The whirlwind: low and wide in a horse stance, square on, open palms out wide and
-                // rounded, ready to turn either way.
+                // The whirlwind: low and wide in a horse stance, square on, one open palm out to them at the
+                // height of the eyes, the other low and out by the hip, ready to turn either way.
                 g.set(Bone.ROOT, 0, 0, 0).set(Bone.CHEST, 8, 0, 0).set(Bone.HEAD, -8, 0, 0);
-                g.set(Bone.LEFT_ARM, -62, 18, -38).set(Bone.LEFT_FOREARM, 40, 0, 0);
-                g.set(Bone.RIGHT_ARM, -54, -18, 38).set(Bone.RIGHT_FOREARM, 46, 0, 0);
+                g.set(Bone.LEFT_ARM, -88, 12, -24).set(Bone.LEFT_FOREARM, 26, 0, 0);
+                g.set(Bone.RIGHT_ARM, 4, -10, 58).set(Bone.RIGHT_FOREARM, 38, 0, 0);
                 g.set(Bone.LEFT_LEG, -18, -10, -20).set(Bone.LEFT_SHIN, 34, 0, 0);
                 g.set(Bone.RIGHT_LEG, -18, 10, 20).set(Bone.RIGHT_SHIN, 34, 0, 0);
                 g.offset[1] = 2.6f;
@@ -3998,6 +4017,7 @@ public final class Fight {
 
         if (m.leg()) {
             kick(p, out, m, k, right, out_, sign, mass, aim, pos, bodyYaw);
+            StyleForm.carry(out, m, k);
             if (mine(p) && cur != null) limbTd = td;
             return;
         }
@@ -4005,7 +4025,7 @@ public final class Fight {
         if (m.path() == Path.UPPER || HookForm.fits(m)) {
             if (m.path() == Path.UPPER || m.id().endsWith("hook_upper") && hit == 1) UpperForm.pose(out, m, u, c, k, wind, right, aim, p.isOnGround());
             else HookForm.pose(out, m, u, c, k, wind, right, aim);
-            if (wind <= 0) trail(p.getId(), right ? Ragdoll.RH : Ragdoll.LH, m.heavy());
+            if (wind <= 0) trail(p.getId(), right ? Ragdoll.RH : Ragdoll.LH, m);
             handEnds(p, out, right, td, pos, bodyYaw);
             return;
         }
@@ -4154,7 +4174,7 @@ public final class Fight {
             toward(out, leg, Math.max(Math.min(1, -k / 0.4f), Math.min(1, kk2 * 3)), -165 * up - 10 * (1 - up), 0, 0);
             toward(out, shin, 1, 4, 0, 0);
         }
-        if (m.from() == Fighting.From.AIR || m.heavy() || wind_) trail(p.getId(), right ? Ragdoll.RH : Ragdoll.LH, m.heavy());
+        if (wind <= 0) trail(p.getId(), right ? Ragdoll.RH : Ragdoll.LH, m);
         handEnds(p, out, right, td, pos, bodyYaw);
     }
 
@@ -4369,9 +4389,9 @@ public final class Fight {
 
     /** Where the kick is, for its trail and for what it meets. */
     private static void kickEnds(PlayerEntity p, Pose out, Move m, boolean right, Vec3d pos, float bodyYaw) {
-        if (m.from() == Fighting.From.AIR || m.heavy() || whirlwind(m)) {
+        if (moveWind <= 0) {
             Vector3f[] jj = Ragdoll.joints(out);
-            trail(p.getId(), m.path() == Path.KNEE ? (right ? Ragdoll.RK : Ragdoll.LK) : (right ? Ragdoll.RF : Ragdoll.LF), m.heavy());
+            trail(p.getId(), m.path() == Path.KNEE ? (right ? Ragdoll.RK : Ragdoll.LK) : (right ? Ragdoll.RF : Ragdoll.LF), m);
         }
         if (mine(p) && cur != null) {
             limbPrev = limbNow;
@@ -4630,7 +4650,7 @@ public final class Fight {
         Vec3d in = a == null ? Vec3d.fromPolar(0, d.getYaw()).multiply(-1) : d.getPos().subtract(a.getPos()).multiply(1, 0, 1);
         in = in.lengthSquared() < 1e-4 ? Vec3d.fromPolar(0, d.getYaw()).multiply(-1) : in.normalize();
         Vec3d at = d.getPos().add(0, d.getHeight() * 0.68, 0).subtract(in.multiply(0.45));
-        HitFx.add(at, in, false, 0.5f);
+        HitFx.add(at, in, false, 0.5f, StyleForm.NONE);
         var rnd = mc.world.random;
         for (int i = 0; i < 9; i++) {
             double ang = rnd.nextDouble() * Math.PI * 2, sp = 0.15 + rnd.nextDouble() * 0.3;
@@ -5013,7 +5033,7 @@ public final class Fight {
         }
         // What's seen outlasts what's played (the recovery's short), so a slip reads as a body moving, not a pop.
         if (d.packed != 4 && e.isOnGround()) {
-            DefenceForm.dodge(out, d.packed, s);
+            if (!StyleForm.dodge(StyleForm.of(e), out, d.packed, s, strikeOf(e) != null)) DefenceForm.dodge(out, d.packed, s);
             return;
         }
         if (s > 0.46f || d.packed != 4) return;

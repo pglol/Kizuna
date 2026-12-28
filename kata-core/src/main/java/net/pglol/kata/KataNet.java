@@ -170,6 +170,8 @@ public final class KataNet {
     public static final int COVER = 59;
     /** DODGE a: an air move (cling, wall run, needle) ended early: drop it from that body now. */
     public static final int AIR_END = 127;
+    /** With STANCE: that way round, but out of the fight now (no longer squared up). */
+    public static final int AT_EASE = 4;
 
     /** Act mode meaning "crouched to catch a landing" (for the server's fall damage; not shown). */
     public static final int BRACE = 31;
