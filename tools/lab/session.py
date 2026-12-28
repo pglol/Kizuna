@@ -144,7 +144,7 @@ def main(name, drills):
     for n in ('LabA', 'LabB'): P[n] = play.Player(int((lab.LAB / n / 'pid').read_text()))
     a, b = P['LabA'], P['LabB']
     play.place(a, 0, 360); play.place(b, 1280, 360)
-    say('gamemode adventure LabA', 'gamemode spectator LabB', 'kill @e[tag=cam]', 'summon item_display 0 -58.9 2.2 {Rotation:[-90f,4f],Tags:["cam"]}', 'tp LabB 0 -58 2')
+    say('gamemode adventure LabA', 'gamemode spectator LabB', 'kill @e[tag=cam]', 'summon item_display 0 -58.9 2.2 {teleport_duration:2,Rotation:[-90f,4f],Tags:["cam"]}', 'tp LabB 0 -58 2')
     time.sleep(0.6); say('spectate @e[tag=cam,limit=1] LabB'); clear_menu(b); a.enter(); clear_menu(a)
     marks, why = [], None
     try:

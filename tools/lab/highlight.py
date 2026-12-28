@@ -12,6 +12,7 @@ for part in sys.argv[2:]:
         ok, f = v.read()
         if not ok: break
         h = f.shape[1] // 2; f = f[:, h:h + h // 2 * 2]
+        g, k = f.shape[:2]; z = f[int(g * .18):int(g * .83), int(k * .18):int(k * .83)]; f = cv2.resize(z, (k, g), interpolation=cv2.INTER_CUBIC)  # in closer
         if w is None: size = (f.shape[1], f.shape[0]); w = cv2.VideoWriter(str(raw), cv2.VideoWriter_fourcc(*'mp4v'), fps, size)
         f = cv2.resize(f, size)
         for c, t in (((0, 0, 0), 5), ((255, 255, 255), 2)): cv2.putText(f, text, (24, size[1] - 28), 0, 0.9, c, t, cv2.LINE_AA)
