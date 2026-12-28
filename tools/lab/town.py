@@ -271,7 +271,15 @@ def ledges(a):
     go(9.5, y - 1.2, -48.5, -90, -10); a.tap('space', s=.07, then=0); a.wait(1.2); print('hang under bars', where(), flush=True); a.down('w'); a.wait(1.3); a.release(); a.wait(.6); print('over bars from below', where(), flush=True)
     go(17, y, -48.5, 90, 5); a.wait(.8); a.down('w', 'shift'); a.wait(1.9); print('off the roof over bars', where(), flush=True); a.wait(.8); a.release(); a.wait(.6); print('after', where(), flush=True)
     go(*STREET, 0, 0); camera()
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges)}
+# Squared up in each art, switched on the spot: the stance is the art's, on both screens.
+def arts(a):
+    import subprocess, sys
+    go(*STREET, -90, 0); a.wait(1); say('execute as LabA at LabA run kata dummy'); a.wait(2.4); camera(.2, 1.0, -3.4); bring(STREET); a.enter(); a.wait(.4); a.tap('r', then=.6)
+    for st in ('taijutsu', 'senpu', 'tenkyaku'):
+        subprocess.run([sys.executable, 'deck.py', 'style', st], check=True, stdout=subprocess.DEVNULL); (lab.LAB / 'LabA/kata_trace/command').write_text('deck')
+        a.wait(2.6); a.tap('left', s=.05, then=1.1); a.down('d'); a.wait(.7); a.up('d'); a.wait(.5); a.down('a'); a.wait(.6); a.up('a'); a.wait(.3)
+    say('execute as LabA at LabA run kata dummies clear'); camera()
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

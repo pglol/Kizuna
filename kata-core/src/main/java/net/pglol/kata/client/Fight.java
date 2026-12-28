@@ -3334,7 +3334,7 @@ public final class Fight {
     private static final Map<Integer, Float> STANCE_W = new HashMap<>();
 
     /**
-     * Squared up in the stance you've picked (see Look), drawn over everything else of the fight (so nothing levels it out): eased in
+     * Squared up in your style's own stance, drawn over everything else of the fight (so nothing levels it out): eased in
      * while you're in a fight and not throwing, blocking or reeling, eased out otherwise. Standing, the whole
      * stance; on the move, the upper body's (the legs walk) and the kicker's bounce.
      */
@@ -3348,7 +3348,7 @@ public final class Fight {
         STANCE_W.put(p.getId(), w);
         if (STANCE_W.size() > 256) STANCE_W.clear();
         if (w < 0.01f) return;
-        int look = Look.of(p, Look.STANCE);
+        int look = stanceForm(p);
         Pose want = out.copy();
         boolean mirror = leftStance(p);
         styleStance(look, want, mirror);
@@ -3776,7 +3776,10 @@ public final class Fight {
             case KataNet.AIR_HIT -> {
                 if ((a >> 16 & 1) != 0) HANGS.put(entity, clock() + (a & 0xFFFF) * 50_000_000L);
             }
-            case KataNet.STYLE -> { } // (the style's its moves and its base: how they look is their own, see Look)
+            case KataNet.STYLE -> {
+                if (STYLE_OF.size() > 512) STYLE_OF.clear();
+                STYLE_OF.put(entity, a);
+            }
             case KataNet.LOOK -> Look.heard(entity, a);
             case KataNet.FLY -> { if (a != 0) FLYING.add(entity); else FLYING.remove(entity); }
             case KataNet.CONCUSS -> CONCUSSED.put(entity, clock() + a * 50_000_000L);
@@ -3995,6 +3998,26 @@ public final class Fight {
      * chambered at the hip. Tenkyaku (the kicks): hands low and loose, upright, light on the feet.
      * Senpu: open hands wide, palms out, arms rounded. (The base guard otherwise: hands at the chin.)
      */
+    /** Each other fighter's style (its number), as the server tells it. */
+    private static final Map<Integer, Integer> STYLE_OF = new HashMap<>();
+
+    /** How someone squares up: their style's own stance (a style with none of its own: the plain front stance). */
+    static int stanceForm(PlayerEntity p) {
+        Fighting.Style st = null;
+        if (mine(p)) st = Deck.style();
+        else {
+            Integer i = STYLE_OF.get(p.getId());
+            if (i != null && i >= 0 && i < Fighting.STYLES.length) st = Fighting.STYLES[i];
+        }
+        String id = st == null ? "" : st.id().substring(st.id().indexOf(':') + 1);
+        return switch (id) {
+            case "taijutsu" -> Look.BRAWLER;
+            case "senpu" -> Look.WHIRLWIND;
+            case "tenkyaku" -> Look.HEAVENLY;
+            default -> Look.CLASSIC;
+        };
+    }
+
     /** The style's stance on the side you stand: authored leading for the right-side stances, mirrored for the left. */
     static void styleStance(int look, Pose g, boolean mirror) {
         styleStance(look, g);
@@ -4087,7 +4110,7 @@ public final class Fight {
             // In your own style, on the side you stand. The body's turn to that side is bodyTurn's (on the
             // root), so the style doesn't set it here: only its stance, hands and legs.
             float ry = g.get(Bone.ROOT, Pose.YAW), hy = g.get(Bone.HEAD, Pose.YAW);
-            styleStance(Look.of(p, Look.STANCE), g, leftStance(p));
+            styleStance(stanceForm(p), g, leftStance(p));
             g.set(Bone.ROOT, Pose.YAW, ry);
             g.set(Bone.HEAD, Pose.YAW, hy);
         }

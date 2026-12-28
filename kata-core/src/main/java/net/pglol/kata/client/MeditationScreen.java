@@ -909,7 +909,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
 
     /** How you look fighting: each part picked on its own, mixed as you like, on any style and any deck. */
     private void look(DrawContext c, MinecraftClient mc, int x, int y, int w, int h, int listW, float a, float dt) {
-        Ui.text(c, textRenderer, "Mix them as you like. It only changes how you look: not your moves.", x, y + 22, 0.5f, Ui.alpha(SOFT, a));
+        Ui.text(c, textRenderer, "Mix them as you like. Your moves stay the same, and your stance is your style's.", x, y + 22, 0.5f, Ui.alpha(SOFT, a));
         int yy = y + 36, gap = 3;
         for (int r = -1; r < Look.PARTS; r++) {
             final int part = r;
@@ -935,11 +935,11 @@ public class MeditationScreen extends Screen implements Stash.Host {
         }
         int dx = x + listW + 14, dw = w - listW - 14;
         if (dw < 80) return;
-        // You, as you'd look: standing, throwing something, or getting out of the way.
+        // You, as you'd look: throwing something, or getting out of the way.
         int ph = Math.min(150, h - 60);
         c.fill(dx, y + 18, dx + dw, y + 18 + ph, Ui.alpha(0x000000, 0.25f * a));
         Fighting.Move kick = Deck.move(Fighting.id(Fighting.byId("taijutsu:roundhouse")));
-        Fight.previewMove = lookPart == Look.STANCE || lookPart == Look.DODGE ? null : kick;
+        Fight.previewMove = lookPart == Look.DODGE ? null : kick;
         Fight.previewDodge = lookPart == Look.DODGE ? 0 : -1;
         Fight.previewStance = Fight.stance();
         Fight.previewing = true;

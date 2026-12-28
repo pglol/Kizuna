@@ -1,8 +1,8 @@
 """Films a drill in looks of your choosing, whatever the deck: python looks.py <run> <drill> [part=look,part=look ...] [another ...]
-Parts: stance strikes dodge trail impact, or all. Looks: classic brawler whirlwind heavenly (dodge: vanish too)."""
+Parts: strikes dodge trail impact, or all. Looks: classic brawler whirlwind heavenly (dodge: vanish too)."""
 import json, sys
 import lab, session
-PARTS = ('stance', 'strikes', 'dodge', 'trail', 'impact')
+PARTS = ('strikes', 'dodge', 'trail', 'impact')
 
 def put(pick):
     d = dict.fromkeys(PARTS, 'classic')

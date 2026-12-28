@@ -9,8 +9,8 @@ import net.pglol.kata.rig.Pose;
 
 /**
  * What each look a player can pick (see Look) does with the body, whatever style they fight in and whatever they're
- * throwing: how it stands and never stands still, the rest of it behind a strike, how it gets out of the way, and the
- * colour of the light it leaves.
+ * throwing: the rest of it behind a strike, how it gets out of the way, and the colour of the light it leaves. How it
+ * stands and never stands still (alive) goes by the style they fight in instead (see Fight.stanceForm).
  *
  * Brawler: hunched over its fists, always weaving, short and hot. Whirlwind: open palms going round, twirled off a
  * strike's line, long wind behind it. Heavenly: up on one leg with the other ready, the hands down and idle, one wide

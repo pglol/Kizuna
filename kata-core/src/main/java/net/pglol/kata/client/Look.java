@@ -16,21 +16,20 @@ import java.util.Map;
 
 /**
  * How a fighter looks doing it, picked by the player part by part and mixed as they like; nothing to do with the style
- * they fight in or the moves in their deck. What each one looks like is StyleForm's (the body), Trails' and HitFx's (the
+ * they fight in or the moves in their deck. (How they stand is not in it: that's the style's own, see Fight.stanceForm.) What each one looks like is StyleForm's (the body), Trails' and HitFx's (the
  * light). Kept in config/kizuna/kata_look.json, and told to everyone.
  */
 public final class Look {
     private Look() {
     }
 
-    public static final int STANCE = 0, STRIKES = 1, DODGE = 2, TRAIL = 3, IMPACT = 4, PARTS = 5;
+    public static final int STRIKES = 0, DODGE = 1, TRAIL = 2, IMPACT = 3, PARTS = 4;
     public static final int CLASSIC = 0, BRAWLER = 1, WHIRLWIND = 2, HEAVENLY = 3, KINDS = 4;
     /** Only for the dodge: gone from sight, and back off the line. */
     public static final int VANISH = 4;
 
-    static final String[] PART = {"Stance", "Strikes", "Dodge", "Trail", "Impact"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
+    static final String[] PART = {"Strikes", "Dodge", "Trail", "Impact"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
     static final String[][] ABOUT = {
-        {"Deep and side-on, one fist at the hip", "Hunched over the fists, always weaving", "Low and square, palms turning the air", "Up on one leg, the other ready"},
         {"As each move is made", "Fists tight by the chin", "Arms thrown wide like wings", "Hands hung low, the legs do it all"},
         {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside", "Slip a strike and you're gone"},
         {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
@@ -46,7 +45,7 @@ public final class Look {
         if (!(e instanceof PlayerEntity)) return CLASSIC;
         var me = MinecraftClient.getInstance().player;
         if (me != null && me.getId() == e.getId()) return mine(part);
-        int k = OTHERS.getOrDefault(e.getId(), 0) >> part * 3 & 7;
+        int k = OTHERS.getOrDefault(e.getId(), 0) >> (part + 1) * 3 & 7; // (the lowest three bits were a stance once)
         return k < kinds(part) ? k : CLASSIC;
     }
 
@@ -76,7 +75,7 @@ public final class Look {
     static void send() {
         load();
         int packed = 0;
-        for (int i = 0; i < PARTS; i++) packed |= mine[i] << i * 3;
+        for (int i = 0; i < PARTS; i++) packed |= mine[i] << (i + 1) * 3;
         Fight.send(KataNet.LOOK, packed, 0);
     }
 
