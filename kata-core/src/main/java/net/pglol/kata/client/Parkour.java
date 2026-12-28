@@ -84,7 +84,7 @@ public final class Parkour {
     /** Hanging: the lip is this far above your feet, so straight-ish arms reach it (shoulders at 1.29). */
     public static final double HANG_H = 1.72;
     /** A pull-up's side meaning "over a thin wall and down the far side" (see overThin). */
-    public static final int OVER = 5;
+    public static final int OVER = 5, OVER_RAIL = 6;
     private static final int OVER_TICKS = 20, OVER_MANTLE_TICKS = 15;
     /** This climb goes over a thin top (a wall, a fence, a rail) and steps down onto the floor behind it. */
     private static boolean pullOver;
@@ -145,7 +145,7 @@ public final class Parkour {
     private static final int CORNER_TICKS = 11;
     private static Direction cornerTo = Direction.NORTH;
     private static float yawFrom, yawTo;
-    private static Vec3d[] handsFrom, handsTo, pullHands;
+    private static Vec3d[] handsFrom, handsTo, pullHands, pullFrom;
     private static Vec3d cornerEdge;
     private static int cornerLead;
     private static Vec3d cornerMid;
@@ -168,6 +168,9 @@ public final class Parkour {
     /** A ledge jump that turns you round (to the wall behind), or null. */
     private static Direction hopTurn;
     private static double peakY;
+    /** Ticks since the last wall run let go; how far off one is still landed on the feet (blocks). */
+    private static int offWall = 99;
+    private static final double OFF_WALL = 9;
     private static int sneakAge = 99, landTicks = 12, slideChain;
     private static boolean lastSneak;
     private static float landRough;
@@ -232,6 +235,10 @@ public final class Parkour {
         return reachShown;
     }
     private static int pressAge = 99, intentAge, edgeHold;
+    /** The edge a vault with a drop behind it is caught by (the top of the wall, or what bars stand on). */
+    private static double catchY;
+    /** Caught an edge out of a vault with forward still held: that's not asking to climb back up (pressed again, it is). */
+    private static boolean climbLatch;
 
     /** The marker: where your hands would go (the lip's edge), and whether space grabs it right now. */
     public static volatile Vec3d marker;
@@ -366,13 +373,13 @@ public final class Parkour {
         View v = view(p);
         return switch (v.mode()) {
             case HANG, CORNER -> 1;
-            case PULL -> v.side() == OVER ? 1 - MathHelper.clamp((v.progress() - 0.7f) / 0.15f, 0, 1) // on the top until the legs are over
+            case PULL -> over(v.side()) ? 1 - MathHelper.clamp((v.progress() - 0.7f) / 0.15f, 0, 1) // on the top until the legs are over
                 : 1 - MathHelper.clamp((v.progress() - 0.6f) / 0.25f, 0, 1);
             // The hands stay on the lip while winding up for a ledge jump, then let go.
             // (Off a roof into a catch: the hands come onto their places on the edge through the turn.)
             case HOP -> v.side() == 3 ? ease(MathHelper.clamp((v.progress() - 0.3f) / 0.45f, 0, 1))
                 : 1 - MathHelper.clamp((v.progress() - hopWindShare()) / 0.08f, 0, 1);
-            case MANTLE -> v.side() == OVER ? 1 - MathHelper.clamp((v.progress() - 0.65f) / 0.18f, 0, 1)
+            case MANTLE -> over(v.side()) ? 1 - MathHelper.clamp((v.progress() - 0.65f) / 0.18f, 0, 1)
                 : 1 - MathHelper.clamp((v.progress() - 0.45f) / 0.3f, 0, 1);
             default -> 0;
         };
@@ -406,10 +413,15 @@ public final class Parkour {
                 h[1 - l] = round(handsFrom[1 - l], handsTo[1 - l], ease((k - 0.45f) / 0.5f));
                 return lowered(p.getWorld(), h);
             }
+            if (mode == Mode.PULL && pullFrom != null && pullHands != null) return handOver(pullFrom, pullHands, progress(mode, (System.nanoTime() - started) / 1e9f));
             if ((mode == Mode.PULL || mode == Mode.MANTLE) && pullHands != null) return pullHands;
             return null;
         }
         Remote r = REMOTE.get(p.getId());
+        if (r != null && r.mode == Mode.PULL) {
+            Vec3d[][] up = REMOTE_PULL.get(p.getId());
+            return up == null ? null : handOver(up[0], up[1], view(p).progress());
+        }
         if (r == null || (r.mode != Mode.HANG && r.mode != Mode.CORNER)) return null;
         // (Hanging lower from a wall or fence: its lip is that much above the usual reach.)
         Direction wd = wallOf(p, at);
@@ -430,6 +442,10 @@ public final class Parkour {
      */
     static Direction wallOf(PlayerEntity p, Vec3d at) {
         Direction face = p.getHorizontalFacing();
+        // (Their game says which wall: they may be looking anywhere, or be where two meet.)
+        Remote hung = REMOTE.get(p.getId());
+        Direction said = hung != null && (hung.mode == Mode.HANG || hung.mode == Mode.PULL) ? WALLS.get(p.getId()) : null;
+        if (said != null) return said;
         double y = at.y + HANG_H;
         for (Direction d : new Direction[] {face, face.rotateYClockwise(), face.rotateYCounterclockwise(), face.getOpposite()}) {
             Vec3d q = new Vec3d(at.x + d.getOffsetX() * 0.5, y - 0.03, at.z + d.getOffsetZ() * 0.5);
@@ -441,11 +457,70 @@ public final class Parkour {
     // ---- everyone else, from the server ----
     private record Remote(Mode mode, int side, long started, long heard) { }
     private static final Map<Integer, Remote> REMOTE = new HashMap<>();
+    /** The wall each one hanging says they're on. */
+    private static final Map<Integer, Direction> WALLS = new HashMap<>();
+
+    /** Where the hands of each one climbing up from a hang hold: the lip, then the top they go over (the same if it's the lip). */
+    private static final Map<Integer, Vec3d[][]> REMOTE_PULL = new HashMap<>();
+
+    /** Going over a thin top (a wall's, or bars and fences: hopped, not sat on). */
+    static boolean over(int side) {
+        return side == OVER || side == OVER_RAIL;
+    }
+
+    /** Is what stands there in front (its top at y) bars or a fence, not a wall? */
+    private static boolean over(net.minecraft.world.World w, Vec3d at, double y) {
+        for (double k = 0.3; k <= 1.3; k += 0.1) {
+            var st = w.getBlockState(BlockPos.ofFloored(at.x + dir.getOffsetX() * k, y - 0.2, at.z + dir.getOffsetZ() * k));
+            if (rail(st)) return !(st.getBlock() instanceof net.minecraft.block.WallBlock);
+        }
+        return false;
+    }
+
+    /** Hands going from the lip up to the rail over it: one, then the other, each in a small arc. */
+    private static Vec3d[] handOver(Vec3d[] lip, Vec3d[] top, float k) {
+        Vec3d[] h = new Vec3d[2];
+        for (int i = 0; i < 2; i++) {
+            float u = ease(MathHelper.clamp((k - 0.06f - 0.12f * i) / 0.16f, 0, 1));
+            h[i] = lip[i].lerp(top[i], u).add(new Vec3d(top[i].x - lip[i].x, 0, top[i].z - lip[i].z).multiply(-0.35 * MathHelper.sin(MathHelper.PI * u)));
+        }
+        return h;
+    }
+
+    /** Someone else starting up from their hang: what their hands hold through it, worked out from where they hang. */
+    private static Vec3d[][] remotePull(PlayerEntity p, int s) {
+        Vec3d[] lip = hands(p, 1);
+        if (lip == null || lip[0] == null || lip[1] == null) return null;
+        Direction d = wallOf(p, p.getPos());
+        var w = p.getWorld();
+        BlockPos b = BlockPos.ofFloored(p.getX() + d.getOffsetX() * 0.8, Math.max(lip[0].y, lip[1].y) + 0.25, p.getZ() + d.getOffsetZ() * 0.8);
+        var st = w.getBlockState(b);
+        if (over(s) && rail(st)) {
+            double near = railNear, far = railFar;
+            Vec3d[] top = railHands(w, p.getPos(), d, b.getY() + st.getCollisionShape(w, b).getMax(Direction.Axis.Y));
+            railNear = near;
+            railFar = far;
+            if (top != null) return new Vec3d[][] {lip, lowered(w, top)};
+        }
+        return new Vec3d[][] {lip, lip};
+    }
+
+    /** What the others are told of a move: its side, and hanging, which wall as well (4 and up: four a wall). */
+    private static int told() {
+        return mode == Mode.HANG ? 4 + dir.getHorizontal() * 4 + side + 1 : side;
+    }
 
     public static void remote(int entity, int m, int s) {
         Rigging.remote(entity, m);
         Mode md = m >= 0 && m < Mode.values().length ? Mode.values()[m] : Mode.NONE;
-        if (md == Mode.NONE) REMOTE.remove(entity);
+        if (md == Mode.HANG && s >= 4) {
+            WALLS.put(entity, Direction.fromHorizontal((s - 4) / 4));
+            s = (s - 4) % 4 - 1;
+        } else if (md != Mode.PULL) WALLS.remove(entity); // (up from it: still that wall)
+        if (md == Mode.NONE) {
+            REMOTE.remove(entity);
+            REMOTE_PULL.remove(entity);
+        }
         else {
             // The same mode again (their heartbeat): keep when it started, note we heard it.
             Remote was = REMOTE.get(entity);
@@ -453,6 +528,11 @@ public final class Parkour {
             // Out of a held spider catch: the burst plays from where it was held.
             if (md == Mode.LAND && was != null && was.mode == Mode.LAND && (s & SPIDER_BURST) != 0 && (was.side & SPIDER_BURST) == 0)
                 start = System.nanoTime() - (long) (Math.round(landTicksOf(LAND_SPIDER, 0.5f) * SPIDER_SET) / 20f * 1e9f);
+            if (md == Mode.PULL && was != null && was.mode == Mode.HANG) {
+                var pw = MinecraftClient.getInstance().world;
+                Vec3d[][] up = pw != null && pw.getEntityById(entity) instanceof PlayerEntity pe ? remotePull(pe, s) : null;
+                if (up != null) REMOTE_PULL.put(entity, up);
+            } else if (md != Mode.PULL) REMOTE_PULL.remove(entity);
             REMOTE.put(entity, new Remote(md, s, start, System.nanoTime()));
             if (md == Mode.VAULT && (was == null || was.mode != Mode.VAULT)) {
                 var w = MinecraftClient.getInstance().world;
@@ -481,11 +561,12 @@ public final class Parkour {
         // keeps saying so every second; if that stops for 4 s, they are let go of).
         boolean lasting = r.mode == Mode.HANG || r.mode == Mode.RAGDOLL || (r.mode == Mode.LAND && (r.side & SPIDER_HOLD) != 0);
         if (lasting ? (System.nanoTime() - r.heard) / 1e9f > 4 : secs > (r.mode == Mode.SPLAT ? 3.2f : 2)) return View.NONE; // lasting: until their heartbeat stops
+        if (r.mode == Mode.PULL || r.mode == Mode.MANTLE) secs = Math.max(0, secs - 0.1f); // (their body gets here that much after the word of it)
         float moved = (float) Math.sqrt(p.squaredDistanceTo(p.prevX, p.prevY, p.prevZ));
         int landT = landTicksOf(landKind(r.side), 0.5f);
         if ((r.side & SPIDER_BURST) != 0) landT = Math.round(landT * SPIDER_SET) + BURST_TICKS;
         float prog = r.mode == Mode.LAND ? ((r.side & SPIDER_HOLD) != 0 ? Math.min(SPIDER_SET, secs / (landT / 20f)) : Math.min(1, secs / (landT / 20f)))
-            : (r.mode == Mode.PULL || r.mode == Mode.MANTLE) && r.side == OVER ? Math.min(1, secs / ((r.mode == Mode.PULL ? OVER_TICKS : OVER_MANTLE_TICKS) / 20f))
+            : (r.mode == Mode.PULL || r.mode == Mode.MANTLE) && over(r.side) ? Math.min(1, secs / ((r.mode == Mode.PULL ? OVER_TICKS : OVER_MANTLE_TICKS) / 20f))
             : r.mode == Mode.VAULT ? Math.min(1, secs / (vaultTicks(r.side) / 20f))
             : progress(r.mode, secs);
         return new View(r.mode, prog, r.side, secs * 9 * Math.min(1, moved * 12), secs, 0.5f);
@@ -821,7 +902,7 @@ public final class Parkour {
         if (!free && (mode == Mode.NONE || mode == Mode.VAULT) && !Fight.controlled() && !(onIce && !p.horizontalCollision)) {
             double hs = lastVel.horizontalLength();
             boolean slam = !ground && p.horizontalCollision && hs > SLAM_SPEED;
-            boolean tumble = ground && !lastGround && hs > TUMBLE_SPEED;
+            boolean tumble = ground && !lastGround && hs > TUMBLE_SPEED && offWall >= 30; // (off a wall run the speed's your own: a roll)
             fastAir = !ground && p.getVelocity().horizontalLength() > FLUNG_SPEED ? fastAir + 1 : 0;
             // Stopping flight at speed: nothing is holding you up any more and you're still going.
             // Stopping flight at speed: nothing holds you up any more and you're still going.
@@ -845,8 +926,10 @@ public final class Parkour {
         if (!airMode || ground || p.isClimbing()) {
             if (ground && !lastGround && airMode && !free && !p.isClimbing()) land(p, peakY - p.getY());
             peakY = p.getY();
+            if (ground && lastGround) offWall = 99;
         } else {
             // (Flying, there's no fall: landing out of flight is from where you were last flying.)
+            offWall = Fight.wallRunning() ? 0 : offWall + 1;
             peakY = p.getAbilities().flying || Fight.wallRunning() /* (feet on it: not a fall) */ ? p.getY() : Math.max(peakY, p.getY());
             if (mode == Mode.NONE && !free && p.getVelocity().y < -0.5) brace(p);
         }
@@ -1070,11 +1153,14 @@ public final class Parkour {
                     set(Mode.NONE); // short of it: the hands go for the edge instead (the air's own catch)
                     break;
                 }
-                if (side < VAULT_FLIP && !ground && ticks > 2 && p.getY() < vaultTop - 0.35 && p.getVelocity().y < 0 && dropUnder(p) > 3) {
+                if (side < VAULT_FLIP && !ground && ticks > 2 && !(vaultRail && !railDone) && p.getY() < catchY - (catchY < vaultTop ? 0.05 : 0.35) && p.getVelocity().y < 0 && dropUnder(p) > 3) {
                     slideDir = new Vec3d(dir.getOffsetX(), 0, dir.getOffsetZ());
-                    slideGroundY = vaultTop;
+                    slideGroundY = catchY;
                     slideSpeed = Math.max(0.3, vaultSpeed);
-                    if (edgeCatch(p, false)) break;
+                    if (edgeCatch(p, false)) {
+                        climbLatch = true;
+                        break;
+                    }
                     if (Rigging.trace) p.sendMessage(net.minecraft.text.Text.literal("vault: no edge to catch behind"), false);
                 }
                 // Half way round with a wall there to run on: onto it, the turn finishing as the feet do.
@@ -1099,16 +1185,20 @@ public final class Parkour {
                 // (Crouch held on from a slide that ended on this edge is still the slide's: let go of it
                 // first; a fresh press drops you.)
                 if (!sneak) sneakLatch = false;
+                if (fwd <= 0.1) climbLatch = false;
                 if (sneak && !sneakLatch) drop(p, 0.08);
                 else if (jumpEdge && away) {
                     if (!backJump(p, at)) kickOff(p);
-                } else if ((toward(p) && ticks > 4 && (cyc == 0 || cyc == 3)) || (climbAsk && !jumpEdge && ticks > 2)) {
+                } else if ((toward(p) && !climbLatch && ticks > 4 && (cyc == 0 || cyc == 3)) || (climbAsk && !jumpEdge && ticks > 2)) {
                     // W (or holding space after the catch): up and over; no room on top: the lip above.
                     // How you go up comes from how you caught it: still swinging on one hand, the legs swing
                     // up and hook it; straight off a fresh catch, a pop up over it; otherwise the pull.
                     intent = Intent.NONE;
                     int how = catchSide != 0 && ticks < 30 ? catchSide : ticks < 12 ? 2 : 0;
-                    if (startPath(p, Mode.PULL, ledgeY)) { if (!pullOver) side = how; }
+                    // (Bars or a fence standing on the lip: up it and over them in the one go.)
+                    Double bars = barsOn(p, at);
+                    if (bars != null && startPath(p, Mode.PULL, bars)) { }
+                    else if (startPath(p, Mode.PULL, ledgeY)) { if (!pullOver) side = how; }
                     else {
                         Double up = lip(p, at, ledgeY, 0.5, 3.1);
                         if (up != null) hop(p, at, up);
@@ -1121,6 +1211,8 @@ public final class Parkour {
                     int sideWant = sw > 0.1f ? -1 : sw < -0.1f ? 1 : 0;
                     if (sideWant != 0) sideJump(p, at, sideWant);
                     else {
+                        Double bars = barsOn(p, at);
+                        if (bars != null && startPath(p, Mode.PULL, bars)) break;
                         Double up = lip(p, at, ledgeY, 0.5, 3.1);
                         if (up != null) hop(p, at, up);
                         else startPath(p, Mode.PULL, ledgeY);
@@ -1152,6 +1244,12 @@ public final class Parkour {
                     Vec3d look = Vec3d.fromPolar(0, p.getYaw());
                     if (k > 0.5f && fwd > 0.1 && landWay(side) == WAY_FWD) landDir = landDir.lerp(look, 0.15).normalize();
                     Vec3d v = p.getVelocity();
+                    // The roof running out: eased up before its edge, never rolled off it.
+                    if (p.isOnGround()) {
+                        double room = 0.4;
+                        while (room < 4 && floorAt(p, p.getPos().add(landDir.multiply(room)), p.getY() - 1.3, p.getY() + 0.1)) room += 0.2;
+                        if (room < 4) sp = Math.min(sp, Math.max(0, room - 0.6) * 0.3);
+                    }
                     p.setVelocity(landDir.x * sp, v.y, landDir.z * sp);
                 } else if (lk == LAND_SPIDER) {
                     Vec3d v = p.getVelocity();
@@ -1400,6 +1498,11 @@ public final class Parkour {
         }
         double fallen = peakY - p.getY();
         double total = below < 0 ? fallen + 16 : fallen + below;
+        // Straight off a wall run, on your feet and in charge of it: a drop that isn't big is rolled out of.
+        if (offWall < 30 && below >= 0 && below <= 2.2 && total < OFF_WALL && total >= FACEPLANT_UNCAUGHT - 1.5 && sneakAge > CATCH_WINDOW) {
+            sneakAge = 0;
+            if (ClientPlayNetworking.canSend(KataNet.Act.ID)) ClientPlayNetworking.send(new KataNet.Act(KataNet.BRACE, 0));
+        }
         boolean huge = total >= FACEPLANT_ALWAYS, caught = sneakAge <= CATCH_WINDOW || Rigging.carrying();
         // A big drop: the body gives up early, a few blocks into the fall, and you ride it all the way
         // down. A medium one you didn't brace for: limp a block or so before the ground.
@@ -1504,6 +1607,7 @@ public final class Parkour {
                 way = Math.abs(rel) < 55 ? WAY_FWD : Math.abs(rel) > 125 ? WAY_BACK : rel > 0 ? WAY_LEFT : WAY_RIGHT;
             }
             set(Mode.LAND);
+            if (kind == LAND_ROLL || kind == LAND_SCRAMBLE) edgeHold = landTicks + 10;
             side = kind | way << 2; // (sent with it: everyone sees the same landing, the same way)
         }
     }
@@ -1543,6 +1647,17 @@ public final class Parkour {
         if (!above.getCollisionShape(w, b.up()).isEmpty()) return null;
         double top = b.getY() + st.getCollisionShape(w, b).getMax(Direction.Axis.Y);
         return top - feet <= 1.6 && top - feet >= 0.62 ? top : null;
+    }
+
+    /** The top of a low fence or bars standing on the lip you're hanging from (one high, nothing over it), or null. */
+    private static Double barsOn(ClientPlayerEntity p, Vec3d at) {
+        var w = p.getWorld();
+        Vec3d a = ahead(at, 0.8);
+        BlockPos b = BlockPos.ofFloored(a.x, ledgeY + 0.2, a.z);
+        var st = w.getBlockState(b);
+        if (!rail(st) || !w.getBlockState(b.up()).getCollisionShape(w, b.up()).isEmpty()) return null;
+        double top = b.getY() + st.getCollisionShape(w, b).getMax(Direction.Axis.Y);
+        return top - ledgeY <= 1.6 && top - ledgeY > 0.4 ? top : null;
     }
 
     /** A fence, a wall, railings or bars (or a shut gate): a rail to vault, held on its top. */
@@ -1724,6 +1839,7 @@ public final class Parkour {
         // down with a step to spare. None at all, and no roof in reach over the way: slow enough for the hands to
         // take its far edge.
         String held = "";
+        catchY = low;
         if (kind != VAULT_STEP && kind != VAULT_FLIP) {
             double past = 0.1;
             while (past < 2 && empty(p, column(ahead(at, past).x, feet + 0.05, ahead(at, past).z, Math.max(0.3, h - 0.1)))) past += 0.1;
@@ -1740,11 +1856,9 @@ public final class Parkour {
             double carry = vaultSpeed * airTicks(vaultRail ? 0.2 : vy, 0) + (vaultRail ? past : 0);
             if (end < past + 0.5) {
                 if (!across) {
-                    if ((vaultRail || slim) && pressAge > 12) {
-                        vaultRail = false;
-                        return false; // (a fence with nothing behind it stops you: jump, and you mean it)
-                    }
-                    vaultSpeed = Math.min(vaultSpeed, 0.3);
+                    // (Bars, a fence on the edge: over them, and it's the edge they stand on the hands take.)
+                    if (slim) catchY = feet;
+                    vaultSpeed = Math.min(vaultSpeed, slim ? 0.24 : 0.3);
                     held = ", a drop behind: held";
                 }
             } else if (end < 9 && carry > end - 0.4) {
@@ -2733,9 +2847,11 @@ public final class Parkour {
         }
         from = at;
         to = end;
+        double lip0 = ledgeY;
         ledgeY = top;
         // The hands on what's really there (a wall's own top, on its middle line).
         Vec3d[] rh = over != null ? railHands(p.getWorld(), at, dir, top) : null;
+        pullFrom = mode == Mode.HANG && over != null && top > lip0 + 0.3 ? lowered(p.getWorld(), handPoints(p.getWorld(), at, dir, lip0)) : null;
         pullHands = lowered(p.getWorld(), rh != null ? rh : handPoints(p.getWorld(), snap(at, top - 0.03), dir, top));
         double drop = over != null ? dropAt(p.getWorld(), at, dir, top) : 0;
         p.setVelocity(Vec3d.ZERO);
@@ -2744,7 +2860,7 @@ public final class Parkour {
         if (over != null) {
             pullOver = true;
             overDropV = drop;
-            side = OVER;
+            side = over(p.getWorld(), at, top) ? OVER_RAIL : OVER;
             if (Rigging.trace) p.sendMessage(net.minecraft.text.Text.literal(String.format(java.util.Locale.ROOT, "climb over: floor %s below the top",
                 Double.isNaN(overFloor) ? "none (a drop)" : String.format(java.util.Locale.ROOT, "%.2f", top - overFloor))), false);
         }
@@ -2827,12 +2943,12 @@ public final class Parkour {
         boolean beat = (mode == Mode.RAGDOLL || mode == Mode.HANG || (mode == Mode.LAND && (side & SPIDER_HOLD) != 0)) && ++beatTicks >= 20;
         if (beat) {
             beatTicks = 0;
-            if (ClientPlayNetworking.canSend(KataNet.Act.ID)) ClientPlayNetworking.send(new KataNet.Act(mode.ordinal(), side));
+            if (ClientPlayNetworking.canSend(KataNet.Act.ID)) ClientPlayNetworking.send(new KataNet.Act(mode.ordinal(), told()));
         }
-        if (mode == sentMode && side == sentSide) return;
+        if (mode == sentMode && told() == sentSide) return;
         sentMode = mode;
-        sentSide = side;
-        if (ClientPlayNetworking.canSend(KataNet.Act.ID)) ClientPlayNetworking.send(new KataNet.Act(mode.ordinal(), side));
+        sentSide = told();
+        if (ClientPlayNetworking.canSend(KataNet.Act.ID)) ClientPlayNetworking.send(new KataNet.Act(mode.ordinal(), told()));
     }
 
     // ---- during Minecraft's own movement step: true = parkour moved you this tick ----

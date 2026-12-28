@@ -98,7 +98,7 @@ public final class Injuries {
     }
 
     /** What's relayed: four bits a part (0 healed, 15 fresh), left leg in the lowest. */
-    private static int packed(LivingEntity e) {
+    static int packed(LivingEntity e) {
         int[] l = LEFT.get(e.getUuid());
         if (l == null) return 0;
         int v = 0;

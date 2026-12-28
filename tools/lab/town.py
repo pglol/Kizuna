@@ -210,8 +210,8 @@ def city(a):
     for v in VIEWS: go(*v); a.wait(1.5)
     say('gamemode survival LabA'); go(*STREET)
 # The other screen brought along to where LabA has gone (a watcher more than a few chunks off loses the camera it rides).
-def bring():
-    x, y, z = where(); say('execute as LabB run spectate', D + f'tp LabB {x} {y + 2} {z + 3}'); time.sleep(2); say(D + 'spectate @e[tag=cam,limit=1] LabB'); time.sleep(.4)
+def bring(at=None):
+    x, y, z = at or where() or STREET; say('execute as LabB run spectate', D + f'tp LabB {x} {y + 2} {z + 3}'); time.sleep(2); say(D + 'spectate @e[tag=cam,limit=1] LabB'); time.sleep(.4)
 # The run to school, a roof at a time (x, z of lots as TownCity has them): where from, facing, what's pressed, where it should get to.
 CX, WX, CZ = 7, -93, -193
 def leg(a, name, frm, yaw, keys, there, most=5):
@@ -228,9 +228,9 @@ def legs(a, only=None):
     if r('vault'): leg(a, 'vault', (CX + 66.5, 88, CZ + 9.5), 90, [], lambda p: p[0] < CX + 56.5 and p[1] > 87.5)
     if r('climb'): leg(a, 'climb', (CX + 54.8, 88, CZ + 9.5), 90, [(lambda p: p[0] < CX + 51.8, 'space', .1)], lambda p: p[0] < CX + 49.5 and p[1] > 91.5)
     if r('slide'): leg(a, 'slide', (CX + 48.5, 92, CZ + 9.5), 90, [(lambda p: p[0] < CX + 46.4, 'ctrl', .7)], lambda p: p[0] < CX + 42.5 and p[1] > 91.5)
-    if r('drop'): leg(a, 'drop', (CX + 42, 92, CZ + 9.5), 90, [(lambda p: p[0] < CX + 38.8, 'space', .08), (lambda p: p[1] < 87, 'ctrl', .4)], lambda p: p[0] < CX + 32.5 and 83.5 < p[1] < 85.5)
+    if r('drop'): leg(a, 'drop', (CX + 42, 92, CZ + 9.5), 90, [(lambda p: p[0] < CX + 38.8, 'space', .08), (lambda p: p[1] < 88.4, 'ctrl', .4)], lambda p: p[0] < CX + 32.5 and 83.5 < p[1] < 85.5)
     if r('alley'): leg(a, 'alley', (CX + 30, 84, CZ + 6.5), 0, [(lambda p: p[2] > CZ + 17.2, 'space', .08)], lambda p: p[2] > CZ + 22 and p[1] > 83.5)
-    if r('wall'): leg(a, 'wall', (CX + 27.6, 84, CZ + 26.5), -4, [(lambda p: p[2] > CZ + 36.8, 'space', .08)], lambda p: p[2] > CZ + 48 and p[1] > 79.5)
+    if r('wall'): leg(a, 'wall', (CX + 27.6, 84, CZ + 26.5), -4, [(lambda p: p[2] > CZ + 36.8, 'space', .08)], lambda p: p[2] > CZ + 48 and p[1] > 79.5); a.wait(1.4); print('  rolled to', where(), flush=True)
     if r('next'): leg(a, 'next', (CX + 24.5, 80, CZ + 55.5), 90, [(lambda p: p[0] < CX + 19.8, 'space', .08)], lambda p: p[0] < CX + 14.8 and p[1] > 79.5)
     if r('chain'): leg(a, 'chain', (CX + 13, 80, CZ + 55.5), 90, [(lambda p: p[0] < 6.9, 'space', .08), (lambda p: p[0] < -1.4, 'space', .08)], lambda p: p[0] < -5 and p[1] > 79.5)
     if r('pipe'): leg(a, 'pipe', (WX + 79.5, 80, CZ + 55.5), 0, [(lambda p: p[2] > CZ + 63.2, 'space', .08)], lambda p: p[2] > CZ + 68 and p[1] > 79.5)
@@ -257,7 +257,21 @@ def vaults(a):
         go(8, y, -53.5 + i * 8, -90, 5); a.wait(.8); past(a, lambda p: abs(p[0] - 8) < 1, 2); a.down('w', 'shift'); past(a, lambda p: p[0] > 20.6, 3); a.wait(.35); a.release(); a.wait(.9)
         j = where(); print(n, 'OK' if j[1] > y - 3 else 'FELL', [round(v, 1) for v in j], flush=True)
     camera(); say(D + f'fill 0 {y - 1} -60 40 {y + 4} -20 air')
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults)}
+# Hanging about on an edge, seen by the other player: caught, along it both ways, up; then bars on an edge from both sides.
+def ledges(a):
+    y = 120; say(D + f'fill 0 {y - 8} -60 30 {y + 4} -40 air', D + f'fill 10 {y - 6} -56 24 {y - 1} -46 white_concrete', D + f'fill 10 {y} -51 10 {y} -46 iron_bars[north=true,south=true]', D + f'fill 0 {y - 4} -56 6 {y - 4} -46 stone')
+    say('gamerule doImmediateRespawn true', 'kill LabA'); a.wait(2.2); say('gamerule doImmediateRespawn false')  # (a fall in the last run: whole again)
+    go(3, y - 3, -54.5, -90, -20); a.wait(1.2); camera(-1.6, .9, -3.4); bring((3, y - 3, -54.5)); a.enter(); a.wait(.4)
+    def up(z):
+        go(4, y - 3, z, -90, -15); a.wait(.8); past(a, lambda p: abs(p[0] - 4) < 1, 2); a.down('w', 'shift'); past(a, lambda p: p[0] > 5.2, 2); a.tap('space', s=.08, then=0)
+    go(9.5, y - 1.2, -54.5, -90, -10); a.tap('space', s=.07, then=0); a.wait(1.4); print('hang', where(), flush=True)
+    a.down('d'); a.wait(1.2); a.release(); a.wait(.3); a.down('a'); a.wait(1.2); a.release(); a.wait(.4); print('along', where(), flush=True)
+    for yaw in (110, -220, 110): a.turn(yaw); a.wait(.7)
+    a.down('w'); a.wait(.5); a.release(); a.wait(.9); print('up', where(), flush=True)
+    go(9.5, y - 1.2, -48.5, -90, -10); a.tap('space', s=.07, then=0); a.wait(1.2); print('hang under bars', where(), flush=True); a.down('w'); a.wait(1.3); a.release(); a.wait(.6); print('over bars from below', where(), flush=True)
+    go(17, y, -48.5, 90, 5); a.wait(.8); a.down('w', 'shift'); a.wait(1.9); print('off the roof over bars', where(), flush=True); a.wait(.8); a.release(); a.wait(.6); print('after', where(), flush=True)
+    go(*STREET, 0, 0); camera()
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

@@ -675,5 +675,7 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 
 ## Vaults near an edge
 - A vault looks at the floor past what it's going over: plenty, and it keeps the run's speed; a short one, and it's paced to touch down with a step to spare, the feet stopping at the edge for just over a second even with run held (`edgeHold`; a jump goes).
-- A drop right behind a wall: slowed so the hands take its far edge. Behind a fence or bars, nothing: it stops you, unless you jump at it.
+- A drop right behind it: slowed so the hands take the far edge, the top of a wall or, for bars and fences, what they stand on. Forward still held doesn't climb back up; pressed again, it does.
+- Straight off a wall run, a drop under 9, however fast, lands in a roll by itself (`OFF_WALL`). A landing roll eases up before an edge and never goes off it.
+- Hanging from a lip with bars or a low fence on it, up and over is one move (`barsOn`).
 - Sprinting while already up against something low goes over it, no run-up needed.

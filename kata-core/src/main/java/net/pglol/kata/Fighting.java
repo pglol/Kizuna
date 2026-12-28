@@ -453,6 +453,8 @@ public final class Fighting {
         net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.register((e, viewer) -> {
             if (!(e instanceof ServerPlayerEntity p) || !ServerPlayNetworking.canSend(viewer, KataNet.FightOf.ID)) return;
             ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.GUARD, guardPacked(p)));
+            // (None as well: healed out of sight, or a fresh body after dying, they'd still be seen limping.)
+            ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.INJURY, Injuries.packed(p)));
             Integer sty = STYLE_OF.get(p.getUuid());
             if (sty != null) ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.STYLE, sty));
             Integer look = LOOKS.get(p.getUuid());

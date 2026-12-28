@@ -1362,8 +1362,8 @@ public final class Animator {
                     } else if (k < 0.8f) want = Pose.lerp(Presets.SPLAT, Presets.KNEEL, ease((k - 0.55f) / 0.25f));
                     else want = Pose.lerp(Presets.KNEEL, new Pose(), ease((k - 0.8f) / 0.2f));
                 }
-                case PULL -> want = pv.side() == Parkour.OVER ? overWall(k, stand, Parkour.overDrop(p)) : pullUp(pv.side(), k, stand);
-                case MANTLE -> want = pv.side() == Parkour.OVER ? overWall(Math.min(1, 0.3f + k * 0.7f), stand, Parkour.overDrop(p))
+                case PULL -> want = Parkour.over(pv.side()) ? overWall(pv.side() == Parkour.OVER_RAIL, k, stand, Parkour.overDrop(p)) : pullUp(pv.side(), k, stand);
+                case MANTLE -> want = Parkour.over(pv.side()) ? overWall(pv.side() == Parkour.OVER_RAIL, Math.min(1, 0.3f + k * 0.7f), stand, Parkour.overDrop(p))
                     : k < 0.5f ? Pose.lerp(Presets.PULL, Presets.KNEE, k / 0.5f) : Pose.lerp(Presets.KNEE, stand, (k - 0.5f) / 0.5f);
                 default -> want = k < 0.5f ? Pose.lerp(Presets.PULL, Presets.KNEE, k / 0.5f) : Pose.lerp(Presets.KNEE, stand, (k - 0.5f) / 0.5f);
             }
@@ -1520,7 +1520,7 @@ public final class Animator {
      * floor behind and the body comes down onto it and stands. drop: how far under its blocking height the
      * wall's top really is (the body sits down onto what's seen of it as it goes over).
      */
-    private static Pose overWall(float k, Pose stand, float drop) {
+    private static Pose overWall(boolean rail, float k, Pose stand, float drop) {
         Pose press = new Pose();
         press.set(Bone.ROOT, 6, 0, 0).set(Bone.CHEST, 46, 0, 0).set(Bone.HEAD, 6, 0, 0);
         press.set(Bone.RIGHT_ARM, -28, 0, 16).set(Bone.RIGHT_FOREARM, 34, 0, 0).set(Bone.LEFT_ARM, -28, 0, -16).set(Bone.LEFT_FOREARM, 34, 0, 0);
@@ -1538,6 +1538,29 @@ public final class Animator {
             : k < 0.62f ? Pose.lerp(press, straddle, ease((k - 0.45f) / 0.17f))
             : k < 0.8f ? Pose.lerp(straddle, step, ease((k - 0.62f) / 0.18f))
             : Pose.lerp(step, stand, ease((k - 0.8f) / 0.2f));
+        if (rail) {
+            // Bars, a fence: hopped. Weight over straight arms on the rail, hips just clear of it, both knees
+            // tucked up and swung across to the side, then the legs reaching down for the floor.
+            Pose load = new Pose();
+            load.set(Bone.ROOT, 10, 0, 0).set(Bone.CHEST, 40, 0, 0).set(Bone.HEAD, -14, 0, 0);
+            load.set(Bone.RIGHT_ARM, -30, 0, 10).set(Bone.RIGHT_FOREARM, 12, 0, 0).set(Bone.LEFT_ARM, -30, 0, -10).set(Bone.LEFT_FOREARM, 12, 0, 0);
+            load.set(Bone.RIGHT_LEG, -96, 0, 6).set(Bone.RIGHT_SHIN, 116, 0, 0).set(Bone.LEFT_LEG, -40, 0, -4).set(Bone.LEFT_SHIN, 84, 0, 0);
+            Pose tuck = new Pose();
+            tuck.set(Bone.ROOT, 14, 20, -20).set(Bone.CHEST, 36, -12, 6).set(Bone.HEAD, -12, -10, 10);
+            tuck.set(Bone.RIGHT_ARM, -34, 0, 12).set(Bone.RIGHT_FOREARM, 8, 0, 0).set(Bone.LEFT_ARM, -20, 0, -20).set(Bone.LEFT_FOREARM, 10, 0, 0);
+            tuck.set(Bone.RIGHT_LEG, -112, 0, 26).set(Bone.RIGHT_SHIN, 96, 0, 0).set(Bone.LEFT_LEG, -104, 0, 14).set(Bone.LEFT_SHIN, 108, 0, 0);
+            Pose down = new Pose();
+            down.set(Bone.ROOT, 6, 8, -4).set(Bone.CHEST, 20, -4, 0).set(Bone.HEAD, 0, -4, 0);
+            down.set(Bone.RIGHT_ARM, 14, 0, 26).set(Bone.RIGHT_FOREARM, 24, 0, 0).set(Bone.LEFT_ARM, 10, 0, -28).set(Bone.LEFT_FOREARM, 26, 0, 0);
+            down.set(Bone.RIGHT_LEG, -34, 0, 6).set(Bone.RIGHT_SHIN, 34, 0, 0).set(Bone.LEFT_LEG, -12, 0, -4).set(Bone.LEFT_SHIN, 40, 0, 0);
+            w = k < 0.2f ? Pose.lerp(Presets.HANG, Presets.PULL, ease(k / 0.2f))
+                : k < 0.38f ? Pose.lerp(Presets.PULL, load, ease((k - 0.2f) / 0.18f))
+                : k < 0.54f ? Pose.lerp(load, tuck, ease((k - 0.38f) / 0.16f))
+                : k < 0.64f ? tuck.copy()
+                : k < 0.84f ? Pose.lerp(tuck, down, ease((k - 0.64f) / 0.2f))
+                : Pose.lerp(down, stand, ease((k - 0.84f) / 0.16f));
+            w.offset[1] += 7 * MathHelper.sin(MathHelper.PI * MathHelper.clamp((k - 0.28f) / 0.52f, 0, 1));
+        }
         // Seated down onto the top that's really seen while crossing it (the body moves over its blocking height).
         float seat = MathHelper.sin(MathHelper.PI * MathHelper.clamp((k - 0.4f) / 0.4f, 0, 1));
         w.offset[1] += drop * 16 * seat;
