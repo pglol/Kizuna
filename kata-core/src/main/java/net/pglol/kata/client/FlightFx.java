@@ -3,11 +3,8 @@ package net.pglol.kata.client;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -21,8 +18,6 @@ import java.util.Map;
 public final class FlightFx {
     private FlightFx() {}
 
-    private static final DustParticleEffect VAPOUR = new DustParticleEffect(new Vector3f(0.92f, 0.95f, 1.0f), 1.1f);
-    private static final DustParticleEffect VAPOUR_FAINT = new DustParticleEffect(new Vector3f(0.85f, 0.9f, 0.98f), 0.7f);
     private static final Map<Integer, Vec3d> LAST = new HashMap<>();
     private static boolean wasFlying;
     private static double runSpeed;
@@ -59,7 +54,7 @@ public final class FlightFx {
                 Vec3d c = tailWas.lerp(tail, k);
                 for (int s = -1; s <= 1; s += 2) {
                     Vec3d q = c.add(side.multiply(0.12 * s));
-                    mc.world.addParticle(thick ? VAPOUR : VAPOUR_FAINT, q.x, q.y, q.z, 0, 0, 0);
+                    mc.world.addParticle(net.pglol.kata.KataFx.WISP, q.x, q.y, q.z, 0, 0, 0);
                 }
             }
         }
@@ -90,7 +85,7 @@ public final class FlightFx {
                 Vec3d r = u.multiply(Math.cos(a)).add(w.multiply(Math.sin(a)));
                 Vec3d q = c.add(r.multiply(0.6));
                 Vec3d v = r.multiply(0.35).subtract(ax.multiply(0.05));
-                p.getWorld().addParticle(ParticleTypes.CLOUD, q.x, q.y, q.z, v.x, v.y, v.z);
+                p.getWorld().addParticle(net.pglol.kata.KataFx.PUFF, q.x, q.y, q.z, v.x, v.y, v.z);
             }
         }
         wasFlying = flying;

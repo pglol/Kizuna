@@ -25,12 +25,14 @@ public final class Look {
 
     public static final int STANCE = 0, STRIKES = 1, DODGE = 2, TRAIL = 3, IMPACT = 4, PARTS = 5;
     public static final int CLASSIC = 0, BRAWLER = 1, WHIRLWIND = 2, HEAVENLY = 3, KINDS = 4;
+    /** Only for the dodge: gone from sight, and back off the line. */
+    public static final int VANISH = 4;
 
-    static final String[] PART = {"Stance", "Strikes", "Dodge", "Trail", "Impact"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly"};
+    static final String[] PART = {"Stance", "Strikes", "Dodge", "Trail", "Impact"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
     static final String[][] ABOUT = {
         {"Deep and side-on, one fist at the hip", "Hunched over the fists, always weaving", "Low and square, palms turning the air", "Up on one leg, the other ready"},
         {"As each move is made", "Fists tight by the chin", "Arms thrown wide like wings", "Hands hung low, the legs do it all"},
-        {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside"},
+        {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside", "Slip a strike clean and you're gone, only ash left in its way"},
         {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
         {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"}};
 
@@ -45,7 +47,12 @@ public final class Look {
         var me = MinecraftClient.getInstance().player;
         if (me != null && me.getId() == e.getId()) return mine(part);
         int k = OTHERS.getOrDefault(e.getId(), 0) >> part * 3 & 7;
-        return k < KINDS ? k : CLASSIC;
+        return k < kinds(part) ? k : CLASSIC;
+    }
+
+    /** How many there are to pick from for a part. */
+    static int kinds(int part) {
+        return part == DODGE ? KINDS + 1 : KINDS;
     }
 
     static int mine(int part) {
@@ -56,7 +63,7 @@ public final class Look {
     /** Pick one (part -1: all of them at once). */
     static void pick(int part, int kind) {
         load();
-        for (int i = 0; i < PARTS; i++) if (part < 0 || part == i) mine[i] = MathHelper.clamp(kind, 0, KINDS - 1);
+        for (int i = 0; i < PARTS; i++) if (part < 0 || part == i) mine[i] = MathHelper.clamp(kind, 0, kinds(i) - 1);
         save();
         send();
     }
@@ -91,7 +98,7 @@ public final class Look {
             for (int i = 0; i < PARTS; i++) {
                 String k = o.has(PART[i].toLowerCase()) ? o.get(PART[i].toLowerCase()).getAsString() : "";
                 mine[i] = CLASSIC;
-                for (int n = 0; n < KINDS; n++) if (KIND[n].equalsIgnoreCase(k)) mine[i] = n;
+                for (int n = 0; n < kinds(i); n++) if (KIND[n].equalsIgnoreCase(k)) mine[i] = n;
             }
         } catch (Exception ignored) { // (unreadable: as it was)
         }

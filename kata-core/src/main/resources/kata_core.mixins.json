@@ -15,7 +15,7 @@
     "HudMixin",
     "HotbarScrollMixin",
     "RunFeelMixin",
-    "SprintDustMixin",
+    "SprintDustMixin", "OwnParticlesMixin",
     "StepSoundMixin",
     "TravelMixin",
     "JumpMixin",

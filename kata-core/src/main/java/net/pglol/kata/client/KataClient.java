@@ -20,6 +20,7 @@ public final class KataClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Fx.init();
         net.pglol.kata.KataNet.CLIENT_SLIDING = p -> Parkour.view(p).mode() == Parkour.Mode.SLIDE;
         net.pglol.kata.KataNet.CLIENT_ON_EDGE = p -> {
             Parkour.Mode m = Parkour.view(p).mode();
@@ -132,6 +133,7 @@ public final class KataClient implements ClientModInitializer {
             if (ctx.consumers() != null) {
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
+                Fx.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 HitFx.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Dissolve.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 HitDebug.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));

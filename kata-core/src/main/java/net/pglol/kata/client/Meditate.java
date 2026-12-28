@@ -2,7 +2,6 @@ package net.pglol.kata.client;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.rig.Bone;
@@ -109,7 +108,7 @@ public final class Meditate {
             if (r.nextInt(full ? 2 : 5) != 0) continue;
             double a = r.nextDouble() * Math.PI * 2, rad = 0.45 + r.nextDouble() * 0.35;
             Vec3d at = e.getPos().add(Math.cos(a) * rad, 0.2 + r.nextDouble() * 1.2, Math.sin(a) * rad);
-            mc.world.addParticle(full ? ParticleTypes.END_ROD : ParticleTypes.WAX_OFF, at.x, at.y, at.z, -Math.cos(a) * 0.004, 0.012 + r.nextDouble() * 0.01, -Math.sin(a) * 0.004);
+            mc.world.addParticle(full ? net.pglol.kata.KataFx.MOTE : net.pglol.kata.KataFx.MOTE, at.x, at.y, at.z, -Math.cos(a) * 0.004, 0.012 + r.nextDouble() * 0.01, -Math.sin(a) * 0.004);
         }
     }
 

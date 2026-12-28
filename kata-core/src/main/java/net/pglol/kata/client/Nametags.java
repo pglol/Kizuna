@@ -42,7 +42,7 @@ public final class Nametags {
         Map<Integer, Fight.Threat> threats = new HashMap<>();
         for (Fight.Threat t : Fight.threats(mc.player)) threats.put(t.e().getId(), t);
         for (PlayerEntity e : mc.world.getPlayers()) {
-            if (e == mc.player || Corpses.is(e.getId()) || Corpses.hidden(e.getId()) || Dissolve.hiding(e)) continue;
+            if (e == mc.player || Corpses.is(e.getId()) || Corpses.hidden(e.getId()) || Dissolve.hiding(e) || Fx.vanished(e)) continue;
             Vec3d at = e.getLerpedPos(td).add(0, e.getHeight() + 0.42, 0);
             double d = at.distanceTo(eye);
             boolean see = !e.isInvisible() && !e.isSpectator() && (!e.isSneaking() && d < 10 || threats.containsKey(e.getId()) && d < 12);

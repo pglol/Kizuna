@@ -365,9 +365,9 @@ public final class Fight {
         Vec3d mid = a.getEyePos().add(b.getEyePos()).multiply(0.5).add(0, -0.35, 0);
         var r = mc.world.random;
         for (int i = 0; i < 26; i++)
-            mc.world.addParticle(i % 3 == 0 ? net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK : net.minecraft.particle.ParticleTypes.CRIT,
+            mc.world.addParticle(i % 3 == 0 ? net.pglol.kata.KataFx.SPARK : net.pglol.kata.KataFx.SPARK,
                 mid.x, mid.y, mid.z, (r.nextDouble() - 0.5) * 1.1, (r.nextDouble() - 0.3) * 0.7, (r.nextDouble() - 0.5) * 1.1);
-        mc.world.addParticle(net.minecraft.particle.ParticleTypes.FLASH, mid.x, mid.y, mid.z, 0, 0, 0);
+        mc.world.addParticle(net.pglol.kata.KataFx.STAR, mid.x, mid.y, mid.z, 0, 0, 0);
         mc.world.playSound(mid.x, mid.y, mid.z, net.minecraft.sound.SoundEvents.BLOCK_ANVIL_LAND, net.minecraft.sound.SoundCategory.PLAYERS, 0.35f, 1.7f, false);
         mc.world.playSound(mid.x, mid.y, mid.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.6f, false);
         freeze(aId, 0.12f);
@@ -476,7 +476,7 @@ public final class Fight {
         lastFrame = now;
     }
 
-    private static float secs(long since) {
+    static float secs(long since) {
         return (clock() - since) / 1e9f;
     }
 
@@ -2365,7 +2365,7 @@ public final class Fight {
         w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.55f, false);
         if (cur.heavy()) w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, net.minecraft.sound.SoundCategory.PLAYERS, 0.35f + 0.4f * curPower, 0.5f + 0.2f * curPower, false);
         for (int i = 0; i < 6 + (cur.heavy() ? 10 : 0); i++)
-            w.addParticle(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, st), at.x, at.y, at.z,
+            w.addParticle(new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, st), at.x, at.y, at.z,
                 (w.random.nextDouble() - 0.5) * 0.3, w.random.nextDouble() * 0.2, (w.random.nextDouble() - 0.5) * 0.3);
         return true;
     }
@@ -2461,11 +2461,7 @@ public final class Fight {
         along = along.lengthSquared() > 1e-4 ? along.normalize() : Vec3d.fromPolar(0, he.getYaw());
         at = at.add(along.multiply(-0.3)); // on the near side of the body, where the limb met it
         var r = mc.world.random;
-        int sparks = heavy ? 8 + tier * 4 : 5;
-        for (int i = 0; i < sparks; i++) {
-            Vec3d sv = along.multiply(0.3 + r.nextDouble() * 0.4).add((r.nextDouble() - 0.5) * 0.5, r.nextDouble() * 0.3, (r.nextDouble() - 0.5) * 0.5);
-            mc.world.addParticle(i % 3 == 0 ? net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK : net.minecraft.particle.ParticleTypes.CRIT, at.x, at.y, at.z, sv.x, sv.y, sv.z);
-        }
+        Fx.burst(at, along, heavy, power, Look.of(src, Look.IMPACT));
         HitFx.add(at, along, heavy, power, Look.of(src, Look.IMPACT)); // a hard ring of light and impact streaks, not smoke
         // A heavy lands with weight: a low thud under the crack.
         if (heavy) mc.world.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS,
@@ -3203,7 +3199,8 @@ public final class Fight {
         // Seen by everyone: afterimages for parries, evasions and dodges.
         if (mc.world != null) {
             if (kind == KataNet.EVADED) {
-                Afterimages.evade(entity);
+                React slip = DODGES.get(entity);
+                if (!Fx.slipped(entity, slip == null ? 0 : slip.packed)) Afterimages.evade(entity);
                 Contact.evaded(entity, a);
                 if (mc.player != null && entity == mc.player.getId()) {
                     slowDown(); // you slipped it: time stretches
@@ -3237,7 +3234,7 @@ public final class Fight {
                         : entity == lastStruck && clock() - lastStruckAt < 800_000_000L ? ImpactFrames.ATTACKER : ImpactFrames.NEARBY;
                     ImpactFrames.hit(at, tier == 1 ? 0.55f : 1.0f, who);
                     // A burst where it landed, for anyone looking.
-                    for (int i = 0; i < 8; i++) mc.world.addParticle(net.minecraft.particle.ParticleTypes.CRIT, at.x, at.y, at.z,
+                    for (int i = 0; i < 8; i++) mc.world.addParticle(net.pglol.kata.KataFx.SPARK, at.x, at.y, at.z,
                         (mc.world.random.nextDouble() - 0.5) * 0.8, mc.world.random.nextDouble() * 0.4, (mc.world.random.nextDouble() - 0.5) * 0.8);
                 }
             }
@@ -4667,7 +4664,7 @@ public final class Fight {
         for (int i = 0; i < 9; i++) {
             double ang = rnd.nextDouble() * Math.PI * 2, sp = 0.15 + rnd.nextDouble() * 0.3;
             Vec3d out = new Vec3d(-in.z, 0, in.x).multiply(Math.cos(ang) * sp).add(0, Math.sin(ang) * sp, 0).subtract(in.multiply(0.08));
-            mc.world.addParticle(i % 3 == 0 ? net.minecraft.particle.ParticleTypes.CRIT : net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, out.x, out.y, out.z);
+            mc.world.addParticle(i % 3 == 0 ? net.pglol.kata.KataFx.SPARK : net.pglol.kata.KataFx.SPARK, at.x, at.y, at.z, out.x, out.y, out.z);
         }
     }
 
@@ -4818,9 +4815,9 @@ public final class Fight {
         if (ground.isAir()) return;
         var rnd = e.getWorld().random;
         for (int i = 0; i < 2 + Math.round(4 * w); i++)
-            e.getWorld().addParticle(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, ground),
+            e.getWorld().addParticle(new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, ground),
                 e.getX() + (rnd.nextDouble() - 0.5) * 0.7, e.getY() + 0.08, e.getZ() + (rnd.nextDouble() - 0.5) * 0.7, -vx * 2, 0.12, -vz * 2);
-        if (w > 0.5f) e.getWorld().addParticle(net.minecraft.particle.ParticleTypes.POOF, e.getX(), e.getY() + 0.1, e.getZ(), -vx * 0.2, 0.02, -vz * 0.2);
+        if (w > 0.5f) e.getWorld().addParticle(net.pglol.kata.KataFx.PUFF, e.getX(), e.getY() + 0.1, e.getZ(), -vx * 0.2, 0.02, -vz * 0.2);
     }
 
     /**
@@ -5137,7 +5134,7 @@ public final class Fight {
             double a = (now / 1e9) * 5;
             for (int i = 0; i < 3; i++) {
                 double ang = a + i * Math.PI * 2 / 3;
-                mc.world.addParticle(net.minecraft.particle.ParticleTypes.CRIT, e.getX() + Math.cos(ang) * 0.35, e.getEyeY() + 0.35, e.getZ() + Math.sin(ang) * 0.35, 0, 0.01, 0);
+                mc.world.addParticle(net.pglol.kata.KataFx.SPARK, e.getX() + Math.cos(ang) * 0.35, e.getEyeY() + 0.35, e.getZ() + Math.sin(ang) * 0.35, 0, 0.01, 0);
             }
         }
     }

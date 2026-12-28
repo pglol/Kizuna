@@ -8,7 +8,6 @@ import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
@@ -263,7 +262,7 @@ public final class Walls {
         c.dmg += amount;
         c.last = now;
         // Dust and chips off it, and the knock of it.
-        w.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, s), at.x, at.y, at.z, 4 + (int) (amount * 18), 0.12, 0.12, 0.12, 0.12);
+        w.spawnParticles(new BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, s), at.x, at.y, at.z, 4 + (int) (amount * 18), 0.12, 0.12, 0.12, 0.12);
         w.playSound(null, pos, s.getSoundGroup().getHitSound(), SoundCategory.BLOCKS, 0.7f + amount, 0.6f + w.random.nextFloat() * 0.2f);
         if (c.dmg >= 1 && canBreak(w, pos, s, by)) {
             w.setBlockBreakingInfo(c.id, pos, -1);
@@ -335,7 +334,7 @@ public final class Walls {
             if (w.getBlockState(b.pos).isAir()) {
                 w.setBlockState(b.pos, b.state, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
                 Vec3d c = Vec3d.ofCenter(b.pos);
-                w.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, b.state), c.x, c.y, c.z, 10, 0.3, 0.3, 0.3, 0.02);
+                w.spawnParticles(new BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, b.state), c.x, c.y, c.z, 10, 0.3, 0.3, 0.3, 0.02);
                 w.playSound(null, b.pos, b.state.getSoundGroup().getPlaceSound(), SoundCategory.BLOCKS, 0.6f, 0.8f);
             }
             it.remove();

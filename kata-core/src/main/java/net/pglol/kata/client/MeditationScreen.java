@@ -910,12 +910,13 @@ public class MeditationScreen extends Screen implements Stash.Host {
     /** How you look fighting: each part picked on its own, mixed as you like, on any style and any deck. */
     private void look(DrawContext c, MinecraftClient mc, int x, int y, int w, int h, int listW, float a, float dt) {
         Ui.text(c, textRenderer, "Mix them as you like. It only changes how you look: moves and strength stay the same.", x, y + 22, 0.5f, Ui.alpha(SOFT, a));
-        int yy = y + 36, gap = 3, bw = (listW - gap * (Look.KINDS - 1)) / Look.KINDS;
+        int yy = y + 36, gap = 3;
         for (int r = -1; r < Look.PARTS; r++) {
             final int part = r;
             float in = stagger(0.1f, r + 1, 0.04f) * a;
             Ui.text(c, textRenderer, r < 0 ? "ALL OF IT" : Look.PART[r].toUpperCase(), x, yy, 0.5f, Ui.alpha(part == lookPart ? PAPER : SOFT, in));
-            for (int k = 0; k < Look.KINDS; k++) {
+            int kinds = Look.kinds(r), bw = (listW - gap * (kinds - 1)) / kinds;
+            for (int k = 0; k < kinds; k++) {
                 final int kind = k;
                 int bx = x + k * (bw + gap), by = yy + 8;
                 boolean sel = r >= 0 && Look.mine(r) == k, on = over(bx, by, bw, 15);

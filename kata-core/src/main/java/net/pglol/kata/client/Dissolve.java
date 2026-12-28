@@ -339,7 +339,7 @@ public final class Dissolve {
     /** A plain white texture: the pixels are drawn as an entity is (lit, shaded, shadered), coloured per vertex. */
     private static Identifier white;
 
-    private static Identifier white() {
+    static Identifier white() {
         if (white == null) {
             NativeImage img = new NativeImage(1, 1, false);
             img.setColor(0, 0, 0xFFFFFFFF);
@@ -460,10 +460,11 @@ public final class Dissolve {
                 double y = MathHelper.lerp(e * e, c.hy[i] + d.y, c.fy[i]);
                 double z = MathHelper.lerp(e, c.hz[i] + d.z, c.fz[i]) + Math.cos(time * 1.7f + sd * 31) * 0.18f * e;
                 int roll = R.nextInt(10);
-                var type = e < 0.25f && roll < 2 ? net.minecraft.particle.ParticleTypes.LARGE_SMOKE
-                    : roll < 5 ? net.minecraft.particle.ParticleTypes.WHITE_SMOKE : net.minecraft.particle.ParticleTypes.SMOKE;
-                mc.world.addParticle(type, x, y, z, (R.nextDouble() - 0.5) * 0.015, 0.01 + R.nextDouble() * 0.025, (R.nextDouble() - 0.5) * 0.015);
-                if (!c.arriving && roll == 9) mc.world.addParticle(net.minecraft.particle.ParticleTypes.WHITE_ASH, x, y, z, 0, 0.05, 0);
+                // Dark smoke rolling off it in a few big billows, flakes of ash in their dozens, and embers let go of.
+                double sx = (R.nextDouble() - 0.5) * 0.02, sz = (R.nextDouble() - 0.5) * 0.02;
+                if (roll == 0 && tries < 12) mc.world.addParticle(net.pglol.kata.KataFx.SOOT, x, y, z, sx, 0.015 + R.nextDouble() * 0.02, sz);
+                else if (roll < 3) mc.world.addParticle(net.pglol.kata.KataFx.FLAKE, x, y, z, sx, 0.03 + R.nextDouble() * 0.04, sz);
+                else if (roll == 3) mc.world.addParticle(net.pglol.kata.KataFx.EMBER, x, y, z, sx * 2, 0.05 + R.nextDouble() * 0.06, sz * 2);
             }
         }
     }

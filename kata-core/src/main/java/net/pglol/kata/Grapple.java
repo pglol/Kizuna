@@ -228,9 +228,9 @@ public final class Grapple {
         Fighting.relayAround(t, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.OVERHAND.ordinal() << 2 | 1 << 8 | 2 << 9);
         Vec3d at = by.getPos().add(Vec3d.fromPolar(0, by.getYaw()).multiply(1.1));
         if (t.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
-            sw.spawnParticles(net.minecraft.particle.ParticleTypes.POOF, at.x, by.getY() + 0.1, at.z, 16, 0.45, 0.05, 0.45, 0.04);
+            sw.spawnParticles(net.pglol.kata.KataFx.PUFF, at.x, by.getY() + 0.1, at.z, 16, 0.45, 0.05, 0.45, 0.04);
             var below = net.minecraft.util.math.BlockPos.ofFloored(at.x, by.getY() - 0.5, at.z);
-            sw.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, sw.getBlockState(below)), at.x, by.getY() + 0.1, at.z, 30, 0.5, 0.05, 0.5, 0.15);
+            sw.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, sw.getBlockState(below)), at.x, by.getY() + 0.1, at.z, 30, 0.5, 0.05, 0.5, 0.15);
         }
         sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.6f);
         sound(t, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.8f);

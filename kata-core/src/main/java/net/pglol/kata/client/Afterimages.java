@@ -82,6 +82,21 @@ public final class Afterimages {
         for (int i = 0; i < 4; i++) add(id, 0.03f + i * 0.04f, 0.5f - i * 0.06f, 0xCFE6FF, 0.55f - i * 0.1f, 0, Vec3d.ZERO);
     }
 
+    /** None left of theirs. */
+    static void clear(int id) {
+        GHOSTS.removeIf(g -> g.entity == id);
+    }
+
+    /** Where every joint of theirs is in the world right now, as last drawn (null: not drawn lately). */
+    static Vec3d[] shape(int id) {
+        Snap s = back(id, 0);
+        if (s == null) return null;
+        org.joml.Vector3f[] j = Ragdoll.joints(s.pose);
+        Vec3d[] out = new Vec3d[j.length];
+        for (int i = 0; i < j.length; i++) out[i] = Ragdoll.toWorld(j[i], s.pos, s.bodyYaw);
+        return out;
+    }
+
     /** A dodge: one faint ghost left behind. */
     public static void dodge(int id) {
         add(id, 0.02f, 0.3f, 0xCFE6FF, 0.3f, 0, Vec3d.ZERO);

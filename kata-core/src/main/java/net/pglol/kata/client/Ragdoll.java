@@ -2,7 +2,6 @@ package net.pglol.kata.client;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.fluid.FluidState;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -668,8 +667,8 @@ public final class Ragdoll {
         int n = (int) Math.min(24, 4 + speed * 1.2);
         for (int k = 0; k < n; k++) {
             double a = w.random.nextDouble() * Math.PI * 2, r = w.random.nextDouble() * 0.4;
-            w.addParticle(ParticleTypes.SPLASH, sx + Math.cos(a) * r, sy, sz + Math.sin(a) * r, Math.cos(a) * 0.1, 0.2 + speed * 0.01, Math.sin(a) * 0.1);
-            if (k % 3 == 0) w.addParticle(ParticleTypes.BUBBLE, sx, sy - 0.2, sz, 0, -0.05, 0);
+            w.addParticle(net.pglol.kata.KataFx.DROP, sx + Math.cos(a) * r, sy, sz + Math.sin(a) * r, Math.cos(a) * 0.1, 0.2 + speed * 0.01, Math.sin(a) * 0.1);
+            if (k % 3 == 0) w.addParticle(net.pglol.kata.KataFx.DROP, sx, sy - 0.2, sz, 0, -0.05, 0);
         }
         if (lastSplash < 0 || age - lastSplash > 0.3f) {
             lastSplash = age;
@@ -867,11 +866,11 @@ public final class Ragdoll {
         if (bump > 6.5 && bumpAt != null && bumpState != null && age - lastCrash > 0.22f && !(dead && age > 2.5f)) {
             lastCrash = age;
             float k = (float) Math.min(1, (bump - 6.5) / 8);
-            var fx = new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, bumpState);
+            var fx = new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, bumpState);
             for (int n = 0; n < 8 + (int) (14 * k); n++)
                 w.addParticle(fx, bumpAt.x + (Math.random() - 0.5) * 0.5, bumpAt.y + (Math.random() - 0.5) * 0.5, bumpAt.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.3, Math.random() * 0.25, (Math.random() - 0.5) * 0.3);
             for (int n = 0; n < 3 + (int) (4 * k); n++)
-                w.addParticle(net.minecraft.particle.ParticleTypes.POOF, bumpAt.x, bumpAt.y, bumpAt.z, (Math.random() - 0.5) * 0.08, 0.03, (Math.random() - 0.5) * 0.08);
+                w.addParticle(net.pglol.kata.KataFx.PUFF, bumpAt.x, bumpAt.y, bumpAt.z, (Math.random() - 0.5) * 0.08, 0.03, (Math.random() - 0.5) * 0.08);
             if (w instanceof net.minecraft.client.world.ClientWorld cw) {
                 cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, bumpState.getSoundGroup().getHitSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.8f + 0.4f * k, 0.7f, false);
                 cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f + 0.5f * k, 0.55f, false);

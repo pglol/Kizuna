@@ -595,8 +595,8 @@ public final class Fighting {
         // Seen and heard: a bright clash between them and a ringing clang.
         if (w instanceof net.minecraft.server.world.ServerWorld sw) {
             Vec3d mid = victim.getEyePos().add(by.getEyePos()).multiply(0.5).add(0, -0.3, 0);
-            sw.spawnParticles(net.minecraft.particle.ParticleTypes.ENCHANTED_HIT, mid.x, mid.y, mid.z, 18, 0.15, 0.15, 0.15, 0.4);
-            sw.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT, mid.x, mid.y, mid.z, 10, 0.1, 0.1, 0.1, 0.3);
+            sw.spawnParticles(net.pglol.kata.KataFx.SPARK, mid.x, mid.y, mid.z, 18, 0.15, 0.15, 0.15, 0.4);
+            sw.spawnParticles(net.pglol.kata.KataFx.SPARK, mid.x, mid.y, mid.z, 10, 0.1, 0.1, 0.1, 0.3);
         }
         w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 0.35f, 1.9f);
         if (victim instanceof Dummy d) d.parried(kick);
@@ -844,9 +844,9 @@ public final class Fighting {
         if (w instanceof net.minecraft.server.world.ServerWorld sw) {
             for (int i = 0; i < 28; i++) {
                 double a = i * Math.PI * 2 / 28;
-                sw.spawnParticles(net.minecraft.particle.ParticleTypes.POOF, p.getX() + Math.cos(a) * 0.6, p.getY() + 0.1, p.getZ() + Math.sin(a) * 0.6, 0, Math.cos(a), 0.02, Math.sin(a), 0.32);
+                sw.spawnParticles(net.pglol.kata.KataFx.PUFF, p.getX() + Math.cos(a) * 0.6, p.getY() + 0.1, p.getZ() + Math.sin(a) * 0.6, 0, Math.cos(a), 0.02, Math.sin(a), 0.32);
             }
-            sw.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT, p.getX(), p.getY() + 0.2, p.getZ(), 14, 0.5, 0.05, 0.5, 0.25);
+            sw.spawnParticles(net.pglol.kata.KataFx.SPARK, p.getX(), p.getY() + 0.2, p.getZ(), 14, 0.5, 0.05, 0.5, 0.25);
         }
         w.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.35f, 1.7f);
         for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(2.5, 1, 2.5), x -> x != p && x.isAlive())) {
@@ -870,8 +870,8 @@ public final class Fighting {
     private static void concuss(LivingEntity t) {
         var w = t.getWorld();
         if (w instanceof net.minecraft.server.world.ServerWorld sw) {
-            sw.spawnParticles(net.minecraft.particle.ParticleTypes.POOF, t.getX(), t.getY() + 0.1, t.getZ(), 24, 0.6, 0.05, 0.6, 0.08);
-            sw.spawnParticles(net.minecraft.particle.ParticleTypes.CRIT, t.getX(), t.getY() + 0.3, t.getZ(), 12, 0.4, 0.1, 0.4, 0.2);
+            sw.spawnParticles(net.pglol.kata.KataFx.PUFF, t.getX(), t.getY() + 0.1, t.getZ(), 24, 0.6, 0.05, 0.6, 0.08);
+            sw.spawnParticles(net.pglol.kata.KataFx.SPARK, t.getX(), t.getY() + 0.3, t.getZ(), 12, 0.4, 0.1, 0.4, 0.2);
         }
         w.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.45f, 1.5f);
         t.fallDistance = 0;

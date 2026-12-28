@@ -7,7 +7,6 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.Dummy;
@@ -133,8 +132,8 @@ public final class Corpses {
                 float f = (age - LIE) / FADE;
                 if (w.random.nextFloat() < 0.6f) {
                     Vec3d at = pel.add((w.random.nextDouble() - 0.5) * 0.9, (w.random.nextDouble() - 0.3) * 0.3, (w.random.nextDouble() - 0.5) * 0.9);
-                    w.addParticle(w.random.nextBoolean() ? ParticleTypes.WHITE_ASH : ParticleTypes.ASH, at.x, at.y, at.z, 0, 0.02 + 0.03 * f, 0);
-                    if (w.random.nextFloat() < 0.15f) w.addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, 0, 0.01, 0);
+                    w.addParticle(w.random.nextBoolean() ? net.pglol.kata.KataFx.FLAKE : net.pglol.kata.KataFx.FLAKE, at.x, at.y, at.z, 0, 0.02 + 0.03 * f, 0);
+                    if (w.random.nextFloat() < 0.15f) w.addParticle(net.pglol.kata.KataFx.WISP, at.x, at.y, at.z, 0, 0.01, 0);
                 }
             }
         }

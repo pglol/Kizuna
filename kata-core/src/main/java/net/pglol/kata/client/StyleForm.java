@@ -97,7 +97,7 @@ final class StyleForm {
 
     /** Out of the way, its own way: true if this look has one (otherwise the classic: see DefenceForm). striking: already throwing out of it. */
     static boolean dodge(int look, Pose out, int kind, float s, boolean striking) {
-        if (look == Look.CLASSIC) return false;
+        if (look == Look.CLASSIC || look == Look.VANISH) return false;
         float w = DefenceForm.weight(s);
         if (w <= 0) return true;
         float sd = kind == DefenceForm.LEFT ? 1 : kind == DefenceForm.RIGHT ? -1 : 0;
