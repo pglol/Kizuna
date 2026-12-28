@@ -49,10 +49,11 @@ final class MoveForm {
     private static float sind(float a) { return MathHelper.sin((float) Math.toRadians(a)); }
     static float ease(float x) { x = MathHelper.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
-    // The scrappy run's: knees never straight and never high, the feet kept under them.
-    private static final float[] LOW_THIGH = {-30, -4, 26, 20, -26, -54, -46, -30}, LOW_KNEE = {34, 50, 24, 66, 92, 78, 48, 34};
+    // The scrappy run's: a full stride, badly made. The foot slapped down out in front on a nearly straight leg, the back leg
+    // dragged through late with the heel hardly picked up.
+    private static final float[] LOW_THIGH = {-40, -8, 30, 36, 8, -34, -56, -46}, LOW_KNEE = {10, 30, 18, 34, 72, 74, 40, 14};
     /** How much quicker its steps come. */
-    static final float QUICK = 1.4f;
+    static final float QUICK = 1.06f;
 
     /** How hard a step's just come down (u: how far through its stride): in at once, let back up through the push. */
     private static float load(float u) {
@@ -62,17 +63,17 @@ final class MoveForm {
 
     /**
      * The sprint. Swept back: knees driven up in front, pushed off long behind, both feet off the ground between. Scrappy:
-     * low and hunched, short quick steps, the fists pumping. Either way each step takes the body's weight: the leg gives
+     * nobody ever showed them how: upright, flat-footed, the shoulders thrown about and the arms each doing their own thing. Either way each step takes the body's weight: the leg gives
      * under it, the shoulders come down over it, and it's pushed back up.
      */
     static void run(Pose o, float phase, float w, float[] knees, int look) {
         if (w <= 0.001f) return;
         boolean low = look == Look.SCRAPPY;
         float u = (low ? phase * QUICK - MathHelper.PI : phase - MathHelper.PI) / (MathHelper.PI * 2);
-        if (low) add(o, Bone.ROOT, Pose.PITCH, 5 * w);
+        if (low) add(o, Bone.ROOT, Pose.PITCH, -9 * w);
         float lean = o.get(Bone.ROOT, Pose.PITCH);
         float[] th = low ? LOW_THIGH : THIGH, kn = low ? LOW_KNEE : KNEE;
-        float rl = load(u), ll = load(u + 0.5f), hit = Math.max(rl, ll), give = low ? 7 : 11;
+        float rl = load(u), ll = load(u + 0.5f), hit = Math.max(rl, ll), give = low ? 13 : 11;
         float rt = along(th, u) - give * rl, rk = Math.max(2, along(kn, u)) + give * 2.1f * rl;
         float lt = along(th, u + 0.5f) - give * ll, lk = Math.max(2, along(kn, u + 0.5f)) + give * 2.1f * ll;
         mix(o, Bone.RIGHT_LEG, Pose.PITCH, rt - lean, w);
@@ -80,16 +81,20 @@ final class MoveForm {
         knees[0] = MathHelper.lerp(w, knees[0], rk);
         knees[1] = MathHelper.lerp(w, knees[1], lk);
         float step = u * 2 - MathHelper.floor(u * 2), fly = step > 0.62f ? MathHelper.sin((step - 0.62f) / 0.38f * MathHelper.PI) : 0;
-        o.offset[1] = MathHelper.lerp(w, o.offset[1], 12 * cosd(lean) - Math.max(under(rt, rk), under(lt, lk)) - (low ? 0.5f : 1.4f) * fly);
+        o.offset[1] = MathHelper.lerp(w, o.offset[1], 12 * cosd(lean) - Math.max(under(rt, rk), under(lt, lk)) - (low ? 0.9f : 1.4f) * fly);
         o.offset[2] += w * 9 * sind(lean); // (tipped from the feet, the hips would run ahead of them)
         float k = MathHelper.clamp((lt - rt) / 80, -1, 1); // (1: the right leg right out in front)
         if (low) {
-            float pump = 48 * k;
-            set(o, Bone.CHEST, 25, 20 * k, 0, w);
-            set(o, Bone.RIGHT_ARM, 6 + pump, 0, 13, w);
-            set(o, Bone.LEFT_ARM, 6 - pump, 0, -13, w);
-            set(o, Bone.RIGHT_FOREARM, 98 - 16 * k, 0, 0, w);
-            set(o, Bone.LEFT_FOREARM, 98 + 16 * k, 0, 0, w);
+            // One arm pumps too hard and across the body; the other hangs looser, out wide, a beat behind.
+            float late = MathHelper.cos((u - 0.09f) * MathHelper.PI * 2), sway = MathHelper.sin(u * MathHelper.PI * 2);
+            set(o, Bone.CHEST, 9, 27 * k, 6 * sway, w);
+            set(o, Bone.RIGHT_ARM, 2 + 52 * k, 10 - 12 * k, 10, w);
+            set(o, Bone.LEFT_ARM, 10 - 34 * late, 0, -24 - 7 * late, w);
+            set(o, Bone.RIGHT_FOREARM, 82 - 22 * k, 0, 0, w);
+            set(o, Bone.LEFT_FOREARM, 44 + 16 * late, 0, 0, w);
+            add(o, Bone.ROOT, Pose.ROLL, -4 * sway * w); // rocked from foot to foot
+            add(o, Bone.HEAD, Pose.ROLL, -2 * sway * w);
+            add(o, Bone.HEAD, Pose.YAW, -9 * k * w);
         }
         // The weight coming down through the shoulders, over the foot that's taking it.
         add(o, Bone.CHEST, Pose.PITCH, 6 * hit * w);

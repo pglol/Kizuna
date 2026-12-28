@@ -728,7 +728,7 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 - Hit while stumbling out of one (`Fighting.offBalance`), the feet go out from under them: the body turns right over, the way the blow was going (`KataNet.SWEPT`), low and short.
 
 ## How you run
-- Your Look has a Run row: Swept back (arms long and straight behind, under the shoulders) or Scrappy (short, choppy, fists low). Weight goes into each step and the shoulders dip into a turn, by keys or by mouse, on either.
+- Your Look has a Run row: Swept back (arms long and straight behind, under the shoulders) or Scrappy (someone never taught: a full stride, flat heavy feet, shoulders thrown about, the arms uneven). Weight goes into each step and the shoulders dip into a turn, by keys or by mouse, on either.
 
 ## Who puts their hands up
 - The server decides (`Dummy.WARY`, `Awareness.faced`): only whoever is locked on to, struck at or guarded against, and sees it. Everyone else stands easy. Awareness is worked out in turns across ticks and sent only when it changes (and once a second).

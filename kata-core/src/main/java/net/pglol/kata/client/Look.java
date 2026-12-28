@@ -28,7 +28,7 @@ public final class Look {
     /** Only for the dodge: gone from sight, and back off the line. */
     public static final int VANISH = 4;
 
-    /** The runs: arms swept back behind, or low and scrappy, short quick steps with the fists pumping. */
+    /** The runs: arms swept back behind, or scrappy, the run of someone never shown how. */
     public static final int SWEPT = 0, SCRAPPY = 1;
     private static final String[] RUNS = {"Swept back", "Scrappy"};
 
@@ -38,7 +38,7 @@ public final class Look {
         {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside", "Slip a strike and you're gone"},
         {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
         {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"},
-        {"Arms swept back behind you", "Low and quick, fists pumping"}};
+        {"Arms swept back behind you", "Never taught: heavy feet, arms all over"}};
 
     private static final int[] mine = new int[PARTS];
     private static final Map<Integer, Integer> OTHERS = new HashMap<>();
