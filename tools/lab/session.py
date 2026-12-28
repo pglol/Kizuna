@@ -125,6 +125,8 @@ SOLO = {'shadow', 'kicksolo', 'backsolo', 'fastsolo', 'dodgesolo', 'block'}
 HIGH = {'launcher', 'launchmob', 'launchmob2'}  # (up in the air: the camera back and up)
 DRILLS = {'hold': hold, 'style': style, 'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'eachfront': eachfront, 'eachback': eachback, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
 
+BEFORE = {}  # (what to do ahead of a drill: see moves.py)
+
 def main(name, drills):
     out = lab.LAB / 'runs' / name; out.mkdir(parents=True, exist_ok=True)
     for n in ('LabA', 'LabB'): P[n] = play.Player(int((lab.LAB / n / 'pid').read_text()))
@@ -135,13 +137,16 @@ def main(name, drills):
     marks, why = [], None
     try:
         with play.Recorder([a, b], out / 'raw.mp4') as r:
-            trace('start'); a.wait(0.7)
+            trace('start'); seen = lab.LAB / 'LabB/kata_trace/command'
+            while seen.exists() and r.now() < 3: time.sleep(0.005)
+            began = r.now(); a.wait(0.7)  # (when LabB's trace starts, on the film's clock)
             for d in drills:
+                if d in BEFORE: BEFORE[d]()
                 scene(a, dummy=d not in SOLO and d not in MOB, mob='minecraft:husk' if d in MOB else None); say(f"tp @e[tag=cam] {'1.2 -59.0 1.3' if d in SOLO else '-2.5 -55.6 3' if d in HIGH else '0 -58.9 2.2'} -90 4"); a.wait(0.3); marks.append([d, round(r.now(), 2)]); DRILLS[d](a)
     except play.Stopped as e: why = str(e)
     finally:
         a.release(); trace('stop'); play.unplace(a); play.unplace(b)
-    (out / 'marks.json').write_text(json.dumps({'marks': marks, 'end': r.times[-1], 'captured_fps': r.real(), 'stopped': why}))
+    (out / 'marks.json').write_text(json.dumps({'marks': marks, 'trace': began, 'end': r.times[-1], 'captured_fps': r.real(), 'stopped': why}))
     subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(Path(__file__).with_name('tomp4.ps1')), '-In', str(out / 'raw.mp4'), '-Out', str(out / 'clip.mp4')], check=True)
     print(out, 'captured', round(r.real(), 1), 'fps;', marks, why or '')
 
