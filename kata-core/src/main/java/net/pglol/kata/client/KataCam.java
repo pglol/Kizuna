@@ -120,7 +120,8 @@ public final class KataCam {
             float yr = p.getYaw() * MathHelper.RADIANS_PER_DEGREE;
             Vec3d right = new Vec3d(-MathHelper.cos(yr), 0, -MathHelper.sin(yr));
             rollWant = (float) (-Fight.runWall().dotProduct(right)) * 9f;
-        } else if (Fight.clinging() || Fight.needling()) zoomWant = 1.1f;
+        } else if (Rigging.mode() == Rigging.Mode.SWING) zoomWant = 0.9f + (float) Math.min(0.7, Swing.velocity().length() * 0.8);
+        else if (Fight.clinging() || Fight.needling()) zoomWant = 1.1f;
         else if (pm == Parkour.Mode.VAULT) zoomWant = 0.8f;
         else if (pm == Parkour.Mode.SLIDE) zoomWant = 0.45f;
         else if (!p.isOnGround() && Move.mode == Move.Mode.RUN && p.getVelocity().horizontalLength() > 0.25) zoomWant = 0.8f;

@@ -27,6 +27,27 @@ public final class KataNet {
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Client -> server: swinging on the chain whose top block this is, held so far down it. */
+    public record Swing(net.minecraft.util.math.BlockPos top, float held) implements CustomPayload {
+        public static final Id<Swing> ID = new Id<>(Identifier.of(KataCore.ID, "swing"));
+        public static final PacketCodec<RegistryByteBuf, Swing> CODEC = PacketCodec.of((v, b) -> {
+            b.writeBlockPos(v.top);
+            b.writeFloat(v.held);
+        }, b -> new Swing(b.readBlockPos(), b.readFloat()));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
+    /** Server -> client: that player is. */
+    public record SwingOf(int entity, net.minecraft.util.math.BlockPos top, float held) implements CustomPayload {
+        public static final Id<SwingOf> ID = new Id<>(Identifier.of(KataCore.ID, "swing_of"));
+        public static final PacketCodec<RegistryByteBuf, SwingOf> CODEC = PacketCodec.of((v, b) -> {
+            b.writeVarInt(v.entity);
+            b.writeBlockPos(v.top);
+            b.writeFloat(v.held);
+        }, b -> new SwingOf(b.readVarInt(), b.readBlockPos(), b.readFloat()));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Server -> client: that player's parkour move changed. */
     public record ActOf(int entity, int mode, int side) implements CustomPayload {
         public static final Id<ActOf> ID = new Id<>(Identifier.of(KataCore.ID, "act_of"));
@@ -259,6 +280,14 @@ public final class KataNet {
         PayloadTypeRegistry.playS2C().register(ActOf.ID, ActOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Fight.ID, Fight.CODEC);
         PayloadTypeRegistry.playS2C().register(FightOf.ID, FightOf.CODEC);
+        PayloadTypeRegistry.playC2S().register(Swing.ID, Swing.CODEC);
+        PayloadTypeRegistry.playS2C().register(SwingOf.ID, SwingOf.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Swing.ID, (payload, ctx) -> {
+            ServerPlayerEntity p = ctx.player();
+            if (!Float.isFinite(payload.held()) || payload.held() < 0 || payload.held() > 64 || payload.top().getSquaredDistance(p.getPos()) > 64 * 64) return;
+            for (ServerPlayerEntity other : PlayerLookup.tracking(p))
+                if (other != p && ServerPlayNetworking.canSend(other, SwingOf.ID)) ServerPlayNetworking.send(other, new SwingOf(p.getId(), payload.top(), payload.held()));
+        });
         PayloadTypeRegistry.playS2C().register(FinishOf.ID, FinishOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Rag.ID, Rag.CODEC);
         PayloadTypeRegistry.playS2C().register(RagOf.ID, RagOf.CODEC);

@@ -647,3 +647,9 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 - Both bodies are drawn from keyed shapes (`FinishForm`); nobody can touch either during it. The last blow does the damage and sends the body the kind's way (`Finish.fling` for the ragdoll).
 - `Finisher.may` lets a mod say no (kata-mod: never your own side, and in a bout only the blow that ends it).
 - `/kata finisher <kind|any>` forces one kind, for looking at it.
+
+## Swinging on chains (`Swing`, `Rigging.Mode.SWING`)
+- An upright chain hangs free if it's four or more long, something holds its top and nothing is right under it. Caught in the air it's a pendulum with all the speed you came with; other chains (a post, one made fast at both ends) are climbed as before.
+- Keys pump the swing the way you hold; jump lets go with a throw on, onto the next free chain within about 14 blocks ahead if the speed will carry; looking up with forward held climbs it, crouch slides down.
+- While someone's on one its blocks are air on every client and the links are drawn as a rope through their hands; let go of, it swings to rest and the blocks come back. The server's blocks never change (`KataNet.Swing` / `SwingOf` say who's on which).
+- For builders: hang them 8 to 11 apart, bottoms about a head above the roof you leave, 8 or more long.

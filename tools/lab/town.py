@@ -124,6 +124,17 @@ def frames(a):
 def bow(a):
     """A bow, seen from the front."""
     go(-43.5, 64, 0.5, 180, 5); a.wait(1.0); a.tap('v'); a.wait(2.6)
+KINDS = 'skyline headcrack last_word thousand_palms eye_of_the_storm whirlwind moonfall heavens_gate flash_kick'
+def finish(a):
+    """Every finisher (or LOOKS'), each on someone one blow from the end: up to them, one left click."""
+    camera(-0.6, 0.6, 3.4)
+    for k in (os.environ.get('LOOKS') or KINDS).split():
+        a.release(); say('kata finisher ' + k, 'kata dummies clear', 'execute as @e[type=kata_core:dummy,name="Training dummy"] run data merge entity @s {Respawn:0b,Mortal:1b}', D + 'kill @e[type=kata_core:dummy,name="Training dummy"]', 'effect give LabA minecraft:instant_health 1 10 true'); go(-43.4, 64, -44, -90, 6); a.wait(0.2)
+        say('execute as LabA at LabA run kata dummy'); a.wait(1.7); say('execute as @e[type=kata_core:dummy,name="Training dummy"] run data merge entity @s {Mortal:1b,Respawn:0b,Skill:0}', 'execute as @e[type=kata_core:dummy,name="Training dummy"] run damage @s 39'); a.wait(0.12)
+        click(a, then=0.5); MARKS.append((k, time.time() - 0.5))
+        for _ in range(3): click(a, then=0.45)
+        a.wait(1.3)
+    say('kata finisher any'); camera()
 OTHER = []
 def air(a):
     """Jumping in at one of them, striking on the way: from near, from too far, and at nobody."""
@@ -131,7 +142,34 @@ def air(a):
     for n in range(6):
         a.down('w'); a.wait(0.12); a.tap('space', s=0.08, then=0.12); a.tap('left', s=0.04, then=0.25); a.tap('left', s=0.04, then=0.2); a.up('w'); a.wait(0.8)
     clean(); a.wait(0.5)
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow)}
+def where():
+    """Where the player is now (their own game's trace, a fraction of a second old)."""
+    f = max((lab.LAB / 'LabA/kata_trace').glob('trace*'), key=lambda x: x.stat().st_mtime)
+    with f.open('rb') as h:
+        h.seek(0, 2); h.seek(max(0, h.tell() - 60000)); rows = h.read().decode(errors='ignore').splitlines()[1:]
+    for l in reversed(rows):
+        if '"who":"me"' in l:
+            try: return json.loads(l)['pos']
+            except (ValueError, KeyError): pass
+def past(a, there, most=4):
+    end = time.time() + most
+    while time.time() < end:
+        j = where()
+        if j and there(j): return True
+        a.wait(0.02)
+    return False
+def fit(a):
+    """Whole again (a break from an earlier fall): a fresh body."""
+    say('kill LabA'); a.wait(2.5)
+def swing(a):
+    """Three chains hung in a row over a drop: a run, a jump at the first, let go of each on the way up, off onto the far roof."""
+    fit(a); say(D + 'forceload add -48 -72 -32 -20'); go(-41.5, 100, -10); a.wait(0.5); say(*[D + c for c in ('fill -48 100 -72 -36 124 -20 air', 'fill -45 109 -30 -39 109 -20 white_concrete', 'fill -45 106 -71 -39 106 -60 white_concrete', 'fill -42 122 -62 -42 122 -30 iron_block', 'fill -42 111 -34 -42 121 -34 chain', 'fill -42 111 -43 -42 121 -43 chain', 'fill -42 111 -52 -42 121 -52 chain')])
+    camera(8, 1.0, -1); go(-41.5, 110, -22.5, 180, 4); a.wait(2.6)
+    a.down('shift', 'w'); past(a, lambda p: p[2] < -29.0); a.tap('space', s=0.08, then=0)
+    for z in (-34, -43, -52): past(a, lambda p: p[2] < z - 3.2 and p[1] > 107, 3); a.tap('space', s=0.08, then=0.1)
+    a.wait(1.4); a.release(); a.wait(0.6)
+    go(-41.5, 111.2, -33.6, 180, 4); a.wait(0.3); a.down('w'); a.wait(5); a.release(); a.wait(1); camera(); go(*STREET); say(D + 'fill -48 100 -72 -36 124 -20 air', D + 'forceload remove -48 -72 -32 -20')
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
