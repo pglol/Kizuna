@@ -9,7 +9,7 @@ PACK = lab.LAB / 'server/world/datapacks/lab'
 def pack():
     """The camera goes where LabA goes, on every tick (and a display glides between them)."""
     f = PACK / 'data/lab/function/cam.mcfunction'; f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text('execute as @e[tag=cam] at LabA run tp @s ~-2 ~1.1 ~0.6 -90 4\n')
+    f.write_text('execute as @e[tag=cam,tag=!far] at LabA run tp @s ~-2 ~1.1 ~0.6 -90 4\nexecute as @e[tag=cam,tag=far] at LabA run tp @s ~-6 ~1.6 ~0.4 -90 6\nexecute as @e[tag=cam,tag=far] at @e[tag=npc,limit=1] run tp @s ~-6 ~1.6 ~0.4 -90 6\n')
     t = PACK / 'data/minecraft/tags/function/tick.json'; t.parent.mkdir(parents=True, exist_ok=True)
     t.write_text('{"values":["lab:cam"]}'); (PACK / 'pack.mcmeta').write_text('{"pack":{"pack_format":48,"description":"lab"}}')
     say('reload', 'datapack enable "file/lab"')
@@ -29,6 +29,43 @@ def gaits(a):
 def sides(a):
     for k in 'ads': a.down(k); a.wait(0.8); a.up(k); a.wait(0.35)
     a.down('w'); a.wait(0.4); a.down('d'); a.wait(0.6); a.up('w', 'd'); a.wait(0.4)
+def strafe(a):
+    """Side to side facing the camera, free and then locked on to someone (across the picture)."""
+    at(0.5, 0, 90); a.wait(0.4)
+    for k in ('a', 'd'): a.down(k); a.wait(1.1); a.up(k); a.wait(0.4)
+    say('summon husk -3.4 -60 0.5 {NoAI:1b,Silent:1b,Tags:["mark"]}'); a.wait(0.4); a.tap('r', then=0.5)
+    for k in ('a', 'd'): a.down(k); a.wait(1.1); a.up(k); a.wait(0.4)
+    a.tap('r', then=0.2); say('kill @e[tag=mark]')
+def dashes(a):
+    """Locked on: each key tapped twice, then two diagonals, then a strike out of one."""
+    say('summon husk 0.5 -60 5.5 {NoAI:1b,Silent:1b,Tags:["mark"]}'); a.wait(0.3); a.tap('r', then=0.5)
+    def twice(k, *held):
+        for h in held: a.down(h)
+        a.tap(k, s=0.05, then=0.05); a.tap(k, s=0.06, then=0); [a.up(h) for h in held]; a.wait(0.62)
+    for k in 'sswadwads': p = last(); twice(k); q = last(); print(f'dash {k}: {((q[0] - p[0]) ** 2 + (q[2] - p[2]) ** 2) ** .5:.1f} blocks')
+    at(0.5); a.wait(0.4); twice('w', 'a'); twice('s', 'd')
+    a.tap('w', s=0.05, then=0.05); a.tap('w', s=0.05, then=0.1); a.tap('left', then=1.0); a.tap('r', then=0.1); say('kill @e[tag=mark]')
+def along(a):
+    """Along a wall, off it to the open side; then to its end and off that."""
+    for turn, pitch in ((32, -14), (0, -10)):
+        at(0.5); a.wait(0.5); a.down('shift', 'w'); until(a, 5); p = last(); a.tap('space', s=0.06); a.wait(0.85); a.turn(turn, pitch, s=0.1); q = last(); print(f'wall: {q[2] - p[2]:.1f} along, {q[1] - p[1]:+.1f} up')
+        a.tap('space', then=1.5); a.up('w', 'shift'); a.wait(0.5)
+def down(a):
+    """Over the edge of a tower looking down: down its face to the ground; then again, kicked off half way."""
+    for kick in (0, 1):
+        at(-1.5, 15); a.wait(0.6); a.turn(0, 48, s=0.1); a.down('shift', 'w'); until(a, 3.0)
+        if kick: height(a, 9); a.turn(0, -40, s=0.05); a.tap('space', s=0.06)
+        else: height(a, 0.6)
+        a.wait(1.2); a.up('w', 'shift'); a.wait(0.5); print('down, ended at', [round(x, 1) for x in last()])
+def chase(a):
+    """A sparring partner after LabA: up a wall to get to them, then down off it (the camera on the partner)."""
+    at(12.5, 13); a.wait(0.5); say('execute as LabA at LabA run kata spar 1 3'); a.wait(0.1)
+    say(f'tp @e[type=kata_core:dummy,limit=1] 1.5 -60 2.5 0 0', 'tag @e[type=kata_core:dummy] add npc'); a.wait(5.5)
+    say('tp LabA 0.5 -60 28 180 0'); a.wait(4); say('kata spar stop')
+def jumped(a):
+    """Three on one: LabA jumped, taking it, then dashing clear."""
+    say('execute as LabA at LabA run kata spar 3 2'); a.wait(6.5)
+    a.down('s'); a.wait(0.05); a.up('s'); a.wait(0.08); a.down('s'); a.wait(0.05); a.up('s'); a.wait(1.2); say('kata spar stop')
 def turns(a):
     a.down('shift', 'w'); a.wait(0.9); a.turn(180, s=0.15); a.wait(0.9); a.turn(90, s=0.12); a.wait(0.5); a.turn(-90, s=0.12); a.wait(0.6); a.up('w', 'shift'); a.wait(0.7)
 def jumps(a):
@@ -101,7 +138,9 @@ def gaps(a):
     for z in (6, 14, 23): until(a, z - 0.2); a.tap('space', s=0.08)
     a.wait(1.2); a.up('w', 'shift'); a.wait(0.6)
 
-WAYS = {'gaits': (gaits, ()), 'sides': (sides, ()), 'turns': (turns, ()), 'jumps': (jumps, ()), 'low': (low, ()), 'hurdles': (hurdles, ((8, 8, 1), (17, 18, 1), (27, 27, 1))),
+FAR = {'jumped', 'chase', 'dashes', 'along', 'down'}
+WAYS = {'jumped': (jumped, ()), 'chase': (chase, ((8, 18, 13),)), 'dashes': (dashes, ()), 'along': (along, ('fill 1 -60 4 3 -46 24 light_gray_concrete',)), 'down': (down, ((-4, 2, 15),)),
+        'strafe': (strafe, ()), 'gaits': (gaits, ()), 'sides': (sides, ()), 'turns': (turns, ()), 'jumps': (jumps, ()), 'low': (low, ()), 'hurdles': (hurdles, ((8, 8, 1), (17, 18, 1), (27, 27, 1))),
         'climbs': (climbs, ((6, 9, 2), (20, 23, 3), (36, 39, 4))), 'drops': (drops, ((-1, 2, 3), (9, 12, 5), (19, 22, 5), (29, 32, 10))), 'deep': (deep, ((8, 9, 1), (18, 18, 1), (20, 20, 1), (30, 32, 1))), 'rails': (rails, ((8, 9, 1), (16, 16, 1), (18, 18, 1), (26, 27, 1), (34, 35, 1))),
         'column': (column, ('fill 0 -60 6 0 -50 6 minecraft:chain[axis=y]',)), 'hung': (hung, ('fill -1 -57 6 2 -57 6 minecraft:chain[axis=x]',)),
         'spar': (spar, ('fill 0 -60 6 0 -50 6 minecraft:chain[axis=y]',)), 'upon': (upon, ('fill -1 -57 6 2 -57 6 minecraft:chain[axis=x]',)), 'tight': (tight, ('fill 0 -57 4 0 -57 20 minecraft:chain[axis=z]',)), 'stops': (stops, ((19, 22, 5),)), 'hangs': (hangs, ((7, 10, 3),)),
@@ -132,7 +171,7 @@ def look(run, step=0.1):
         for t in np.arange(t0, t1, step):
             c.set(1, int(t * fps)); ok, f = c.read()
             if not ok: break
-            h = f.shape[1] // 2; f = cv2.resize(f[140:520, h + 390:h + 770], (190, 190), interpolation=cv2.INTER_AREA)
+            h = f.shape[1] // 2; f = cv2.resize(f[60:640, h + 350:h + 930] if d in FAR else f[140:520, h + 390:h + 770], (190, 190), interpolation=cv2.INTER_AREA)
             cv2.putText(f, f'{t - t0:.1f}', (4, 14), 0, 0.42, (0, 0, 200), 1, cv2.LINE_AA); cells.append(f)
         while len(cells) % 10: cells.append(np.zeros((190, 190, 3), np.uint8))
         cv2.imwrite(str(out / f'{d}.png'), np.vstack([np.hstack(cells[i:i + 10]) for i in range(0, len(cells), 10)])); print(out / f'{d}.png', round(t1 - t0, 1), 's')
@@ -164,5 +203,5 @@ if __name__ == '__main__':
     if ws and ws[0] == 'look': look(run, *(float(x) for x in ws[1:])); raise SystemExit()
     pack()
     for w in ws:
-        f, boxes = WAYS[w]; session.DRILLS[w] = f; session.SOLO.add(w); session.BEFORE[w] = (lambda b: lambda: lane(*b))(boxes)
-    session.main(run, ws); say('fill -1 -60 -4 3 -44 60 air', f'datapack disable "file/lab"'); look(run); jerks(run)
+        f, boxes = WAYS[w]; session.DRILLS[w] = f; session.SOLO.add(w); session.BEFORE[w] = (lambda b, far: lambda: (lane(*b), say(f'tag @e[tag=cam] {far} far')))(boxes, 'add' if w in FAR else 'remove')
+    session.main(run, ws); say('fill -1 -60 -4 3 -44 60 air', 'effect clear LabA', f'datapack disable "file/lab"'); look(run); jerks(run)
