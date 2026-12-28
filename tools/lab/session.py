@@ -69,6 +69,18 @@ def kicks(a):
     a.tap('r', then=0.5)
     for _ in range(3): a.tap('left', s=0.05, then=0.85)
     a.down('left'); a.wait(0.55); a.up('left'); a.wait(1.1)
+def eachmove(a, back):
+    """Each move of the row in turn on a mob: the lights in the deck's order (close enough together that the chain
+    goes on to the next), then, on a fresh one, the heavy. (Back: a drag of the mouse down while locked on.)"""
+    a.tap('r', then=0.4)
+    for held, then in ((0.05, 0.85), (0.05, 0.85), (0.05, 1.2), (0.6, 1.2)):
+        if held > 0.1:
+            say('kill @e[tag=mob]', 'tp LabA 0.5 -60 0.5 0 0', 'execute as LabA at LabA run summon husk ~ ~ ~2 {Tags:["mob"],Silent:1b,Rotation:[180f,0f],Health:200f,attributes:[{id:"minecraft:generic.follow_range",base:0.0},{id:"minecraft:generic.attack_damage",base:0.0},{id:"minecraft:generic.movement_speed",base:0.0},{id:"minecraft:generic.max_health",base:200.0}]}')
+            a.wait(0.5); a.tap('r', then=0.3)
+        if back: a.turn(0, 25, s=0.1); a.wait(0.05)
+        a.down('left'); a.wait(held); a.up('left'); a.wait(then)
+def eachfront(a): eachmove(a, False)
+def eachback(a): eachmove(a, True)
 def dodgesolo(a): dodge(a)
 def block(a):
     """Guard held while a sparring partner comes at LabA."""
@@ -98,9 +110,9 @@ def zombie(a): impact(a)
 def launchmob(a): launcher(a)
 def launchmob2(a): launcher(a)
 def backsolo(a): backs(a)
-MOB = {'zombie', 'fastmob', 'launchmob', 'launchmob2'}
+MOB = {'eachfront', 'eachback', 'zombie', 'fastmob', 'launchmob', 'launchmob2'}
 SOLO = {'shadow', 'kicksolo', 'backsolo', 'fastsolo', 'dodgesolo', 'block'}
-DRILLS = {'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
+DRILLS = {'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'eachfront': eachfront, 'eachback': eachback, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
 
 def main(name, drills):
     out = lab.LAB / 'runs' / name; out.mkdir(parents=True, exist_ok=True)

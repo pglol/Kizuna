@@ -16,7 +16,7 @@ def rows(f):
         try: o = json.loads(l)
         except ValueError: continue
         if o.get('name') != 'LabA' or 'joints' not in o: continue
-        m = o.get('move')
+        m = o.get('move') if 'moveT' in o else None
         if last and (m != last[0] or o['moveT'] < last[1] - .05):
             yield last[0], run; run = []; last = None
         if not m: continue
