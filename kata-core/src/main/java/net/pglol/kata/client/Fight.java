@@ -3769,6 +3769,10 @@ public final class Fight {
         float kHips = strikeK(m, u + 0.24f * c, c, end, hold, hit, wind), kChest = strikeK(m, u + 0.12f * c, c, end, hold, hit, wind);
         boolean right = Fighting.rightLimb(m, st, hit);
         StrikeGlow.set(p.getId(), m.leg() ? (right ? StrikeGlow.RIGHT_LEG : StrikeGlow.LEFT_LEG) : (right ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM), m.heavy(), k, wind, power);
+        if (wind <= 0) {
+            if (m.leg()) Fluid.striking(p.getId(), right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN);
+            else Fluid.striking(p.getId(), right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM);
+        }
         float out_ = right ? -1 : 1; // the limb's outside (model x: right is negative)
         float mass = m.heavy() ? 0.6f + 0.8f * power : 1;
         float sign = right ? -1 : 1; // a right-side strike turns the chest to the left

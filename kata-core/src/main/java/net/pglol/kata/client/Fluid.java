@@ -89,6 +89,23 @@ public final class Fluid {
     private static final float JUMP_ALWAYS = 60;
     private static final float JUMP = 12, JUMP_HINGE = 16, JUMP_MOVE = 1.6f, JUMP_ROOT = 30, JUMP_HEAD = 60; // (the body spins fast in a spinning kick: a bigger turn a frame is still motion)
 
+    /** The rate the limits above were set at (frames a second): on a slower frame everything turns further. */
+    private static final float JUMP_FPS = 120;
+    /** A striking limb's joins settle this much quicker: it has to be out there by the time the strike lands. */
+    private static final float STRIKE_QUICK = 6;
+
+    /** The two bones each body is striking with this frame (see {@link #striking}). */
+    private static final Map<Integer, Bone[]> STRIKING = new HashMap<>();
+
+    /**
+     * This body is throwing a strike with these bones this frame. A punch goes from folded to straight in two or
+     * three frames, which looks just like a cut; settled like any other join, the arm was still bent when the
+     * punch was over. (Said again every frame of the strike.)
+     */
+    public static void striking(int id, Bone upper, Bone lower) {
+        STRIKING.put(id, new Bone[] {upper, lower});
+    }
+
     private static final class Last {
         final Quaternionf[] target = new Quaternionf[LIMBS.length], shown = new Quaternionf[LIMBS.length];
         /** The offset still being worked off (a rotation vector, radians) and how fast it's changing. */
@@ -129,15 +146,20 @@ public final class Fluid {
         if (l.at != 0 && dt >= 0 && dt < 0.003f) return;
         boolean fresh = !l.primed || dt > 0.25f || dt <= 0; // first seen, or not drawn for a while: as it is
         l.at = now;
-        float omega = 1.678f / HALF_LIFE * 1.0f;
+        float settle = 1.678f / HALF_LIFE;
+        // The limits are a frame's turn at 120 frames a second. On longer frames the same motion turns further in
+        // each: held to the same limits, every kick at 30 was taken for a cut and flattened.
+        float slow = MathHelper.clamp(dt * JUMP_FPS, 1, 3);
+        Bone[] strike = STRIKING.remove(id);
         for (int i = 0; i < LIMBS.length; i++) {
             Bone b = LIMBS[i];
+            float omega = strike != null && (b == strike[0] || b == strike[1]) ? settle * STRIKE_QUICK : settle;
             if (hinge(b)) {
                 float t = out.get(b, Pose.PITCH);
                 float step = fresh ? 0 : Math.abs(t - l.bendT[i]);
                 if (fresh) {
                     l.bendOff[i] = l.bendVel[i] = 0;
-                } else if (join(step, JUMP_HINGE, l.lastStep[i])) {
+                } else if (join(step, JUMP_HINGE * slow, l.lastStep[i], slow)) {
                     l.bendOff[i] = l.bendShown[i] - t; // carry on from where it was drawn
                 }
                 float was = l.bendShown[i];
@@ -163,7 +185,7 @@ public final class Fluid {
             } else {
                 Quaternionf was = l.target[i];
                 float jump = (float) Math.toDegrees(2 * Math.acos(MathHelper.clamp(Math.abs(was.dot(q)), 0, 1)));
-                if (join(jump, b == Bone.ROOT ? JUMP_ROOT : b == Bone.HEAD ? JUMP_HEAD : JUMP, l.lastStep[i])) {
+                if (join(jump, (b == Bone.ROOT ? JUMP_ROOT : b == Bone.HEAD ? JUMP_HEAD : JUMP) * slow, l.lastStep[i], slow)) {
                     // A join: the offset that keeps the body where it was drawn, to be worked off from here.
                     Quaternionf o = new Quaternionf(l.shown[i]).mul(new Quaternionf(q).conjugate());
                     if (o.w < 0) o.mul(-1);
@@ -186,8 +208,8 @@ public final class Fluid {
             float t = out.offset[a];
             if (fresh) l.moveOff[a] = l.moveVel[a] = 0;
             else {
-                if (Math.abs(t - l.moveT[a]) > JUMP_MOVE) l.moveOff[a] = l.moveShown[a] - t;
-                float[] xv = spring(l.moveOff[a], l.moveVel[a], omega, dt);
+                if (Math.abs(t - l.moveT[a]) > JUMP_MOVE * slow) l.moveOff[a] = l.moveShown[a] - t;
+                float[] xv = spring(l.moveOff[a], l.moveVel[a], settle, dt);
                 l.moveOff[a] = xv[0];
                 l.moveVel[a] = xv[1];
             }
@@ -204,8 +226,8 @@ public final class Fluid {
      * already swinging fast (a kick moving 11-12 degrees a frame) carries on untouched; a still limb that
      * suddenly jumps, or a pose flicking to another solution and back, is joined up.
      */
-    private static boolean join(float step, float limit, float before) {
-        return step > limit && (step > before * 2.5f || step > JUMP_ALWAYS);
+    private static boolean join(float step, float limit, float before, float slow) {
+        return step > limit && (step > before * 2.5f || step > Math.min(150, JUMP_ALWAYS * slow));
     }
 
     /**
@@ -268,5 +290,6 @@ public final class Fluid {
     /** Someone gone: forget them. */
     public static void forget(int id) {
         LAST.remove(id);
+        STRIKING.remove(id);
     }
 }
