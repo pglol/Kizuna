@@ -50,7 +50,11 @@ public final class KataClient implements ClientModInitializer {
                 .executes(c -> pick(c.getSource(), "Line", Edge.LINES, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), i -> Edge.line = i))))
             .then(ClientCommandManager.literal("frames").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Frames.LOOKS, b))
-                .executes(c -> pick(c.getSource(), "Frames", Frames.LOOKS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), i -> Frames.look = i))))));
+                .executes(c -> pick(c.getSource(), "Frames", Frames.LOOKS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), i -> Frames.look = i))))
+            // How often a running leap off an edge is a flip.
+            .then(ClientCommandManager.literal("flips").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Parkour.FLIPS, b))
+                .executes(c -> pick(c.getSource(), "Flips", Parkour.FLIPS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), i -> Parkour.flips = i))))));
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("ktrace")
             .executes(c -> {
                 c.getSource().sendFeedback(net.minecraft.text.Text.literal(Telemetry.on ? Telemetry.stop() : Telemetry.start(false)));

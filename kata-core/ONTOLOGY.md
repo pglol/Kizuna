@@ -665,3 +665,9 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 - The points their game sends (10 a second) decide it: limp for as long as those say so, whatever act was heard in passing (`Animator`, `Ragdoll.latest`). A stray "nothing" used to stand them up in mid-air for the rest of the fall.
 - Shown 0.14 s behind, eased between two sets of points, since that's how far behind Minecraft draws the player: the body crumples when it reaches the ground, not before (`Ragdoll.heardFor`).
 - A high fall pitches the body over (`Ragdoll.nextTopple`, set by `Parkour.brace`), so it doesn't drop standing.
+
+## Leaps off an edge
+- A running leap keeps the run's own speed and way and adds a touch (`LEAP_PUSH` 1.1, never over 0.7 a tick), low and long, and runs on through the landing. Only where there's no room past the far edge is it paced to touch down just over it (`Parkour.roomFor`).
+- A thrown chain gives at most 0.85 across and 0.58 up: a roof's width past the next gap, no more.
+- Now and then the leap is a flip (`Parkour.trick`, sides 7 to 11 of a vault, so everyone sees the same one): front, aerial, upright 360, corkscrew, gainer. Never the same twice running. `/kfx flips off|rare|often|always` (rare: about one in eight).
+- Air (`Wind.tick`, worked out on every client from how a player moves): a faint strand now and then flat out, four longer ones off an edge.

@@ -905,6 +905,20 @@ public final class Parkour {
                         // (Never slower than the run it came out of: a touch quicker.)
                         double boost = Math.max(Math.min(0.62, hs * 1.25), Math.min(LEAP_MOST, moved * LEAP_PUSH)) / hs;
                         p.setVelocity(v.x * boost, v.y + 0.04, v.z * boost);
+                        int trick = moved > 0.4 ? trick(p) : 0;
+                        if (trick > 0) {
+                            // Out over a drop, and over in the air on the way (then it's a fall like any other).
+                            leapWay = new Vec3d(v.x / hs, 0, v.z / hs);
+                            vaultSpeed = leapRun = hs * boost;
+                            vaultTop = groundY;
+                            vaultHands = null;
+                            vaultRail = false;
+                            p.setVelocity(leapWay.x * vaultSpeed, 0.47, leapWay.z * vaultSpeed);
+                            set(Mode.VAULT);
+                            side = trick;
+                            Fight.launched(2.2f);
+                            break;
+                        }
                     }
                     Fight.launched(edge ? 2.2f : 1.2f);
                 }
@@ -1563,6 +1577,22 @@ public final class Parkour {
     /** A deep box (up to four long) taken at a run: a step up onto its edge and a front flip clean over the rest,
      *  one leg out long. A gap taken at a run: a stride leap over it (lead leg right or left), no jump needed. */
     static final int VAULT_FLIP = 4, VAULT_LEAP = 5, VAULT_LEAP_L = 6;
+    /** Now and then a leap off an edge is a flip: tucked over forwards, an aerial, a full spin upright, a corkscrew, a gainer (over backwards, still going forwards). */
+    static final int TRICK_FRONT = 7, TRICK_SIDE = 8, TRICK_SPIN = 9, TRICK_CORK = 10, TRICK_GAINER = 11;
+    static final String[] FLIPS = {"off", "rare", "often", "always"};
+    private static final float[] FLIP_ODDS = {0, 0.12f, 0.4f, 1};
+    static int flips = 1;
+    private static int lastTrick;
+
+    /** This leap's flip, or 0 for a plain one (mostly). Never the same twice running. */
+    private static int trick(ClientPlayerEntity p) {
+        var r = p.getRandom();
+        if (r.nextFloat() >= FLIP_ODDS[flips]) return 0;
+        int t = TRICK_FRONT + r.nextInt(5);
+        if (t == lastTrick) t = TRICK_FRONT + (t - TRICK_FRONT + 1 + r.nextInt(4)) % 5;
+        return lastTrick = t;
+    }
+
     private static final int FLIP_TICKS = 15, LEAP_TICKS = 13;
 
     /** How long a vault of this kind takes (ticks). */
@@ -1751,16 +1781,20 @@ public final class Parkour {
         // that takes it; paced to the far edge only where there's no room for that.
         Vec3d ran = new Vec3d(at.x - p.prevX, 0, at.z - p.prevZ);
         double was = Math.min(ran.horizontalLength(), 0.75);
+        int trick = 0;
+        boolean full = false;
         leapRun = Math.max(was, vaultSpeed);
         if (was > 0.3) {
             Vec3d on = ran.normalize();
             if (on.dotProduct(leapWay) > 0.8) {
                 double most = Math.min(LEAP_MOST, was * LEAP_PUSH);
                 // (Low and long: the speed carries it over, not height.)
-                double low = MathHelper.clamp(0.42 + Math.max(0, rise) * 0.32, 0.42, 0.62);
+                trick = trick(p);
+                double low = MathHelper.clamp((trick > 0 ? 0.47 : 0.42) + Math.max(0, rise) * 0.32, 0.42, 0.62);
                 int air = airTicks(low, rise);
                 for (double s = most; s > Math.max(vaultSpeed, 0.36); s -= 0.03) {
                     if (s * air < land + 0.3 || !roomFor(p, at, on, s * air, land, landY)) continue;
+                    full = true;
                     vy = low;
                     t = air;
                     vaultSpeed = s;
@@ -1778,7 +1812,7 @@ public final class Parkour {
         p.setOnGround(false);
         set(Mode.VAULT);
         vaultRail = false;
-        side = (vaultAlt = !vaultAlt) ? VAULT_LEAP : VAULT_LEAP_L;
+        side = full && trick > 0 ? trick : (vaultAlt = !vaultAlt) ? VAULT_LEAP : VAULT_LEAP_L;
         Telemetry.note(p.getId(), "VAULT", String.format(java.util.Locale.ROOT,
             "kind %d leap: edge %.2f, land %.2f (%.2f up), speed %.2f, up %.2f%s", side, edge, land, rise, vaultSpeed, vy, jumped ? ", jumped" : ""));
         Fight.launched(2.2f);
