@@ -1719,8 +1719,11 @@ public final class Fight {
         // (Someone you've just hit is still going back from it: you go with them, or the next one falls short.)
         boolean onThem = tg != null && tg.getId() == lastStruck && secs(lastStruckAt) < 1.2f;
         if (crowd < 2 && m != Fighting.RUN_THRUST) max = onThem ? Math.max(max, m.heavy() ? 1.7 : 1.25) : Math.min(max, m.heavy() ? 0.95 : 0.65);
+        // A dropkick is a leap: the whole body thrown at them, as far as it takes to go through them.
+        boolean leap = m.path() == Path.DROPKICK && Fighting.hop(m) > 0;
+        if (leap) max = 2.6;
         lungeTurn = Math.min(1.4f, Fighting.lungeScale(m));
-        double stop = m.path() == Path.DROPKICK ? 1.35 : m.leg() ? 1.2 : 1.05; // centre to centre where the limb lands at full extension
+        double stop = m.path() == Path.DROPKICK ? 0.8 : m.leg() ? 1.2 : 1.05; // centre to centre where the limb lands at full extension
         if (tg != null) {
             Vec3d to = tg.getPos().subtract(p.getPos()).multiply(1, 0, 1);
             double d = to.length();
@@ -1733,7 +1736,7 @@ public final class Fight {
             lungeAt = -1;
         }
         // Front-loaded: most of the distance is covered in the first ticks (a snap in, not a glide).
-        lungeTicks = Math.max(2, Math.round(m.contactOf(0) * 20 * 0.7f));
+        lungeTicks = Math.max(2, Math.round(m.contactOf(0) * 20 * (leap ? 1.1f : 0.7f))); // (a leap carries all the way to the blow)
         lungeTotal = lungeTicks;
     }
 
@@ -2015,7 +2018,7 @@ public final class Fight {
                     }
                 }
             }
-            if (d < (cur.leg() ? 1.1 : 0.95)) lungeLeft = 0; // there (in the limb's reach): no further, or you'd be in them
+            if (d < (cur.path() == Path.DROPKICK ? 0.75 : cur.leg() ? 1.1 : 0.95)) lungeLeft = 0; // there (in the limb's reach): no further, or you'd be in them
         }
         // Front-loaded: the first tick takes the biggest share (a burst), tailing off into the strike.
         int done = lungeTotal - lungeTicks;
