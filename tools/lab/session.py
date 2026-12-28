@@ -26,11 +26,12 @@ def clear_menu(p):
         play.u.PostMessageW(p.h, 0x100, 0x1B, 0x00010001); time.sleep(0.05); play.u.PostMessageW(p.h, 0x101, 0x1B, 0xC0010001); time.sleep(0.8)
     raise SystemExit('a menu is still open on the lab window')
 
-def scene(a, dummy=True, x=0.5, gap=0):
+def scene(a, dummy=True, mob=None, x=0.5, gap=0):
     """LabA on the mark facing south, one fresh training dummy 2.5 in front, the camera square to the line."""
     a.release()
-    say('kata dummies clear', f'tp LabA {x} -60 0.5 0 0', 'effect give LabA minecraft:instant_health 1 10 true')
+    say('kata dummies clear', 'kill @e[tag=mob]', 'kill @e[type=item]', f'tp LabA {x} -60 0.5 0 0', 'effect give LabA minecraft:instant_health 1 10 true')
     if dummy: say('execute as LabA at LabA run kata dummy')
+    if mob: say(f'execute as LabA at LabA run summon {mob} ~ ~ ~2 {{Tags:["mob"],Silent:1b,Rotation:[180f,0f],attributes:[{{id:"minecraft:generic.movement_speed",base:0.0}},{{id:"minecraft:generic.max_health",base:500.0}},{{id:"minecraft:generic.attack_damage",base:0.0}},{{id:"minecraft:generic.follow_range",base:0.0}}],Health:500f}}')
     a.wait(2.6)  # (until it's whole: it arrives out of ash)
 
 def string(a):
@@ -54,15 +55,52 @@ def rightkicks(a):
         a.down(k); a.wait(0.05); a.down('left'); a.wait(0.45); a.up('left', k); a.wait(1.1)
 def dodge(a):
     a.tap('r', then=0.4)
-    for k in ('a', 'd', 's'):
+    for k in ('a', 'd', 's', 'w'):
         a.down(k); a.wait(0.04); a.tap('alt', s=0.06); a.up(k); a.wait(0.8)
+    for k in ('w', 'a'):  # straight into a counter
+        a.down(k); a.wait(0.04); a.tap('alt', s=0.06); a.up(k); a.wait(0.12); a.tap('left', s=0.04, then=0.2); a.tap('left', s=0.04, then=0.9)
 def shadow(a):
     """The string and the light strikes each way, at nobody: the clean look at the shapes."""
     string(a)
     for k in ('a', 'd', 's'):
         a.down(k); a.wait(0.05); a.tap('left', s=0.06, then=0.05); a.up(k); a.wait(0.8)
-SOLO = {'shadow'}
-DRILLS = {'shadow': shadow, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge}
+def kicks(a):
+    """Three light kicks and a held one, whatever kicks deck.py put on the front hand."""
+    a.tap('r', then=0.5)
+    for _ in range(3): a.tap('left', s=0.05, then=0.85)
+    a.down('left'); a.wait(0.55); a.up('left'); a.wait(1.1)
+def dodgesolo(a): dodge(a)
+def block(a):
+    """Guard held while a sparring partner comes at LabA."""
+    say('execute as LabA at LabA run kata spar 1 3'); a.wait(2.0)
+    say('execute as LabA at LabA run tp @e[type=!player,type=!item_display,distance=..16,limit=1] ~ ~ ~2 180 0'); a.wait(0.15); a.tap('r', then=0.1)
+    a.down('right'); a.wait(6.5); a.up('right'); a.wait(0.3); say('kata spar stop')
+def kicksolo(a): kicks(a)
+def backs(a):
+    """The same from the back stance (a quick drag of the mouse down takes it), one light and one held at a time."""
+    a.tap('r', then=0.5)
+    for held in (0.05, 0.55):
+        a.turn(0, 25, s=0.12); a.wait(0.1); a.turn(0, -25, s=1.4); a.wait(0.2)
+        a.down('left'); a.wait(held); a.up('left'); a.wait(1.2)
+def fast(a):
+    """Clicking as a player does in a fight: a new press every fifth of a second or so."""
+    a.tap('r', then=0.4)
+    for _ in range(12): a.tap('left', s=0.04, then=0.16)
+    a.wait(1.0)
+def fastsolo(a): fast(a)
+def fastmob(a): fast(a)
+def impact(a):
+    """One held strike at a time on a fresh target each: how far it sends them."""
+    a.tap('r', then=0.4)
+    for held in (0.05, 0.3, 0.9):
+        a.down('left'); a.wait(held); a.up('left'); a.wait(1.7)
+def zombie(a): impact(a)
+def launchmob(a): launcher(a)
+def launchmob2(a): launcher(a)
+def backsolo(a): backs(a)
+MOB = {'zombie', 'fastmob', 'launchmob', 'launchmob2'}
+SOLO = {'shadow', 'kicksolo', 'backsolo', 'fastsolo', 'dodgesolo', 'block'}
+DRILLS = {'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
 
 def main(name, drills):
     out = lab.LAB / 'runs' / name; out.mkdir(parents=True, exist_ok=True)
@@ -76,7 +114,7 @@ def main(name, drills):
         with play.Recorder([a, b], out / 'raw.mp4') as r:
             trace('start'); a.wait(0.7)
             for d in drills:
-                scene(a, dummy=d not in SOLO); say(f"tp @e[tag=cam] {'1.2 -59.0 1.3' if d in SOLO else '0 -58.9 2.2'} -90 4"); a.wait(0.3); marks.append([d, round(r.now(), 2)]); DRILLS[d](a)
+                scene(a, dummy=d not in SOLO and d not in MOB, mob='minecraft:husk' if d in MOB else None); say(f"tp @e[tag=cam] {'1.2 -59.0 1.3' if d in SOLO else '0 -58.9 2.2'} -90 4"); a.wait(0.3); marks.append([d, round(r.now(), 2)]); DRILLS[d](a)
     except play.Stopped as e: why = str(e)
     finally:
         a.release(); trace('stop'); play.unplace(a); play.unplace(b)

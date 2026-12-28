@@ -38,7 +38,7 @@ def main(who='LabA'):
                 r.append((np.linalg.norm(d) / full, float(np.hypot(d[0], d[2]) / full)))
             ext[s] = np.array(r)
         asked = [i['limb'][0] for o in q for i in o.get('ik', []) if i['of'] == o['id'] and i['limb'].endswith('LEG' if a == 'HIP' else 'ARM')]
-        s = max('RL', key=asked.count) if asked else max('RL', key=lambda s: np.ptp(ext[s][:, 1]))
+        s = max('RL', key=asked.count) if asked and a != 'HIP' else max('RL', key=lambda s: np.ptp(ext[s][:, 1]))
         out, t = ext[s][:, 1], np.array([o['moveT'] for o in q]); dt = np.array([min(o['dt'], .05) for o in q])
         i = int(out.argmax()); yaw = [o['bones']['CHEST']['e'][1] + o['bones']['ROOT']['e'][1] for o in q]
         vis = float(dt[(ext[s][:, 0] > .95) & (out > .75)].sum())
