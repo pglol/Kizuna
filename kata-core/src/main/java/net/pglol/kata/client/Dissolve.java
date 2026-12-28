@@ -49,6 +49,8 @@ public final class Dissolve {
         final float px;
         LivingEntity anchor;           // an arrival follows its body as it moves (the pixels settle onto it)
         Vec3d from = Vec3d.ZERO;
+        /** The middle of it, across the ground (what it's wound round). */
+        double midX, midZ;
 
         Cloud(int n, boolean arriving, float length, int entity, float px) {
             this.n = n;
@@ -114,6 +116,10 @@ public final class Dissolve {
     }
 
     private static void add(Cloud c) {
+        for (int i = 0; i < c.n; i++) {
+            c.midX += c.hx[i] / (double) c.n;
+            c.midZ += c.hz[i] / (double) c.n;
+        }
         if (CLOUDS.size() > 24) CLOUDS.remove(0); // (a crowd all going at once: the oldest give way)
         CLOUDS.add(c);
     }
@@ -305,24 +311,23 @@ public final class Dissolve {
                 double x = MathHelper.lerp(e, c.hx[i] + d.x, c.fx[i]) + swirl;
                 double y = MathHelper.lerp(e * e, c.hy[i] + d.y, c.fy[i]) + Math.sin(time * 3 + sd * 17) * 0.04 * e;
                 double z = MathHelper.lerp(e, c.hz[i] + d.z, c.fz[i]) + (float) Math.cos(time * 1.7f + sd * 31) * 0.18f * e;
+                // All of it wound round the body one way as it goes, in a few arms: a whirl with a shape, not a cloud of specks.
+                double mx = c.midX + d.x * (1 - e), mz = c.midZ + d.z * (1 - e), ox = x - mx, oz = z - mz, arm = Math.atan2(c.hz[i] - c.midZ, c.hx[i] - c.midX) * 1.5;
+                double turn = e * (2.4 + 0.5 * Math.sin(arm * 2)), tc = Math.cos(turn), ts = Math.sin(turn), pull = 1 + 0.35 * e * Math.sin(arm * 2 + (c.hy[i] - c.from.y) * 3);
+                x = mx + (ox * tc - oz * ts) * pull;
+                z = mz + (ox * ts + oz * tc) * pull;
                 // Colour: the skin, then an ember flare as it comes away, cooling to ash, and fading out.
                 int skin = c.rgb[i];
-                // (the skin's own colour only right at the body; off it, it's burning and then it's ash)
-                float flare = e < 0.04f ? e / 0.04f : Math.max(0, 1 - (e - 0.04f) / 0.16f);
-                float ash = MathHelper.clamp((e - 0.03f) / 0.14f, 0, 1);
-                int sr = (skin >> 16) & 0xFF, sg = (skin >> 8) & 0xFF, sb = skin & 0xFF;
-                float grey = sd < 0.6f ? 0.13f + 0.2f * sd : 0.3f + 0.35f * (sd - 0.6f); // mostly charcoal, some pale flakes
-                float r = MathHelper.lerp(ash, sr / 255f, grey), g = MathHelper.lerp(ash, sg / 255f, grey), b = MathHelper.lerp(ash, sb / 255f, grey * 1.04f);
-                r = MathHelper.lerp(flare * 0.75f, r, 1.0f);
-                g = MathHelper.lerp(flare * 0.75f, g, 0.55f);
-                b = MathHelper.lerp(flare * 0.75f, b, 0.18f);
-                float alpha = e < 0.3f ? 1 : MathHelper.clamp(1 - (e - 0.3f) / 0.7f, 0, 1);
-                if (alpha <= 0.01f) continue;
+                // (in flat steps, as it's painted: its own colour on the body, white hot, orange, a dull red, and then it's ash)
+                boolean hot = e >= 0.02f && e < 0.26f;
+                int tone = e < 0.02f ? skin : e < 0.07f ? 0xFFF4D2 : e < 0.17f ? 0xFF8A2A : e < 0.26f ? 0xB5341C : sd < 0.55f ? 0x25232C : sd < 0.85f ? 0x4A4650 : 0xC9C2BC;
+                float r = (tone >> 16 & 255) / 255f, g = (tone >> 8 & 255) / 255f, b = (tone & 255) / 255f;
+                if (e >= 0.99f) continue;
                 // Exactly its pixel on the body (a hair over, so the seams close); flakes of ash, shrinking, off it.
-                float size = c.sz[i] * 1.0f * (1 - 0.7f * e) * MathHelper.lerp(Math.min(1, e * 5), 1, 0.7f + 0.5f * sd);
+                float size = c.sz[i] * (1 - e * e * e) * MathHelper.lerp(Math.min(1, e * 5), 1, 0.7f + 0.75f * sd * sd); // (gone by shrinking away, never by fading)
                 // (burning, it gives its own light; ash and skin take the world's)
-                int l = flare > 0.25f ? net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE : lit;
-                cube(vc, m, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), size * 0.5f, r, g, b, alpha, l);
+                int l = hot ? net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE : lit;
+                cube(vc, m, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), size * 0.5f, r, g, b, 1, l);
             }
         }
     }

@@ -60,8 +60,8 @@ public final class Stance {
             boolean on = (int) q[2] == active;
             float[] mid = {(a[0] + b[0]) * 0.5f, (a[1] + b[1]) * 0.5f};
             // Two facets (one lit, one shaded) give the blade its folded, raised look.
-            int lit = on ? rgba(0.30f, 0.32f, 0.40f, 0.92f) : rgba(0.96f, 0.97f, 1f, 0.82f);
-            int shade = on ? rgba(0.20f, 0.21f, 0.27f, 0.92f) : rgba(0.80f, 0.82f, 0.88f, 0.82f);
+            int lit = on ? rgba(1f, 0.98f, 0.92f, 0.95f) : rgba(0.10f, 0.09f, 0.14f, 0.5f);
+            int shade = on ? rgba(0.72f, 0.70f, 0.78f, 0.95f) : rgba(0.05f, 0.04f, 0.08f, 0.5f);
             tri(vc, m, c, a, mid, lit);
             tri(vc, m, c, mid, b, shade);
         }
@@ -72,34 +72,9 @@ public final class Stance {
             double dx = d[0] / dl, dz = d[1] / dl, px = -dz, pz = dx;
             float[] in = pt(dx, dz, 0, 0, R * 0.42f), out = pt(dx, dz, 0, 0, R * 0.92f);
             float[] s1 = pt(dx, dz, px, pz, R * 0.6f, R * 0.13f), s2 = pt(dx, dz, -px, -pz, R * 0.6f, R * 0.13f);
-            tri(vc, m, in, s1, out, rgba(0.92f, 0.93f, 0.97f, 0.6f));
-            tri(vc, m, in, out, s2, rgba(0.74f, 0.76f, 0.82f, 0.6f));
+            tri(vc, m, in, s1, out, rgba(0.10f, 0.09f, 0.14f, 0.4f));
+            tri(vc, m, in, out, s2, rgba(0.05f, 0.04f, 0.08f, 0.4f));
         }
-        // The guard button in the middle: a small white badge.
-        float bw = 0.15f, bh = 0.09f;
-        float[] b1 = pt(fx, fz, rx, rz, bh, -bw), b2 = pt(fx, fz, rx, rz, bh, bw), b3 = pt(fx, fz, rx, rz, -bh, bw), b4 = pt(fx, fz, rx, rz, -bh, -bw);
-        int badge = rgba(1f, 1f, 1f, 0.95f);
-        tri(vc, m, b1, b2, b3, badge);
-        tri(vc, m, b1, b3, b4, badge);
-        label(ms, ctx, mc, fx, fz);
-        ms.pop();
-    }
-
-    /** The guard key's name, flat on the badge, reading from behind you towards them. */
-    private static void label(MatrixStack ms, WorldRenderContext ctx, MinecraftClient mc, double fx, double fz) {
-        TextRenderer tr = mc.textRenderer;
-        String key = mc.options.useKey.getBoundKeyLocalizedText().getString();
-        if (key.length() > 4) key = "RMB";
-        ms.push();
-        ms.translate(0, 0.004, 0);
-        float yaw = (float) Math.toDegrees(Math.atan2(-fx, fz));
-        ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
-        ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
-        float s = 0.011f;
-        ms.scale(-s, -s, s);
-        float w = tr.getWidth(key);
-        tr.draw(key, -w / 2, -4, 0xFF3A3D48, false, ms.peek().getPositionMatrix(), ctx.consumers(),
-            TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
         ms.pop();
     }
 

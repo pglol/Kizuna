@@ -167,8 +167,10 @@ public final class Afterimages {
                 m.riding = false;
                 m.child = false;
                 m.setAngles((LivingEntity) e, 0, 0, e.age, s.headYaw, s.pitch);
-                int col = ((int) (a * 255) << 24) | g.rgb;
-                m.render(ms, vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(tex)), 0xF000F0, OverlayTexture.DEFAULT_UV, col);
+                // A flat shape of its colour, themselves faintly in it, and the same line round it a strike has.
+                m.render(ms, vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(tex)), 0xF000F0, OverlayTexture.DEFAULT_UV, ((int) (a * 150) << 24) | g.rgb);
+                m.render(ms, vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(Dissolve.white())), 0xF000F0, OverlayTexture.DEFAULT_UV, ((int) (a * 105) << 24) | g.rgb);
+                Edge.round(vcp, 0.022f * (1 - u), ((int) (Math.min(1, a * 1.8f) * 255) << 24) | g.rgb, 0, null, v -> m.render(ms, v, 0xF000F0, OverlayTexture.DEFAULT_UV, -1));
             } finally {
                 Rig.current = null;
                 ms.pop();
