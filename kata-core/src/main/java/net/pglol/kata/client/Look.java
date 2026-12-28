@@ -32,7 +32,7 @@ public final class Look {
     static final String[][] ABOUT = {
         {"Deep and side-on, one fist at the hip", "Hunched over the fists, always weaving", "Low and square, palms turning the air", "Up on one leg, the other ready"},
         {"As each move is made", "Fists tight by the chin", "Arms thrown wide like wings", "Hands hung low, the legs do it all"},
-        {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside", "Slip a strike clean and you're gone, cut out of the air"},
+        {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside", "Slip a strike and you're gone"},
         {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
         {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"}};
 

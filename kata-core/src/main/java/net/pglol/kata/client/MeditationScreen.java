@@ -909,7 +909,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
 
     /** How you look fighting: each part picked on its own, mixed as you like, on any style and any deck. */
     private void look(DrawContext c, MinecraftClient mc, int x, int y, int w, int h, int listW, float a, float dt) {
-        Ui.text(c, textRenderer, "Mix them as you like. It only changes how you look: moves and strength stay the same.", x, y + 22, 0.5f, Ui.alpha(SOFT, a));
+        Ui.text(c, textRenderer, "Mix them as you like. It only changes how you look: not your moves.", x, y + 22, 0.5f, Ui.alpha(SOFT, a));
         int yy = y + 36, gap = 3;
         for (int r = -1; r < Look.PARTS; r++) {
             final int part = r;
@@ -923,7 +923,8 @@ public class MeditationScreen extends Screen implements Stash.Host {
                 float hv = hover("look" + r + "." + k, on || sel, dt);
                 c.fill(bx, by, bx + bw, by + 15, Ui.alpha(sel ? 0xD9472B : 0xF0E9DC, (sel ? 0.3f : 0.06f + 0.06f * hv) * in));
                 c.fill(bx, by + 14, bx + (int) (bw * hv), by + 15, Ui.alpha(sel ? VERMILION : GOLD, in));
-                Ui.text(c, textRenderer, Look.KIND[k], bx + 5, by + 5, 0.6f, Ui.alpha(sel ? PAPER : SOFT, in));
+                float ts = Math.min(0.6f, 0.6f * (bw - 6) / Math.max(1, Ui.width(textRenderer, Look.KIND[k], 0.6f)));
+                Ui.text(c, textRenderer, Look.KIND[k], bx + (ts < 0.6f ? 3 : 5), by + 5, ts, Ui.alpha(sel ? PAPER : SOFT, in));
                 hots.add(new Hot(bx, by, bw, 15, () -> {
                     Look.pick(part, kind);
                     lookPart = Math.max(0, part);
