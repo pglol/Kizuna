@@ -93,6 +93,8 @@ public final class KataCam {
     /** Holding on: the eye the view rides (smoothed), and how far the camera has dipped under what's held. */
     private static Vec3d calmEye;
     private static double dodgeNow;
+    /** How far the view's slid out past the shoulder for want of room behind (0..1). */
+    private static float squeeze;
 
     public static Cam camera(float td) {
         long now = Util.getMeasuringTimeMs();
@@ -143,7 +145,7 @@ public final class KataCam {
         var p = mc.player;
         // The eye's height eased (crouching, sliding, crawling, getting up: the view drops and rises
         // smoothly, never in a step). A slide keeps it a little higher than a crawl.
-        float eyeWant = Parkour.view(p).mode() == Parkour.Mode.SLIDE ? 0.95f : Cover.low() ? 1.05f + 0.45f * Cover.rise() : p.getStandingEyeHeight();
+        float eyeWant = Parkour.view(p).mode() == Parkour.Mode.SLIDE ? 0.95f : Cover.low() ? 1.05f + 0.45f * Cover.rise() : p.getStandingEyeHeight() + Cover.PULL * Cover.rise();
         if (Float.isNaN(eyeNow)) eyeNow = eyeWant;
         eyeNow += (eyeWant - eyeNow) * (1 - (float) Math.exp(-dt * 7));
         Vec3d eye = p.getLerpedPos(td).add(0, eyeNow - Steps.offset(p, td), 0); // (eased over each step, not popped up it)
@@ -233,6 +235,21 @@ public final class KataCam {
         }
         camLen = Double.isNaN(camLen) || ok < camLen ? ok : camLen + (ok - camLen) * (1 - Math.exp(-dt * 4));
         target = pivot.add(d.multiply(camLen / len));
+        // Your back to something, no room behind you: rather than into your head, the view slides out along it, past
+        // your shoulder and a little up, and back in behind as the room comes back.
+        float tight = 1 - (float) MathHelper.clamp((ok - 0.9) / 1.3, 0, 1);
+        squeeze += (tight - squeeze) * (1 - (float) Math.exp(-dt * (tight > squeeze ? 9 : 3.5f)));
+        if (squeeze > 0.003f) {
+            float q = squeeze * squeeze * (3 - 2 * squeeze);
+            double behind = offset.dotProduct(fwd);
+            double way = Math.signum(sideNow * cfg.side == 0 ? 1 : sideNow * cfg.side);
+            Vec3d flatRight = right.multiply(way * 1.25).add(0, 0.55, 0);
+            if (room(p, eye, flatRight) < room(p, eye, right.multiply(-way * 1.25).add(0, 0.55, 0)) - 0.4) flatRight = right.multiply(-way * 1.25).add(0, 0.55, 0);
+            Vec3d beside = eye.add(flatRight.multiply(Math.min(1, room(p, eye, flatRight) / flatRight.length())));
+            Vec3d rear = fwd.multiply(Math.min(behind, -0.05));
+            beside = beside.add(rear.multiply(Math.min(1, Math.max(0, room(p, beside, rear) - 0.1) / rear.length())));
+            target = target.lerp(beside, q);
+        }
         float k = weight * weight * (3 - 2 * weight);
         Vec3d pos = eye.lerp(target, k);
         // Looking at exactly what you're aiming at (only the depth eases).
@@ -248,7 +265,77 @@ public final class KataCam {
             camYaw = MathHelper.lerpAngleDegrees(k, yaw, (float) (MathHelper.atan2(to.z, to.x) * MathHelper.DEGREES_PER_RADIAN) - 90f);
             camPitch = MathHelper.lerp(k, pitch, (float) -(MathHelper.atan2(to.y, hz) * MathHelper.DEGREES_PER_RADIAN));
         }
-        return fall(new Cam(pos.x, pos.y, pos.z, camYaw, camPitch), p, td, dt, k);
+        return wall(fall(new Cam(pos.x, pos.y, pos.z, camYaw, camPitch), p, td, dt, k), p, td, dt, k);
+    }
+
+    /** Thrown into a wall: how far into its framing (0..1), out from that wall, and which side of it it's from. */
+    private static float wallNow;
+    private static Vec3d wallOut = new Vec3d(0, 0, 1);
+    private static int wallSide = 1;
+    private static double wallLen = Double.NaN;
+    private static Vec3d wallMid;
+    private static boolean wallLost;
+
+    /**
+     * Stuck to a wall you were thrown into: the view comes round to stand off it, a little to one side, you
+     * against it in the middle of the shot, and goes home as you drop off it.
+     */
+    private static Cam wall(Cam c, net.minecraft.client.network.ClientPlayerEntity p, float td, float dt, float k) {
+        Ragdoll limp = Ragdoll.of(p);
+        boolean down = limp != null && Parkour.view(p).mode() == Parkour.Mode.RAGDOLL;
+        Vec3d mid = limp != null && (down || Parkour.splatted()) ? limp.pelvis().add(0, 0.35, 0) : p.getLerpedPos(td).add(0, 0.95, 0);
+        Vec3d real = mid;
+        wallMid = wallMid == null || wallMid.squaredDistanceTo(mid) > 9 ? mid : wallMid.lerp(mid, 1 - Math.exp(-dt * 10));
+        mid = wallMid;
+        // Stuck to it, or gone limp against it (kept to till they're up, wherever they've slid).
+        var d = Parkour.splatted() ? Parkour.splatWall(p) : down && wallNow <= 0 ? wallBeside(p, mid) : null;
+        if (!down && !Parkour.splatted()) wallLost = false;
+        boolean on = !wallLost && (d != null || down && wallNow > 0);
+        if (on && wallNow <= 0) {
+            wallOut = new Vec3d(-d.getOffsetX(), 0, -d.getOffsetZ());
+            // From the side the camera's already on, unless there's no room there.
+            Vec3d across = new Vec3d(-wallOut.z, 0, wallOut.x);
+            wallSide = new Vec3d(c.x, c.y, c.z).subtract(mid).dotProduct(across) < 0 ? -1 : 1;
+            if (room(p, mid, off(wallSide)) < room(p, mid, off(-wallSide)) - 0.4) wallSide = -wallSide;
+            wallLen = Double.NaN;
+        }
+        // Gone on through it (or somewhere there's no seeing them from out there): the usual view has them again.
+        if (on && wallNow > 0 && room(p, real, off(wallSide)) < 1.3) {
+            if (room(p, real, off(-wallSide)) > 2) wallSide = -wallSide;
+            else {
+                wallLost = true;
+                on = false;
+            }
+        }
+        wallNow = MathHelper.clamp(wallNow + (on ? dt / 0.4f : -dt / 0.7f), 0, 1);
+        if (wallNow <= 0) return c;
+        float s = wallNow * wallNow * wallNow * (wallNow * (wallNow * 6 - 15) + 10) * k;
+        Vec3d o = off(wallSide);
+        double len = o.length(), ok = room(p, mid, o);
+        wallLen = Double.isNaN(wallLen) || ok < wallLen ? ok : wallLen + (ok - wallLen) * (1 - Math.exp(-dt * 4));
+        Vec3d at = mid.add(o.multiply(wallLen / len)), to = mid.subtract(at);
+        float yaw = (float) (MathHelper.atan2(to.z, to.x) * MathHelper.DEGREES_PER_RADIAN) - 90f;
+        float pitch = (float) -(MathHelper.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * MathHelper.DEGREES_PER_RADIAN);
+        Vec3d pos = new Vec3d(c.x, c.y, c.z).lerp(at, s);
+        return new Cam(pos.x, pos.y, pos.z, MathHelper.lerpAngleDegrees(s, c.yaw, yaw), MathHelper.lerp(s, c.pitch, pitch));
+    }
+
+    /** The nearest wall beside a body lying or thrown there (a step away at most), or null. */
+    private static net.minecraft.util.math.Direction wallBeside(net.minecraft.client.network.ClientPlayerEntity p, Vec3d mid) {
+        net.minecraft.util.math.Direction best = null;
+        double near = 1.3;
+        for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            Vec3d from = mid.add(0, 0.5, 0);
+            var h = p.getWorld().raycast(new RaycastContext(from, from.add(d.getOffsetX() * near, 0, d.getOffsetZ() * near), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, p));
+            if (h.getType() == HitResult.Type.MISS) continue;
+            near = h.getPos().distanceTo(from);
+            best = d;
+        }
+        return best;
+    }
+
+    private static Vec3d off(int side) {
+        return wallOut.multiply(2.1).add(new Vec3d(-wallOut.z, 0, wallOut.x).multiply(2.5 * side)).add(0, 0.75, 0);
     }
 
     /** Running down a wall: how far into its own framing (0..1, even in time), since when it's been off the wall, and from which side. */

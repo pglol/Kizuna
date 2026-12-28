@@ -32,6 +32,11 @@ public final class Cover {
     private Cover() {}
 
     private static boolean active, low;
+    /** Standing, but its top's within reach of the hands (two blocks): pulled up on to look over. */
+    private static boolean reachable;
+    private static final double REACHABLE = 2.25;
+    /** How far up you're pulled to see over it (blocks). */
+    static final float PULL = 0.62f;
     /** Out from the wall (the way the body faces with its back to it). */
     private static Direction normal = Direction.NORTH;
     private static int peek; // 0 none, -1 / 1 round the end on that side (the body's left / right), 2 over the top
@@ -88,7 +93,7 @@ public final class Cover {
         Vec3d r = right(n);
         double depth = 0.3 + gap + 0.06;
         double top = 0;
-        for (double h = 0.3; h <= 2.0; h += 0.1) {
+        for (double h = 0.3; h <= 2.5; h += 0.1) {
             Vec3d c = pos.add(in.multiply(depth));
             if (!solid(w, c.x, pos.y + h, c.z)) break;
             top = h;
@@ -139,6 +144,7 @@ public final class Cover {
             }
         }
         if (best == null) return; // nowhere to put your back: nothing happens
+        Fight.lockOn(-1); // the wall's what you're on now, not them
         active = true;
         normal = best;
         low = bf.top < 1.45;
@@ -171,6 +177,7 @@ public final class Cover {
             return false;
         }
         low = f.top < 1.45;
+        reachable = !low && f.top < REACHABLE;
         boolean arriving = f.gap > 0.12; // still stepping over to the wall
         Vec3d n = new Vec3d(normal.getOffsetX(), 0, normal.getOffsetZ()), r = right(normal);
         float yaw = p.getYaw();
@@ -213,7 +220,7 @@ public final class Cover {
         int pk = 0;
         if (want) {
             int side = f.right < END + 0.12 && (f.left >= END + 0.12 || lastAlong > 0) ? 1 : f.left < END + 0.12 ? -1 : 0;
-            pk = side != 0 ? side : low ? 2 : 0;
+            pk = side != 0 ? side : low || reachable ? 2 : 0;
         }
         if (pk != peek) peekK = 0;
         peek = pk;
@@ -303,7 +310,7 @@ public final class Cover {
         double edge = f == null ? 9 : open > 0 ? f.right : f.left;
         float atEnd = (float) MathHelper.clamp((END + 0.3 - edge) / 0.3, 0, 1);
         // Turned into the corner at an end (the shoulder leading round it), more peeking round it.
-        float turnWant = (peekNow == 1 || peekNow == 2 ? 42 : 24 * atEnd) * open;
+        float turnWant = (peekNow == 1 || peekNow == 2 ? 88 : 24 * atEnd) * open;
         st[6] += (turnWant - st[6]) * Math.min(1, dt * 7);
 
         // Facing out from the wall, turned into the corner (in the world's yaw, which turns right as it grows);
@@ -332,21 +339,44 @@ public final class Cover {
             Fluid.toward(out, Bone.LEFT_SHIN, w, 14 + 26 * lLift, 0, 0);
             Fluid.toward(out, Bone.CHEST, w, -4, 0, 0);
             out.offset[1] += (1.0f + 0.5f * Math.abs(sn) * moving) * w;
+            if (peekNow == 3) {
+                // Up on the lip of a two-block wall: pulled up by the hands, a foot braced on its face, the other hanging.
+                out.offset[1] -= (PULL * 16 / 0.9375f + 1) * pkW;
+                Fluid.toward(out, Bone.RIGHT_LEG, w * pkW, -58, 0, 6);
+                Fluid.toward(out, Bone.RIGHT_SHIN, w * pkW, 84, 0, 0);
+                Fluid.toward(out, Bone.LEFT_LEG, w * pkW, -8, 0, -4);
+                Fluid.toward(out, Bone.LEFT_SHIN, w * pkW, 30, 0, 0);
+                Fluid.toward(out, Bone.CHEST, w * pkW, 10, 0, 0);
+            }
         }
         // Peeking round an end: the shoulder and the body lean out past it.
         if (peekNow == 1 || peekNow == 2) {
             // Over the edge: the hips shift that way, the chest bends further out, the head goes past it.
-            out.offset[0] += -open * 5.5f * pkW; // (the model's +x is its left)
-            out.set(Bone.CHEST, Pose.ROLL, out.get(Bone.CHEST, Pose.ROLL) + open * 22 * pkW);
-            out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) - open * 10 * pkW);
+            // (Side on to the wall now, facing out past its end: the front foot steps to the corner, the weight goes
+            // over it, and the chest tips out round the edge, towards what's behind the wall. That's the wall's side:
+            // its left going round to its right, its right going round to its left... of the body as it's turned.)
+            Vec3d go = r.multiply(open * 0.24).add(in.multiply(0.10)).multiply(pkW);
+            Vector3f a0 = Animator.toModel(pos, pos, body), b0 = Animator.toModel(pos.add(go), pos, body);
+            out.offset[0] += b0.x - a0.x;
+            out.offset[2] += b0.z - a0.z;
+            Bone front = open > 0 ? Bone.LEFT_LEG : Bone.RIGHT_LEG, frontShin = open > 0 ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN;
+            Bone back = open > 0 ? Bone.RIGHT_LEG : Bone.LEFT_LEG, backShin = open > 0 ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN;
+            float lw = pkW * (isLow ? 0.35f : 1);
+            Fluid.toward(out, front, lw, -30, 0, 0);
+            Fluid.toward(out, frontShin, lw, 34, 0, 0);
+            Fluid.toward(out, back, lw, 16, 0, 0);
+            Fluid.toward(out, backShin, lw, 12, 0, 0);
+            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 12 * pkW);
+            out.set(Bone.CHEST, Pose.ROLL, out.get(Bone.CHEST, Pose.ROLL) + open * 16 * pkW);
+            out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + open * 14 * pkW);
         }
         // (The head is yours: it looks wherever the camera does, over the body as it's turned to the wall.)
         // The arms are authored, not reached for: the wall is behind a turned body, and reaching back to it
         // twists the elbows. (+roll takes the right arm out to its side; the left mirrors it.)
         if (peekNow == 3) {
             // Over the top: both forearms on it, the hands at its lip.
-            arm(out, 1, w * pkW, -78, 10, 34);
-            arm(out, -1, w * pkW, -78, 10, 34);
+            arm(out, 1, w * pkW, isLow ? -78 : -88, 10, isLow ? 34 : 22);
+            arm(out, -1, w * pkW, isLow ? -78 : -88, 10, isLow ? 34 : 22);
             return;
         }
         int lh = moving > 0.2f ? lead : open;
@@ -359,7 +389,7 @@ public final class Cover {
         // (Never past the end: out only as far as the wall runs beyond the shoulder, about 0.6 of arm.)
         double room = lh > 0 ? (f == null ? 1.5 : f.right) : (f == null ? 1.5 : f.left);
         float fit = (float) Math.toDegrees(Math.asin(MathHelper.clamp((room - 0.3) / 0.62, 0, 1)));
-        float lp = MathHelper.lerp(lowK, 8, -6), lr = Math.min(MathHelper.lerp(lowK, 62, 48) + slide, Math.max(12, fit)), lf = 18;
+        float lp = MathHelper.lerp(lowK, 20, 6), lr = Math.min(MathHelper.lerp(lowK, 62, 48) + slide, Math.max(12, fit)), lf = 18;
         // At the end: the hand on the corner's edge, just at the shoulder, not out past it into the air.
         lp = MathHelper.lerp(corner, lp, 4); lr = MathHelper.lerp(corner, lr, Math.max(14, fit + 8)); lf = MathHelper.lerp(corner, lf, 30);
         lp = MathHelper.lerp(round, lp, -62); lr = MathHelper.lerp(round, lr, 28); lf = MathHelper.lerp(round, lf, 62);
