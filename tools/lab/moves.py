@@ -20,7 +20,7 @@ def put(style, row, d):
 def airheavy(a):
     """Up after them, then the press held: the air heavy."""
     a.tap('r', then=0.4); a.down('w'); a.wait(0.12); a.up('w')
-    a.down('space'); a.wait(0.05); a.tap('left', s=0.06); a.up('space'); a.wait(0.45)
+    a.down('space'); a.wait(0.05); a.tap('left', s=0.06); a.up('space'); a.wait(0.62)
     a.down('left'); a.wait(0.4); a.up('left'); a.wait(1.7)
 
 def rows(run, high):
@@ -35,7 +35,7 @@ def rows(run, high):
         if 'ms' not in o: continue
         zero = o['ms'] if zero is None else zero
         if o.get('name') != 'LabA' or 'joints' not in o: continue
-        m, t = o.get('move'), (o['ms'] - zero) / 1000 + at
+        m, t = o.get('move') if 'moveT' in o else None, (o['ms'] - zero) / 1000 + at
         if m and (m != was or o['moveT'] < seen[-1][3] - 0.15): seen.append([m, t - o['moveT'], t, o['moveT'], []])
         if m: seen[-1][2] = t; seen[-1][3] = o['moveT']; seen[-1][4].append((t, o['pos'][2]))
         was = m
@@ -46,7 +46,7 @@ def rows(run, high):
             t = a + 0.03 + (b - a) * i / 9.5; c.set(0, t * 1000); ok, fr = c.read()
             if not ok: fr = np.zeros((H, W * 2, 3), np.uint8)
             z = min(zs, key=lambda q: abs(q[0] - t))[1]
-            x0 = int((30 if high else max(0, min(100, z * 36 + 27 - 45))) * u); fr = fr[:int(148 * u) if high else int(135 * u), W + x0:W + x0 + int(140 * u)]
+            x0 = int((30 if high else max(0, min(100, z * 36 + 27 - 45))) * u); fr = fr[int(38 * u):int(134 * u), W + int(36 * u):W + int(136 * u)] if high else fr[:int(135 * u), W + x0:W + x0 + int(140 * u)]
             fr = cv2.resize(fr, (190, 183)); cv2.putText(fr, (m.split(':')[1] + ' ' if i == 0 else '') + f'{t - a:.2f}', (4, 14), 0, 0.42, (0, 0, 200), 1, cv2.LINE_AA); cells.append(fr)
         big.append(np.hstack(cells))
     for i in range(0, len(big), 6):

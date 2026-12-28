@@ -93,7 +93,7 @@ def eachfront(a): eachmove(a, False)
 def eachback(a): eachmove(a, True)
 def kill(a):
     """A heavy, then one that kills: the dust, the sparks and the ash."""
-    a.tap('r', then=0.4); a.down('left'); a.wait(0.7); a.up('left'); a.wait(1.0)
+    a.wait(0.2); say('kill @e[type=husk]'); a.wait(2.6); a.tap('r', then=0.4); a.down('left'); a.wait(0.7); a.up('left'); a.wait(1.0)
     say('kill @e[type=husk]'); a.wait(2.6)
     say('execute as LabA at LabA run kata dummy'); a.wait(2.4); say('kata dummies clear'); a.wait(2.6)
 def slip(a):
