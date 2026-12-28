@@ -112,6 +112,7 @@ def launchmob2(a): launcher(a)
 def backsolo(a): backs(a)
 MOB = {'eachfront', 'eachback', 'zombie', 'fastmob', 'launchmob', 'launchmob2'}
 SOLO = {'shadow', 'kicksolo', 'backsolo', 'fastsolo', 'dodgesolo', 'block'}
+HIGH = {'launcher', 'launchmob', 'launchmob2'}  # (up in the air: the camera back and up)
 DRILLS = {'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'eachfront': eachfront, 'eachback': eachback, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
 
 def main(name, drills):
@@ -126,7 +127,7 @@ def main(name, drills):
         with play.Recorder([a, b], out / 'raw.mp4') as r:
             trace('start'); a.wait(0.7)
             for d in drills:
-                scene(a, dummy=d not in SOLO and d not in MOB, mob='minecraft:husk' if d in MOB else None); say(f"tp @e[tag=cam] {'1.2 -59.0 1.3' if d in SOLO else '0 -58.9 2.2'} -90 4"); a.wait(0.3); marks.append([d, round(r.now(), 2)]); DRILLS[d](a)
+                scene(a, dummy=d not in SOLO and d not in MOB, mob='minecraft:husk' if d in MOB else None); say(f"tp @e[tag=cam] {'1.2 -59.0 1.3' if d in SOLO else '-2.5 -55.6 3' if d in HIGH else '0 -58.9 2.2'} -90 4"); a.wait(0.3); marks.append([d, round(r.now(), 2)]); DRILLS[d](a)
     except play.Stopped as e: why = str(e)
     finally:
         a.release(); trace('stop'); play.unplace(a); play.unplace(b)
