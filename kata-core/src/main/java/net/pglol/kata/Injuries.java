@@ -114,7 +114,6 @@ public final class Injuries {
 
     /** A full heavy landing on someone can break what it hits. */
     static void struck(LivingEntity t, Fighting.Part part, float power, boolean heavy) {
-        if (Fighting.spare.test(t)) return; // (a bout: nobody leaves it with something broken)
         if (!(t instanceof ServerPlayerEntity p) || !heavy || power < 0.85f || p.isCreative()) return;
         float roll = p.getRandom().nextFloat();
         switch (part) {
@@ -126,6 +125,7 @@ public final class Injuries {
     }
 
     static void injure(ServerPlayerEntity p, int bit) {
+        if (Fighting.spare.test(p)) return; // (a bout: nobody leaves it with something broken, struck or landing)
         int i = Integer.numberOfTrailingZeros(bit);
         int[] l = LEFT.computeIfAbsent(p.getUuid(), k -> new int[5]);
         if (l[i] > 0) {

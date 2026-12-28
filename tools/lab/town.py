@@ -1,5 +1,6 @@
 """Films scenes in the town (server and clients started with KATA_TOWN=1, after build.py town):  python town.py <run> <scene> [...]
 A camera goes along with whoever's tagged star (LabA if nobody). Out: runs/<run>/raw.mp4 (left LabA's view, right the camera), a sheet each."""
+import os
 import json, sys, time
 import cv2, numpy as np
 import lab, play, session
@@ -88,16 +89,21 @@ def budokan(a):
     for x, y, z, yaw, pitch in ((-50, 67, 80, 180, 5), (-50, 74, 66, 180, 35), (-50, 66, 60, 180, 5), (-68, 74, 50, -90, 25), (-50, 66, 40, 0, 5), (-42, 66, 78, 120, 5)):
         go(x, y, z, yaw, pitch); a.wait(1.7)
     say('gamemode adventure LabA')
-def bout(a):
-    """On foot onto the Budokan's mat, a bot picked on the card, and a round fought."""
+def bout(a, card=None, most=27):
+    """On foot onto the Budokan's mat, a bow, a bot picked on the card, and a round fought (by mashing)."""
     def on(fx, fy):
         x, y, w, h = a.rect(); play.u.SetCursorPos(int(x + w * fx), int(y + h * fy)); a.wait(0.15); a.tap('left', then=0.35)
-    camera(-6, 4.5, 6); go(-49.5, 64, 63.5, 180, 8); a.wait(1.0); a.down('w'); a.wait(1.5); a.up('w'); a.wait(0.8); a.tap('v'); a.wait(1.6)
+    log = lab.LAB / 'server' / 'out.log'; over = lambda: log.read_text(errors='ignore').count('Bout on budokan')
+    camera(-6, 4.5, 6); go(-49.5, 66, 55, 180, 8); a.wait(2.0); a.tap('v'); a.wait(2.0)
+    if card: a.wait(0.8); on(*card)
     on(0.558, 0.667); on(0.5, 0.915); a.wait(2.6); a.tap('v'); a.wait(3.2)
-    t = time.time()
-    while time.time() - t < 30:
+    t, had = time.time(), over()
+    while time.time() - t < most and over() == had:
         a.down('w'); a.wait(0.12); a.up('w'); click(a, then=0.22)
-    a.release(); a.wait(5); a.tap('v'); a.wait(4)
+    a.release(); return over() > had
+def again(a):
+    """Ippon Shobu, and another straight after it by bowing."""
+    if bout(a, (0.4, 0.27), 26): a.wait(5.5); a.tap('v'); a.wait(4.5)
 MARKS = []
 def fresh(a):
     """A new dummy in front (one that's been hit fights back), out of its smoke."""
@@ -112,7 +118,7 @@ def lines(a):
     a.type('/kfx line ink')
 def frames(a):
     """A held heavy in every impact-frame look."""
-    for k in ('none', 'ink', 'negative', 'lines', 'duo'):
+    for k in (os.environ.get('LOOKS') or 'none ink negative lines duo').split():
         a.type('/kfx frames ' + k); fresh(a); MARKS.append((k, time.time())); held(a)
     a.type('/kfx frames ink')
 def bow(a):
@@ -125,7 +131,7 @@ def air(a):
     for n in range(6):
         a.down('w'); a.wait(0.12); a.tap('space', s=0.08, then=0.12); a.tap('left', s=0.04, then=0.25); a.tap('left', s=0.04, then=0.2); a.up('w'); a.wait(0.8)
     clean(); a.wait(0.5)
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, lines, frames, bow)}
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

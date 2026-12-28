@@ -449,6 +449,7 @@ moves the body somewhere the physics wouldn't.
 ## Impact frames on heavies
 - How charged a heavy was decides it: barely (under 40%) none; half charged a light surge; well charged (80% or more) a strong one. The hit stop grows with the charge too (0.07, 0.11, 0.15 s).
 - The two fighters feel it: a tint pressing in from the screen's edges and a faint wash over the view (warm gold for the one who landed it, deep red for the one it landed on), the view punching in a touch and shaking for a moment; a strong one adds faint speed lines towards the hit. It rises in 45 ms and ebbs over about a third of a second. No flashes.
+- (Revised) For the two in it the picture itself is redrawn for three or four beats of 50 ms (Frames, a screen shader), never twice within 350 ms: `/kfx frames none|ink|negative|lines|duo`. None: the wash above.
 - Anyone else within 24 blocks: nothing on their screen if they can see it (just a burst of sparks where it landed); if it's out of view, a soft glow on the edge of the screen on the side it came from.
 
 ## Knockback
@@ -549,6 +550,7 @@ moves the body somewhere the physics wouldn't.
 - Awareness (from AoT RPG's witnesses, made general): watchers see a 90 degree cone to 16 blocks with line of sight (x0.6 in the dark; crouched x0.5, crouch running x0.75), hear you within 2.5 walking / 6 sprinting / 3 crouch running / never crouch walking. Awareness builds while seen (faster up close), fades out of sight; 0.3 suspicious (they look at you), 1 alerted. Marks over watchers (eye, ?, !) fill as they grow aware; crouched, HIDDEN / SEEN n / DISCOVERED under the crosshair. Watchers: training dummies and anything tagged kata_watcher for now; NPCs register their own rule (Awareness.watch) and read level/watching/alerted/alert/calm/seenBy.
 - Senpu-ryu moves its own way (Fight.whirlwind): low lunging stance, the free hand leading open then snapping to the hip, hands circling up beside the head to load and spiralling in (flurries alternating), Tempest palm a double palm, crescent kicks swinging out-to-in in an arc, the rising crescent a straight-leg sweep up, kicks up on the toes with arms winged, air kicks corkscrewing, the cyclone kick leaving the ground, heavies charged by "gathering the wind" (arms circling, sinking low); every strike trails.
 - The striking limb glows (StrikeGlow, a feature layer on players): rising through the wind-up, brightest at contact, fading on the way back; lights cool blue, heavies fiery orange pulsing as they charge, gold at full charge.
+- (Revised) What it draws is a line (Edge): the limb swollen a little and only its far side drawn, so it's an outline that bends with it. Lights: the limb; heavies: the whole body. `/kfx line glow|ink|flash|smear`.
 
 ## Kata (the server's own mod) and the tempo
 - New mod `kata` (kata-mod/, dist/kata.jar, kata-dev pack only) on top of Kata Core: Kizuna town (Town, TownWorks, TownEdits, the edit-tracking mixin, /kata town ...) moved there; the dimension keeps its id (kata_core:town) and save files, so a built town carries over. The Kata interface overhaul will live there too (kata-mod/inbox for the team's models and art).
@@ -578,9 +580,17 @@ moves the body somewhere the physics wouldn't.
 - Hooks for game mods: `Fighting.LANDED` (every landed strike), `Fighting.spare` (no killing blows), `Dummy.engage/calm/setHome`.
 
 ## Tournament (kata-mod `Tournament`)
-- Budokan mat; PvP or vs a Dummy bot after 10 s alone. Shobu sanbon: yuko 1 (hand), waza-ari 2 (body kick), ippon 3 (head kick
-  or a knockdown). Fouls: legs, back of head, after yame, jogai. Penalties chukoku → keikoku (+1) → hansoku-chui (+1) → hansoku.
-  Ends at 3 points, KO, tap-out (/tapout or hold crouch still 3 s), DQ, leaving, or 3 minutes.
+- Bow (V) on an empty mat to open the card (kind, challenger or bot, best of, minutes, bot level). After a bout, bow again
+  within 20 s for a rematch on the same terms.
+- Kumite: nothing stops for a point. One string is one score, its best: yuko 1 (a light), waza-ari 2 (kick to the head, a
+  heavy, a sweep), ippon 3 (heavy kick to the head, any knockdown). Eight clear, or ahead at time.
+- Ippon Shobu: one ippon, or two waza-ari. Kenka: a free fight; beaten down once you're counted over and get a second wind
+  (40% health), the second time it's over. Takedown: first to put the other down three times.
+- The clock runs only while they fight. Level at time: 45 s of extra time, the next score has it; then who has more left.
+- Fouls: only walking out by yourself (a warning, then a point each). Knocked out of it: four seconds to come back.
+- No broken bones; points bouts take 0.6 of the harm, free fights 1.4 (`Fighting.softness`).
+- For stories and tournaments: `Tournament.stage(area, aka, ao, rules, whenDone)` and `Tournament.hold(area, kept)`; by hand,
+  `/kata bout keep|free|match|bots`. `tools/lab/bouts.py` times bots against bots at speed.
 
 ## Grappling (`Grapple` server, `Grip` client)
 - G grabs (in front, within 2 blocks): CHOKE. The held one's grip (0..1) climbs with each left click (STRUGGLE), the squeeze

@@ -504,6 +504,11 @@ public class Dummy extends PathAwareEntity {
         evadeOrGuard(by, m, rightLimb);
     }
 
+    /** Just the two of them in it. */
+    private boolean alone(LivingEntity by) {
+        return pack(by) == 0 && Flow.foes(this).size() < 2;
+    }
+
     /** Meet it where it's coming: a kick checked with the knee; a hand strike with the arm on that side (their right comes in on its left). */
     private void blockSide(LivingEntity by, Fighting.Move m, boolean rightLimb) {
         boolean lowKick = m.leg() && m.path() != Fighting.Path.FRONT_KICK && m.path() != Fighting.Path.SIDE_KICK && m.path() != Fighting.Path.BACK_KICK && m.path() != Fighting.Path.DROPKICK;
@@ -555,6 +560,7 @@ public class Dummy extends PathAwareEntity {
         guardUntil = Math.max(guardUntil, age + 10);
         // The better it is, the sooner it hits back off a block.
         if (skill >= 2) cooldown = Math.min(cooldown, 4 - skill);
+        else if (unanswered >= 3 && foe != null && alone(foe)) cooldown = Math.min(cooldown, 4 - skill); // (enough of that)
     }
 
     void parried(boolean kick) {
@@ -583,6 +589,7 @@ public class Dummy extends PathAwareEntity {
     /** Its strike just landed: held where it met for the hit-stop (the swing and the string wait with it). */
     void hitStop(int ticks) {
         if (swing == null) return;
+        unanswered = 0; // (one back)
         dataTracker.set(MOVE_AT, dataTracker.get(MOVE_AT) + ticks);
         cooldown += ticks;
         lungeLeft = 0;
@@ -590,7 +597,11 @@ public class Dummy extends PathAwareEntity {
         velocityModified = true;
     }
 
+    /** Hits taken on the trot with none of its own in between, one on one: the more, the harder it works to get out of it. */
+    private int unanswered;
+
     void flinch(int ticks) {
+        unanswered = age - hurtAt > 50 ? 1 : unanswered + 1;
         hurtAt = age; // rattled: it reads what comes next worse for a moment
         // Reeling: it goes where the hit sent it (its own feet don't cancel the push), a player's way.
         reelUntil = age + Math.min(ticks, 10);
@@ -1448,9 +1459,11 @@ public class Dummy extends PathAwareEntity {
         if (pack(by) > 0) read *= Math.max(0.3f, 0.62f - 0.04f * Flow.count(by));
         // Several on it: everything it has goes into reading them, more so as it finds its flow.
         if (Flow.foes(this).size() >= 2) read *= 1.1f + 0.04f * Flow.count(this);
-        if (age - hurtAt < 14) read *= 0.45f;
+        // Rattled, a string gets through; but one on one the same string going on and on is seen for what it is, and got out of.
+        int late = alone(by) ? Math.max(0, unanswered - 1) : 0;
+        if (age - hurtAt < 14) read = Math.min(0.92f, read * (0.45f + (0.16f + 0.05f * skill) * late));
         if (Fighting.poise(this) < 0.3f) read *= 0.7f;
-        if (age - prevFoeStrikeAt < 12) read *= 0.8f; // strikes coming one on another
+        if (age - prevFoeStrikeAt < 12 && late < 2) read *= 0.8f; // strikes coming one on another
         if (!spam && roll > read) return; // didn't read it
         if (spam) roll *= 0.5f;
         // Kicks (flying ones most) are got out of the way of more often than blocked: a step back out of
@@ -1503,7 +1516,7 @@ public class Dummy extends PathAwareEntity {
         velocityModified = true;
         Fighting.dodgeOf(this, dodgeDir);
         // A counter after it, but one you can see coming and get out of (sooner the better it is).
-        cooldown = Math.max(cooldown, 14 - 2 * skill);
+        cooldown = unanswered >= 3 && f != null && alone(f) ? 5 - Math.min(2, skill) : Math.max(cooldown, 14 - 2 * skill);
     }
 
     private void hit(LivingEntity foe, Fighting.Move m) {
