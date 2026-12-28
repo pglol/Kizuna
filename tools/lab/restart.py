@@ -3,7 +3,7 @@
   python restart.py [fps]      (in the background; python restart.py wait: until both are in the world)"""
 import os, signal, subprocess, sys, time
 import lab
-log, mark = lab.LAB / 'server' / 'out.log', lab.LAB / 'restart.at'
+log, mark = lab.LAB / 'server' / 'logs' / 'latest.log', lab.LAB / 'restart.at'
 if sys.argv[1:] == ['wait']:
     end = time.time() + 70
     while time.time() < end and (not mark.exists() or log.read_bytes()[int(mark.read_text()):].count(b'joined the game') < 2): time.sleep(0.5)

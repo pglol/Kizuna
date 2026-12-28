@@ -91,6 +91,18 @@ def eachmove(a, back):
         a.down('left'); a.wait(held); a.up('left'); a.wait(then)
 def eachfront(a): eachmove(a, False)
 def eachback(a): eachmove(a, True)
+def kill(a):
+    """A heavy, then one that kills: the dust, the sparks and the ash."""
+    a.tap('r', then=0.4); a.down('left'); a.wait(0.7); a.up('left'); a.wait(1.0)
+    say('kill @e[type=husk]'); a.wait(2.6)
+    say('execute as LabA at LabA run kata dummy'); a.wait(2.4); say('kata dummies clear'); a.wait(2.6)
+def slip(a):
+    """A sparring partner coming at LabA, who only dodges: some of it is slipped clean."""
+    say('execute as LabA at LabA run kata spar 1 3'); a.wait(2.0)
+    say('execute as LabA at LabA run tp @e[type=!player,type=!item_display,distance=..16,limit=1] ~ ~ ~2 180 0'); a.wait(0.15); a.tap('r', then=0.1)
+    for i in range(14):
+        a.down('ad'[i % 2]); a.wait(0.04); a.tap('alt', s=0.05); a.up('ad'[i % 2]); a.wait(0.62)
+    say('kata spar stop')
 def dodgesolo(a): dodge(a)
 def block(a):
     """Guard held while a sparring partner comes at LabA."""
@@ -120,10 +132,10 @@ def zombie(a): impact(a)
 def launchmob(a): launcher(a)
 def launchmob2(a): launcher(a)
 def backsolo(a): backs(a)
-MOB = {'hold', 'style', 'eachfront', 'eachback', 'zombie', 'fastmob', 'launchmob', 'launchmob2'}
-SOLO = {'shadow', 'kicksolo', 'backsolo', 'fastsolo', 'dodgesolo', 'block'}
+MOB = {'kill', 'hold', 'style', 'eachfront', 'eachback', 'zombie', 'fastmob', 'launchmob', 'launchmob2'}
+SOLO = {'shadow', 'kicksolo', 'backsolo', 'fastsolo', 'dodgesolo', 'block', 'slip'}
 HIGH = {'launcher', 'launchmob', 'launchmob2'}  # (up in the air: the camera back and up)
-DRILLS = {'hold': hold, 'style': style, 'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'eachfront': eachfront, 'eachback': eachback, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
+DRILLS = {'kill': kill, 'slip': slip, 'hold': hold, 'style': style, 'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'eachfront': eachfront, 'eachback': eachback, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
 
 BEFORE = {}  # (what to do ahead of a drill: see moves.py)
 
