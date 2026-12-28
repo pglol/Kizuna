@@ -321,7 +321,7 @@ public final class Physique {
             // Flipping up onto a chain: the body's being thrown round on purpose (the climb's own rise and
             // fall isn't a blow to sway from).
             if (rm == Rigging.Mode.MOUNT) legHold = 1;
-            body = rm == Rigging.Mode.MOUNT ? 0.2f : 1;
+            body = rm == Rigging.Mode.MOUNT ? 0.2f : 1 - 0.9f * Fight.tumbling(pl); // (nor is a flip's own leap)
         }
         for (Bone b : BONES) {
             int i = b.ordinal();

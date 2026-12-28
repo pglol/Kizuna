@@ -159,6 +159,7 @@ public final class Animator {
             STATES.keySet().removeIf(id -> w == null || w.getEntityById(id) == null);
         }
         if (dt <= 0 && !s.first) return s.out;
+        Fight.landing(p.getId());
         if (!s.first && s.out != null && Fight.frozen(p)) {
             // The hit-stop: held exactly where the strike met. Noted as drawn each frame, so however long
             // it holds, letting go eases on from here instead of cutting to the next pose.
@@ -391,8 +392,8 @@ public final class Animator {
         }
         // A strike lands on top of the springs: the body drives it, the fist travels its path.
         Fight.apply(p, td, out);
-        Fight.styleLayer(p, td, out);
-        Fight.breathLayer(p, td, out); // out of breath: it shows // squared up in your style (over the fight's own guard)
+        Fight.styleLayer(p, td, dt, out);
+        Fight.breathLayer(p, td, dt, out); // out of breath: it shows // squared up in your style (over the fight's own guard)
         Fight.runLegs(p, td, out); // the running thrust: the stride carried into the plant and the drive
         Rigging.repin(p, td, out); // holding on: the hands stay on the chain through a kick
         Clips.pose(p, out); // authored animations: a move's own, or one an addon plays

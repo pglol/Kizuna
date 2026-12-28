@@ -285,7 +285,7 @@ public final class Fighting {
                 Path.valueOf(m.get("path").getAsString().toUpperCase(java.util.Locale.ROOT)),
                 "lead".equals(m.get("hand").getAsString()), "heavy".equals(m.get("kind").getAsString()),
                 From.valueOf(from.toUpperCase(java.util.Locale.ROOT)), m.has("spin") && m.get("spin").getAsBoolean(),
-                m.get("contact").getAsFloat() * tempo * quick(m, tempo), m.get("length").getAsFloat() * tempo * quick(m, tempo), m.get("damage").getAsFloat(), m.get("push").getAsFloat(),
+                m.get("contact").getAsFloat() * tempo * quick(m, tempo), lengthOf(m, tempo), m.get("damage").getAsFloat(), m.get("push").getAsFloat(),
                 m.has("lift") ? m.get("lift").getAsFloat() : 0,
                 m.has("hits") ? m.get("hits").getAsInt() : 1, m.has("interval") ? m.get("interval").getAsFloat() * tempo * quick(m, tempo) : 0,
                 m.has("alternate") && m.get("alternate").getAsBoolean(), m.has("knockdown") && m.get("knockdown").getAsBoolean(),
@@ -371,7 +371,7 @@ public final class Fighting {
     /** A heavy held this long (seconds) is fully charged: full power, and it breaks guard. */
     public static final float FULL_CHARGE = 0.35f;
     /** Pressed longer than this, a click becomes a charged heavy. */
-    public static final float HEAVY_AFTER = 0.20f;
+    public static final float HEAVY_AFTER = 0.17f;
 
     // ---- server ----
 
@@ -1050,10 +1050,19 @@ public final class Fighting {
      * strikes are timed to the fall, and stay as they are.
      */
     private static float quick(com.google.gson.JsonObject m, float tempo) {
-        if ("air".equals(m.get("from").getAsString())) return 1;
+        if ("air".equals(m.get("from").getAsString()) || m.has("flip") || m.has("spin")) return 1; // (a flip takes as long as its jump does; a spin quicker than the eye is only a snap)
         boolean heavy = "heavy".equals(m.get("kind").getAsString());
         float q = Path.valueOf(m.get("path").getAsString().toUpperCase(java.util.Locale.ROOT)).leg() ? heavy ? 0.86f : 0.78f : heavy ? 0.92f : 0.88f;
         return tempo < 0.95f ? (1 + q) / 2 : q;
+    }
+
+    /** How long a strike takes: a kick always has time to bring its leg back after the last of its hits, however quick it is. */
+    private static float lengthOf(com.google.gson.JsonObject m, float tempo) {
+        float t = tempo * quick(m, tempo), len = m.get("length").getAsFloat() * t;
+        if (!Path.valueOf(m.get("path").getAsString().toUpperCase(java.util.Locale.ROOT)).leg()) return len;
+        int hits = m.has("hits") ? m.get("hits").getAsInt() : 1;
+        float last = (m.get("contact").getAsFloat() + (hits > 1 && m.has("interval") ? (hits - 1) * m.get("interval").getAsFloat() : 0)) * t;
+        return Math.max(len, last + 0.26f);
     }
 
     /** Pushed back along the ground (dir flat, s blocks a tick): no hop, and their own run mostly cancelled. */

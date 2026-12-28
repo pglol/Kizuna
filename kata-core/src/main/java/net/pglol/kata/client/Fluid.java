@@ -77,6 +77,13 @@ public final class Fluid {
     private static final Bone[] LIMBS = {Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM,
         Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN, Bone.CHEST, Bone.ROOT, Bone.HEAD}; // the head only joins up past JUMP_HEAD: otherwise it follows the view exactly
 
+    private static final int ROOT_AT = java.util.Arrays.asList(LIMBS).indexOf(Bone.ROOT);
+
+    /** Where the waist is from the feet, for a body turned this way (model pixels, y down). */
+    private static Vector3f waist(Quaternionf root) {
+        return root.transform(new Vector3f(0, -12, 0));
+    }
+
     /**
      * How quickly a join settles (seconds to half way). Short enough that nothing reads as late, long
      * enough that a change of move is a body changing direction, not a cut.
@@ -215,8 +222,11 @@ public final class Fluid {
             l.shown[i] = shown;
         }
         // The body's own shift (bob, drop, lean) joined up the same way.
+        // (Followed at the waist, which is what the eye follows and what a flip turns about: the feet, where the offset
+        // is measured, swing right round it, and smoothing those dragged the hips off their path.)
+        Vector3f want = waist(l.target[ROOT_AT]), drawn = waist(l.shown[ROOT_AT]);
         for (int a = 0; a < 3; a++) {
-            float t = out.offset[a];
+            float t = out.offset[a] + want.get(a);
             if (fresh) l.moveOff[a] = l.moveVel[a] = 0;
             else {
                 if (next || Math.abs(t - l.moveT[a]) > JUMP_MOVE * slow) l.moveOff[a] = l.moveShown[a] - t;
@@ -225,8 +235,8 @@ public final class Fluid {
                 l.moveVel[a] = xv[1];
             }
             l.moveT[a] = t;
-            out.offset[a] = t + l.moveOff[a];
-            l.moveShown[a] = out.offset[a];
+            l.moveShown[a] = t + l.moveOff[a];
+            out.offset[a] = l.moveShown[a] - drawn.get(a);
         }
         l.primed = true;
     }
@@ -267,8 +277,9 @@ public final class Fluid {
             l.off[i].zero();
             l.vel[i].zero();
         }
+        Vector3f at = waist(l.shown[ROOT_AT]);
         for (int a = 0; a < 3; a++) {
-            l.moveT[a] = l.moveShown[a] = out.offset[a];
+            l.moveT[a] = l.moveShown[a] = out.offset[a] + at.get(a);
             l.moveOff[a] = l.moveVel[a] = 0;
         }
         l.primed = true;

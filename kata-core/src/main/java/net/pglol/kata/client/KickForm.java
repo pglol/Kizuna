@@ -6,7 +6,6 @@ import net.pglol.kata.Fighting.Move;
 import net.pglol.kata.Fighting.Path;
 import net.pglol.kata.rig.Bone;
 import net.pglol.kata.rig.Pose;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -39,15 +38,15 @@ final class KickForm {
             case SIDE_KICK -> h ? new Shape(42, 36, 88, 70, 4.5f, 6, 14) : new Shape(36, 32, 84, 66, 3.5f, 6, 14);
             case ROUNDHOUSE -> h ? new Shape(34, 28, 84, 46, 3, 20, 32) : new Shape(28, 24, 78, 40, 2.5f, 18, 30);
             case LOW_KICK -> new Shape(10, 8, 62, 24, 2, -30, -22);
-            case BACK_KICK -> h ? new Shape(40, 36, 0, 0, 3.5f, 6, 14) : new Shape(34, 30, 0, 0, 2.5f, 6, 14);
+            case BACK_KICK -> h ? new Shape(40, 36, 180, 160, 3.5f, 6, 14) : new Shape(34, 30, 180, 160, 2.5f, 6, 14); // (back to them, looking round the kicking side)
             default -> null;
         };
     }
 
     /** Is this one of them: feet on the ground, not a flip, a hop or one of Senpu's own ways of moving? */
     static boolean fits(Move m) {
-        return shape(m) != null && m.from() != Fighting.From.AIR && Fighting.flip(m) == 0 && Fighting.hop(m) <= 0
-            && !m.id().equals("tenkyaku:skyward_kick") && !Fight.whirlwind(m) && (!m.turns() || Fight.spinReach(m, true) != null);
+        return shape(m) != null && m.from() != Fighting.From.AIR && Fighting.flip(m) == 0 && !m.id().equals("tenkyaku:skyward_kick")
+            && (m.turns() ? Fight.spinReach(m, true) != null : Fighting.hop(m) <= 0 && !Fight.whirlwind(m));
     }
 
     /** kk: 0 in the stance, 1 at full extension. aim: where it's thrown, in the model's own space. */
@@ -74,16 +73,13 @@ final class KickForm {
         // The body goes over with the leg: gathered as the knee comes up, all the way there as it snaps out.
         float w = smooth(Math.min(1, kk / 0.75f));
         Vector3f over = new Vector3f(0, -1, 0).cross(new Vector3f(flat).negate()).normalize();
-        Quaternionf wantRoot = tilt(over, sh.tip), wantChest = tilt(over, sh.tip + sh.back);
-        if (m.turns()) {
-            wantRoot.mul(root);
-            wantChest.mul(chest);
-        } else {
-            wantRoot.rotateY((float) Math.toRadians(face + side * sh.hips));
-            wantChest.rotateY((float) Math.toRadians(face + side * sh.shoulders));
+        // (Turned first, then leaned: done as one blend, a body that starts with its back to them goes over sideways.)
+        if (!m.turns()) {
+            blend(root, tilt(new Vector3f(0, 1, 0), face + side * sh.hips), w);
+            blend(chest, tilt(new Vector3f(0, 1, 0), face + side * sh.shoulders), w);
         }
-        blend(root, wantRoot, w);
-        blend(chest, wantChest, w);
+        root.premul(tilt(over, sh.tip * w));
+        chest.premul(tilt(over, (sh.tip + sh.back) * w));
 
         // The hips pushed in behind it, and low enough for the standing foot to stay where it is.
         Vector3f at = new Vector3f(pelvis).add(new Vector3f(flat).mul(sh.drive * w));
@@ -97,7 +93,9 @@ final class KickForm {
             far = reach;
         }
         float tall = (float) Math.sqrt(11.6f * 11.6f - far * far), drop = foot.y - standing.y - tall;
-        if (drop > 0) at.y += drop * Math.min(1, w * 2);
+        boolean fly = Fighting.hop(m) > 0; // thrown off the floor: nothing to stand on
+        if (fly) at.y -= 2 * w;
+        else if (drop > 0) at.y += drop * Math.min(1, w * 2);
         Vector3f lift = root.transform(new Vector3f(0, 12 - Rig.FEET_Y, 0));
         out.offset[0] = at.x - lift.x;
         out.offset[1] = at.y - Rig.FEET_Y - lift.y;
@@ -108,7 +106,7 @@ final class KickForm {
         // The leg: from the floor, the knee up and the foot tucked, then out straight along the line.
         Matrix4f frame = Ragdoll.rootFrame(out), inv = new Matrix4f(frame).invert();
         Vector3f from = frame.transformPosition(new Vector3f(hip));
-        float up = m.turns() ? (sh.low + sh.high) / 2
+        float up = m.turns() ? fly ? 0 : (sh.low + sh.high) / 2 // (off the floor already: level, into the chest, not over the head)
             : MathHelper.clamp((float) Math.toDegrees(Math.atan2(from.y - aim.y, Math.max(10, Math.hypot(aim.x - from.x, aim.z - from.z)))), sh.low, sh.high);
         float cu = MathHelper.cos((float) Math.toRadians(up)), su = MathHelper.sin((float) Math.toRadians(up));
         Vector3f end = new Vector3f(from).add(flat.x * cu * LEG, -su * LEG, flat.z * cu * LEG);
@@ -116,7 +114,7 @@ final class KickForm {
         boolean round = !m.turns() && (m.path() == Path.ROUNDHOUSE || m.path() == Path.LOW_KICK);
         Vector3f tucked = new Vector3f(from);
         if (round) tucked.add(new Vector3f(wide).mul(5)).add(new Vector3f(flat).mul(-1.5f)).add(0, m.path() == Path.LOW_KICK ? 5 : 1.5f, 0);
-        else tucked.add(new Vector3f(flat).mul(3)).add(0, 3, 0);
+        else tucked.add(new Vector3f(flat).mul(m.path() == Path.BACK_KICK ? -3 : 3)).add(0, 3, 0); // (a back kick's knee comes up in front of it)
         Vector3f at2;
         if (kk < 0.4f) at2 = new Vector3f(rest).lerp(tucked, smooth(kk / 0.4f));
         else {
@@ -139,12 +137,21 @@ final class KickForm {
             default -> new Vector3f(side * 0.15f, 0, -1);
         };
         Animator.kickLeg(out, leg, shin, hip, at2, inv, 1, knee);
-        Animator.kickLeg(out, sLeg, sShin, sHip, foot, inv, Math.min(1, w * 3), new Vector3f(-side * 0.2f, 0, -1));
+        if (fly) {
+            Fluid.toward(out, sLeg, w, -78, 0, -side * 6); // the other knee drawn up tight under it
+            Fluid.toward(out, sShin, w, 116, 0, 0);
+        } else Animator.kickLeg(out, sLeg, sShin, sHip, foot, inv, Math.min(1, w * 3), new Vector3f(-side * 0.2f, 0, -1));
 
         // The arm on the kicking side thrown down and back against it; the other stays up.
         Bone arm = right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, fore = right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM;
         Fluid.toward(out, arm, w, 40, 0, -side * 34);
         Fluid.toward(out, fore, w, 22, 0, 0);
+        if (Fight.whirlwind(m)) { // Senpu: both arms flung out wide, like wings
+            Fluid.toward(out, Bone.RIGHT_ARM, w, -14, 0, 74);
+            Fluid.toward(out, Bone.LEFT_ARM, w, -14, 0, -74);
+            Fluid.toward(out, Bone.RIGHT_FOREARM, w, 10, 0, 0);
+            Fluid.toward(out, Bone.LEFT_FOREARM, w, 10, 0, 0);
+        }
     }
 
     private static float smooth(float x) {
@@ -165,7 +172,6 @@ final class KickForm {
     }
 
     private static void put(Pose p, Bone b, Quaternionf q) {
-        Vector3f e = new Matrix3f().set(q).getEulerAnglesZYX(new Vector3f());
-        p.set(b, (float) Math.toDegrees(e.x), (float) Math.toDegrees(e.y), (float) Math.toDegrees(e.z));
+        Fluid.write(p, b, q, 0, p.get(b, Pose.YAW), 0); // (upright numbers even with its back turned)
     }
 }

@@ -105,7 +105,7 @@ final class DefenceForm {
      * The hips moved (pixels: x to its left, down, z back), the whole body tipped (pitch forward, roll to its left) and
      * the back beyond it (pitch, roll, and turned), the feet kept on the ground where they stood, a little wider.
      */
-    private static void body(Pose out, float w, float x, float down, float z, float pitch, float roll, float bend, float lean, float turn, float wide) {
+    static void body(Pose out, float w, float x, float down, float z, float pitch, float roll, float bend, float lean, float turn, float wide) {
         Vector3f rHip = new Vector3f(-1.9f, 12, 0), lHip = new Vector3f(1.9f, 12, 0);
         Vector3f[] was = Ragdoll.joints(out);
         Vector3f pelvis = was[Ragdoll.PELVIS], rf = new Vector3f(was[Ragdoll.RF]), lf = new Vector3f(was[Ragdoll.LF]);
@@ -138,8 +138,7 @@ final class DefenceForm {
     }
 
     private static void put(Pose p, Bone b, Quaternionf q) {
-        Vector3f e = new Matrix3f().set(q).getEulerAnglesZYX(new Vector3f());
-        p.set(b, (float) Math.toDegrees(e.x), (float) Math.toDegrees(e.y), (float) Math.toDegrees(e.z));
+        Fluid.write(p, b, q, 0, p.get(b, Pose.YAW), 0); // (upright numbers even with its back turned)
     }
 
     private static void add(Pose p, Bone b, int axis, float v) {

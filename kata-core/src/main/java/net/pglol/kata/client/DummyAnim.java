@@ -443,6 +443,10 @@ public final class DummyAnim {
         }
         if (aimW == null) aimW = d.getEyePos().add(Vec3d.fromPolar(0, by).multiply(1.0)).add(0, m.leg() ? -0.75 : -0.2, 0);
         Vector3f aim = Animator.toModel(aimW, pos, by);
+        if (m.path() == Path.UPPER) {
+            UpperForm.pose(out, m, u, c, k, 0, right, aim, d.isOnGround()); // the same body behind it as a player's
+            return;
+        }
         if (cock > 0) {
             out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) - sign * 22 * cock);
             out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) - sign * 10 * cock);

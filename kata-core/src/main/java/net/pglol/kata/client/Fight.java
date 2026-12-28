@@ -143,6 +143,10 @@ public final class Fight {
      */
     static Vector3f spinReach(Move m, boolean right) {
         float hx = right ? -1.9f : 1.9f, out_ = right ? -1 : 1;
+        if (Fighting.flip(m) == 3) { // a corkscrew's leg goes out ahead and to its own side (see FlipForm)
+            double a = Math.toRadians(FlipForm.REACH);
+            return new Vector3f((float) (out_ * Math.sin(a) * 11.9), 12, (float) (-Math.cos(a) * 11.9));
+        }
         return switch (m.path()) {
             case BACK_KICK -> new Vector3f(hx, 12.5f, 11.8f);
             case ROUNDHOUSE -> new Vector3f(hx + out_ * 11.2f, 10.5f, -1.5f);
@@ -150,11 +154,25 @@ public final class Fight {
         };
     }
 
+    /** A new move: whatever turn the last one was still in is over (a jab straight after a spin went round a lap of its own). */
+    private static void unspin(int id) {
+        SPIN.remove(id);
+        SPIN_FROM.remove(id);
+        SPIN_AT.remove(id);
+    }
+
+    /** Where a spinning fist (or elbow) is held out, in the body's own frame: out to its side, carried round by the turn. */
+    private static Vector3f spinFist(Move m, float out_) {
+        return m.path() == Path.ELBOW ? new Vector3f(out_ * 11, 2, -2) : new Vector3f(out_ * 15.5f, 3, -5);
+    }
+
     /** The body's turn at which a spinning kick's leg points straight at them (see spinReach). */
     static float spinContact(Move m, boolean right) {
-        Vector3f e = spinReach(m, right);
+        Vector3f e = m.path() == Path.BACKFIST || m.path() == Path.ELBOW ? spinFist(m, right ? -1 : 1) : spinReach(m, right);
         if (e == null) return Float.NaN;
-        return (float) Math.toDegrees(Math.atan2(e.x, -e.z));
+        // (A fist is a little behind the body that carries it: the body goes a little further round by then.)
+        float ahead = m.leg() ? 0 : 18 * spinDir(m, right);
+        return (float) Math.toDegrees(Math.atan2(e.x, -e.z)) + ahead;
     }
 
     public static boolean guarding() {
@@ -162,6 +180,22 @@ public final class Fight {
     }
 
     /** Throwing a strike or winding one up. */
+    /** How far this body is into turning itself over or round with a strike (0 to 1): it's thrown there on purpose. */
+    static float tumbling(PlayerEntity p) {
+        Move m;
+        float s;
+        if (mine(p)) {
+            m = cur;
+            s = m != null ? secs(curStart) : 0;
+        } else {
+            Act a = MOVES.get(p.getId());
+            m = a != null ? a.move : null;
+            s = a != null ? secs(a.start) : 0;
+        }
+        if (m == null || s > m.length() || Fighting.flip(m) == 0 && !(m.leg() && m.turns())) return 0;
+        return MathHelper.clamp(Math.min(s / 0.08f, (m.length() - s) / 0.12f), 0, 1);
+    }
+
     /** A kick (or a knee) in progress on this body: its legs are the kick's. */
     static boolean kicking(net.minecraft.entity.LivingEntity e) {
         if (e instanceof PlayerEntity p && mine(p)) return cur != null && cur.leg();
@@ -957,9 +991,9 @@ public final class Fight {
         dashTick(p);
         if (pendingHopMove != null) {
             if (cur != pendingHopMove) pendingHopMove = null; // became the heavy (or something else): no hop
-            else if (!pressing) {
+            else if ((cur.heavy() || !pressing) && (Fighting.flip(cur) == 0 || secs(curStart) >= cur.contactOf(0) * FlipForm.takeoff(cur))) {
                 Vec3d v = p.getVelocity();
-                float hop = pendingHop * (Fighting.flip(cur) == 2 ? 0.72f : 1);
+                float hop = pendingHop * (Fighting.flip(cur) == 3 ? 0.88f : 1);
                 p.setVelocity(v.x, hop, v.z);
                 p.setOnGround(false);
                 hopping = true;
@@ -1109,7 +1143,13 @@ public final class Fight {
                         pendingHeavy = power;
                         strikeNote(p, String.format(java.util.Locale.ROOT, "heavy released at %.2f power: waiting for %s", power, cur != null ? cur.id() + " to end" : "the beat"));
                     } else begin(p, Deck.pick(row(p), true, 0), power);
-                } else if (!pressFired) light(p);
+                } else if (!pressFired) {
+                    boolean idle = cur == null;
+                    float down = secs(pressAt);
+                    light(p);
+                    // (The time the button was down counts towards the wind-up, so it lands no later for the wait.)
+                    if (idle && cur != null && !cur.turns() && Fighting.flip(cur) == 0) curStart -= (long) (Math.min(down, cur.contact() * 0.3f) * 1e9);
+                }
                 pressFired = false;
             } else if (charging && airborne(p) && !pressInAir && !hopTakenBack) {
                 // A charge from the ground doesn't carry into the air (no smash from a jump while holding).
@@ -1135,10 +1175,14 @@ public final class Fight {
                         if (p.getVelocity().y > 0) p.setVelocity(p.getVelocity().x, 0, p.getVelocity().z);
                     }
                     net.pglol.kata.client.Move.stamina = Math.min(1, net.pglol.kata.client.Move.stamina + curCost);
+                    if (cur.turns()) stanceTo(curStance); // (a spin had already turned you: back as you were, or the heavy's the front one)
                     cur = null;
                     lungeTicks = 0;
                     chain = Math.max(0, chain - 1);
                 }
+                // Held from your back stance: the spin this press threw has already landed, facing them. Round again
+                // for the heavy you were asking for, not the front one.
+                else if (pressFired && cur != null && cur.turns()) queuedStance = curStance;
                 pressFired = false;
                 charging = true;
                 pendingLight = false;
@@ -1164,10 +1208,11 @@ public final class Fight {
                 float late = c + (cur.heavy() ? 0.12f : 0.08f);
                 // A kick's leg stays out after its moment (the recoil comes after): still extended, it still
                 // hits whoever walks into it, through the first half of the recovery.
-                if (cur.leg() && nextHit == cur.hits() - 1) late = Math.max(late, c + (cur.length() - c) * 0.5f);
+                if (cur.leg() && nextHit == cur.hits() - 1) late = Fighting.flip(cur) != 0 ? c + 0.06f // (a flip's foot has gone by: it lands as it passes or not at all)
+                    : Math.max(late, c + (cur.length() - c) * 0.5f);
                 // A kick only counts once the leg's on its way out (the last third before full extension): the leg
                 // lifting into its chamber, or turning through a spin, isn't the kick yet.
-                float open = c - cur.contact() * (cur.leg() ? 0.3f : 0.85f);
+                float open = c - cur.contact() * (cur.path() == Path.UPPER ? 0.14f : Fighting.flip(cur) != 0 || cur.leg() && cur.turns() ? 0.08f : KickForm.fits(cur) ? 0.16f : cur.leg() ? 0.3f : 0.5f); // (not while the body's still coiled: the hold would show the crouch, not the blow)
                 boolean bodyOfLeg = !cur.leg() || cur.path() == Path.KNEE; // (a kick lands with the shin and foot; a knee with the knee)
                 if (drawn && s >= open && s <= late) {
                     var others = nearby(p);
@@ -1334,7 +1379,9 @@ public final class Fight {
             // (the body's already moving on): the string reads as one motion, not a list of moves.
             // The next takes over from the strike at its full length, the moment it's been seen to land; missed,
             // part way back (still quicker than standing up out of it first).
-            float shown = cur.contactOf(cur.hits() - 1) + (cur.leg() ? 0.1f : 0.07f);
+            float shown = Fighting.flip(cur) != 0 ? cur.length() * 0.88f // (never out of a flip half way over)
+                : cur.turns() ? MathHelper.lerp(0.7f, cur.contactOf(cur.hits() - 1), cur.length()) // (nor out of a spin with your back turned)
+                : cur.contactOf(cur.hits() - 1) + (cur.path() == Path.UPPER ? 0.14f : cur.leg() ? 0.1f : 0.07f);
             boolean flow = pendingLight && nextHit >= cur.hits() && !cur.heavy() && s >= (curLanded ? shown : Math.max(shown, cur.length() * 0.74f));
             if (s >= cur.length() || flow) {
                 endStance(cur, curStance);
@@ -1431,19 +1478,24 @@ public final class Fight {
         pressing = true;
         pressAt = clock();
         pressInAir = airborne(p); // a smash comes only from a press made in the air
-        // The light goes on the press itself, not on letting go (no waiting to see if it's a hold). Held
-        // on past that, it becomes the heavy's wind-up instead (see the charge below).
+        // The light goes as the button comes up; held on past a click, it's the heavy, and only ever the heavy. (Thrown on
+        // the press and taken back for the heavy, half a jab was seen every time.) The press isn't lost: see the release.
         pressFired = false;
         if (cur == null && !charging && clock() >= readyAt) {
-            light(p);
-            pressFired = cur != null;
-            inputNote(p, "click: " + (cur != null ? cur.id() + " thrown" : "nothing thrown (see STRIKE)"));
+            inputNote(p, "click: down");
         } else inputNote(p, "click: held for now (" + (charging ? "a heavy charging" : cur != null ? cur.id() + " still going" : String.format(java.util.Locale.ROOT, "%.2fs till the beat", (readyAt - clock()) / 1e9)) + "); a light on release or a heavy if held");
         return true;
     }
 
     private static void light(ClientPlayerEntity p) {
         if (staggered()) return;
+        // Your launcher landed and you're about to go up after them: it's the first of the air string, not one more from
+        // the floor (which left them up there on their own).
+        if (followAt != 0 || secs(launchAt) < 0.15f && !airborne(p)) {
+            pendingLight = true;
+            pendingSince = clock();
+            return;
+        }
         // A heavy being held or waiting to go: this press is the heavy's, not another light.
         if (charging || pendingHeavy >= 0) {
             pendingLight = false;
@@ -1586,7 +1638,7 @@ public final class Fight {
         // A ground heavy: the hold was its wind-up (the load shown while charging), so it goes from
         // there straight through to the hit, not winding up all over again.
         // (A spinning one keeps its whole turn: the spin is timed from the start; other kicks skip less.)
-        if (m.heavy() && m.from() != Fighting.From.AIR && !m.turns()) curStart -= (long) (m.contact() * (m.leg() ? 0.3f : 0.6f) * 1e9);
+        if (m.heavy() && m.from() != Fighting.From.AIR && !m.turns()) curStart -= (long) (m.contact() * (m.leg() ? 0.3f : m.path() == Path.UPPER ? 0.35f : 0.6f) * 1e9); // (an uppercut's scoop is most of it, and it has to step in under them)
         nextHit = 0;
         passGap = Double.MAX_VALUE;
         limbNow = limbPrev = limbMid = limbMidPrev = limbRoot = null;
@@ -1596,6 +1648,7 @@ public final class Fight {
         }
         boolean right = Fighting.rightLimb(m, stance, 0);
         // A spinning strike turns you as you throw it, its side leading the turn.
+        unspin(p.getId());
         if (m.turns()) {
             SPIN.put(p.getId(), spinDir(m, right));
             SPIN_AT.put(p.getId(), spinContact(m, right));
@@ -1642,14 +1695,14 @@ public final class Fight {
             startLunge(p, m);
             // A flying kick: up off the floor with it (it floats at the top, see lungeTick).
             float hop = launcher ? 0 : Fighting.hop(m); // (the launcher stays planted)
-            if (hop > 0 && !m.heavy() && pressing) {
+            if (hop > 0 && (!m.heavy() && pressing || Fighting.flip(m) != 0)) {
+                // (A flip dips first and springs out of it: see the tick.)
                 // Thrown on the press: it only leaves the ground once the press is plainly a light (let go),
                 // so a hold that turns into a heavy charges on the ground, not mid-hop.
                 pendingHop = hop;
                 pendingHopMove = m;
             } else if (hop > 0) {
                 Vec3d v = p.getVelocity();
-                if (Fighting.flip(m) == 2) hop *= 0.72f; // over forwards: just enough to turn over, then down on them
                 p.setVelocity(v.x, hop * (m.heavy() ? 0.85f + 0.15f * curPower : 1), v.z);
                 p.setOnGround(false);
                 hopping = true;
@@ -1718,12 +1771,13 @@ public final class Fight {
         // One on one: a strike steps you in, it doesn't fly you across to them (closing distance is your feet's job).
         // (Someone you've just hit is still going back from it: you go with them, or the next one falls short.)
         boolean onThem = tg != null && tg.getId() == lastStruck && secs(lastStruckAt) < 1.2f;
-        if (crowd < 2 && m != Fighting.RUN_THRUST) max = onThem ? Math.max(max, m.heavy() ? 1.7 : 1.25) : Math.min(max, m.heavy() ? 0.95 : 0.65);
+        if (crowd < 2 && m != Fighting.RUN_THRUST) max = onThem ? Math.max(max, m.heavy() ? 1.7 : 1.25) : Math.min(max, m.heavy() ? 0.95 : m.leg() ? 0.85 : 0.65);
+        if (Fighting.flip(m) != 0 || m.leg() && m.turns()) max = Math.max(max, m.heavy() ? 1.6 : 1.2); // (thrown with the whole body: it carries)
         // A dropkick is a leap: the whole body thrown at them, as far as it takes to go through them.
         boolean leap = m.path() == Path.DROPKICK && Fighting.hop(m) > 0;
         if (leap) max = 2.6;
         lungeTurn = Math.min(1.4f, Fighting.lungeScale(m));
-        double stop = m.path() == Path.DROPKICK ? 0.8 : m.leg() ? 1.2 : 1.05; // centre to centre where the limb lands at full extension
+        double stop = m.path() == Path.DROPKICK ? 0.8 : m.path() == Path.KNEE || m.path() == Path.ELBOW ? 0.85 : m.leg() ? Fighting.flip(m) != 0 || m.turns() && m.heavy() ? 0.95 : 1.2 : m.path() == Path.UPPER ? 0.9 : 1.05; // centre to centre where the limb lands at full extension
         if (tg != null) {
             Vec3d to = tg.getPos().subtract(p.getPos()).multiply(1, 0, 1);
             double d = to.length();
@@ -1976,7 +2030,7 @@ public final class Fight {
         // A ground move's hop: once its last blow has gone, straight back down (heavier than a jump's fall).
         if (hopLanding) {
             if (p.isOnGround() || p.isTouchingWater() || p.isClimbing()) hopLanding = false;
-            else if (cur == null || secs(curStart) > cur.contactOf(cur.hits() - 1)) {
+            else if (cur == null || secs(curStart) > (Fighting.flip(cur) % 2 == 1 ? cur.length() * 0.7f : cur.contactOf(cur.hits() - 1))) { // (a flip: not till it's most of the way over)
                 Vec3d hv = p.getVelocity();
                 if (hv.y > -0.9) p.setVelocity(hv.x, Math.min(hv.y, 0) - 0.12, hv.z);
                 hangUntil = 0;
@@ -1987,9 +2041,8 @@ public final class Fight {
         if (hopping) {
             if (cur == null || p.isOnGround() && !floatJustStarted(p)) hopping = false;
             else if (Fighting.flip(cur) == 2) {
-                // The somersault heel: no hanging at the top; the heel drives down on them.
+                // The somersault heel: no hanging at the top; the heel comes down on them with the fall (never yanked down out of the turn).
                 floated = true;
-                if (secs(curStart) >= cur.contact() * 0.8f && p.getVelocity().y > -0.5) p.setVelocity(p.getVelocity().x, -0.5, p.getVelocity().z);
             } else if (!floated && p.getVelocity().y < 0.06) {
                 floated = true;
                 float left = cur.length() - secs(curStart);
@@ -2018,7 +2071,7 @@ public final class Fight {
                     }
                 }
             }
-            if (d < (cur.path() == Path.DROPKICK ? 0.75 : cur.leg() ? 1.1 : 0.95)) lungeLeft = 0; // there (in the limb's reach): no further, or you'd be in them
+            if (d < (cur.path() == Path.DROPKICK ? 0.75 : cur.path() == Path.KNEE || cur.path() == Path.ELBOW ? 0.8 : cur.leg() ? Fighting.flip(cur) != 0 || cur.turns() && cur.heavy() ? 0.9 : 1.1 : cur.path() == Path.UPPER ? 0.85 : 0.95)) lungeLeft = 0; // there (in the limb's reach): no further, or you'd be in them
         }
         // Front-loaded: the first tick takes the biggest share (a burst), tailing off into the strike.
         int done = lungeTotal - lungeTicks;
@@ -2075,7 +2128,7 @@ public final class Fight {
         pushTarget = at;
         pushTicks = m.heavy() ? 8 : 7;
         pushFrom = clock() + (long) (stop * 1e9);
-        pushGap = m.leg() ? 1.15 : 0.95;
+        pushGap = m.path() == Path.KNEE || m.path() == Path.ELBOW ? 0.85 : m.leg() ? 1.15 : 0.95;
     }
 
     private static void pushOnTick(ClientPlayerEntity p) {
@@ -2107,6 +2160,59 @@ public final class Fight {
 
     /** Who's held still by a landing strike, until when (fight clock). */
     private static final Map<Integer, Long> FREEZE = new HashMap<>();
+
+    /** Someone else's strike that has landed but isn't shown landing yet: held when it is. */
+    private static final class Landing {
+        final Move move;
+        final float stop;
+        final long at;
+        boolean drawn;
+
+        Landing(Move move, float stop, long at) {
+            this.move = move;
+            this.stop = stop;
+            this.at = at;
+        }
+    }
+
+    private static final Map<Integer, Landing> LANDINGS = new HashMap<>();
+
+    /**
+     * Someone else's strike landed. The word of it gets here ahead of the move as it's shown (the wind-up comes a
+     * little late), and held there and then the body stuck half way round and leapt on after. So it goes on to the
+     * blow first, half the gap made up at once and the rest as it comes, and is held there.
+     */
+    private static void land(int id, float stop) {
+        Act was = MOVES.get(id);
+        float gap = was == null || was.move.hits() != 1 ? 0 : was.move.contact() - secs(was.start);
+        if (gap < 0.01f) {
+            if (was != null) MOVES.put(id, new Act(was.move, was.stance, was.power, was.start + (long) (stop * 1e9)));
+            freeze(id, stop);
+            return;
+        }
+        MOVES.put(id, new Act(was.move, was.stance, was.power, was.start - (long) (gap * 0.5e9)));
+        if (LANDINGS.size() > 64) LANDINGS.clear();
+        LANDINGS.put(id, new Landing(was.move, stop, clock() + (long) (gap * 0.5e9)));
+    }
+
+    /** Before each drawing of a body: a strike on its way to the blow is drawn at it once, then held. */
+    static void landing(int id) {
+        Landing l = LANDINGS.get(id);
+        if (l == null || clock() < l.at) return;
+        Act was = MOVES.get(id);
+        if (was == null || was.move != l.move || clock() - l.at > 200_000_000L) { // (on to something else, or out of sight since)
+            LANDINGS.remove(id);
+            return;
+        }
+        long blow = clock() - (long) (l.move.contact() * 1e9);
+        if (l.drawn) {
+            LANDINGS.remove(id);
+            blow += (long) (l.stop * 1e9);
+            freeze(id, l.stop);
+        }
+        l.drawn = true;
+        MOVES.put(id, new Act(was.move, was.stance, was.power, blow));
+    }
 
     /** Held in a hit-stop right now (the body's pose doesn't move). */
     public static boolean frozen(Entity e) {
@@ -2290,9 +2396,7 @@ public final class Fight {
                 }
             }
             if (best >= 0) {
-                Act was = MOVES.get(best);
-                MOVES.put(best, new Act(was.move, was.stance, was.power, was.start + (long) (stop * 1e9)));
-                freeze(best, stop);
+                land(best, stop);
             } else {
                 for (Entity o : mc.world.getOtherEntities(he, he.getBoundingBox().expand(4))) {
                     if (o instanceof net.pglol.kata.Dummy d && d.move() >= 0) {
@@ -2897,11 +3001,13 @@ public final class Fight {
      * while you're in a fight and not throwing, blocking or reeling, eased out otherwise. Standing, the whole
      * stance; on the move, the upper body's (the legs walk) and the kicker's bounce.
      */
-    static void styleLayer(PlayerEntity p, float td, Pose out) {
+    static void styleLayer(PlayerEntity p, float td, float dt, Pose out) {
         boolean busy = mine(p) ? cur != null || charging || guard : (MOVES.containsKey(p.getId()) && secs(MOVES.get(p.getId()).start) < MOVES.get(p.getId()).move.length()) || GUARDS.getOrDefault(p.getId(), false);
         boolean on = engaged(p) && !busy && !staggered(p) && p.isOnGround();
         float w = STANCE_W.getOrDefault(p.getId(), 0f);
-        w += ((on ? 1 : 0) - w) * 0.12f;
+        // By the clock, not by the frame: at 30 frames a second it was still pulling the body back to its stance as the
+        // blow landed. Out of the way at once for a strike (the join between the two is Fluid's).
+        w += ((on ? 1 : 0) - w) * (1 - (float) Math.exp(-dt * (busy ? 45 : 15)));
         STANCE_W.put(p.getId(), w);
         if (STANCE_W.size() > 256) STANCE_W.clear();
         if (w < 0.01f) return;
@@ -2924,8 +3030,7 @@ public final class Fight {
         Bone[] upper = {Bone.ROOT, Bone.CHEST, Bone.HEAD, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM};
         Bone[] all = {Bone.ROOT, Bone.CHEST, Bone.HEAD, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM, Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN};
         for (Bone b : moving ? upper : all)
-            out.set(b, MathHelper.lerp(w, out.get(b, Pose.PITCH), want.get(b, Pose.PITCH)), MathHelper.lerp(w, out.get(b, Pose.YAW), want.get(b, Pose.YAW)),
-                MathHelper.lerp(w, out.get(b, Pose.ROLL), want.get(b, Pose.ROLL)));
+            toward(out, b, w, want.get(b, Pose.PITCH), want.get(b, Pose.YAW), want.get(b, Pose.ROLL)); // (as one turn: number by number, a turned back went over sideways)
         if (!moving) out.offset[1] += (want.offset[1] - out.offset[1]) * w;
         String base = st.substring(st.indexOf(':') + 1);
         if (base.equals("tenkyaku")) {
@@ -2938,10 +3043,10 @@ public final class Fight {
     private static final Map<Integer, Float> WINDED_W = new HashMap<>();
 
     /** Out of breath (anyone's, as their game says): bent over a little, the shoulders heaving with each breath. */
-    static void breathLayer(PlayerEntity p, float td, Pose out) {
+    static void breathLayer(PlayerEntity p, float td, float dt, Pose out) {
         boolean on = windedOf(p) && p.isOnGround() && Parkour.view(p).mode() == Parkour.Mode.NONE && !(mine(p) ? cur != null : MOVES.containsKey(p.getId()) && secs(MOVES.get(p.getId()).start) < MOVES.get(p.getId()).move.length());
         float w = WINDED_W.getOrDefault(p.getId(), 0f);
-        w += ((on ? 1 : 0) - w) * 0.08f;
+        w += ((on ? 1 : 0) - w) * (1 - (float) Math.exp(-dt * 10));
         WINDED_W.put(p.getId(), w);
         if (WINDED_W.size() > 256) WINDED_W.clear();
         if (w < 0.01f) return;
@@ -3122,7 +3227,8 @@ public final class Fight {
             Physique.blocked(entity, (a & 1) != 0, false);
             int by = a >>> 6;
             if (by > 0) {
-                freeze(by, 0.07f);
+                if (mc.player != null && by == mc.player.getId()) freeze(by, 0.07f);
+                else land(by, 0.07f);
                 if (mc.player != null && by == mc.player.getId()) Physique.bounced(by, lastRight, lastLeg);
                 else Physique.bounced(by, true, false);
             }
@@ -3303,6 +3409,7 @@ public final class Fight {
                     if (kind == KataNet.WINDUP || !showing) {
                         int st = STANCES.getOrDefault(entity, Fighting.TR);
                         MOVES.put(entity, new Act(m, st, ((a >> 9) & 0x7F) / 100f, clock()));
+                        unspin(entity);
                         if (m.turns()) {
                             SPIN.put(entity, spinDir(m, (a & 1 << 8) != 0));
                             SPIN_AT.put(entity, spinContact(m, (a & 1 << 8) != 0));
@@ -3460,8 +3567,10 @@ public final class Fight {
             // exactly as it lands, not a snap.
             float from = SPIN_FROM.computeIfAbsent(p.getId(), k -> TURN.getOrDefault(p.getId(), 0f));
             float to = want;
-            while (spin > 0 && to < from + 60) to += 360;
-            while (spin < 0 && to > from - 60) to -= 360;
+            // (Already turned away, it only has to come back round to them: no lap on top of that.)
+            float least = Math.abs(from) > 40 ? 20 : 60;
+            while (spin > 0 && to < from + least) to += 360;
+            while (spin < 0 && to > from - least) to -= 360;
             Move m;
             float s;
             if (mine(p)) {
@@ -3476,25 +3585,25 @@ public final class Fight {
             if (m != null && at != null && !Float.isNaN(at)) {
                 // A spinning kick: the body turns until the leg's line is on them as it lands (the kick
                 // goes out of the turn, not after it), then carries on round while the leg comes back.
-                float ac = from + spin * 90;
-                ac = ac + spin * MathHelper.floorMod(spin * (at - ac), 360f); // the next time round it's on them, at least a quarter turn in
+                float ac = from + spin * 45; // (a quarter turn sent a back kick from the back stance round once more: two turns in a blur)
+                ac = ac + spin * MathHelper.floorMod(spin * (at - ac), 360f); // the next time round it's on them, at least an eighth of a turn in
                 while (spin > 0 && to < ac + 25) to += 360;
                 while (spin < 0 && to > ac - 25) to -= 360;
                 float cT = Math.max(0.05f, m.contact()), T = Math.max(cT + 0.1f, m.length() * 0.8f);
                 if (s <= cT) {
                     float x = MathHelper.clamp(s / cT, 0, 1);
-                    c = from + (ac - from) * x * x; // winding up into it, fastest as it lands
+                    c = from + (ac - from) * (0.35f * x + 0.65f * x * x); // winding up into it, fastest as it lands, never a flick
                 } else {
                     float y = MathHelper.clamp((s - cT) / (T - cT), 0, 1);
                     // On through, easing out; as fast at the start as it came in (no hitch at contact).
-                    float n = Math.abs(to - ac) < 1 ? 1 : MathHelper.clamp(2 * (ac - from) / cT * (T - cT) / (to - ac), 1, 3);
+                    float n = Math.abs(to - ac) < 1 ? 1 : MathHelper.clamp(1.65f * (ac - from) / cT * (T - cT) / (to - ac), 1, 3);
                     c = ac + (to - ac) * (1 - (float) Math.pow(1 - y, n));
                 }
                 TURN.put(p.getId(), c);
                 return c;
             }
             float prog = m == null ? 1 : MathHelper.clamp(s / m.contact(), 0, 1);
-            float e = prog < 0.5f ? 4 * prog * prog * prog : 1 - (float) Math.pow(-2 * prog + 2, 3) / 2;
+            float e = prog * prog * (3 - 2 * prog); // (even enough to follow all the way round)
             c = from + (to - from) * e;
             TURN.put(p.getId(), c);
             return c;
@@ -3871,30 +3980,24 @@ public final class Fight {
             return;
         }
 
+        if (m.path() == Path.UPPER) {
+            UpperForm.pose(out, m, u, c, k, wind, right, aim, p.isOnGround());
+            if (wind <= 0) trail(p.getId(), right ? Ragdoll.RH : Ragdoll.LH, m.heavy());
+            handEnds(p, out, right, td, pos, bodyYaw);
+            return;
+        }
+
         // The body behind a hand strike.
         float twist = (switch (m.path()) {
             case STRAIGHT -> m.lead() ? 24 : 40; // the shoulder goes in behind the fist
             case HOOK -> 30;
-            case UPPER -> 18;
             case OVERHAND, PALM -> 32;
             case SUPERMAN -> 20;
             default -> 0; // spinning strikes: the spin itself turns the body (see bodyTurn)
         }) * mass;
         out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + sign * twist * kChest);
         out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + sign * twist * 0.5f * kHips);
-        if (m.path() == Path.UPPER) {
-            // Dip into the legs, then drive up through them onto the toes, chest rising and leaning back.
-            // (A quick dip, then the whole drive up: the legs, hips and chest snap up behind the fist.)
-            float dip = k < 0 ? Math.min(1, -k / 0.3f) : k < 0.15f ? 1 : 1 - ease((k - 0.15f) / 0.3f);
-            float rise = k > 0.15f ? 1 - (float) Math.pow(1 - Math.min(1, (k - 0.15f) / 0.5f), 3) : 0;
-            out.offset[1] += 3.0f * dip * mass - 2.4f * rise * mass;
-            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 16 * dip - 18 * rise);
-            out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + sign * 14 * rise * kChest); // the hip turns into it
-            out.set(Bone.RIGHT_SHIN, Pose.PITCH, out.get(Bone.RIGHT_SHIN, Pose.PITCH) + 35 * dip);
-            out.set(Bone.LEFT_SHIN, Pose.PITCH, out.get(Bone.LEFT_SHIN, Pose.PITCH) + 35 * dip);
-            out.set(Bone.RIGHT_LEG, Pose.PITCH, out.get(Bone.RIGHT_LEG, Pose.PITCH) - 18 * dip);
-            out.set(Bone.LEFT_LEG, Pose.PITCH, out.get(Bone.LEFT_LEG, Pose.PITCH) - 18 * dip);
-        } else if (m.path() == Path.SUPERMAN) {
+        if (m.path() == Path.SUPERMAN) {
             // Flying in flat: the body tips forward behind the fist, the legs trailing.
             out.set(Bone.ROOT, Pose.PITCH, out.get(Bone.ROOT, Pose.PITCH) + 45 * Math.max(0, k));
             out.set(Bone.RIGHT_LEG, Pose.PITCH, out.get(Bone.RIGHT_LEG, Pose.PITCH) + 35 * Math.max(0, k));
@@ -3957,16 +4060,18 @@ public final class Fight {
         Vector3f fist;
         if (m.path() == Path.BACKFIST) {
             // The arm swings out wide to its side and the spin carries it round into them, back of the fist first.
-            fist = new Vector3f(guardFist).lerp(new Vector3f(out_ * 15.5f, 3, -3), Math.max(0, k));
+            // (Held out in the body's own frame: it points at them as it lands, and goes on by.)
+            // A whole arm's length out from the shoulder, wherever the twist of the chest has put it: thrown out straight
+            // early in the turn, whipped round straight, and only folded again once it's well past them.
+            float back = c + (m.length() - c) * 0.45f;
+            float outW = s < c ? ease(MathHelper.clamp((s / c - 0.1f) / 0.45f, 0, 1)) : 1 - ease(MathHelper.clamp((s - back) / (m.length() - back), 0, 1));
+            Vector3f line = new Vector3f(out_, 0.05f, -0.3f).normalize().mul(12.5f).rotateY((float) Math.toRadians(out.get(Bone.ROOT, Pose.YAW)));
+            fist = new Vector3f(guardFist).lerp(Animator.armFrame(out).transformPosition(new Vector3f(shoulder)).add(line), outW);
         } else if (m.path() == Path.ELBOW) {
             // The elbow comes up level and out to the side, the fist tucked at the chest; the spin drives it in.
-            fist = new Vector3f(guardFist).lerp(new Vector3f(out_ * 2.5f, 2.5f, -4.5f), Math.max(0, k));
-        } else if (m.path() == Path.UPPER && k >= 0) {
-            // Down to the hip first, then up through the line.
-            Vector3f low = new Vector3f(out_ * 1.5f, 9, -4);
-            // Dropped low fast, then driven up hard (fast out of the bottom, arriving with everything in it).
-            fist = k < 0.15f ? new Vector3f(guardFist).lerp(low, ease(k / 0.15f))
-                : new Vector3f(low).lerp(aim, 1 - (float) Math.pow(1 - (k - 0.15f) / 0.85f, 2.2));
+            Vector3f at = new Vector3f(out_ * 2.5f, 2.5f, -4.5f);
+            if (m.turns()) at.rotateY((float) Math.toRadians(out.get(Bone.ROOT, Pose.YAW)));
+            fist = new Vector3f(guardFist).lerp(at, Math.max(0, k));
         } else if (k < 0 && wind_) {
             // Senpu: the hand circles up and back beside the head before it comes in.
             float tl = Math.min(1, -k / 0.4f);
@@ -4006,6 +4111,7 @@ public final class Fight {
             Vector3f loaded = m.path() == Path.OVERHAND ? new Vector3f(out_, -0.5f, 0.6f) : new Vector3f(out_, -0.1f, 0.35f);
             pole = new Vector3f(out_ * 0.7f, 0.75f, 0.2f).lerp(loaded, ld);
         }
+        if (m.turns() && (m.path() == Path.ELBOW || m.path() == Path.BACKFIST)) pole.rotateY((float) Math.toRadians(out.get(Bone.ROOT, Pose.YAW)));
         Animator.reach(out, arm, fore, shoulder, fist, frame, 1, pole);
         if (mine(p) && wind > 0) HitDebug.charge(m, wind, k, out, right);
         if (wind_ && m.heavy() && m.path() == Path.PALM) {
@@ -4026,6 +4132,11 @@ public final class Fight {
             toward(out, shin, 1, 4, 0, 0);
         }
         if (m.from() == Fighting.From.AIR || m.heavy() || wind_) trail(p.getId(), right ? Ragdoll.RH : Ragdoll.LH, m.heavy());
+        handEnds(p, out, right, td, pos, bodyYaw);
+    }
+
+    /** Where your own striking arm is this frame, for what it touches. */
+    private static void handEnds(PlayerEntity p, Pose out, boolean right, float td, Vec3d pos, float bodyYaw) {
         if (mine(p) && cur != null) {
             limbPrev = limbNow;
             limbTd = td;
@@ -4044,6 +4155,12 @@ public final class Fight {
      */
     private static void kick(PlayerEntity p, Pose out, Move m, float k, boolean right, float out_, float sign, float mass, Vector3f aim, Vec3d pos, float bodyYaw) {
         float kk = Math.max(0, k);
+        if (Fighting.flip(m) != 0 && moveWind <= 0) {
+            FlipForm.pose(out, m, moveS, right);
+            if (m.from() != Fighting.From.AIR) FlipForm.lift(out, m, moveS, above(p, pos));
+            kickEnds(p, out, m, right, pos, bodyYaw);
+            return;
+        }
         if (KickForm.fits(m)) {
             KickForm.pose(out, m, kk, right, aim);
             kickEnds(p, out, m, right, pos, bodyYaw);
@@ -4224,7 +4341,6 @@ public final class Fight {
         }
         if (wind_) senpuLegs(out, m, kk, right, out_);
         if (Fighting.hop(m) > 0 && !p.isOnGround()) flyTuck(out, m, kk, right);
-        if (Fighting.flip(m) != 0 && moveWind <= 0) flyFlip(out, m, moveS, right);
         kickEnds(p, out, m, right, pos, bodyYaw);
     }
 
@@ -4282,16 +4398,14 @@ public final class Fight {
             }
             case BACKFIST -> {
                 // Out to the side at shoulder height, straight; the turn of the body carries it round.
-                toward(out, arm, load, -40, 0, outR * 30);
-                toward(out, arm, hit, -88, 0, outR * 78);
-                toward(out, fore, hit, 6, 0, 0);
+                // (The arm itself is solved: see spinFist.)
                 toward(out, oArm, hit, -30, 0, -outR * 10);
                 toward(out, oFore, hit, 100, 0, 0);
             }
             case ELBOW -> {
                 // Folded tight, raised level, the elbow point leading the spin.
-                toward(out, arm, hit, -92, 0, outR * 35);
-                toward(out, fore, hit, 140, 0, 0);
+                if (!m.turns()) toward(out, arm, hit, -92, 0, outR * 35);
+                if (!m.turns()) toward(out, fore, hit, 140, 0, 0);
             }
             default -> { }
         }
@@ -4356,100 +4470,11 @@ public final class Fight {
     /** The move being drawn right now: seconds in, and how charged its wind-up (for kick's flips). */
     private static float moveS, moveWind;
 
-    /**
-     * The whole body turning over through a kick, about the waist:
-     *  - back: a moonsault. Laid back and over, so the kicking foot sweeps up through them and over the
-     *    top (a flash kick), coming round to land on the feet.
-     *  - front: a somersault, heel coming down over the top onto them.
-     *  - corkscrew: a butterfly twist, the body laid out flat and spun round through the turn.
-     * Over 85% of the move, slow at the ends, fast through the middle where the kick lands.
-     */
-    private static void flyFlip(Pose out, Move m, float s, boolean right) {
-        float L = Math.max(0.1f, m.length()), u = MathHelper.clamp(s / L, 0, 1), c = MathHelper.clamp(m.contact() / L, 0.2f, 0.8f);
-        Bone leg = right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, shin = right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN;
-        Bone sLeg = right ? Bone.LEFT_LEG : Bone.RIGHT_LEG, sShin = right ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN;
-        float side = right ? 1 : -1; // a leg's outward roll (right +)
-        float air = MathHelper.clamp(Math.min(u / 0.12f, (1 - u) / 0.15f), 0, 1); // off the ground through the middle
-        out.set(Bone.RIGHT_ARM, Pose.ROLL, out.get(Bone.RIGHT_ARM, Pose.ROLL) + 40 * air);
-        out.set(Bone.LEFT_ARM, Pose.ROLL, out.get(Bone.LEFT_ARM, Pose.ROLL) - 40 * air);
-        switch (Fighting.flip(m)) {
-            case 1 -> {
-                // The moonsault: laid back and over; the kicking leg goes up straight and sweeps up through
-                // them as the body turns over (the flash kick), folds to land, the other tucked throughout.
-                float legP, shinP;
-                if (u < 0.12f) {
-                    legP = -20 * (u / 0.12f);
-                    shinP = 10;
-                } else if (u < c) {
-                    legP = MathHelper.lerp(ease((u - 0.12f) / (c - 0.12f)), -20, -155);
-                    shinP = 4;
-                } else if (u < c + 0.1f) {
-                    legP = -155;
-                    shinP = 4;
-                } else if (u < 0.85f) {
-                    float k = ease((u - c - 0.1f) / Math.max(0.05f, 0.75f - c));
-                    legP = MathHelper.lerp(k, -155, -60);
-                    shinP = MathHelper.lerp(k, 4, 80);
-                } else {
-                    float k = ease((u - 0.85f) / 0.15f);
-                    legP = MathHelper.lerp(k, -60, 0);
-                    shinP = MathHelper.lerp(k, 80, 5);
-                }
-                toward(out, leg, 1, legP, 0, side * 6);
-                toward(out, shin, 1, shinP, 0, 0);
-                toward(out, sLeg, air, -70, 0, -side * 8);
-                toward(out, sShin, air, 112, 0, 0);
-                out.offset[1] -= 6 * air;
-                tipAboutWaist(out, new Vector3f(1, 0, 0), -360 * ease(MathHelper.clamp((u - 0.1f) / 0.78f, 0, 1)));
-            }
-            case 2 -> {
-                // The somersault heel: over forwards tucked tight, coming out of it with the kicking leg up
-                // straight overhead, and the heel chopped down onto them.
-                float flipEnd = Math.max(0.3f, c - 0.14f);
-                float rot = 360 * ease(MathHelper.clamp((u - 0.06f) / (flipEnd - 0.06f), 0, 1));
-                float tuck = MathHelper.clamp(Math.min((u - 0.04f) / 0.1f, (flipEnd - u) / 0.08f), 0, 1);
-                float legP, shinP;
-                if (u < flipEnd - 0.08f) {
-                    legP = -85 * tuck;
-                    shinP = 118 * tuck;
-                } else if (u < c - 0.04f) {
-                    float k = ease((u - (flipEnd - 0.08f)) / Math.max(0.04f, c - 0.04f - (flipEnd - 0.08f)));
-                    legP = MathHelper.lerp(k, -85, -168);
-                    shinP = MathHelper.lerp(k, 118, 3);
-                } else if (u < c + 0.04f) {
-                    float k = ease((u - (c - 0.04f)) / 0.08f);
-                    legP = MathHelper.lerp(k, -168, -40); // the chop
-                    shinP = 3;
-                } else {
-                    float k = ease((u - c - 0.04f) / Math.max(0.05f, 1 - c - 0.04f));
-                    legP = MathHelper.lerp(k, -40, 0);
-                    shinP = MathHelper.lerp(k, 3, 5);
-                }
-                toward(out, leg, 1, legP, 0, side * 4);
-                toward(out, shin, 1, shinP, 0, 0);
-                toward(out, sLeg, tuck, -90, 0, 0);
-                toward(out, sShin, tuck, 120, 0, 0);
-                out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 28 * tuck);
-                out.offset[1] -= 7 * tuck;
-                tipAboutWaist(out, new Vector3f(1, 0, 0), rot);
-            }
-            case 3 -> {
-                // The butterfly twist: laid out flat on its side through the spin, the kicking leg straight
-                // out and round, the other trailing.
-                float mid = MathHelper.sin(MathHelper.PI * u);
-                float ext = MathHelper.clamp(1 - Math.abs(u - c) / 0.25f, 0, 1);
-                // Both legs kept straight through the turn (a bent knee spun round reads as a broken one).
-                toward(out, leg, 1, MathHelper.lerp(ext, -35, -85), 0, side * (18 + 22 * ext));
-                toward(out, shin, 1, 4, 0, 0);
-                toward(out, sLeg, mid, 12, 0, -side * 22);
-                toward(out, sShin, mid, 6, 0, 0);
-                out.set(Bone.RIGHT_ARM, Pose.ROLL, out.get(Bone.RIGHT_ARM, Pose.ROLL) + 15 * mid);
-                out.set(Bone.LEFT_ARM, Pose.ROLL, out.get(Bone.LEFT_ARM, Pose.ROLL) - 15 * mid);
-                out.offset[1] -= 5 * mid;
-                tipAboutWaist(out, new Vector3f(0, 0, 1), side * 75 * mid);
-            }
-            default -> { }
-        }
+    /** How far above the ground this body is drawn (blocks, up to three). */
+    private static float above(PlayerEntity p, Vec3d pos) {
+        var hit = p.getWorld().raycast(new net.minecraft.world.RaycastContext(pos.add(0, 0.1, 0), pos.add(0, -3, 0),
+            net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, p));
+        return (float) Math.max(0, pos.y - hit.getPos().y);
     }
 
     /** The kick's aim (model space: y down, -z ahead) kept at most maxUp degrees above level from the hip, and out at least 8 pixels. */
@@ -4520,11 +4545,17 @@ public final class Fight {
         }
         if (u < c) {
             // Kicks and follow-up hits: slow out of the chamber, fast through the target.
-            float x = Math.max(0, u / c);
-            return (float) Math.pow(x, 2.3);
+            float x = Math.max(0, u / c), from = hit > 0 ? kept(m) : 0;
+            return from + (1 - from) * (float) Math.pow(x, 2.3);
         }
         if (u < c + hold) return 1;
-        return 1 - ease(Math.min(1, (u - c - hold) / Math.max(0.04f, end - c - hold)));
+        float down = hit < m.hits() - 1 ? 1 - kept(m) : 1;
+        return 1 - down * ease(Math.min(1, (u - c - hold) / Math.max(0.04f, end - c - hold)));
+    }
+
+    /** Between two kicks of the same leg it only folds back to the knee (the body stays over with it), never down to the floor. */
+    private static float kept(Move m) {
+        return m.leg() && !m.alternate() ? 0.42f : 0;
     }
 
     /** The heavy someone would throw from this stance with the starter deck (for showing their wind-up). */
