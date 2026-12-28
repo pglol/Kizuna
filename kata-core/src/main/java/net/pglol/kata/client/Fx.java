@@ -77,7 +77,8 @@ public final class Fx {
         own(KataFx.MOTE, (x, y, z, v) -> mote(new Vec3d(x, y, z), v.multiply(16), 0xFFE9B0));
         own(KataFx.DROP, (x, y, z, v) -> drop(new Vec3d(x, y, z), v.multiply(16)));
         ParticleFactoryRegistry.getInstance().register(KataFx.CHUNK, (fx, w, x, y, z, vx, vy, vz) -> {
-            chunk(new Vec3d(x, y, z), new Vec3d(vx, vy, vz).multiply(14), fx.getBlockState());
+            // (Minecraft's own for a runner's heels say how hard, not how fast: 1.5 up, which taken as a speed sent them into the sky.)
+            chunk(new Vec3d(x, y, z), new Vec3d(vx, vy, vz).multiply(Math.abs(vy) >= 1 ? 0.45 : 14), fx.getBlockState());
             return null;
         });
     }
