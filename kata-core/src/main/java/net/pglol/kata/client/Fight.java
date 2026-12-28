@@ -3762,7 +3762,7 @@ public final class Fight {
         float c = m.contact();
         // Held out at full extension long enough to be seen (three or four frames even at 30), a kick a beat longer;
         // never more than half of what's left of the move.
-        float hold = Math.min((m.heavy() ? 0.11f : 0.09f) + (m.leg() ? 0.03f : 0), Math.max(0.04f, (end - c) * 0.5f));
+        float hold = Math.min((m.heavy() ? 0.11f : 0.09f) + (m.leg() ? m.heavy() ? 0.09f : 0.05f : 0), Math.max(0.04f, (end - c) * 0.5f));
         boolean near = Contact.guardNear(p, m.leg());
         float k = Contact.stopK(p.getId(), strikeK(m, u, c, end, hold, hit, wind), near); // blocked: stopped where it met the block
         // Into a raised guard: the limb meets it, it doesn't pass into it (whether it lands is the server's
@@ -4023,6 +4023,11 @@ public final class Fight {
      */
     private static void kick(PlayerEntity p, Pose out, Move m, float k, boolean right, float out_, float sign, float mass, Vector3f aim, Vec3d pos, float bodyYaw) {
         float kk = Math.max(0, k);
+        if (KickForm.fits(m)) {
+            KickForm.pose(out, m, kk, right, aim);
+            kickEnds(p, out, m, right, pos, bodyYaw);
+            return;
+        }
         Bone leg = right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, shin = right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN;
         Bone standShin = right ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN;
         Vector3f hip = new Vector3f(right ? -1.9f : 1.9f, 12, 0);
@@ -4046,7 +4051,6 @@ public final class Fight {
             case ROUNDHOUSE -> 45;
             case SIDE_KICK -> 70;
             case LOW_KICK -> 25;
-            case FRONT_KICK -> 28; // the hip pushed in behind the foot
             default -> 8;
         } * mass;
         float lean = rising ? -5 : switch (m.path()) {
@@ -4054,7 +4058,6 @@ public final class Fight {
             case KNEE -> 8;
             case DROPKICK -> 0;
             case SIDE_KICK -> -22;
-            case FRONT_KICK -> -24; // the chest back as the hip goes in
             default -> -14;
         };
         // The hips turn over the standing foot (it stays planted, the body pivoting on it), the chest
@@ -4071,7 +4074,7 @@ public final class Fight {
         out.set(standLeg, Pose.YAW, out.get(standLeg, Pose.YAW) - sign * hips * 0.6f * kk); // the foot stays pointing where it was
         out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + lean * kk);
         if (m.path() == Path.SIDE_KICK) out.set(Bone.CHEST, Pose.ROLL, out.get(Bone.CHEST, Pose.ROLL) - out_ * 18 * kk);
-        out.set(standShin, Pose.PITCH, out.get(standShin, Pose.PITCH) + (m.path() == Path.FRONT_KICK ? 24 : 14) * kk);
+        out.set(standShin, Pose.PITCH, out.get(standShin, Pose.PITCH) + 14 * kk);
         // Hands stay up to guard while the leg works.
         if (m.path() == Path.DROPKICK) {
             // Laid out behind both feet, the hips kept up at their height and carried forward into it (the
@@ -4201,7 +4204,12 @@ public final class Fight {
         if (wind_) senpuLegs(out, m, kk, right, out_);
         if (Fighting.hop(m) > 0 && !p.isOnGround()) flyTuck(out, m, kk, right);
         if (Fighting.flip(m) != 0 && moveWind <= 0) flyFlip(out, m, moveS, right);
-        if (m.from() == Fighting.From.AIR || m.heavy() || wind_) {
+        kickEnds(p, out, m, right, pos, bodyYaw);
+    }
+
+    /** Where the kick is, for its trail and for what it meets. */
+    private static void kickEnds(PlayerEntity p, Pose out, Move m, boolean right, Vec3d pos, float bodyYaw) {
+        if (m.from() == Fighting.From.AIR || m.heavy() || whirlwind(m)) {
             Vector3f[] jj = Ragdoll.joints(out);
             trail(p.getId(), m.path() == Path.KNEE ? (right ? Ragdoll.RK : Ragdoll.LK) : (right ? Ragdoll.RF : Ragdoll.LF), m.heavy());
         }
@@ -4573,9 +4581,13 @@ public final class Fight {
         React r = HITS.get(e.getId());
         if (r == null) return;
         boolean heavy = (r.packed & 1 << 8) != 0;
-        float dur = heavy ? 0.55f : 0.38f, s = secs(r.at);
+        float s = secs(r.at);
+        Path by = Path.values()[Math.min(Path.values().length - 1, (r.packed >> 2) & 0x1F)];
+        boolean thrust = by == Path.FRONT_KICK || by == Path.SIDE_KICK || by == Path.BACK_KICK || by == Path.DROPKICK; // a foot driven straight in
+        float dur = (heavy ? 0.55f : 0.38f) + (thrust ? 0.14f : 0);
         if (s > dur) return;
-        float w = s < 0.05f ? s / 0.05f : 1 - ease((s - 0.05f) / (dur - 0.05f));
+        float held = thrust ? 0.13f : 0.05f; // (folded round the foot as long as it's in them)
+        float w = s < 0.05f ? s / 0.05f : s < held ? 1 : 1 - ease((s - held) / (dur - held));
         w *= heavy ? 1.5f : 1;
         Fighting.Part part = Fighting.Part.values()[(r.packed & 3) % Fighting.Part.values().length];
         Path path = Path.values()[Math.min(Path.values().length - 1, (r.packed >> 2) & 0x1F)];
@@ -4603,7 +4615,7 @@ public final class Fight {
                     add(out, Bone.HEAD, Pose.PITCH, -45 * w);
                     add(out, Bone.CHEST, Pose.PITCH, -14 * w);
                     out.offset[2] += 1 * w;
-                } else if (path == Path.STRAIGHT || path == Path.PALM || path == Path.SUPERMAN || path == Path.OVERHAND || path == Path.KNEE || path == Path.FRONT_KICK) {
+                } else if (path == Path.STRAIGHT || path == Path.PALM || path == Path.SUPERMAN || path == Path.OVERHAND || path == Path.KNEE || thrust) {
                     add(out, Bone.HEAD, Pose.PITCH, -24 * w);
                     add(out, Bone.CHEST, Pose.PITCH, -10 * w);
                     out.offset[2] += 1.5f * w;
@@ -4615,6 +4627,22 @@ public final class Fight {
                 }
             }
             case TORSO -> {
+                if (thrust) {
+                    // Folded over the foot: the hips knocked back from under them, the arms and head left behind,
+                    // the feet skidding.
+                    out.offset[2] += 4 * w;
+                    out.offset[1] += 1.4f * w;
+                    add(out, Bone.CHEST, Pose.PITCH, 14 * w);
+                    add(out, Bone.HEAD, Pose.PITCH, 8 * w);
+                    add(out, Bone.RIGHT_ARM, Pose.PITCH, -34 * w);
+                    add(out, Bone.LEFT_ARM, Pose.PITCH, -34 * w);
+                    add(out, Bone.RIGHT_FOREARM, Pose.PITCH, -45 * w);
+                    add(out, Bone.LEFT_FOREARM, Pose.PITCH, -45 * w);
+                    add(out, Bone.RIGHT_LEG, Pose.PITCH, -20 * w);
+                    add(out, Bone.LEFT_LEG, Pose.PITCH, -12 * w);
+                    add(out, Bone.RIGHT_SHIN, Pose.PITCH, 16 * w);
+                    add(out, Bone.LEFT_SHIN, Pose.PITCH, 12 * w);
+                }
                 add(out, Bone.CHEST, Pose.PITCH, 24 * w);
                 add(out, Bone.HEAD, Pose.PITCH, 10 * w);
                 add(out, Bone.CHEST, Pose.YAW, -8 * side * w);

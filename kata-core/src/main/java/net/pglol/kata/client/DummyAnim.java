@@ -456,7 +456,9 @@ public final class DummyAnim {
                 out.set(fa, Pose.PITCH, out.get(fa, Pose.PITCH) + 30 * cock);
             }
         }
-        if (m.leg()) {
+        if (m.leg() && KickForm.fits(m)) {
+            KickForm.pose(out, m, k, right, aim); // the same body behind it as a player's
+        } else if (m.leg()) {
             Bone leg = right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, shin = right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN;
             Vector3f hip = new Vector3f(right ? -1.9f : 1.9f, 12, 0);
             boolean round = m.path() == Path.ROUNDHOUSE;
