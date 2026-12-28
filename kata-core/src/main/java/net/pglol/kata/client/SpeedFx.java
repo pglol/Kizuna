@@ -30,6 +30,7 @@ public final class SpeedFx {
     }
 
     public static void tick(MinecraftClient mc) {
+        net.pglol.kata.client.Wind.tick(mc);
         rushPrev = rush;
         var p = mc.player;
         if (p == null || mc.world == null || p.isSpectator() || p.getAbilities().flying || p.hasVehicle()) {

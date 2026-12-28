@@ -36,7 +36,7 @@ public final class Wind {
         final List<Point> pts = new ArrayList<>();
         int entity = -1;
         long born, until; // (drawn out from the body until then)
-        float life, wide, ang, spin, far, grow, high, wait;
+        float life, wide, ang, spin, far, grow, high, wait, faint = 1;
         Vec3d axis = Vec3d.ZERO, was;
         boolean cool;
     }
@@ -61,12 +61,40 @@ public final class Wind {
         for (int i = 0; i < 6; i++) stream(e, go.normalize(), i / 6f, r(0.14f, 0.24f), r(0.26f, 0.42f), i % 2 == 0 ? 0.05f : 0.032f, r(0.3f, 0.5f), 0.1f, r(1, 2.5f), 0);
     }
 
+    /** Off an edge at a run: a few long thin strands drawn out over the gap behind you. */
+    static void leap(Entity e, Vec3d go) {
+        for (int i = 0; i < 4; i++) stream(e, go.normalize(), i / 4f, r(0.32f, 0.5f), r(0.4f, 0.65f), i % 2 == 0 ? 0.045f : 0.028f, r(0.3f, 0.5f), 0.15f, r(1, 2.5f), r(0, 0.05f)).faint = 0.8f;
+    }
+
+    /** Who had their feet down last tick (by id). */
+    private static final java.util.Set<Integer> DOWN = new java.util.HashSet<>();
+
+    /** Everyone running: a hint of air slipping off them flat out, and the leap's own at an edge. */
+    static void tick(MinecraftClient mc) {
+        if (mc.world == null) {
+            DOWN.clear();
+            return;
+        }
+        for (var p : mc.world.getPlayers()) {
+            boolean down = p.isOnGround(), was = down ? !DOWN.add(p.getId()) : DOWN.remove(p.getId());
+            Vec3d go = new Vec3d(p.getX() - p.prevX, 0, p.getZ() - p.prevZ);
+            double sp = go.length();
+            if (sp < 0.42 || sp > 3 || p.isSpectator() || p.hasVehicle() || p.getAbilities().flying) continue;
+            if (down) {
+                if (sp > 0.5 && p.age % 9 == 0) stream(p, go.normalize(), R.nextFloat(), r(0.2f, 0.32f), r(0.22f, 0.36f), r(0.014f, 0.022f), r(0.4f, 0.6f), 0.1f, r(0.5f, 1.5f), 0).faint = 0.3f;
+            } else if (was) {
+                Vec3d over = p.getPos().add(go.normalize().multiply(1.5));
+                if (mc.world.isSpaceEmpty(p, new net.minecraft.util.math.Box(over.x - 0.1, over.y - 2.2, over.z - 0.1, over.x + 0.1, over.y + 0.4, over.z + 0.1))) leap(p, go);
+            }
+        }
+    }
+
     /** Running down a wall: one more strand shed behind now and then. */
     static void shed(Entity e, Vec3d go) {
         stream(e, go.normalize(), R.nextFloat(), r(0.3f, 0.5f), r(0.3f, 0.5f), r(0.03f, 0.05f), r(0.35f, 0.6f), 0.2f, r(1, 3), 0);
     }
 
-    private static void stream(Entity e, Vec3d axis, float round, float held, float life, float wide, float far, float grow, float spin, float wait) {
+    private static Strand stream(Entity e, Vec3d axis, float round, float held, float life, float wide, float far, float grow, float spin, float wait) {
         Strand s = new Strand();
         s.entity = e.getId();
         s.axis = axis;
@@ -82,6 +110,7 @@ public final class Wind {
         s.high = r(0.7f, 1.1f);
         s.cool = R.nextInt(3) == 0;
         add(s);
+        return s;
     }
 
     /** Air knocked out along a wall: arcs of a ring opening, each a different length, a little of the launch in them. */
@@ -182,7 +211,7 @@ public final class Wind {
             float body = (float) Math.sin(Math.PI * Math.pow(u, 0.7));
             float gap = MathHelper.clamp(1.5f - old * (1.4f + 0.9f * MathHelper.sin(i * 0.55f + s.ang)), 0, 1);
             w[i] = s.wide * body * (1 - 0.75f * old) * (0.4f + 0.6f * gap);
-            a[i] = body * (1 - old) * gap;
+            a[i] = body * (1 - old) * gap * s.faint;
             double near = at[i].length();
             if (near < 1.6) a[i] *= (float) MathHelper.clamp((near - 0.5) / 1.1, 0, 1); // (never across your own eyes)
         }
