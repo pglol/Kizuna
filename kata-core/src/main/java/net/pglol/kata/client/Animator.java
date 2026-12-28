@@ -184,11 +184,20 @@ public final class Animator {
         Parkour.View rv = Parkour.view(p);
         boolean local = p == MinecraftClient.getInstance().player;
         Ragdoll live = Ragdoll.of(p);
+        // Someone else's: limp for as long as their own game keeps saying the body is (its points come all the
+        // while), whatever else was said in passing (letting go of a chain says "nothing", mid-fall too).
+        short[] latest = local ? null : Ragdoll.latest(p.getId());
+        boolean theyLie = latest != null && latest[latest.length - 1] < 0 && (rv.mode() == Parkour.Mode.NONE || rv.mode() == Parkour.Mode.RAGDOLL) && Rigging.of(p) == Rigging.Mode.NONE;
+        boolean lies = rv.mode() == Parkour.Mode.RAGDOLL || theyLie;
+        if (theyLie && s.ragdolled) {
+            if (live == null || live.finished()) s.ragdolled = false; // stood up here too soon, or down again: from the top
+            else if (live.resting()) live.backDown();
+        }
         // Someone else's body: their game has them up already, but here it finishes getting up (never a
         // snap from lying to standing).
-        boolean finishing = !local && s.ragdolled && rv.mode() != Parkour.Mode.RAGDOLL && rv.mode() != Parkour.Mode.SPLAT && live != null && !live.finished();
+        boolean finishing = !local && s.ragdolled && !lies && rv.mode() != Parkour.Mode.SPLAT && live != null && !live.finished();
         if (finishing) live.comeRound = true;
-        if (rv.mode() == Parkour.Mode.RAGDOLL || finishing) {
+        if (lies || finishing) {
             float by = MathHelper.lerpAngleDegrees(td, p.prevBodyYaw, p.bodyYaw);
             if (!s.ragdolled) {
                 s.ragdolled = true;

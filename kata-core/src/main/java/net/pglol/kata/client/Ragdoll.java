@@ -174,6 +174,9 @@ public final class Ragdoll {
         ACTIVE.remove(p.getId());
     }
 
+    /** The next one to go limp pitches over this fast as it falls (radians a second; a long fall tumbles, it doesn't drop standing). */
+    static double nextTopple = 0.5;
+
     /** Go limp from the pose last shown, carrying on at velocity v (blocks per second). */
     public static void start(LivingEntity p, Pose from, float bodyYaw, Vec3d v) {
         float before = Animator.sized(p);
@@ -200,10 +203,12 @@ public final class Ragdoll {
         // A little forward topple and spin so no two falls come out alike.
         double yaw = Math.toRadians(bodyYaw);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        double topple = nextTopple;
+        nextTopple = 0.5;
         double spin = (p.getRandom().nextDouble() - 0.5) * 0.8;
         for (int i = 0; i < N; i++) {
             double up = r.y[i] - pos.y;
-            double vx = v.x + fx * up * 0.5 + fz * up * spin * 0.4, vz = v.z + fz * up * 0.5 - fx * up * spin * 0.4;
+            double vx = v.x + fx * up * topple + fz * up * spin * 0.4, vz = v.z + fz * up * topple - fx * up * spin * 0.4;
             r.px[i] = r.x[i] - vx * h;
             r.py[i] = r.y[i] - v.y * h;
             r.pz[i] = r.z[i] - vz * h;
@@ -741,24 +746,54 @@ public final class Ragdoll {
         }
     }
 
-    /** The last points heard for someone else's body, and when. */
-    private static final java.util.Map<Integer, short[]> HEARD = new java.util.HashMap<>();
-    private static final java.util.Map<Integer, Long> HEARD_AT = new java.util.HashMap<>();
+    /** The points heard for someone else's body lately, each with when it came (oldest first). */
+    private record Heard(long at, short[] points) { }
+    private static final java.util.Map<Integer, java.util.ArrayDeque<Heard>> HEARD = new java.util.HashMap<>();
     private static int sendTicks;
+    /** How far behind their real place another player is drawn (Minecraft eases them along): the body is shown as far behind. */
+    private static final long BEHIND = 140_000_000L;
 
     static void heard(int entity, short[] points) {
-        HEARD.put(entity, points);
-        HEARD_AT.put(entity, System.nanoTime());
-        if (HEARD.size() > 64) {
-            HEARD.clear();
-            HEARD_AT.clear();
-        }
+        if (points.length < N * 3 + 1) return;
+        if (HEARD.size() > 64) HEARD.clear();
+        var q = HEARD.computeIfAbsent(entity, k -> new java.util.ArrayDeque<>());
+        q.addLast(new Heard(System.nanoTime(), points));
+        while (q.size() > 8) q.removeFirst();
     }
 
-    /** Their game's latest points for this body, if heard in the last half second. */
+    /** What their game last said of this body, if it's still saying (a quarter of a second). */
+    static short[] latest(int entity) {
+        var q = HEARD.get(entity);
+        return q == null || q.isEmpty() || System.nanoTime() - q.peekLast().at > 250_000_000L ? null : q.peekLast().points;
+    }
+
+    /** Their body's points as of where they're drawn now (between the two heard either side of it), if heard in the last half second. */
     static short[] heardFor(int entity) {
-        Long at = HEARD_AT.get(entity);
-        return at != null && System.nanoTime() - at < 500_000_000L ? HEARD.get(entity) : null;
+        var q = HEARD.get(entity);
+        long now = System.nanoTime(), t = now - BEHIND;
+        if (q == null || q.isEmpty() || now - q.peekLast().at > 500_000_000L) return null;
+        Heard a = null, b = null;
+        for (Heard h : q) {
+            if (h.at <= t) a = h;
+            else {
+                b = h;
+                break;
+            }
+        }
+        if (a == null || t - a.at > 500_000_000L) return b == null ? null : b.points;
+        if (b == null || a.points.length != b.points.length || a.points[N * 3] >= 0 != b.points[N * 3] >= 0) return a.points;
+        double k = (t - a.at) / (double) Math.max(1, b.at - a.at);
+        short[] o = new short[a.points.length];
+        for (int i = 0; i < o.length; i++) o[i] = (short) Math.round(a.points[i] + (b.points[i] - a.points[i]) * k);
+        return o;
+    }
+
+    /** Limp again, from getting up (it was never over for them). */
+    void backDown() {
+        getUp = -1;
+        comeRound = quickUp = false;
+        still = 0;
+        age = Math.min(age, 0.3f);
     }
 
     /** Every other tick while you're limp: send where your body's points are, for everyone else. */

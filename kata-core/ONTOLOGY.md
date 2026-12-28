@@ -660,3 +660,8 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 - Jump anywhere in the forward half lets go with the whole swing behind it, at the next chain ahead (hanging or strung) if it'll carry. Thrown flight hardly slows: 0.993 a tick across, 0.078 up, 0.098 down (`Swing.arc`).
 - A teleport ends a hold, and a ragdoll (it used to drag you back).
 - For builders: strung across the way, 8 to 10 apart, 3 above the roof you leave, 8 to 14 long.
+
+## Someone else's limp body
+- The points their game sends (10 a second) decide it: limp for as long as those say so, whatever act was heard in passing (`Animator`, `Ragdoll.latest`). A stray "nothing" used to stand them up in mid-air for the rest of the fall.
+- Shown 0.14 s behind, eased between two sets of points, since that's how far behind Minecraft draws the player: the body crumples when it reaches the ground, not before (`Ragdoll.heardFor`).
+- A high fall pitches the body over (`Ragdoll.nextTopple`, set by `Parkour.brace`), so it doesn't drop standing.

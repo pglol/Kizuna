@@ -187,7 +187,22 @@ def sway(a):
         for k in ('w', 's', 'w', 's', 'w', 's'): a.down(k); a.wait(0.85); a.up(k)
         a.wait(0.8)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway)}
+def falls(a):
+    """Dropping from higher and higher, run off or stepped off, onto the street: limp on both screens until it's down."""
+    camera(4, 2, 5)
+    for h, run in ((24, 0), (47, 1)):
+        fit(a); y = 64 + h; say(D + f'fill -46 {y - 1} 4 -38 {y - 1} 12 white_concrete'); go(-42, y, 9, 180, 10); a.wait(1.2); past(a, lambda p: abs(p[1] - y) < 0.3)
+        a.down(*(('shift', 'w') if run else ('w',))); past(a, lambda p: p[1] < y - 1, 4); a.release(); a.wait(1.2 + h / 14 + 2.6)
+        say(D + f'fill -46 {y - 1} 4 -38 {y - 1} 12 air')
+    camera(); go(*STREET)
+def drops(a):
+    """Swinging high up and letting go: off a strung chain, then a hanging one, then a jump off one: limp on both screens until it's down."""
+    camera(4, 2, 5); fit(a); d = [D + c for c in ('fill -49 105 -40 -35 105 -40 chain[axis=x]', 'setblock -50 105 -40 iron_block', 'setblock -34 105 -40 iron_block', 'setblock -42 112 -20 iron_block', 'fill -42 101 -20 -42 111 -20 chain')]
+    say(*d); a.wait(0.4)
+    for z, y, how in ((-39.6, 103.4, 'ctrl'), (-18.8, 102, 'ctrl'), (-39.6, 103.4, 'space')):
+        go(-41.5, y, z, 180, 4); a.wait(1.2); a.down('w'); a.wait(1.7); a.up('w'); a.tap(how, s=0.12, then=0.1); a.wait(5.2)
+    camera(); go(*STREET); say(*[D + c for c in ('fill -50 105 -40 -34 105 -40 air', 'fill -42 101 -20 -42 112 -20 air')])
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

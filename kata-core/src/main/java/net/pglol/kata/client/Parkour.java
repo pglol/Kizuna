@@ -1372,6 +1372,7 @@ public final class Parkour {
         // A big drop: the body gives up early, a few blocks into the fall, and you ride it all the way
         // down. A medium one you didn't brace for: limp a block or so before the ground.
         if ((huge && fallen >= 3.5) || (!caught && below >= 0 && total >= FACEPLANT_UNCAUGHT && below <= 1.2)) {
+            if (huge) Ragdoll.nextTopple = 1.5 + 0.6 * p.getRandom().nextDouble();
             landRough = 1;
             stoodUp = false;
             p.setSprinting(false);
