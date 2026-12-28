@@ -1579,7 +1579,9 @@ public final class Fighting {
             clash(by, t, m);
             return false;
         }
-        float dmg = DAMAGE_SCALE * m.damage() * (m.heavy() ? 0.5f + 0.5f * power : 1) * part.share * Injuries.strikeScale(by, m.leg())
+        float soft = (float) softness.applyAsDouble(t);
+        if (soft <= 0) return false;
+        float dmg = soft * DAMAGE_SCALE * m.damage() * (m.heavy() ? 0.5f + 0.5f * power : 1) * part.share * Injuries.strikeScale(by, m.leg())
             * baseOf(by).power() / Math.max(0.5f, baseOf(t).sturdiness()); // the styles they fight in
         // Caught winding up their own strike (stepping into it, the guard open): a counter hit. It lands harder,
         // rocks them longer, and whatever they were throwing is gone.
@@ -1821,6 +1823,8 @@ public final class Fighting {
     public static final java.util.List<Landed> LANDED = new java.util.ArrayList<>();
     /** Bodies a finishing strike must not kill (a tournament bout): left on one health instead. */
     public static java.util.function.Predicate<LivingEntity> spare = e -> false;
+    /** How much of a strike's harm this one takes (a bout's rules: padded, or nothing at all between rounds). */
+    public static java.util.function.ToDoubleFunction<LivingEntity> softness = e -> 1;
 
     /** Something to do once a hit-stop is over (the push of the blow), at a server tick. */
     private record Later(LivingEntity e, int at, Runnable run) { }

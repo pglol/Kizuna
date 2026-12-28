@@ -30,27 +30,31 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Bouts on a mat: the Budokan's, and any event area marked out (see Arenas). The first one on a mat
- * chooses the bout on a setup card: the kind, who against (a challenger or bots), best of how many,
- * how long, and how good the bots are.
- *  - Shobu Sanbon (official): points, first to three, the referee calling fouls (below).
- *  - Ippon Shobu (sudden death): official rules, the first clean score wins.
- *  - Kenka (knockout): a free fight, first knocked out loses; out of the mat is only a reset.
- *  - Takedown: a free fight, the first to put the other down three times wins.
+ * Bouts on a mat: the Budokan's, and any event area marked out (see Arenas). Whoever bows on an empty mat
+ * chooses the bout on a setup card: the kind, who against (a challenger or bots), best of how many, how
+ * long, and how good the bots are. Bowing again after one is a rematch. A story scene or a tournament
+ * puts its own on (see stage) and can keep the mat for itself (see hold).
+ *  - Kumite (points): eight clear, or ahead at time. It never stops for a point. Everything one string lands
+ *    is one score, its best: Yuko (1) a light; Waza-ari (2) a kick to the head, a heavy, a sweep; Ippon (3)
+ *    a heavy kick to the head, or anything that puts them down.
+ *  - Ippon Shobu: one Ippon, or two Waza-ari.
+ *  - Kenka (knockout): a free fight. Beaten down once, you're counted over and get up with a second wind;
+ *    the second time it's over.
+ *  - Takedown: a free fight, the first to put the other down three times (beaten down counts).
  *  - Oyama no Taisho (king of the hill): the rest line up at the mat's side; the king defends it against
  *    each in turn, first out of the mat (or knocked out) loses; a win is a point and the winner holds the
  *    mat. Most points when the time's up wins.
  *  - Gauntlet: bot after bot, each better than the last, until you're beaten; how many you got through.
  * Best of 3 or 5: each bout is a round; the first to take the majority wins the match.
  *
+ * The clock runs only while they fight. Level at time: extra time (encho), the next score has it; still
+ * level, whoever has more left. No score: the legs, the arms, the back of the head, someone on the floor.
+ * Fouls: only stepping out of the mat (jogai) by yourself; knocked out of it, you've time to come back.
+ * The first is a warning, each after it a point to the other. Strikes in a break do nothing, and cost
+ * nothing. Nobody is hurt for real: no broken bones, and points bouts are padded.
+ *
  * Every bout opens with the bow (rei). Nobody else walks on the mat while it's on (they're eased off
  * it). Fighters are walked to their marks, never snapped there.
- *
- * Scoring (official, as in real kumite, for clean strikes that land; a blocked one scores nothing):
- * Yuko (1) a punch, palm or elbow; Waza-ari (2) a kick to the body; Ippon (3) a kick to the head or a
- * strike that puts them down. Fouls: striking the legs or joints, the back of the head, after "Yame",
- * leaving the mat (jogai). Penalties: chukoku, keikoku and hansoku-chui (each a point to the other),
- * hansoku (disqualified).
  */
 public final class Tournament {
     private Tournament() {}
@@ -88,13 +92,20 @@ public final class Tournament {
         });
         Fighting.LANDED.add(Tournament::landed);
         Fighting.spare = Tournament::fighting;
+        Fighting.softness = e -> {
+            Bout b = boutOf(e);
+            return b == null ? 1 : b.phase != Phase.FIGHT ? 0 : b.points() ? 0.6 : b.mode == BoutNet.KNOCKOUT || b.mode == BoutNet.TAKEDOWN ? 1.4 : 1;
+        };
+        net.pglol.kata.Courtesy.BOWED.add(e -> {
+            if (e instanceof ServerPlayerEntity p) for (Bout b : new ArrayList<>(BOUTS)) if (b.phase == Phase.IDLE && b.onMat(p)) b.bowed(p);
+        });
         ServerLivingEntityEvents.ALLOW_DEATH.register((e, src, amount) -> {
             Bout b = boutOf(e);
             if (b == null) return true;
             e.setHealth(1);
             Bout.Fighter f = b.of(e);
             if (b.mode == BoutNet.BRAWL) b.brawlOut(e, "is knocked out");
-            else if (f != null && (b.phase == Phase.FIGHT || b.phase == Phase.BREAK)) b.knockedOut(f);
+            else if (f != null && b.phase == Phase.FIGHT) b.knockedOut(f);
             return false;
         });
         // A brawl's teams: no hurting your own side.
@@ -211,6 +222,8 @@ public final class Tournament {
             final boolean bot;
             final String side;
             int score, fouls, still, rounds, downs;
+            /** Ippon shobu's halves; the string they're scoring in (its best so far, when it last landed); last struck; second winds had. */
+            int halves, stringPts, stringAt = -1000, struckAt = -1000, winds;
             /** Ticks off the mat on their feet; the health they had going into a break (held there: no healing in it). */
             int offTicks;
             float hpHold = -1;
@@ -233,6 +246,11 @@ public final class Tournament {
         private final Set<LivingEntity> guests = new HashSet<>();
         private Result result;
         private boolean kept;
+        /** Ticks fought this round, and into extra time (0: not in it). */
+        private int clock, extra;
+        /** Being counted over, and when it began. */
+        private Fighter counted;
+        private int countAt;
         private int until, started, setupAt, waitStart, kothStart, lineAt, botBowAt, gauntletWins;
         private Fighter aka, ao;
         private VillagerEntity ref;
@@ -481,7 +499,7 @@ public final class Tournament {
 
         private int left(int now) {
             if (mode == BoutNet.KOTH && kothStart > 0) return Math.max(0, boutTicks - (now - kothStart)) / 20;
-            return aka == null ? 0 : Math.max(0, boutTicks - (now - started)) / 20;
+            return aka == null ? 0 : Math.max(0, extra > 0 ? EXTRA - extra : boutTicks - clock) / 20;
         }
 
         private void scoreboard(ServerWorld w) {
@@ -493,8 +511,8 @@ public final class Tournament {
                 if (ln.length() > 0) ln.append(',');
                 ln.append(nameOf(e)).append(':').append(points.getOrDefault(e, 0));
             }
-            int akaS = aka == null ? 0 : mode == BoutNet.KOTH ? points.getOrDefault(aka.e, 0) : mode == BoutNet.TAKEDOWN ? aka.downs : mode == BoutNet.GAUNTLET ? gauntletWins : aka.score;
-            int aoS = ao == null ? 0 : mode == BoutNet.KOTH ? points.getOrDefault(ao.e, 0) : mode == BoutNet.TAKEDOWN ? ao.downs : ao.score;
+            int akaS = aka == null ? 0 : mode == BoutNet.KOTH ? points.getOrDefault(aka.e, 0) : mode == BoutNet.TAKEDOWN ? aka.downs : mode == BoutNet.GAUNTLET ? gauntletWins : mode == BoutNet.SUDDEN ? aka.halves : aka.score;
+            int aoS = ao == null ? 0 : mode == BoutNet.KOTH ? points.getOrDefault(ao.e, 0) : mode == BoutNet.TAKEDOWN ? ao.downs : mode == BoutNet.SUDDEN ? ao.halves : ao.score;
             String akaN = aka != null ? aka.name() : phase == Phase.LINEUP && king != null ? nameOf(king) : phase == Phase.SETUP && chooser != null ? nameOf(chooser) : "";
             String aoN = ao == null ? "" : ao.name();
             if (mode == BoutNet.BRAWL) {
@@ -537,11 +555,16 @@ public final class Tournament {
         // ---- setting it up
 
         private void setup(ServerPlayerEntity p, int now) {
+            unprompt();
             phase = Phase.SETUP;
             chooser = p;
             setupAt = now;
             if (ServerPlayNetworking.canSend(p, BoutNet.Setup.ID)) ServerPlayNetworking.send(p, new BoutNet.Setup(true, area.botsOnly()));
             else chosen(p, new BoutNet.Choose(BoutNet.OFFICIAL, 1, 1, 3, 1));
+        }
+
+        private void unprompt() {
+            if (world != null) for (ServerPlayerEntity p : world.getServer().getPlayerManager().getPlayerList()) prompt(p, false);
         }
 
         private void closeSetup() {
@@ -607,10 +630,9 @@ public final class Tournament {
             bot.setHome(BlockPos.ofFloored(at));
             bot.respawn = false; // the bout's: gone with the bout
             bot.skill = MathHelper.clamp(lvl, 0, 3);
-            // Points bouts: it can't be put down; everything else, a real fighter with your health.
-            boolean fighter = mode != BoutNet.OFFICIAL && mode != BoutNet.SUDDEN;
-            bot.mortal = fighter;
-            if (fighter && like != null) {
+            // A real fighter, with your health.
+            bot.mortal = true;
+            if (like != null) {
                 var hp = bot.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH);
                 if (hp != null) hp.setBaseValue(like.getMaxHealth());
                 bot.setHealth(like.getMaxHealth());
@@ -708,6 +730,7 @@ public final class Tournament {
                     // A break is a pause, not a rest: nobody comes out of it with more than they went in with.
                     if (phase == Phase.BREAK)
                         for (Fighter f : new Fighter[] {aka, ao}) if (f.hpHold > 0 && f.e.getHealth() > f.hpHold) f.e.setHealth(f.hpHold);
+                    if (counted != null) count(w, now);
                     if (mode == BoutNet.KOTH) standLine();
                     if (phase == Phase.READY && rei != null) {
                         for (Fighter f : new Fighter[] {aka, ao}) {
@@ -722,7 +745,7 @@ public final class Tournament {
                             rei.close();
                             rei = null;
                         }
-                        boolean first = aka.score + ao.score + aka.fouls + ao.fouls + aka.downs + ao.downs == 0 && phase == Phase.READY;
+                        boolean first = aka.score + ao.score + aka.fouls + ao.fouls + aka.downs + ao.downs + clock == 0 && phase == Phase.READY;
                         phase = Phase.FIGHT;
                         for (Fighter f : new Fighter[] {aka, ao}) {
                             f.hpHold = -1;
@@ -747,7 +770,6 @@ public final class Tournament {
 
         private String startKanji() {
             return switch (mode) {
-                case BoutNet.OFFICIAL -> "勝負始め";
                 case BoutNet.SUDDEN -> "一本勝負";
                 default -> "始め";
             };
@@ -756,7 +778,7 @@ public final class Tournament {
         private String startCall() {
             String r = bestOf > 1 ? " · ROUND " + (aka.rounds + ao.rounds + 1) : "";
             return switch (mode) {
-                case BoutNet.OFFICIAL -> "SHOBU SANBON HAJIME" + r;
+                case BoutNet.OFFICIAL -> "KUMITE HAJIME" + r;
                 case BoutNet.SUDDEN -> "IPPON SHOBU HAJIME" + r;
                 case BoutNet.GAUNTLET -> "HAJIME · BOUT " + (gauntletWins + 1);
                 default -> "HAJIME" + r;
@@ -765,9 +787,9 @@ public final class Tournament {
 
         private String startSub() {
             return switch (mode) {
-                case BoutNet.OFFICIAL -> "First to three points";
-                case BoutNet.SUDDEN -> "The first clean score wins";
-                case BoutNet.KNOCKOUT -> "First knocked out loses";
+                case BoutNet.OFFICIAL -> "Eight points clear, or ahead at time";
+                case BoutNet.SUDDEN -> "One ippon, or two waza-ari";
+                case BoutNet.KNOCKOUT -> "You get one second wind";
                 case BoutNet.TAKEDOWN -> "Put them down three times";
                 case BoutNet.GAUNTLET -> "As long as you can last";
                 default -> "Out of the mat loses";
@@ -789,15 +811,18 @@ public final class Tournament {
                 }
                 return;
             }
-            if (mode != BoutNet.GAUNTLET && now - started > boutTicks) {
-                Fighter win;
-                if (mode == BoutNet.KNOCKOUT) win = hp(aka) > hp(ao) ? aka : hp(ao) > hp(aka) ? ao : null;
-                else if (mode == BoutNet.TAKEDOWN) win = aka.downs > ao.downs ? aka : ao.downs > aka.downs ? ao : null;
-                else win = aka.score > ao.score ? aka : ao.score > aka.score ? ao : null;
-                if (win == null) draw(w);
-                else finish(win, "Time", mode == BoutNet.KNOCKOUT ? nameOf(win.e) + " has more left." : "Time is up.");
+            clock++;
+            if (mode != BoutNet.GAUNTLET && extra > 0 ? ++extra > EXTRA : mode != BoutNet.GAUNTLET && clock >= boutTicks) {
+                Fighter win = ahead(extra > 0);
+                if (win != null) finish(win, "Time", extra > 0 || mode == BoutNet.KNOCKOUT ? win.name() + " has more left." : "Time is up.");
+                else if (extra > 0) draw(w);
+                else {
+                    extra = 1;
+                    call(w, "延長", "ENCHO", mode == BoutNet.TAKEDOWN ? "Level: the next one down loses" : "Level: the next score has it", 0, false);
+                }
                 return;
             }
+            if (mode != BoutNet.GAUNTLET && extra == 0 && boutTicks - clock == 15 * 20) call(w, "あとしばらく", "ATO SHIBARAKU", "Fifteen seconds", 3, true);
             for (Fighter f : new Fighter[] {aka, ao}) {
                 if (f.bot && f.e instanceof Dummy d && now % 10 == 0) d.engage(other(f).e, 40);
                 // Off the mat: never while they're flying or down (thrown, knocked, slammed: the fight goes on
@@ -806,16 +831,14 @@ public final class Tournament {
                 boolean down = !f.e.isOnGround() || (f.e instanceof Dummy dd && dd.down() > 0) || net.pglol.kata.Fighting.lying(f.e, 40, 20);
                 if (!onMat(f.e) && !down) f.offTicks++;
                 else if (onMat(f.e)) f.offTicks = 0;
-                boolean points = mode == BoutNet.OFFICIAL || mode == BoutNet.SUDDEN;
-                if (f.offTicks > (points ? 20 : 120)) {
+                boolean driven = now - f.struckAt < 60 || f.e instanceof Dummy; // (knocked out of it, not walked out)
+                if (f.offTicks > (points() ? driven ? 80 : 25 : 120)) {
                     f.offTicks = 0;
-                    if (!points) {
+                    if (points() && !driven) jogai(w, f);
+                    else {
                         breakAndReset(w, 40);
                         call(w, "場外", "JOGAI", "Back to the marks", 3, true);
-                        return;
                     }
-                    foul(w, f, "Jogai", "out of the mat");
-                    if (phase == Phase.FIGHT) breakAndReset(w, 50);
                     return;
                 }
                 if (f.offTicks > 0 && f.offTicks % 40 == 0 && f.e instanceof ServerPlayerEntity sp)
@@ -922,17 +945,118 @@ public final class Tournament {
             scoreboard(w);
         }
 
+        /** Extra time (ticks). */
+        static final int EXTRA = 45 * 20;
+
+        boolean points() {
+            return mode == BoutNet.OFFICIAL || mode == BoutNet.SUDDEN;
+        }
+
+        /** Who's ahead, or null: on the score, or (byHealth) on what they've left. */
+        private Fighter ahead(boolean byHealth) {
+            int a = byHealth || mode == BoutNet.KNOCKOUT ? hp(aka) - 100 * aka.winds : mode == BoutNet.TAKEDOWN ? aka.downs : mode == BoutNet.SUDDEN ? aka.halves * 100 + aka.score : aka.score;
+            int b = byHealth || mode == BoutNet.KNOCKOUT ? hp(ao) - 100 * ao.winds : mode == BoutNet.TAKEDOWN ? ao.downs : mode == BoutNet.SUDDEN ? ao.halves * 100 + ao.score : ao.score;
+            return a > b ? aka : b > a ? ao : null;
+        }
+
+        /** Nothing left. */
         void knockedOut(Fighter f) {
+            if (phase != Phase.FIGHT) return;
             ServerWorld w = (ServerWorld) f.e.getWorld();
             if (mode == BoutNet.KOTH) round(w, other(f), f, nameOf(f.e) + " is knocked out.");
-            else finish(other(f), "Knockout", f.name() + " is knocked out.");
+            else if (mode == BoutNet.TAKEDOWN) {
+                floor(f);
+                f.e.setHealth(f.e.getMaxHealth() * 0.6f);
+                takenDown(w, other(f), f);
+            } else if (mode == BoutNet.KNOCKOUT && f.winds == 0) {
+                // Down, and counted over; up again with a second wind.
+                f.winds = 1;
+                floor(f);
+                counted = f;
+                countAt = w.getServer().getTicks();
+                other(f).hpHold = other(f).e.getHealth();
+                f.hpHold = -1;
+                phase = Phase.BREAK;
+                until = countAt + 90;
+                hold();
+                call(w, "倒れた", "DOWN", f.name() + " is down", f == aka ? 2 : 1, false);
+            } else finish(other(f), "Knockout", f.name() + " is knocked out.");
+        }
+
+        private void floor(Fighter f) {
+            Vec3d away = f.e.getPos().subtract(other(f).e.getPos()).multiply(1, 0, 1);
+            away = away.lengthSquared() < 1e-4 ? new Vec3d(1, 0, 0) : away.normalize();
+            Fighting.knockdown(f.e, away.multiply(0.3).add(0, 0.26, 0));
+        }
+
+        private static final String[] COUNT = {"一", "二", "三"}, COUNTED = {"ICHI", "NI", "SAN"};
+
+        private void count(ServerWorld w, int now) {
+            int t = now - countAt - 26;
+            if (t >= 0 && t % 18 == 0 && t / 18 < 3) call(w, COUNT[t / 18], COUNTED[t / 18], "", 0, false);
+            if (now < until) return;
+            counted.e.setHealth(counted.e.getMaxHealth() * 0.4f);
+            counted = null;
+        }
+
+        private void takenDown(ServerWorld w, Fighter a, Fighter b) {
+            a.downs++;
+            if (a.downs >= 3 || extra > 0) finish(a, "Takedown", a.name() + (extra > 0 ? " puts them down first." : " put them down three times."));
+            else call(w, "倒し", "TAOSHI · " + a.downs, a.name() + " puts " + b.name() + " down", a == aka ? 1 : 2, false);
+        }
+
+        // ---- bowing onto it: a bout set up, or the last one again
+
+        /** The last bout's people and settings, while it can still be asked for again. */
+        private record Again(int mode, int bestOf, int ticks, int level, boolean bots, List<UUID> who, int until) { }
+
+        private Again again;
+        private final Set<UUID> bowedAgain = new HashSet<>(), prompted = new HashSet<>();
+
+        private void prompt(ServerPlayerEntity p, boolean on) {
+            if (on ? prompted.add(p.getUuid()) : prompted.remove(p.getUuid())) net.pglol.kata.Courtesy.ask(p, on);
+        }
+
+        void bowed(ServerPlayerEntity p) {
+            if (kept || p.isSpectator()) return;
+            int now = world.getServer().getTicks();
+            if (again == null || now > again.until || !again.who.contains(p.getUuid())) {
+                setup(p, now);
+                return;
+            }
+            Again g = again;
+            bowedAgain.add(p.getUuid());
+            ServerPlayerEntity o = null;
+            for (UUID id : g.who) if (!id.equals(p.getUuid())) o = world.getServer().getPlayerManager().getPlayer(id);
+            if (!g.bots && (o == null || !onMat(o))) {
+                setup(p, now);
+                return;
+            }
+            if (!g.bots && !bowedAgain.contains(o.getUuid())) {
+                o.sendMessage(Text.literal(nameOf(p) + " wants another. Bow back."), true);
+                p.sendMessage(Text.literal("Another? Waiting for " + nameOf(o) + " to bow."), true);
+                return;
+            }
+            mode = g.mode;
+            bestOf = g.bestOf;
+            boutTicks = g.ticks;
+            level = g.level;
+            bots = g.bots;
+            begin(world, p, g.bots ? spawnBot(world, aoMark, p, level) : o);
         }
 
         private void lookForFighters(ServerWorld w, int now) {
             if (now % 5 != 0 || kept) return;
             List<ServerPlayerEntity> on = w.getPlayers(p -> onMat(p) && p.isAlive() && !p.isSpectator() && !resting.contains(p.getUuid()));
             if (phase == Phase.IDLE) {
-                if (!on.isEmpty()) setup(on.get(0), now);
+                // The mat's free: bow on it to set one up (the prompt shows), or to go again.
+                boolean more = again != null && now <= again.until;
+                List<ServerPlayerEntity> here = w.getPlayers(p -> onMat(p) && p.isAlive() && !p.isSpectator());
+                for (ServerPlayerEntity p : w.getPlayers()) if (!here.contains(p)) prompt(p, false);
+                for (ServerPlayerEntity p : here) {
+                    prompt(p, true);
+                    if (now % 40 == 0) p.sendMessage(Text.literal(more && again.who.contains(p.getUuid()) ? "Bow to go again" : "Bow to set up a bout"), true);
+                }
                 return;
             }
             if (waiting == null || !onMat(waiting) || waiting.isRemoved()) {
@@ -955,6 +1079,10 @@ public final class Tournament {
         }
 
         private void begin(ServerWorld w, LivingEntity a, LivingEntity b) {
+            unprompt();
+            bowedAgain.clear();
+            clock = extra = 0;
+            counted = null;
             clearMat(w, b instanceof Dummy ? b : null);
             int ar = aka != null && aka.e == a ? aka.rounds : 0, br = ao != null && ao.e == b ? ao.rounds : 0;
             aka = new Fighter(a, a instanceof Dummy, "AKA");
@@ -1102,106 +1230,62 @@ public final class Tournament {
                 return;
             }
             Fighter a = of(by), b = of(t);
-            if (a == null || b == null || a == b || !(by.getWorld() instanceof ServerWorld w)) return;
-            if (mode != BoutNet.OFFICIAL && mode != BoutNet.SUDDEN) {
-                if (phase != Phase.FIGHT) return;
-                if (mode == BoutNet.TAKEDOWN && down) {
-                    a.downs++;
-                    if (a.downs >= 3) {
-                        finish(a, "Takedown", a.name() + " put them down three times.");
-                        return;
-                    }
-                    breakAndReset(w, 50);
-                    call(w, "倒し", "TAOSHI · " + a.downs, a.name() + " puts " + b.name() + " down", a == aka ? 1 : 2, false);
-                    return;
-                }
-                if (t.getHealth() <= 1.01f) knockedOut(b);
+            if (a == null || b == null || a == b || phase != Phase.FIGHT || !(by.getWorld() instanceof ServerWorld w)) return;
+            int now = w.getServer().getTicks();
+            b.struckAt = now;
+            boolean floored = net.pglol.kata.Fighting.lying(t, 40, 20) || (t instanceof Dummy d && d.down() > 0);
+            if (t.getHealth() <= 1.01f) {
+                knockedOut(b);
                 return;
             }
-            if (phase == Phase.BREAK) {
-                foul(w, a, "Foul", "striking after yame");
+            if (!points()) {
+                if (mode == BoutNet.TAKEDOWN && down && !floored) takenDown(w, a, b);
                 return;
             }
-            if (phase != Phase.FIGHT) return;
-            boolean kick = m.leg();
+            boolean kick = m.leg(), sweep = m.path() == Fighting.Path.LOW_KICK && down;
             Vec3d face = Vec3d.fromPolar(0, t.getYaw()), to = by.getPos().subtract(t.getPos()).multiply(1, 0, 1);
             boolean behind = to.lengthSquared() > 1e-4 && to.normalize().dotProduct(face) < -0.35;
-            boolean sweep = m.path() == Fighting.Path.LOW_KICK && down;
             if (part == Fighting.Part.LEG && kick && m.path() != Fighting.Path.LOW_KICK) part = Fighting.Part.TORSO;
-            if (part == Fighting.Part.LEG && !sweep) {
-                foul(w, a, "Foul", "striking the legs");
-                return;
-            }
-            if (part == Fighting.Part.HEAD && behind) {
-                foul(w, a, "Foul", "striking the back of the head");
-                return;
-            }
-            if (part == Fighting.Part.ARM || sweep) {
-                call(w, sweep ? "足払い" : "受け", sweep ? "ASHI BARAI" : "UKE", sweep ? "A sweep: no score" : "Taken on the arms: no score", a == aka ? 1 : 2, true);
-                return;
-            }
-            int pts;
-            String call, kanji;
-            if (down || (kick && part == Fighting.Part.HEAD)) {
-                pts = 3;
-                call = "Ippon";
-                kanji = "一本";
-            } else if (kick) {
-                pts = 2;
-                call = "Waza-ari";
-                kanji = "技あり";
-            } else {
-                pts = 1;
-                call = "Yuko";
-                kanji = "有効";
-            }
-            a.score += pts;
-            if (mode == BoutNet.SUDDEN) {
-                finish(a, call, a.name() + " scores first: " + call.toLowerCase() + ".");
-                return;
-            }
-            if (t.getHealth() <= t.getMaxHealth() * 0.15f && !(t instanceof Dummy)) {
-                finish(a, "Knockout", b.name() + " can't go on.");
-                return;
-            }
-            if (a.score >= 3) {
-                finish(a, call, a.name() + " (" + a.side.toLowerCase() + ") " + call.toLowerCase() + ": " + a.score + " points.");
-                return;
-            }
-            breakAndReset(w, 50);
-            call(w, kanji, call.toUpperCase(), "Yame. " + a.name() + " scores " + pts, a == aka ? 1 : 2, false);
+            boolean head = part == Fighting.Part.HEAD, driven = m.heavy() && power >= 0.35f;
+            if (floored || part == Fighting.Part.ARM || head && behind || part == Fighting.Part.LEG && !sweep) return; // (no score, and the fight goes on)
+            score(w, a, b, sweep ? 2 : down || head && kick && driven ? 3 : head && kick || driven ? 2 : 1, now);
         }
 
-        private void foul(ServerWorld w, Fighter f, String what, String why) {
+        private static final String[] SCORE = {"Yuko", "Waza-ari", "Ippon"}, SCORED = {"有効", "技あり", "一本"};
+
+        /** A clean one. All of a string is one score, its best: what this adds to it (if it does) goes on the board; nothing stops. */
+        private void score(ServerWorld w, Fighter a, Fighter b, int pts, int now) {
+            if (now - a.stringAt > 24 || b.stringAt > a.stringAt) a.stringPts = 0;
+            a.stringAt = now;
+            if (pts <= a.stringPts) return;
+            boolean half = a.stringPts < 2 && pts >= 2;
+            a.score += pts - a.stringPts;
+            a.stringPts = pts;
+            if (half) a.halves++;
+            String what = SCORE[pts - 1];
+            if (extra > 0) finish(a, what, a.name() + " has it in extra time.");
+            else if (mode == BoutNet.SUDDEN && (pts == 3 || a.halves >= 2)) finish(a, "Ippon", a.name() + (pts == 3 ? " takes it with an ippon." : " has two waza-ari: that makes an ippon."));
+            else if (mode == BoutNet.OFFICIAL && a.score - b.score >= CLEAR) finish(a, what, a.name() + " is " + CLEAR + " clear.");
+            else call(w, SCORED[pts - 1], what.toUpperCase(), a.name() + "  +" + pts, a == aka ? 1 : 2, pts < 3);
+        }
+
+        /** So far ahead it's won. */
+        static final int CLEAR = 8;
+
+        /** Stepped out by themselves: told once, then a point to the other each time. */
+        private void jogai(ServerWorld w, Fighter f) {
             f.fouls++;
             Fighter o = other(f);
-            String pen, pk;
-            switch (f.fouls) {
-                case 1 -> {
-                    pen = "CHUKOKU";
-                    pk = "忠告";
-                }
-                case 2 -> {
-                    pen = "KEIKOKU";
-                    pk = "警告";
-                    o.score++;
-                }
-                case 3 -> {
-                    pen = "HANSOKU-CHUI";
-                    pk = "反則注意";
-                    o.score++;
-                }
-                default -> {
-                    finish(o, "Hansoku", f.name() + " is disqualified (" + why + ").");
+            if (f.fouls > 1) {
+                o.score++;
+                if (mode == BoutNet.SUDDEN && f.fouls > 2) o.halves++;
+                if (extra > 0 || mode == BoutNet.SUDDEN && o.halves >= 2 || mode == BoutNet.OFFICIAL && o.score - f.score >= CLEAR) {
+                    finish(o, "Jogai", f.name() + " stepped out of it.");
                     return;
                 }
             }
-            if (o.score >= 3 || (mode == BoutNet.SUDDEN && o.score > 0)) {
-                finish(o, "Shobu ari", f.name() + " fouled out of it.");
-                return;
-            }
-            breakAndReset(w, 50);
-            call(w, what.equals("Jogai") ? "場外" : pk, (what.equals("Jogai") ? "JOGAI · " : "") + pen, f.name() + ": " + why + (f.fouls >= 2 ? ". A point to " + o.name() : ""), 3, false);
+            breakAndReset(w, 40);
+            call(w, "場外", "JOGAI", f.name() + (f.fouls > 1 ? " stepped out. A point to " + o.name() : " stepped out: a warning"), 3, false);
         }
 
         /** The match is still on (best of 3 or 5, or the gauntlet's next bot): the next round, true. */
@@ -1229,10 +1313,12 @@ public final class Tournament {
             if (bestOf <= 1 || aka.rounds >= need || ao.rounds >= need) return false;
             // The next round: fresh, back to the marks.
             for (Fighter f : new Fighter[] {aka, ao}) {
-                f.score = f.fouls = f.downs = f.still = 0;
+                f.score = f.fouls = f.downs = f.still = f.halves = f.stringPts = f.winds = 0;
+                f.stringAt = f.struckAt = -1000;
                 f.e.setHealth(f.e.getMaxHealth());
             }
             started = w.getServer().getTicks();
+            clock = extra = 0;
             reset();
             phase = Phase.READY;
             until = started + 70;
@@ -1273,9 +1359,9 @@ public final class Tournament {
 
         private void settle(Fighter win, String how) {
             result = new Result(win == null ? null : win.e, win == null ? null : other(win).e, how, aka.score, ao.score, aka.rounds, ao.rounds,
-                (world.getServer().getTicks() - started) / 20);
-            net.pglol.kata.KataCore.LOG.info("Bout on {}: kind {}, {} {}-{} {}, {} to {}, {} s", area.name(), mode, aka.name(), aka.score, ao.score, ao.name(),
-                how, win == null ? "nobody" : win.side, result.seconds());
+                clock / 20);
+            net.pglol.kata.KataCore.LOG.info("Bout on {}: kind {}, {} {}-{} {}, {} to {}, {} s (health {} {}, downs {} {}, gap {})", area.name(), mode, aka.name(), aka.score, ao.score, ao.name(),
+                how, win == null ? "nobody" : win.side, result.seconds(), hp(aka), hp(ao), aka.downs + aka.winds, ao.downs + ao.winds, String.format("%.1f", aka.e.distanceTo(ao.e)));
         }
 
         private void draw(ServerWorld w) {
@@ -1318,6 +1404,7 @@ public final class Tournament {
             matchOver = false;
             lastWinner = null;
             gauntletWins = 0;
+            int wasMode = mode;
             mode = BoutNet.OFFICIAL;
             ServerWorld w = world;
             for (Fighter f : new Fighter[] {aka, ao}) {
@@ -1334,6 +1421,13 @@ public final class Tournament {
             }
             if (ref != null) ref.discard();
             ref = null;
+            List<UUID> who = new ArrayList<>();
+            if (aka != null && result != null && whenDone == null && guests.isEmpty()) for (Fighter f : new Fighter[] {aka, ao}) if (!f.bot) who.add(f.e.getUuid());
+            bowedAgain.clear();
+            again = who.isEmpty() || wasMode == BoutNet.KOTH || wasMode == BoutNet.GAUNTLET ? null
+                : new Again(wasMode, bestOf, boutTicks, level, bots, who, world.getServer().getTicks() + 20 * 20);
+            counted = null;
+            clock = extra = 0;
             aka = ao = null;
             guests.clear();
             phase = Phase.IDLE;

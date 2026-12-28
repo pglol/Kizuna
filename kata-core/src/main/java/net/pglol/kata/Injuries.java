@@ -114,6 +114,7 @@ public final class Injuries {
 
     /** A full heavy landing on someone can break what it hits. */
     static void struck(LivingEntity t, Fighting.Part part, float power, boolean heavy) {
+        if (Fighting.spare.test(t)) return; // (a bout: nobody leaves it with something broken)
         if (!(t instanceof ServerPlayerEntity p) || !heavy || power < 0.85f || p.isCreative()) return;
         float roll = p.getRandom().nextFloat();
         switch (part) {

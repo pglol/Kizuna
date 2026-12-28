@@ -397,7 +397,7 @@ final class Townsfolk {
         shops(r);
         // The Budokan, at its front.
         put(new Person("Abe Jun", Looks.of(1, Looks.SHAVED, Looks.GREY, 0, Looks.GI, Looks.INK), 1.06f, 2, null), "Budokan steward",
-            Town.lx(1) + 40.5, Town.lz(2) - 1.5, 180, says("Welcome to the Budokan. Step on the mat and you can set up a bout.",
+            Town.lx(1) + 40.5, Town.lz(2) - 1.5, 180, says("Welcome to the Budokan. Step on the mat and bow, and you can set up a bout.",
                 "Who can I fight?", "Whoever lines up. Another person, or one of our own if nobody's about. Bow first.", "Thank you."));
         // The crews, where they hang about.
         crew(r, People.TETSU, Town.lx(3) - 1.5, Town.lz(1) + 30, 90, "This side of the street's ours. Shift's over, so keep walking.", "You lost?", "Boss, look at this one.");

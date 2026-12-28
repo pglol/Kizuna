@@ -16,9 +16,9 @@ import net.pglol.katamod.BoutNet;
 public final class BoutSetupScreen extends Screen {
     private static final int PAPER = 0xFFF2ECE0, DIM = 0xFF8E887C, GOLD = 0xFFE0A64A, AKA = 0xFFC8342B;
     private static final String[][] MODES = {
-        {"勝負三本", "SHOBU SANBON", "Points. First to three.", "Fouls called."},
-        {"一本勝負", "IPPON SHOBU", "Sudden death.", "First clean score wins."},
-        {"喧嘩", "KENKA", "First knocked out loses.", "A free fight."},
+        {"組手", "KUMITE", "Points, and no stopping.", "Lead by eight, or at time."},
+        {"一本勝負", "IPPON SHOBU", "One knockdown blow,", "or two good ones."},
+        {"喧嘩", "KENKA", "Knocked out twice loses.", "One second wind."},
         {"倒し", "TAKEDOWN", "Put them down three times.", "A free fight."},
         {"お山の大将", "OYAMA NO TAISHO", "King of the hill.", "Hold the mat."},
         {"百人組手", "GAUNTLET", "Bot after bot.", "How long can you last?"},
@@ -30,7 +30,7 @@ public final class BoutSetupScreen extends Screen {
     private static final String[] LEVELS = {"SHODAN", "NORMAL", "EXPERT", "MASTER"};
 
     private final boolean botsOnly;
-    private int card = 0, bots = 0, rounds = 0, minutes = 2, level = 1;
+    private int card = 0, bots = 0, rounds = 0, minutes = 1, level = 1;
     private boolean sent;
     private final long openedAt = System.nanoTime();
     private final float[] hover = new float[8];

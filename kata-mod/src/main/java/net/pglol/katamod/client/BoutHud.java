@@ -86,7 +86,7 @@ public final class BoutHud {
             case BoutNet.SUDDEN -> "IPPON SHOBU";
             case BoutNet.TAKEDOWN -> "TAKEDOWN";
             case BoutNet.GAUNTLET -> "GAUNTLET";
-            default -> "SHOBU SANBON";
+            default -> "KUMITE";
         };
     }
 
@@ -140,11 +140,11 @@ public final class BoutHud {
             // The match: a pip for each round won, either side of the clock.
             int need = bout.bestOf() / 2 + 1;
             for (int i = 0; i < need; i++) {
-                diamond(c, cx - clockW / 2f - 8 - i * 7, y + ph + (bout.mode() == BoutNet.OFFICIAL || bout.mode() == BoutNet.SUDDEN ? 6 : 12), 2.5f, i < bout.akaRounds() ? GOLD : Ui.alpha(PAPER, 0.25f));
-                diamond(c, cx + clockW / 2f + 8 + i * 7, y + ph + (bout.mode() == BoutNet.OFFICIAL || bout.mode() == BoutNet.SUDDEN ? 6 : 12), 2.5f, i < bout.aoRounds() ? GOLD : Ui.alpha(PAPER, 0.25f));
+                diamond(c, cx - clockW / 2f - 8 - i * 7, y + ph + 14, 2.5f, i < bout.akaRounds() ? GOLD : Ui.alpha(PAPER, 0.25f));
+                diamond(c, cx + clockW / 2f + 8 + i * 7, y + ph + 14, 2.5f, i < bout.aoRounds() ? GOLD : Ui.alpha(PAPER, 0.25f));
             }
         }
-        if (bout.mode() == BoutNet.KNOCKOUT || bout.mode() == BoutNet.TAKEDOWN || bout.mode() == BoutNet.GAUNTLET) {
+        if (bout.mode() != BoutNet.KOTH && bout.mode() != BoutNet.BRAWL) {
             // Health, both sides, draining in from the clock.
             hpBar(c, cx - clockW / 2f - 2, y + ph + 3, plateW, true, bout.akaHp());
             hpBar(c, cx + clockW / 2f + 2, y + ph + 3, plateW, false, bout.aoHp());
@@ -202,7 +202,7 @@ public final class BoutHud {
         float tx = left ? x0 + 14 : inner + 36;
         Ui.text(c, tr, side, tx, y + 4, 0.5f, Ui.alpha(PAPER, 0.7f));
         Ui.text(c, tr, nm, tx, y + 10, 0.7f, PAPER);
-        if (bout.mode() == BoutNet.OFFICIAL) for (int i = 0; i < 3; i++) {
+        if (bout.mode() == BoutNet.SUDDEN) for (int i = 0; i < 2; i++) { // the halves
             float px = tx + 3 + i * 9, py = y + 22;
             diamond(c, px, py, 3, score > i ? PAPER : Ui.alpha(PAPER, 0.22f));
         }
