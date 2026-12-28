@@ -139,6 +139,61 @@ def floored(a):
     for n in range(4):
         say('effect give LabA minecraft:instant_health 1 10 true'); a.wait(6)
     clean(); camera()
+def pummel(a):
+    """Slammed twice and gone down onto, once for each of the pummels, from beside them."""
+    camera(-1.9, 1.3, -2.0)
+    for k in (os.environ.get('PUMMELS') or 'hammers rain collar one_two').split():
+        say('kata pummel ' + k); grab(a, 2); MARKS.append((k, time.time())); a.tap('left', then=1.15); a.tap('left', then=1.0)
+        for _ in range(3): a.tap('left', then=0.28)
+        a.wait(3.2)
+    say('kata pummel any', 'kata dummies clear'); camera()
+def rollout(a):
+    """Put down with someone on top: taken once, rolled out of with a way pressed, rolled out of with none, and rolled out of a plain knockdown."""
+    camera(1.6, 1.5, 2.8)
+    for k in ('side', 'plain', 'side2'):
+        a.release(); say('kata dummies clear', 'effect give LabA minecraft:instant_health 1 10 true'); go(-49, 64, 0.5, 90, 10); a.wait(0.9)
+        say(D + 'summon kata_core:dummy -50.4 64 0.9')
+        a.wait(1.4); MARKS.append((k, time.time())); say('execute as LabA at LabA run kata pummel me')
+        a.wait({'side': 1.5, 'plain': 1.2, 'side2': 1.0}[k])
+        (a.down('d' if k == 'side' else 'a') if k != 'plain' else None); a.tap('space', then=0.25); a.up('d', 'a'); a.wait(1.6)
+    say('kata dummies clear'); camera()
+def runpunch(a):
+    """A click off a full sprint: into one stood there, at nobody, and into one in a guard, seen from the side."""
+    camera(-1.5, 1.2, -3.2)
+    for k in (os.environ.get('RUNS') or 'hit hold hold2 holdair holdair2').split():
+        a.release(); say('kata dummies clear'); go(-48, 64, 0.5, 90, 4); a.wait(0.3)
+        if 'air' not in k: say(D + 'summon kata_core:dummy ' + ('-62.5' if k[:4] == 'hold' else '-58.5') + ' 64 0.5')
+        a.wait(1.6); MARKS.append((k, time.time())); a.down('shift', 'w'); a.wait(0.62 if k == 'hit' else 0.7); a.tap('left', s=1.0 if k[:4] == 'hold' else 0.05, then=0.5); a.wait(0.5); a.release(); a.wait(1.8)
+    say('kata dummies clear'); camera()
+def slip(a):
+    """Caught off balance: a light and a heavy into a dummy that's stumbling, from two sides, then LabA caught the same way."""
+    camera(-2.4, 1.4, -3.0)
+    for k in (os.environ.get('SLIPS') or 'light side me me2').split():
+        a.release(); say('kata dummies clear', 'effect give LabA minecraft:instant_health 1 10 true'); go(-49, 64, 0.5, 90, 4); a.wait(0.4)
+        if k[0] == 'm': say('execute as LabA at LabA run kata crew sabi 1 2'); a.wait(1.2)
+        else: say(D + 'summon kata_core:dummy -50.9 64 ' + ('0.5' if k == 'light' else '1.2')); a.wait(1.6)
+        MARKS.append((k, time.time())); say('execute as LabA at LabA run kata stumble')
+        if k[0] == 'm': a.wait(6)
+        else: a.tap('left', then=2.4)
+    say('kata dummies clear'); clean(); camera()
+def hands(a):
+    """Four stood about, one of them faced: LabA walks up at ease, guards at one, lets it down again."""
+    camera(-4.6, 2.2, 0.1); a.release(); go(-46, 64, 0.5, 90, 4); a.wait(0.5)
+    for x, z, y in ((-50.5, 0.5, -90), (-49.5, 3, -120), (-49.5, -2, -60), (-44, 2.4, -90)): say(D + f"summon kata_core:dummy {x} 64 {z} {{Rotation:[{y}f,0f]}}")
+    a.wait(1.5); MARKS.append(('ease', time.time())); a.down('w'); a.wait(0.35); a.up('w'); a.wait(1.2)
+    MARKS.append(('guard', time.time())); a.down('right'); a.wait(2.2); a.up('right'); MARKS.append(('off', time.time())); a.wait(5); say('kata dummies clear'); camera()
+def runs(a):
+    """Both runs: straight, weaving with the mouse, weaving with the keys; from beside and from behind."""
+    import json
+    for look in (os.environ.get('RUNLOOKS') or 'swept back,scrappy').split(','):
+        (lab.LAB / 'LabA/config/kizuna/kata_look.json').write_text(json.dumps({'run': look})); (lab.LAB / 'LabA/kata_trace/command').write_text('deck')
+        for k, cam in (('side', (0, 1.0, -4.2)), ('back', (-4.2, 1.5, 0))):
+            camera(*cam); a.release(); go(-40, 64, 0.5, 90, 4); a.wait(1.0); MARKS.append((look.split()[-1] + '-' + k, time.time()))
+            a.down('shift', 'w'); a.wait(1.3)
+            for d in (32, -64, 64, -32): a.turn(d, s=0.35)
+            for q in ('d', 'a', 'd'): a.down(q); a.wait(0.4); a.up(q)
+            a.wait(0.3); a.release(); a.wait(0.8)
+    camera(); go(*STREET)
 def lines(a):
     """The same string, then a held heavy, in every outline look, on the player's own screen."""
     for k in (os.environ.get('LOOKS') or 'glow ink flash smear').split():
@@ -165,6 +220,15 @@ def finish(a):
         for _ in range(3): click(a, then=0.45)
         a.wait(1.3)
     say('kata finisher any'); camera()
+def spam(a):
+    """Left click over and over on someone a few hits from the end: does the finisher come by itself, every time?"""
+    camera(-0.6, 0.6, 3.4)
+    for n in range(int(os.environ.get('SPAMS') or 5)):
+        a.release(); say('kata dummies clear', 'execute as @e[type=kata_core:dummy,name="Training dummy"] run data merge entity @s {Respawn:0b,Mortal:1b}', D + 'kill @e[type=kata_core:dummy,name="Training dummy"]', 'effect give LabA minecraft:instant_health 1 10 true'); go(-43.4, 64, -44, -90, 6); a.wait(0.2)
+        say('execute as LabA at LabA run kata dummy'); a.wait(1.6); say('execute as @e[type=kata_core:dummy,name="Training dummy"] run data merge entity @s {Mortal:1b,Respawn:0b,Skill:%d}' % (n % 3), 'execute as @e[type=kata_core:dummy,name="Training dummy"] run damage @s %d' % (31 + n % 3)); MARKS.append((f'spam{n}', time.time()))
+        for _ in range(26): click(a, then=0.17)
+        a.wait(0.8)
+    camera()
 OTHER = []
 def air(a):
     """Jumping in at one of them, striking on the way: from near, from too far, and at nobody."""
@@ -319,7 +383,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (chase, floored, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
