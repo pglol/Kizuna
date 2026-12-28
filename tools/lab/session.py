@@ -53,6 +53,16 @@ def rightkicks(a):
     a.tap('r', then=0.4)
     for k in ('w', 'a', 'd'):
         a.down(k); a.wait(0.05); a.down('left'); a.wait(0.45); a.up('left', k); a.wait(1.1)
+def style(a):
+    """What makes a style itself: how it stands, a string, a heavy, then each way out of a strike."""
+    a.tap('r', then=2.2)
+    for then in (0.42, 0.46, 1.1): a.tap('left', s=0.05, then=then)
+    a.down('left'); a.wait(0.6); a.up('left'); a.wait(1.3)
+    for k in ('a', 'd', 's', 'w'):
+        a.down(k); a.wait(0.04); a.tap('alt', s=0.06); a.up(k); a.wait(0.75)
+def hold(a):
+    """Locked on and waiting: the stance has to last on the other screen until it's let go of (at 9.4 s), then end."""
+    a.tap('r', then=1.5); a.tap('left', s=0.05, then=7.9); a.tap('r', then=4)
 def dodge(a):
     a.tap('r', then=0.4)
     for k in ('a', 'd', 's', 'w'):
@@ -110,10 +120,10 @@ def zombie(a): impact(a)
 def launchmob(a): launcher(a)
 def launchmob2(a): launcher(a)
 def backsolo(a): backs(a)
-MOB = {'eachfront', 'eachback', 'zombie', 'fastmob', 'launchmob', 'launchmob2'}
+MOB = {'hold', 'style', 'eachfront', 'eachback', 'zombie', 'fastmob', 'launchmob', 'launchmob2'}
 SOLO = {'shadow', 'kicksolo', 'backsolo', 'fastsolo', 'dodgesolo', 'block'}
 HIGH = {'launcher', 'launchmob', 'launchmob2'}  # (up in the air: the camera back and up)
-DRILLS = {'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'eachfront': eachfront, 'eachback': eachback, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
+DRILLS = {'hold': hold, 'style': style, 'shadow': shadow, 'kicks': kicks, 'kicksolo': kicksolo, 'backs': backs, 'impact': impact, 'fast': fast, 'fastsolo': fastsolo, 'fastmob': fastmob, 'zombie': zombie, 'eachfront': eachfront, 'eachback': eachback, 'launchmob': launchmob, 'launchmob2': launchmob2, 'backsolo': backsolo, 'string': string, 'heavy': heavy, 'launcher': launcher, 'directions': directions, 'heavies': rightkicks, 'dodge': dodge, 'dodgesolo': dodgesolo, 'block': block}
 
 def main(name, drills):
     out = lab.LAB / 'runs' / name; out.mkdir(parents=True, exist_ok=True)
