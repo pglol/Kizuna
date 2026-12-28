@@ -26,6 +26,8 @@ public final class KataModClient implements ClientModInitializer {
                 if (mc.currentScreen == null) mc.setScreen(new BoutSetupScreen(payload.botsOnly()));
             } else if (mc.currentScreen instanceof BoutSetupScreen s) s.dropped();
         });
+        // Someone's talking to you.
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.Talk.Say.ID, (payload, ctx) -> TalkScreen.heard(payload));
         // Transitions (between rounds, teleports): the curtain over the screen.
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Curtain.ID, (payload, ctx) -> Curtain.play(payload.kind(), payload.ticks()));
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> Curtain.hud(c));

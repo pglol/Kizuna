@@ -20,6 +20,9 @@ public final class KataMod implements ModInitializer {
         Arenas.register();
         Tutorial.register();
         HonorEvent.register();
+        Talk.register();
+        People.register();
+        Townsfolk.register();
         // No monsters in Kata's world: it isn't that kind of game (and it means you needn't play on
         // peaceful, where you can't be hurt). Anything hostile is gone the moment it appears; one that's
         // named or tagged "kata_keep" (placed on purpose) stays.

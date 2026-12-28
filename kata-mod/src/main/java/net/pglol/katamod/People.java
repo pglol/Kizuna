@@ -1,0 +1,200 @@
+package net.pglol.katamod;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.random.Random;
+import net.pglol.kata.Dummy;
+import net.pglol.kata.KataEntities;
+import net.pglol.kata.Looks;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Kizuna's people: names, faces, heights, and the crews some of them run with (see TownLore). Kata
+ * Core draws and moves them, and knows about sides and friends; who's on which side is decided here.
+ */
+final class People {
+    private People() {}
+
+    /** size: 1 is a player's height. skill: 0 to 3. crew: null for none. */
+    record Person(String name, int look, float size, int skill, Crew crew) { }
+
+    /** A crew: its id (also the side its members fight on), its name, its colour, and whoever runs it. */
+    record Crew(String id, String name, int accent, int[] clothes, Person[] leaders) {
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Crew c && c.id.equals(id);
+        }
+
+        @Override
+        public int hashCode() {
+            return id.hashCode();
+        }
+    }
+
+    private static Person kid(String name, int skin, int hair, int hairColour, int outfit, int accent, float size, int skill) {
+        return new Person(name, Looks.of(skin, hair, hairColour, 0, outfit, accent), size, skill, null);
+    }
+
+    static final Crew TETSU = new Crew("tetsu", "Tetsu", Looks.ORANGE, new int[] {Looks.GAKURAN_OPEN, Looks.BOMBER}, new Person[] {
+        kid("Onoda Daiki", 2, Looks.SHAVED, 0, Looks.GAKURAN_OPEN, Looks.ORANGE, 1.18f, 3)});
+    static final Crew SABI = new Crew("sabi", "Sabi", Looks.RED, new int[] {Looks.BOMBER, Looks.GAKURAN_OPEN}, new Person[] {
+        kid("Ishikawa Kaito", 0, Looks.SWEPT, 5, Looks.BOMBER, Looks.RED, 1.08f, 3),
+        kid("Ishikawa Rina", 0, Looks.LONG, 5, Looks.BOMBER, Looks.RED, 1.02f, 3)});
+    static final Crew LILIES = new Crew("lilies", "the Lilies", Looks.PINK, new int[] {Looks.SAILOR}, new Person[] {
+        kid("Fujimoto Aya", 0, Looks.BOB, 0, Looks.SAILOR, Looks.PINK, 0.98f, 3)});
+    static final Crew KAZE = new Crew("kaze", "Kaze Runners", Looks.TEAL, new int[] {Looks.TRACKSUIT, Looks.HOODIE}, new Person[] {
+        kid("Nakamura Sho", 1, Looks.SPIKY, 3, Looks.TRACKSUIT, Looks.TEAL, 1.0f, 3)});
+    static final Crew[] CREWS = {TETSU, SABI, LILIES, KAZE};
+
+    static final Person REN = kid("Kurosawa Ren", 0, Looks.UNDERCUT, 0, Looks.BLAZER, Looks.INK, 1.1f, 2);
+    static final Person KENTA = kid("Hoshino Kenta", 1, Looks.SPIKY, 2, Looks.GAKURAN, Looks.GOLD, 0.94f, 1);
+    static final Person MIO = kid("Tachibana Mio", 0, Looks.FRINGE, 8, Looks.SAILOR, Looks.BLUE, 0.92f, 1);
+
+    static Crew crew(String id) {
+        for (Crew c : CREWS) if (c.id().equals(id)) return c;
+        return null;
+    }
+
+    private static final String[] FAMILY = {"Sato", "Suzuki", "Takahashi", "Tanaka", "Ito", "Watanabe", "Yamamoto", "Kobayashi", "Kato", "Yoshida",
+        "Yamada", "Sasaki", "Matsumoto", "Inoue", "Kimura", "Hayashi", "Shimizu", "Saito", "Abe", "Ikeda", "Hashimoto", "Ishii", "Ogawa", "Okada", "Goto", "Hasegawa"};
+    private static final String[] GIVEN = {"Haru", "Riku", "Sora", "Yuta", "Kenji", "Daichi", "Takumi", "Shun", "Kaori", "Yui", "Hina", "Sakura",
+        "Emi", "Nana", "Aoi", "Rin", "Makoto", "Akira", "Jun", "Hiro", "Tomo", "Mei", "Yuna", "Kei", "Nao", "Ryo"};
+
+    static String name(Random r) {
+        return FAMILY[r.nextInt(FAMILY.length)] + " " + GIVEN[r.nextInt(GIVEN.length)];
+    }
+
+    /** Someone who runs with a crew: its colour on them; one in four of them big. */
+    static Person member(Random r, Crew c, int skill) {
+        float size = r.nextInt(4) == 0 ? 1.1f + r.nextFloat() * 0.07f : 0.94f + r.nextFloat() * 0.12f;
+        return new Person(name(r), Looks.any(r, c.clothes()[r.nextInt(c.clothes().length)], c.accent()), size, skill, c);
+    }
+
+    /** Anyone from town, dressed for it (or for school). */
+    static Person anyone(Random r, boolean student) {
+        int[] clothes = student ? new int[] {Looks.GAKURAN, Looks.SAILOR, Looks.BLAZER, Looks.SAILOR}
+            : new int[] {Looks.SUIT, Looks.SUIT, Looks.BLOUSE, Looks.HOODIE, Looks.TEE, Looks.DRESS, Looks.CARDIGAN, Looks.OVERALLS, Looks.TRACKSUIT, Looks.BLOUSE};
+        int c = clothes[r.nextInt(clothes.length)];
+        float size = 0.9f + (r.nextFloat() + r.nextFloat()) * 0.12f; // most in the middle, a few short, a few tall
+        return new Person(name(r), Looks.any(r, c, student ? Looks.RED : -1), size, 0, null);
+    }
+
+    /** Made, but not in the world yet (so it can be given a life, or a friend, first). */
+    static Dummy make(ServerWorld w, Vec3d at, float yaw, Person who) {
+        Dummy d = new Dummy(KataEntities.DUMMY, w);
+        d.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0);
+        d.setBodyYaw(yaw);
+        d.setHeadYaw(yaw);
+        d.setCustomName(Text.literal(who.name()));
+        d.setLook(who.look());
+        d.setSize(who.size());
+        d.skill = who.skill();
+        d.respawn = false;
+        if (who.crew() != null) {
+            d.side = who.crew().id();
+            d.together = 2; // (a crew doesn't wait its turn)
+        }
+        d.setHome(BlockPos.ofFloored(at));
+        return d;
+    }
+
+    /** Standing ground near someone, that way from them, near their own level (or right where they are). */
+    static Vec3d beside(LivingEntity e, double angle, double far) {
+        var w = e.getWorld();
+        BlockPos.Mutable m = new BlockPos.Mutable();
+        for (double f = far; f > 0.8; f -= 1.5) {
+            double x = e.getX() + Math.cos(angle) * f, z = e.getZ() + Math.sin(angle) * f;
+            for (int k = 0; k <= 6; k++) {
+                m.set((int) Math.floor(x), (int) Math.floor(e.getY()) + (k % 2 == 0 ? k / 2 : -(k + 1) / 2), (int) Math.floor(z));
+                BlockPos under = m.down();
+                if (w.getBlockState(m).getCollisionShape(w, m).isEmpty() && w.getBlockState(m.up()).getCollisionShape(w, m.up()).isEmpty()
+                    && !w.getBlockState(under).getCollisionShape(w, under).isEmpty()) return new Vec3d(x, m.getY(), z);
+            }
+        }
+        return e.getPos();
+    }
+
+    static float facing(Vec3d from, Vec3d to) {
+        return (float) Math.toDegrees(Math.atan2(-(to.x - from.x), to.z - from.z));
+    }
+
+    /** A crew jumps someone: from all round, whoever runs it among them. */
+    static int jump(ServerPlayerEntity p, Crew c, int count, int skill) {
+        Random r = p.getRandom();
+        double a0 = r.nextDouble() * Math.PI * 2;
+        List<Dummy> all = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Vec3d at = beside(p, a0 + Math.PI * 2 * i / count, 7);
+            Person who = i < c.leaders().length && count > 2 ? in(c.leaders()[i], c) : member(r, c, skill);
+            Dummy d = make(p.getServerWorld(), at, facing(at, p.getPos()), who);
+            d.spar = true;
+            d.addCommandTag("kata_crew");
+            p.getWorld().spawnEntity(d);
+            all.add(d);
+        }
+        for (Dummy d : all) d.engage(p, 20 * 120);
+        return count;
+    }
+
+    static Person in(Person who, Crew c) {
+        return new Person(who.name(), who.look(), who.size(), who.skill(), c);
+    }
+
+    /** Someone at your side, who fights whoever fights you. */
+    static Dummy ally(ServerPlayerEntity p, int skill) {
+        Random r = p.getRandom();
+        Dummy d = make(p.getServerWorld(), beside(p, Math.toRadians(p.getYaw()), 1.8), p.getYaw(),
+            new Person(name(r), Looks.any(r, Looks.BLAZER, Looks.BLUE), 0.98f, skill, null));
+        d.befriend(p);
+        d.addCommandTag("kata_ally");
+        p.getWorld().spawnEntity(d);
+        return d;
+    }
+
+    private static int clear(ServerCommandSource s, String tag) {
+        List<Entity> gone = new ArrayList<>();
+        for (Entity e : s.getWorld().iterateEntities()) if (e instanceof Dummy && e.getCommandTags().contains(tag)) gone.add(e);
+        gone.forEach(Entity::discard);
+        s.sendFeedback(() -> Text.literal(gone.size() + " gone."), false);
+        return gone.size();
+    }
+
+    static void register() {
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").requires(s -> s.hasPermissionLevel(2))
+            .then(CommandManager.literal("crew")
+                .then(CommandManager.literal("clear").executes(c -> clear(c.getSource(), "kata_crew")))
+                .then(CommandManager.argument("name", StringArgumentType.word()).suggests((c, b) -> {
+                    for (Crew x : CREWS) b.suggest(x.id());
+                    return b.buildFuture();
+                }).executes(c -> crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), 4, 2))
+                    .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 12)).executes(c -> crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "count"), 2))
+                        .then(CommandManager.argument("skill", IntegerArgumentType.integer(0, 3)).executes(c ->
+                            crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "skill")))))))
+            .then(CommandManager.literal("ally").executes(c -> {
+                Dummy a = ally(c.getSource().getPlayerOrThrow(), 2);
+                c.getSource().sendFeedback(() -> Text.literal(a.getName().getString() + " is with you."), false);
+                return 1;
+            }).then(CommandManager.literal("clear").executes(c -> clear(c.getSource(), "kata_ally"))))));
+    }
+
+    private static int crewCommand(ServerCommandSource s, String id, int count, int skill) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        Crew c = crew(id);
+        if (c == null) {
+            s.sendError(Text.literal("No crew called that. There's tetsu, sabi, lilies and kaze."));
+            return 0;
+        }
+        return jump(s.getPlayerOrThrow(), c, count, skill);
+    }
+}

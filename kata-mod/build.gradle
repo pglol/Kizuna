@@ -14,7 +14,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     // Built on Kata Core (the body, movement and combat), built just before this in CI.
-    modCompileOnly files('../dist/kata-core.jar')
+    modCompileOnly files(findProperty('kataCore') ?: '../dist/kata-core.jar')
 }
 
 processResources {

@@ -18,6 +18,7 @@ MC, INST, SERV = KIZ / 'minecraft', KIZ / 'instances' / 'kata-dev', KIZ / 'serve
 JAVA = MC / 'runtimes' / 'java-runtime-delta' / 'bin' / 'java.exe'
 VER = 'fabric-loader-0.17.2-1.21.1'
 PORT = 25599
+TOWN = os.environ.get('KATA_TOWN') == '1'
 CLIENT_MODS = ('fabric-api', 'sodium-fabric', 'iris', 'ImmediatelyFast')
 SERVER_MODS = ('fabric-api',)
 
@@ -41,6 +42,8 @@ def mods(src, dst, wanted):
     # (The one build.py made here if there is one, else CI's. KATA_JAR names another, to compare builds.)
     mine = LAB / 'built' / 'kata-core.jar'
     copy(Path(os.environ.get('KATA_JAR') or (mine if mine.exists() else REPO / 'dist' / 'kata-core.jar')), dst / 'kata-core.jar')
+    # The town (KATA_TOWN=1, after build.py town): the server's own mod too, on a world of its own.
+    if TOWN: copy(LAB / 'built' / 'kata.jar', dst / 'kata.jar')
 
 def setup():
     s = LAB / 'server'
@@ -109,6 +112,8 @@ def server():
     mods(SERV / 'mods', s / 'mods', SERVER_MODS)
     box = s / 'console.in'
     box.write_text('')
+    f = s / 'server.properties'; keep = [l for l in f.read_text().splitlines() if not l.startswith('level-name=')]
+    f.write_text('\n'.join(keep + ['level-name=' + ('town' if TOWN else 'world')]) + '\n')
     p = subprocess.Popen([str(JAVA), '-Xmx3G', '-jar', 'server.jar', 'nogui'], cwd=s, stdin=subprocess.PIPE, text=True)
     def feed():
         at = 0

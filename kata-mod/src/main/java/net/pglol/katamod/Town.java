@@ -183,6 +183,11 @@ public final class Town {
         KataCore.LOG.info("Building the town: {} steps{}", jobsTotal, clear ? " (clearing the old one first)" : "");
     }
 
+    /** Built, and open. */
+    static boolean ready() {
+        return ready;
+    }
+
     private static int percent() {
         return jobsTotal == 0 ? 0 : jobsDone * 100 / jobsTotal;
     }

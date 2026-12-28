@@ -1,4 +1,4 @@
-"""Builds Kata Core here and puts it in the lab's clients and server (dist/ is left to CI).  python build.py"""
+"""Builds Kata Core here and puts it in the lab's clients and server (dist/ is left to CI).  python build.py [town]: the server's mod on top of it as well"""
 import os, shutil, subprocess, sys
 import lab
 lab.all_cores()
@@ -8,3 +8,8 @@ r = subprocess.run([str(g), 'build', '--console=plain', '-q'], cwd=lab.REPO / 'k
 if r.returncode: sys.exit(r.returncode)
 jar = next(j for j in (lab.REPO / 'kata-core' / 'build' / 'libs').glob('kata-core-*.jar') if 'sources' not in j.name)
 (lab.LAB / 'built').mkdir(exist_ok=True); shutil.copy2(jar, lab.LAB / 'built' / 'kata-core.jar'); print('built', jar.stat().st_size)
+if 'town' in sys.argv:
+    r = subprocess.run([str(g), 'build', '--console=plain', '-q', '-PkataCore=' + str(lab.LAB / 'built' / 'kata-core.jar').replace('\\', '/')], cwd=lab.REPO / 'kata-mod', env=env)
+    if r.returncode: sys.exit(r.returncode)
+    jar = max((j for j in (lab.REPO / 'kata-mod' / 'build' / 'libs').glob('kata-*.jar') if 'sources' not in j.name), key=lambda j: j.stat().st_mtime)
+    shutil.copy2(jar, lab.LAB / 'built' / 'kata.jar'); print('built the town', jar.stat().st_size)
