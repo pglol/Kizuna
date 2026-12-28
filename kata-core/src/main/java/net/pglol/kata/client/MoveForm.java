@@ -1,0 +1,172 @@
+package net.pglol.kata.client;
+
+import net.minecraft.util.math.MathHelper;
+import net.pglol.kata.rig.Bone;
+import net.pglol.kata.rig.Pose;
+
+/**
+ * The shapes of moving on foot: the sprint's stride, digging in to stop, planting to turn round, the jump from
+ * push-off to reaching for the ground, and coming down hard. Worked out where the feet are, so the hips ride as
+ * high as the legs under them hold them (a leg swung is a leg that carries, not one paddling behind).
+ * Angles in degrees, forward and up negative; a knee's bend positive.
+ */
+final class MoveForm {
+    private MoveForm() {}
+
+    /** Someone's digging in: how fast they've been going (fades), how much it shows, how much of it is a turn; and a hard landing. */
+    static final class Dig {
+        float quick, peak, show, turn, slam, slamT, airT, digT;
+        double top = -1e9;
+        boolean right, ran;
+    }
+
+    // One leg through a sprint's stride, from its foot coming down: thigh (against the ground's upright) and knee.
+    private static final float[] AT = {0, 0.14f, 0.30f, 0.46f, 0.64f, 0.80f, 0.92f, 1};
+    private static final float[] THIGH = {-30, 4, 42, 30, -34, -78, -58, -30}, KNEE = {16, 32, 6, 92, 118, 84, 28, 16};
+
+    private static float along(float[] v, float u) {
+        u -= MathHelper.floor(u);
+        int n = AT.length - 1, i = 0;
+        while (i < n - 1 && u > AT[i + 1]) i++;
+        float h = AT[i + 1] - AT[i], x = (u - AT[i]) / h;
+        float a = AT[i] - (i > 0 ? AT[i - 1] : AT[n - 1] - 1), b = (i < n - 1 ? AT[i + 2] : 1 + AT[1]) - AT[i + 1];
+        float d0 = (v[i + 1] - (i > 0 ? v[i - 1] : v[n - 1])) / (h + a), d1 = ((i < n - 1 ? v[i + 2] : v[1]) - v[i]) / (h + b);
+        float x2 = x * x, x3 = x2 * x;
+        return (2 * x3 - 3 * x2 + 1) * v[i] + (x3 - 2 * x2 + x) * h * d0 + (3 * x2 - 2 * x3) * v[i + 1] + (x3 - x2) * h * d1;
+    }
+
+    /** How far under the hips a foot is (pixels), its leg hanging thigh and knee degrees from upright. */
+    private static float under(float thigh, float knee) {
+        return 6 * MathHelper.cos((float) Math.toRadians(thigh)) + 6 * MathHelper.cos((float) Math.toRadians(thigh + knee));
+    }
+
+    private static float cosd(float a) { return MathHelper.cos((float) Math.toRadians(a)); }
+    private static float sind(float a) { return MathHelper.sin((float) Math.toRadians(a)); }
+    static float ease(float x) { x = MathHelper.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+
+    /** The sprint: knees driven up in front, pushed off long behind, both feet off the ground between. */
+    static void run(Pose o, float phase, float w, float[] knees) {
+        if (w <= 0.001f) return;
+        float lean = o.get(Bone.ROOT, Pose.PITCH), u = (phase - MathHelper.PI) / (MathHelper.PI * 2);
+        float rt = along(THIGH, u), rk = Math.max(2, along(KNEE, u)), lt = along(THIGH, u + 0.5f), lk = Math.max(2, along(KNEE, u + 0.5f));
+        mix(o, Bone.RIGHT_LEG, Pose.PITCH, rt - lean, w);
+        mix(o, Bone.LEFT_LEG, Pose.PITCH, lt - lean, w);
+        knees[0] = MathHelper.lerp(w, knees[0], rk);
+        knees[1] = MathHelper.lerp(w, knees[1], lk);
+        float step = u * 2 - MathHelper.floor(u * 2), fly = step > 0.62f ? MathHelper.sin((step - 0.62f) / 0.38f * MathHelper.PI) : 0;
+        o.offset[1] = MathHelper.lerp(w, o.offset[1], 12 * cosd(lean) - Math.max(under(rt, rk), under(lt, lk)) - 1.7f * fly);
+        o.offset[2] += w * 9 * sind(lean); // (tipped from the feet, the hips would run ahead of them)
+    }
+
+    /** Kept up to date each frame: how fast they were, against how fast they are. */
+    static void dig(Dig d, float dt, float speed, boolean ground, boolean free, boolean stillRunning, float now) {
+        // (Still running: only the steady speed counts, someone else's comes in uneven steps. Let go: at once.)
+        d.quick += (Math.min(now, 14) - d.quick) * Math.min(1, dt * 24);
+        if (!stillRunning) speed = Math.min(speed, d.quick);
+        if (speed > 14) speed = d.peak = 0; // (moved, not run)
+        d.peak = Math.max(speed, d.peak - dt * 11);
+        d.ran = d.peak > 6 || d.ran && d.peak > 1.5f;
+        float want = ground && free && d.ran ? MathHelper.clamp((d.peak - speed - 0.24f * d.peak) / 2.2f, 0, 1) : 0;
+        d.digT = want > 0 ? d.digT + dt : Math.max(0, d.digT - dt * 3);
+        want *= 1 - ease((d.digT - 0.2f) / 0.22f); // (a beat of it, then up)
+        if (d.show < 0.05f) d.turn = stillRunning ? 1 : 0;
+        else d.turn += ((stillRunning ? 1 : 0) - d.turn) * Math.min(1, dt * 12);
+        d.show += (want - d.show) * Math.min(1, dt * (want > d.show ? 26 : 9));
+        if (!free) d.show = 0;
+        d.airT = ground ? 0 : d.airT + dt;
+        d.slamT += dt;
+        d.slam = d.slam <= 0 || !free || !ground ? 0 : Math.max(0, 1 - ease((d.slamT - 0.2f) / 0.34f));
+    }
+
+    /** Stopping: sat back on a bent leg, the other dug in ahead. Turning round: down over the front knee, a hand to the floor. */
+    static void dug(Pose o, Dig d, float[] knees) {
+        float w = ease(d.show);
+        if (w <= 0.001f) return;
+        float t = d.turn, q = d.right ? 1 : -1;
+        float lean = MathHelper.lerp(t, -18, 24);
+        Bone fl = d.right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, bl = d.right ? Bone.LEFT_LEG : Bone.RIGHT_LEG;
+        Bone fa = d.right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, ba = d.right ? Bone.LEFT_ARM : Bone.RIGHT_ARM;
+        Bone ff = d.right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, bf = d.right ? Bone.LEFT_FOREARM : Bone.RIGHT_FOREARM;
+        float ft = MathHelper.lerp(t, -60, -76), fk = MathHelper.lerp(t, 10, 108), bt = MathHelper.lerp(t, -48, 50), bk = MathHelper.lerp(t, 90, 16);
+        mix(o, Bone.ROOT, Pose.PITCH, lean, w);
+        mix(o, Bone.ROOT, Pose.YAW, q * MathHelper.lerp(t, 34, 12), w);
+        mix(o, Bone.ROOT, Pose.ROLL, 0, w);
+        set(o, Bone.CHEST, MathHelper.lerp(t, 20, 32), -q * MathHelper.lerp(t, 22, -14), 0, w);
+        set(o, fl, ft - lean, 0, q * 5, w);
+        set(o, bl, bt - lean, 0, -q * 7, w);
+        set(o, fa, MathHelper.lerp(t, -58, 62), 0, q * MathHelper.lerp(t, 34, 30), w);
+        set(o, ba, MathHelper.lerp(t, 48, -58), 0, -q * MathHelper.lerp(t, 48, 8), w);
+        set(o, ff, 26, 0, 0, w);
+        set(o, bf, MathHelper.lerp(t, 30, 6), 0, 0, w);
+        int f = d.right ? 0 : 1;
+        knees[f] = MathHelper.lerp(w, knees[f], fk);
+        knees[1 - f] = MathHelper.lerp(w, knees[1 - f], bk);
+        o.offset[0] *= 1 - w;
+        o.offset[1] = MathHelper.lerp(w, o.offset[1], 12 * cosd(lean) - Math.max(under(ft, fk), under(bt, bk)));
+        o.offset[2] = MathHelper.lerp(w, o.offset[2], 12 * sind(lean) * 0.8f);
+    }
+
+    /**
+     * Off the ground, one leg leading: pushed off long and straight, arms thrown up; gathered at the top (a leap at a
+     * run: split wide open); legs let down and arms out for the ground. far: how much of a leap it is.
+     */
+    static void air(Pose o, float w, boolean leadRight, float vy, float airT, float far, float[] knees) {
+        if (w <= 0.001f) return;
+        float up = ease(vy / 0.34f), down = ease((-vy - 0.06f) / 0.34f), top = 1 - up - down, q = leadRight ? 1 : -1;
+        Bone ll = leadRight ? Bone.RIGHT_LEG : Bone.LEFT_LEG, tl = leadRight ? Bone.LEFT_LEG : Bone.RIGHT_LEG;
+        Bone fa = leadRight ? Bone.LEFT_ARM : Bone.RIGHT_ARM, ba = leadRight ? Bone.RIGHT_ARM : Bone.LEFT_ARM;
+        Bone ff = leadRight ? Bone.LEFT_FOREARM : Bone.RIGHT_FOREARM, bf = leadRight ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM;
+        float l = MathHelper.lerp(far, up * -62 + top * -86 + down * -30, up * -84 + top * -88 + down * -46);
+        float lk = MathHelper.lerp(far, up * 92 + top * 112 + down * 24, up * 84 + top * 30 + down * 12);
+        float t = MathHelper.lerp(far, up * 24 + top * -34 + down * -4, up * 46 + top * 56 + down * 14);
+        float tk = MathHelper.lerp(far, up * 6 + top * 98 + down * 20, up * 10 + top * 44 + down * 62);
+        set(o, ll, l, 0, q * 4, w);
+        set(o, tl, t, 0, -q * 4, w);
+        int f = leadRight ? 0 : 1;
+        knees[f] = MathHelper.lerp(w, knees[f], lk);
+        knees[1 - f] = MathHelper.lerp(w, knees[1 - f], tk);
+        set(o, fa, MathHelper.lerp(far, up * -158 + top * -70 + down * -46, up * -128 + top * -84 + down * -60), 0, -q * (up * 6 + top * 24 + down * 58), w);
+        set(o, ba, MathHelper.lerp(far, up * -112 + top * -34 + down * -30, up * 44 + top * 64 + down * 10), 0, q * (up * 14 + top * 30 + down * 62), w);
+        set(o, ff, up * 14 + top * 44 + down * 26, 0, 0, w);
+        set(o, bf, up * 22 + top * 40 + down * 26, 0, 0, w);
+        mix(o, Bone.CHEST, Pose.PITCH, MathHelper.lerp(far, up * -8 + top * 22 + down * 10, up * 6 + top * 18 + down * 6), w);
+        mix(o, Bone.CHEST, Pose.YAW, q * far * (up * 10 + top * 16 + down * 4), w);
+        mix(o, Bone.ROOT, Pose.PITCH, MathHelper.lerp(far, up * -4 + top * 6 + down * 3, up * 14 + top * 12 + down * -4), w);
+    }
+
+    /** Down from high up: onto one knee, a fist to the floor, the other arm thrown back; then up out of it. */
+    static void slam(Pose o, Dig d, float moving, float[] knees) {
+        float w = ease(d.slam) * (1 - 0.55f * moving);
+        if (w <= 0.001f) return;
+        float q = d.right ? 1 : -1, lean = 16, ft = -84, fk = 106, bt = 24, bk = 96;
+        Bone fl = d.right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, bl = d.right ? Bone.LEFT_LEG : Bone.RIGHT_LEG;
+        Bone down = d.right ? Bone.LEFT_ARM : Bone.RIGHT_ARM, back = d.right ? Bone.RIGHT_ARM : Bone.LEFT_ARM;
+        Bone df = d.right ? Bone.LEFT_FOREARM : Bone.RIGHT_FOREARM, kf = d.right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM;
+        set(o, Bone.ROOT, lean, q * 14, 0, w);
+        set(o, Bone.CHEST, 34, q * 14, 0, w);
+        set(o, Bone.HEAD, 0, 0, 0, w);
+        set(o, fl, ft - lean, 0, q * 10, w);
+        set(o, bl, bt - lean, 0, -q * 8, w);
+        set(o, down, -54, 0, -q * 6, w);
+        set(o, back, 74, 0, q * 40, w);
+        set(o, df, 4, 0, 0, w);
+        set(o, kf, 14, 0, 0, w);
+        int f = d.right ? 0 : 1;
+        knees[f] = MathHelper.lerp(w, knees[f], fk);
+        knees[1 - f] = MathHelper.lerp(w, knees[1 - f], bk);
+        o.offset[0] *= 1 - w;
+        // (On the back knee as much as on the front foot: whichever holds the hips higher.)
+        o.offset[1] = MathHelper.lerp(w, o.offset[1], 12 * cosd(lean) - Math.max(under(ft, fk), 6 * cosd(bt) + 1));
+        o.offset[2] = MathHelper.lerp(w, o.offset[2], 12 * sind(lean) * 0.8f);
+    }
+
+    private static void mix(Pose o, Bone b, int axis, float v, float w) {
+        o.set(b, axis, MathHelper.lerp(w, o.get(b, axis), v));
+    }
+
+    private static void set(Pose o, Bone b, float p, float y, float r, float w) {
+        mix(o, b, Pose.PITCH, p, w);
+        mix(o, b, Pose.YAW, y, w);
+        mix(o, b, Pose.ROLL, r, w);
+    }
+}

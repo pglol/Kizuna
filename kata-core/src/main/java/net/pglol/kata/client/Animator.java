@@ -52,10 +52,11 @@ public final class Animator {
     }
 
     /** Arms tighten up when running, so they snap and fling instead of floating behind. */
-    private static final boolean[] ARM = new boolean[N];
+    private static final boolean[] ARM = new boolean[N], LEG = new boolean[N];
 
     static {
         for (Bone b : new Bone[] {Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM}) ARM[b.ordinal()] = true;
+        for (Bone b : new Bone[] {Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN}) LEG[b.ordinal()] = true;
     }
 
     private static void set(Bone b, float k, float zeta) {
@@ -114,6 +115,7 @@ public final class Animator {
         Vec3d flyV;
         // Follow-through: the chest swings behind the body's changes of speed and turn, the arms behind
         // the chest, the legs (in the air) behind the body. {angle, speed} per axis.
+        final MoveForm.Dig dig = new MoveForm.Dig();
         final float[] chP = new float[2], chR = new float[2], chY = new float[2];
         final float[] armP = new float[2], armR = new float[2], legP = new float[2], legR = new float[2];
         float ftFwd, ftSide, ftVy, ftYaw;
@@ -265,7 +267,7 @@ public final class Animator {
         for (int i = 0; i < steps; i++) {
             for (Bone b : Bone.values()) {
                 int bi = b.ordinal();
-                float k = STIFF[bi] * (ARM[bi] ? 1 + 0.7f * s.run : 1);
+                float k = STIFF[bi] * (ARM[bi] ? 1 + 0.7f * s.run : LEG[bi] ? 1 + 1.8f * s.run : 1); // (a sprint's legs are quick: any looser and the stride's smoothed away)
                 float c = 2 * DAMP[bi] * (ARM[bi] ? 1 + 0.25f * s.run : 1) * (float) Math.sqrt(k);
                 for (int a = 0; a < 3; a++) {
                     float acc = k * (want.get(b, a) - s.ang[bi][a]) - c * s.vel[bi][a];
@@ -932,14 +934,27 @@ public final class Animator {
         s.crouch = approach(s.crouch, p.isInSneakingPose() ? 1 : 0, dt * 7);
 
         // Landing: the body sinks into it and comes back up, deeper after a long fall.
-        double vy = p.getVelocity().y;
-        if (!ground) s.fallSpeed = Math.max(s.fallSpeed, -vy);
+        // (Someone else's velocity is only what the server last sent, often the take-off's all the way down: theirs is
+        // read off where they are. A teleport isn't a fall.)
+        double vy = p == MinecraftClient.getInstance().player ? p.getVelocity().y : p.getY() - p.prevY;
+        if (Math.abs(vy) > 4) vy = 0;
+        if (!ground) {
+            s.fallSpeed = Math.max(s.fallSpeed, -vy);
+            s.dig.top = Math.max(s.dig.top, p.getY());
+        }
         if (p.isTouchingWater()) s.fallSpeed = 0; // water takes the fall: no landing squash on the bottom
         if (ground && !s.wasGround) {
-            float hard = (float) MathHelper.clamp((s.fallSpeed - 0.2) / 0.9, 0, 1);
+            double fell = s.dig.top - p.getY(); // (how far, not only how fast: someone else's last tick of falling is smoothed away)
+            float hard = (float) MathHelper.clamp(Math.max((s.fallSpeed - 0.2) / 0.9, (fell - 0.8) / 5), 0, 1);
             s.land = Math.max(s.land, 0.3f + 0.7f * hard);
+            if (fell > 3.4 && fell < 40) {
+                s.dig.slam = 1;
+                s.dig.slamT = 0;
+                s.dig.right = s.leadRight;
+            }
             s.fallSpeed = 0;
         }
+        if (ground || p.isTouchingWater()) s.dig.top = -1e9;
         s.wasGround = ground;
         s.land = Math.max(0, s.land - dt * 2.4f);
         float land = s.land * (2 - s.land);
@@ -949,6 +964,10 @@ public final class Animator {
         float mv = (float) Math.sqrt(s.fwd * s.fwd + s.side * s.side);
         float sideK = mv > 0.3f ? MathHelper.clamp(Math.abs(s.side) / mv, 0, 1) * Math.signum(s.side) : 0;
         float backK = mv > 0.3f ? MathHelper.clamp(-s.fwd / mv, 0, 1) : 0;
+
+        boolean free = !special && !p.isTouchingWater() && Parkour.view(p).mode() == Parkour.Mode.NONE;
+        if (s.dig.show < 0.05f && s.dig.slam <= 0) s.dig.right = MathHelper.cos(limb * 0.6662f) < 0; // (whichever foot's in front digs in)
+        MoveForm.dig(s.dig, dt, mv, ground, free && !Fight.engagedOf(p), md == Move.Mode.RUN, (float) Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) * 20);
 
         // ---- Gait ----
         float phase = limb * 0.6662f;
@@ -1052,11 +1071,17 @@ public final class Animator {
             add(o, leadArm, Pose.PITCH, -sideAbs * 12);
         }
         // Momentum: lean with speed and into speeding up, back when stopping or backpedalling; bank into turns.
-        float lean = w * (1.5f + 5 * fast + 17 * run) - backK * w * 5 + MathHelper.clamp(s.accFwd * 0.7f, -5, 5);
+        float lean = w * (1.5f + 5 * fast + 17 * run) - backK * w * 5 + MathHelper.clamp(s.accFwd * 0.7f, -5, 5 + 6 * run);
         o.set(Bone.ROOT, Pose.PITCH, lean);
         // Strafing leans into the way they're going (more as they set off), turning banks into the turn.
         float bank = MathHelper.clamp(s.yawRate * 0.012f * w, -6, 6) + sideK * w * 5 + MathHelper.clamp(s.accSide * 0.4f, -3, 3);
         add(o, Bone.ROOT, Pose.ROLL, bank);
+
+        // The sprint's own stride, and digging in to stop or turn round.
+        float[] knees = {rKnee, lKnee};
+        MoveForm.run(o, phase, run * w * (1 - sideAbs) * (1 - backK) * (1 - s.crouch), knees);
+        rKnee = knees[0];
+        lKnee = knees[1];
 
         // Idle: weight shifting from foot to foot, breathing that lifts the shoulders.
         float idle = 1 - w;
@@ -1083,25 +1108,16 @@ public final class Animator {
             o.offset[1] += Presets.CROUCH_DROP * s.crouch;
         }
 
-        // In the air: one leg out. The leg that was forward at take-off drives up, knee high; the other
-        // trails behind; the opposite arm reaches forward. Coming down, the legs gather under the body
-        // and the arms open for balance, ready for the landing.
+        // In the air (see MoveForm.air).
         float rising = (float) MathHelper.clamp(vy / 0.42, -1, 1);
         float up = Math.max(0, rising), down = Math.max(0, -rising), mid = 1 - up - down;
         float ai = s.air;
-        float leadHip = -55 * up - 42 * mid - 24 * down, leadKnee = 88 * up + 70 * mid + 38 * down;
-        float trailHip = 30 * up + 18 * mid + 4 * down, trailKnee = 32 * up + 34 * mid + 26 * down;
-        Bone leadLeg = s.leadRight ? Bone.RIGHT_LEG : Bone.LEFT_LEG, trailLeg = s.leadRight ? Bone.LEFT_LEG : Bone.RIGHT_LEG;
         float bw = s.backW, one = ai * (1 - bw), even = ai * bw;
-        add(o, leadLeg, Pose.PITCH, one * leadHip);
-        add(o, trailLeg, Pose.PITCH, one * trailHip);
-        if (s.leadRight) {
-            rKnee += one * leadKnee;
-            lKnee += one * trailKnee;
-        } else {
-            lKnee += one * leadKnee;
-            rKnee += one * trailKnee;
-        }
+        knees[0] = rKnee;
+        knees[1] = lKnee;
+        MoveForm.air(o, one, s.leadRight, (float) vy, s.dig.airT, MathHelper.clamp((mv - 4.6f) / 2.5f, 0, 1), knees);
+        rKnee = knees[0];
+        lKnee = knees[1];
         // Backwards: both legs tucked the same, a shoulder's width apart.
         float evenHip = -30 * up - 22 * mid - 12 * down, evenKnee = 55 * up + 46 * mid + 30 * down;
         add(o, Bone.RIGHT_LEG, Pose.PITCH, even * evenHip);
@@ -1110,11 +1126,6 @@ public final class Animator {
         add(o, Bone.LEFT_LEG, Pose.ROLL, -even * 5);
         rKnee += even * evenKnee;
         lKnee += even * evenKnee;
-        Bone fwdArm = s.leadRight ? Bone.LEFT_ARM : Bone.RIGHT_ARM, backArm = s.leadRight ? Bone.RIGHT_ARM : Bone.LEFT_ARM;
-        add(o, fwdArm, Pose.PITCH, one * (-48 * up - 34 * mid - 18 * down));
-        add(o, backArm, Pose.PITCH, one * (32 * up + 20 * mid - 8 * down));
-        add(o, Bone.RIGHT_ARM, Pose.ROLL, one * (8 + 20 * down));
-        add(o, Bone.LEFT_ARM, Pose.ROLL, -one * (8 + 20 * down));
         // ...and the hands come up forward together for balance (reaching out in front, the way you do
         // stepping back), from the moment the feet leave.
         add(o, Bone.RIGHT_ARM, Pose.PITCH, even * -78);
@@ -1123,9 +1134,9 @@ public final class Animator {
         add(o, Bone.LEFT_ARM, Pose.YAW, -even * 8);
         add(o, Bone.RIGHT_FOREARM, Pose.PITCH, even * 18);
         add(o, Bone.LEFT_FOREARM, Pose.PITCH, even * 18);
-        add(o, Bone.RIGHT_FOREARM, Pose.PITCH, ai * 28);
-        add(o, Bone.LEFT_FOREARM, Pose.PITCH, ai * 28);
-        add(o, Bone.CHEST, Pose.PITCH, ai * (9 * up + 4 * mid - 2 * down));
+        add(o, Bone.RIGHT_FOREARM, Pose.PITCH, even * 28);
+        add(o, Bone.LEFT_FOREARM, Pose.PITCH, even * 28);
+        add(o, Bone.CHEST, Pose.PITCH, even * (9 * up + 4 * mid - 2 * down));
 
         // Falling fast: the body reacts. Arms flung out and windmilling, legs cycling for footing that
         // isn't there.
@@ -1148,7 +1159,7 @@ public final class Animator {
         }
 
         // Landing: sink, with the legs bending just enough to keep the feet down (simple leg IK).
-        float sink = land * 4.5f;
+        float sink = land * 5.8f * (1 - 0.5f * run);
         o.offset[1] += sink;
         float a = (float) Math.toDegrees(Math.acos(MathHelper.clamp(1 - sink / 12f, -1, 1)));
         add(o, Bone.RIGHT_LEG, Pose.PITCH, -a);
@@ -1161,6 +1172,12 @@ public final class Animator {
         add(o, Bone.RIGHT_ARM, Pose.ROLL, land * 12);
         add(o, Bone.LEFT_ARM, Pose.ROLL, -land * 12);
 
+        knees[0] = rKnee;
+        knees[1] = lKnee;
+        MoveForm.dug(o, s.dig, knees);
+        MoveForm.slam(o, s.dig, MathHelper.clamp((mv - 4.6f) / 3, 0, 1), knees);
+        rKnee = knees[0];
+        lKnee = knees[1];
         o.set(Bone.RIGHT_SHIN, Pose.PITCH, rKnee);
         o.set(Bone.LEFT_SHIN, Pose.PITCH, lKnee);
 
