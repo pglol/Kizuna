@@ -213,7 +213,7 @@ public final class KataCam {
         // Hanging under a chain looking down, the camera behind and above would have the chain between it
         // and you: it dips under it instead (eased) rather than being pulled into your head.
         double dodgeWant = 0;
-        if (holding) {
+        if (holding && pivot.squaredDistanceTo(target) < 64 * 64) {
             for (double drop = 0; drop <= 1.6; drop += 0.2) {
                 Vec3d t2 = target.add(0, -drop, 0);
                 var h2 = mc.world.raycast(new RaycastContext(pivot, t2, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
@@ -225,6 +225,16 @@ public final class KataCam {
         }
         dodgeNow += (dodgeWant - dodgeNow) * (1 - Math.exp(-dt * 5));
         target = target.add(0, -dodgeNow, 0);
+        // Never a look for walls along a line to nowhere: it has no end, and the whole game stops on it (CHG-099).
+        if (!(pivot.squaredDistanceTo(target) < 64 * 64) || !(eye.lengthSquared() < 1e16)) {
+            offset = calmEye = velNow = null;
+            offsetVel = leanNow = Vec3d.ZERO;
+            dodgeNow = squeeze = sideNow = 0;
+            zoomNow = 0;
+            eyeNow = Float.NaN;
+            camLen = Double.NaN;
+            return null;
+        }
         Vec3d d = target.subtract(pivot);
         double len = Math.max(0.01, d.length());
         double ok = len;

@@ -146,16 +146,52 @@ public final class Animator {
         }
     }
 
+    /** How each body was last drawn with every number in order. */
+    private static final Map<Integer, Pose> SOUND = new HashMap<>();
+
+    /**
+     * Never a body drawn from a number that isn't one (it vanishes, and a fall started from it took the
+     * whole game down, CHG-099): what went wrong falls back to how it was last drawn, and everything that
+     * carries on from frame to frame starts clean, so it can't stay wrong.
+     */
+    static void sound(int id, Pose out) {
+        if (SOUND.size() > 256) SOUND.clear();
+        if (!DummyAnim.broken(out)) {
+            SOUND.put(id, out.copy());
+            return;
+        }
+        DummyAnim.heal(out, SOUND.getOrDefault(id, new Pose()));
+        GROUND.remove(id);
+        Fluid.forget(id);
+        Physique.forget(id);
+        HeadTurn.forget(id);
+        State was = STATES.remove(id);
+        if (was != null) {
+            State s = new State(); // from the top, still in whatever it was in
+            s.ragdolled = was.ragdolled;
+            s.ragdollSince = was.ragdollSince;
+            s.last = was.last;
+            STATES.put(id, s);
+        }
+        Telemetry.note(id, "BROKEN", "pose put right");
+    }
+
     private static Pose posed(PlayerEntity p, float td) {
-        if (!Telemetry.on) return poseInner(p, td);
+        if (!Telemetry.on) return soundly(p, td);
         int was = Telemetry.begin(p.getId());
         Pose out;
         try {
-            out = poseInner(p, td);
+            out = soundly(p, td);
         } finally {
             Telemetry.end(was);
         }
         Telemetry.pose(p, out, td); // (live tracking: /ktrace)
+        return out;
+    }
+
+    private static Pose soundly(PlayerEntity p, float td) {
+        Pose out = poseInner(p, td);
+        if (DummyAnim.broken(out)) sound(p.getId(), out);
         return out;
     }
 
@@ -454,6 +490,7 @@ public final class Animator {
         if (!preview) HeadTurn.ease(p, td, MathHelper.lerpAngleDegrees(td, p.prevBodyYaw, p.bodyYaw), out, false);
         if (!preview) Rigging.pinHands(p, td, out); // hands on a chain stay exactly on it, whatever's drawn over them
         if (!preview) Rigging.pinFeet(p, td, out); // and feet on one
+        if (!preview) sound(p.getId(), out);
         if (!preview) Contact.record(p, out, td); // where its limbs are, for anything that has to meet them
         if (!preview && Rigging.trace) Rigging.traceFrame(p, td, out);
         if (!preview) Fight.drawTrail(p, out, td);
@@ -533,7 +570,7 @@ public final class Animator {
             out.offset[0] += a.x - b.x;
             out.offset[1] += a.y - b.y;
             out.offset[2] += a.z - b.z;
-            Vector3f e = new org.joml.Matrix3f().set(q).getEulerAnglesZYX(new Vector3f());
+            Vector3f e = net.pglol.kata.rig.Turns.angles(new org.joml.Matrix3f().set(q));
             out.set(Bone.ROOT, (float) Math.toDegrees(e.x), (float) Math.toDegrees(e.y), (float) Math.toDegrees(e.z));
         }
         hug(out, 1 - smooth(MathHelper.clamp((k - 0.88f) / 0.12f, 0, 1)));
@@ -1945,7 +1982,7 @@ public final class Animator {
             float ang = (float) Math.atan2(axis.dot(new Vector3f(ep).cross(pp)), ep.dot(pp));
             q = new Quaternionf().rotationAxis(ang, axis).mul(q);
         }
-        Vector3f e = new org.joml.Matrix3f().set(q).getEulerAnglesZYX(new Vector3f());
+        Vector3f e = net.pglol.kata.rig.Turns.angles(new org.joml.Matrix3f().set(q));
         float pd = (float) Math.toDegrees(e.x), yd = (float) Math.toDegrees(e.y), rd = (float) Math.toDegrees(e.z), bd = (float) Math.toDegrees(bend);
         // The same turn can be written two ways (pitch+180, 180-yaw, roll+180). Use the one nearer the
         // arm's current angles, and blend the short way round: blending between the two ways would swing

@@ -26,7 +26,7 @@ public abstract class CameraMixin {
         float[] air = net.pglol.kata.client.SpeedFx.buffet(); // the air buffeting it at speed
         if (air != null) shake = shake == null ? air : new float[] {shake[0] + air[0], shake[1] + air[1]};
         Camera self = (Camera) (Object) this;
-        if (cam == null) {
+        if (cam == null || !Double.isFinite(cam.x() + cam.y() + cam.z()) || !Float.isFinite((float) (cam.yaw() + cam.pitch()))) { // (never to nowhere)
             if (shake != null) setRotation(self.getYaw() + shake[0], self.getPitch() + shake[1]);
             return;
         }

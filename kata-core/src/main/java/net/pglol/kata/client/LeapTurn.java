@@ -79,7 +79,7 @@ final class LeapTurn {
         }
         Vector3f a = was.transform(new Vector3f(0, -12, 0)), b = now2.transform(new Vector3f(0, -12, 0));
         for (int i = 0; i < 3; i++) out.offset[i] += a.get(i) - b.get(i);
-        Vector3f e = new Matrix3f().set(now2).getEulerAnglesZYX(new Vector3f());
+        Vector3f e = net.pglol.kata.rig.Turns.angles(new Matrix3f().set(now2));
         out.set(Bone.ROOT, (float) Math.toDegrees(e.x), (float) Math.toDegrees(e.y), (float) Math.toDegrees(e.z));
         out.headFollow = 1;
     }

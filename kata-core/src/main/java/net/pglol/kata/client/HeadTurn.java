@@ -65,8 +65,13 @@ final class HeadTurn {
         float free = MathHelper.clamp(((now - l.limp) / 1e9f - AFTER * 0.6f) / (AFTER * 0.4f), 0, 1);
         float go = Math.min(apart * (1 - (float) Math.exp(-dt * SOFT)), RATE * dt);
         if (apart > 0.05f) l.q.slerp(want, MathHelper.lerp(free * free, go / apart, 1)).normalize();
-        Vector3f e = new Matrix3f().set(frame.conjugate().mul(l.q)).getEulerAnglesZYX(new Vector3f());
+        Vector3f e = net.pglol.kata.rig.Turns.angles(new Matrix3f().set(frame.conjugate().mul(l.q)));
         if (!Float.isFinite(e.x) || !Float.isFinite(e.y) || !Float.isFinite(e.z)) return;
         out.set(Bone.HEAD, MathHelper.wrapDegrees((float) Math.toDegrees(e.x) - pitch), MathHelper.wrapDegrees((float) Math.toDegrees(e.y) - yaw), (float) Math.toDegrees(e.z));
+    }
+
+    /** Forget how it was turning. */
+    static void forget(int id) {
+        LAST.remove(id);
     }
 }

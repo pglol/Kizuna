@@ -208,7 +208,7 @@ public final class Ragdoll {
         float hk = MathHelper.clamp(k / 0.5f, 0, 1);
         Quaternionf limpHead = rot(limp, Bone.ROOT).mul(rot(limp, Bone.CHEST)).mul(new Quaternionf().rotationZYX((float) Math.toRadians(tilt), 0, (float) Math.toRadians(nod)));
         Quaternionf look = new Quaternionf().rotationZYX(0, (float) Math.toRadians(lookYaw), (float) Math.toRadians(lookPitch));
-        Vector3f he = new Matrix3f().set(limpHead.slerp(look, hk * hk * (3 - 2 * hk))).getEulerAnglesZYX(new Vector3f());
+        Vector3f he = net.pglol.kata.rig.Turns.angles(new Matrix3f().set(limpHead.slerp(look, hk * hk * (3 - 2 * hk))));
         out.set(Bone.HEAD, (float) Math.toDegrees(he.x) - lookPitch, (float) Math.toDegrees(he.y) - lookYaw, (float) Math.toDegrees(he.z));
         out.gait = true;
         return out;
@@ -219,7 +219,7 @@ public final class Ragdoll {
     }
 
     private static void setRot(Pose p, Bone b, Quaternionf q) {
-        Vector3f e = new Matrix3f().set(q).getEulerAnglesZYX(new Vector3f());
+        Vector3f e = net.pglol.kata.rig.Turns.angles(new Matrix3f().set(q));
         p.set(b, (float) Math.toDegrees(e.x), (float) Math.toDegrees(e.y), (float) Math.toDegrees(e.z));
     }
 
@@ -255,7 +255,11 @@ public final class Ragdoll {
     private static void begin(LivingEntity p, Pose from, float bodyYaw, Vec3d v) {
         Ragdoll r = new Ragdoll();
         Vec3d pos = p.getPos();
-        Vector3f[] m = joints(from == null ? new Pose() : from);
+        // Never from a number that isn't one: a body thrown from nowhere took the whole game down (CHG-099).
+        Pose sound = from == null ? new Pose() : from.copy();
+        DummyAnim.heal(sound, new Pose());
+        if (!finite(v)) v = Vec3d.ZERO;
+        Vector3f[] m = joints(sound);
         for (int i = 0; i < N; i++) {
             Vec3d w = toWorld(m[i], pos, bodyYaw);
             r.x[i] = w.x;
@@ -363,6 +367,30 @@ public final class Ragdoll {
 
     // ---- physics ----
 
+    private static boolean finite(Vec3d v) {
+        return Double.isFinite(v.x) && Double.isFinite(v.y) && Double.isFinite(v.z);
+    }
+
+    /** Where every joint was when they were last all somewhere. */
+    private final double[][] good = new double[3][];
+
+    /** Every joint somewhere: if one isn't (a solve gone wrong), the body's back where it last was, at rest. */
+    private void whole() {
+        boolean ok = true;
+        for (int i = 0; i < N && ok; i++) ok = Double.isFinite(x[i]) && Double.isFinite(y[i]) && Double.isFinite(z[i]) && Double.isFinite(px[i]) && Double.isFinite(py[i]) && Double.isFinite(pz[i]);
+        if (ok) {
+            good[0] = x.clone();
+            good[1] = y.clone();
+            good[2] = z.clone();
+        } else if (good[0] != null) {
+            for (int i = 0; i < N; i++) {
+                x[i] = px[i] = good[0][i];
+                y[i] = py[i] = good[1][i];
+                z[i] = pz[i] = good[2][i];
+            }
+        }
+    }
+
     void step(World w, float dt) {
         age += dt;
         if (frozen) return; // a dead body that's come to rest: it lies exactly as it lies, for good
@@ -449,6 +477,7 @@ public final class Ragdoll {
                 collide(w, HEAD); // held by the head, never through a wall
             }
         }
+        whole();
         crash(w);
         flex(dt);
         double speed = moved / N / (steps * h);
@@ -1042,6 +1071,7 @@ public final class Ragdoll {
      * more into the upper body) and it's sent flying again; any getting up starts over.
      */
     public void impulse(Vec3d v) {
+        if (!finite(v)) return;
         if (v.length() > 0.3) stuck = 0; // a real knock tears it off the wall it was stuck to
         double k = 20 / 240.0; // blocks a tick to distance a physics step
         for (int i = 0; i < N; i++) {
@@ -1401,7 +1431,7 @@ public final class Ragdoll {
         right.sub(new Vector3f(up).mul(right.dot(up))).normalize();
         Vector3f c0 = new Vector3f(right).negate(), c1 = new Vector3f(up).negate();
         Vector3f c2 = new Vector3f(c0).cross(c1);
-        Vector3f e = new Matrix3f(c0, c1, c2).getEulerAnglesZYX(new Vector3f());
+        Vector3f e = net.pglol.kata.rig.Turns.angles(new Matrix3f(c0, c1, c2));
         if (!Float.isFinite(e.x) || !Float.isFinite(e.y) || !Float.isFinite(e.z)) return out;
         out.set(Bone.ROOT, (float) Math.toDegrees(e.x), (float) Math.toDegrees(e.y), (float) Math.toDegrees(e.z));
         Quaternionf q = new Quaternionf().rotationZYX(e.z, e.y, e.x);
@@ -1416,7 +1446,7 @@ public final class Ragdoll {
         float headYaw = MathHelper.wrapDegrees(MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw) - bodyYaw);
         out.set(Bone.CHEST, (float) bow, 0, (float) lean);
         Quaternionf hq = new Quaternionf(q).mul(rot(out, Bone.CHEST)).mul(new Quaternionf().rotationZYX((float) Math.toRadians(tilt), 0, (float) Math.toRadians(nod)));
-        Vector3f he = new Matrix3f().set(hq).getEulerAnglesZYX(new Vector3f());
+        Vector3f he = net.pglol.kata.rig.Turns.angles(new Matrix3f().set(hq));
         out.set(Bone.HEAD, (float) Math.toDegrees(he.x) - look, (float) Math.toDegrees(he.y) - headYaw, (float) Math.toDegrees(he.z));
         // Limbs reach for their hands and feet.
         Matrix4f inv = Animator.armFrame(out).invert();

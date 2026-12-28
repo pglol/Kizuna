@@ -166,7 +166,7 @@ public final class DummyAnim {
         for (int a = 0; a < 3; a++) if (!Float.isFinite(p.offset[a])) p.offset[a] = Float.isFinite(before.offset[a]) ? before.offset[a] : 0;
     }
 
-    private static boolean broken(Pose p) {
+    static boolean broken(Pose p) {
         for (Bone b : Bone.values()) for (int a = 0; a < 3; a++) if (!Float.isFinite(p.get(b, a))) return true;
         for (float o : p.offset) if (!Float.isFinite(o)) return true;
         return false;
@@ -182,7 +182,7 @@ public final class DummyAnim {
         org.joml.Quaternionf qa = new org.joml.Quaternionf().rotationZYX(prev.rad(b, Pose.ROLL), prev.rad(b, Pose.YAW), prev.rad(b, Pose.PITCH));
         org.joml.Quaternionf qb = new org.joml.Quaternionf().rotationZYX(out.rad(b, Pose.ROLL), out.rad(b, Pose.YAW), out.rad(b, Pose.PITCH));
         if (qa.dot(qb) < 0) qb.mul(-1);
-        Vector3f e = new org.joml.Matrix3f().set(qa.slerp(qb, f)).getEulerAnglesZYX(new Vector3f());
+        Vector3f e = net.pglol.kata.rig.Turns.angles(new org.joml.Matrix3f().set(qa.slerp(qb, f)));
         float pd = (float) Math.toDegrees(e.x), yd = (float) Math.toDegrees(e.y), rd = (float) Math.toDegrees(e.z);
         // Always the plain form (yaw within a quarter turn). The same turn written the other way round
         // (pitch and roll half a turn over, yaw mirrored) looks the same this frame, but it stuck: every
@@ -397,6 +397,7 @@ public final class DummyAnim {
         Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Fight.kicking(d) && !Finish.on(d.getId()) && !Pummels.giving(d.getId())); // its feet on the real ground under them
         Fluid.settle(d.getId(), out); // last: nothing jumps from one frame to the next
         HeadTurn.ease(d, td, by, out, false);
+        Animator.sound(d.getId(), out);
         Contact.record(d, out, td);
         Afterimages.record(d, out, td);
         s.shown = out;

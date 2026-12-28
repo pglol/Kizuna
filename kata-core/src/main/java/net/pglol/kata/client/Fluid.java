@@ -33,7 +33,7 @@ public final class Fluid {
 
     /** Write a rotation into a bone, as the angles nearest to (pitch, yaw, roll) given (of its two ways). */
     public static void write(Pose p, Bone b, Quaternionf q, float np, float ny, float nr) {
-        Vector3f e = new Matrix3f().set(q).getEulerAnglesZYX(new Vector3f());
+        Vector3f e = net.pglol.kata.rig.Turns.angles(new Matrix3f().set(q));
         float pd = (float) Math.toDegrees(e.x), yd = (float) Math.toDegrees(e.y), rd = (float) Math.toDegrees(e.z);
         float ap = pd + 180, ay = 180 - yd, ar = rd + 180;
         float d1 = Math.abs(MathHelper.wrapDegrees(pd - np)) + Math.abs(MathHelper.wrapDegrees(yd - ny)) + Math.abs(MathHelper.wrapDegrees(rd - nr));

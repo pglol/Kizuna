@@ -4013,6 +4013,12 @@ public final class Fight {
         };
     }
 
+    /** An angle taken on by whole turns until it's at least so far round from another, the way it spins. */
+    private static float round(float to, float from, int spin, float least) {
+        float short_ = spin * (from - to) + least;
+        return spin != 0 && short_ > 0 ? to + spin * 360 * (float) Math.ceil(short_ / 360) : to;
+    }
+
     /** The deck preview's body turn: its stance, and a spinning move's whole turn the long way round. */
     private static float previewTurn() {
         Move m = previewMove;
@@ -4023,8 +4029,7 @@ public final class Fight {
         if (s > m.length()) return from;
         float to = stanceTurn(Fighting.end(m, st));
         int spin = Fighting.rightLimb(m, st, 0) ? 1 : -1;
-        while (spin > 0 && to < from + 60) to += 360;
-        while (spin < 0 && to > from - 60) to -= 360;
+        to = round(to, from, spin, 60);
         float prog = MathHelper.clamp(s / m.contact(), 0, 1);
         float e = prog < 0.5f ? 4 * prog * prog * prog : 1 - (float) Math.pow(-2 * prog + 2, 3) / 2;
         return from + (to - from) * e;
@@ -4052,8 +4057,7 @@ public final class Fight {
             float to = want;
             // (Already turned away, it only has to come back round to them: no lap on top of that.)
             float least = Math.abs(from) > 40 ? 20 : 60;
-            while (spin > 0 && to < from + least) to += 360;
-            while (spin < 0 && to > from - least) to -= 360;
+            to = round(to, from, spin, least);
             Move m;
             float s;
             if (mine(p)) {
@@ -4071,8 +4075,7 @@ public final class Fight {
                 float ac = from + spin * 45; // (a quarter turn sent a back kick from the back stance round once more: two turns in a blur)
                 ac = ac + spin * MathHelper.floorMod(spin * (at - ac), 360f); // the next time round it's on them, at least an eighth of a turn in
                 float on = Fighting.flip(m) == 3 ? 4 : 25; // (a corkscrew ends its lap about where its foot lands: not one more after it)
-                while (spin > 0 && to < ac + on) to += 360;
-                while (spin < 0 && to > ac - on) to -= 360;
+                to = round(to, ac, spin, on);
                 float cT = Math.max(0.05f, m.contact()), T = Math.max(cT + 0.1f, m.length() * 0.8f);
                 float even = Math.abs(ac - from) > 170 ? 0.7f : 0.35f; // (most of a lap to get there: turned evenly, or the end of it is a blur)
                 if (s <= cT) {
@@ -5284,7 +5287,7 @@ public final class Fight {
         out.offset[0] += a.x - b.x;
         out.offset[1] += a.y - b.y;
         out.offset[2] += a.z - b.z;
-        Vector3f eul = new org.joml.Matrix3f().set(now).getEulerAnglesZYX(new Vector3f());
+        Vector3f eul = net.pglol.kata.rig.Turns.angles(new org.joml.Matrix3f().set(now));
         out.set(Bone.ROOT, (float) Math.toDegrees(eul.x), (float) Math.toDegrees(eul.y), (float) Math.toDegrees(eul.z));
         out.headFollow = 1; // the head goes over with it
     }
@@ -5427,7 +5430,7 @@ public final class Fight {
             out.offset[0] += a.x - b.x + wx * 3 * w;
             out.offset[1] += a.y - b.y;
             out.offset[2] += a.z - b.z + wz * 3 * w;
-            Vector3f eul = new org.joml.Matrix3f().set(now).getEulerAnglesZYX(new Vector3f());
+            Vector3f eul = net.pglol.kata.rig.Turns.angles(new org.joml.Matrix3f().set(now));
             out.set(Bone.ROOT, (float) Math.toDegrees(eul.x), (float) Math.toDegrees(eul.y), (float) Math.toDegrees(eul.z));
             return;
         }
@@ -5460,7 +5463,7 @@ public final class Fight {
             out.offset[0] += a.x - b.x;
             out.offset[1] += a.y - b.y;
             out.offset[2] += a.z - b.z;
-            Vector3f eul = new org.joml.Matrix3f().set(now).getEulerAnglesZYX(new Vector3f());
+            Vector3f eul = net.pglol.kata.rig.Turns.angles(new org.joml.Matrix3f().set(now));
             out.set(Bone.ROOT, (float) Math.toDegrees(eul.x), (float) Math.toDegrees(eul.y), (float) Math.toDegrees(eul.z));
             return;
         }

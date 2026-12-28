@@ -115,7 +115,7 @@ public final class Pose {
         }
         Quaternionf qa = rot(a), qb = rot(b);
         if (qa.dot(qb) < 0) qb.mul(-1); // the short way round
-        Vector3f e = new Matrix3f().set(qa.slerp(qb, t)).getEulerAnglesZYX(new Vector3f());
+        Vector3f e = net.pglol.kata.rig.Turns.angles(new Matrix3f().set(qa.slerp(qb, t)));
         float pd = (float) Math.toDegrees(e.x), yd = (float) Math.toDegrees(e.y), rd = (float) Math.toDegrees(e.z);
         float ap = pd + 180, ay = 180 - yd, ar = rd + 180; // the other way of writing the same turn
         if (Math.abs(wrap(ap - np)) + Math.abs(wrap(ay - ny)) + Math.abs(wrap(ar - nr))
