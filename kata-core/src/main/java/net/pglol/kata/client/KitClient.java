@@ -333,6 +333,7 @@ public final class KitClient {
         HitResult h = mc.crosshairTarget;
         if (h instanceof EntityHitResult eh) {
             Entity e = eh.getEntity();
+            if (e instanceof net.pglol.kata.Dummy d && d.talks() && !d.inFight() && d.down() <= 0) return new Target("Talk to " + d.getName().getString(), e, null);
             if (e instanceof MerchantEntity || (e instanceof LivingEntity && !(e instanceof PlayerEntity) && !(e instanceof HostileEntity)
                 && !(e instanceof net.pglol.kata.Dummy) && e.hasCustomName())) return new Target("Talk", e, null);
             return null;

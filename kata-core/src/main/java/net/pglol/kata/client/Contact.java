@@ -36,13 +36,13 @@ public final class Contact {
 
     // ---- where everyone's limbs are, as drawn
 
-    private record Shown(Pose pose, Vec3d pos, float yaw, long at) { }
+    private record Shown(Pose pose, Vec3d pos, float yaw, float size, long at) { }
 
     private static final Map<Integer, Shown> SHOWN = new HashMap<>();
 
     /** The pose a body was just drawn in (called last thing, once it's final). */
     public static void record(LivingEntity e, Pose out, float td) {
-        SHOWN.put(e.getId(), new Shown(out.copy(), e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw), System.nanoTime()));
+        SHOWN.put(e.getId(), new Shown(out.copy(), e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw), e.getScale(), System.nanoTime()));
         if (SHOWN.size() > 256) SHOWN.clear();
     }
 
@@ -51,7 +51,14 @@ public final class Contact {
         Shown s = SHOWN.get(id);
         if (s == null || System.nanoTime() - s.at > 300_000_000L) return null;
         Vector3f[] jj = Ragdoll.joints(s.pose);
-        return j >= 0 && j < jj.length ? Ragdoll.toWorld(jj[j], s.pos, s.yaw) : null;
+        if (j < 0 || j >= jj.length) return null;
+        float before = Animator.size;
+        Animator.size = s.size;
+        try {
+            return Ragdoll.toWorld(jj[j], s.pos, s.yaw);
+        } finally {
+            Animator.size = before;
+        }
     }
 
     // ---- blocks

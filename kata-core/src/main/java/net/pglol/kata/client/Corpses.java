@@ -170,6 +170,8 @@ public final class Corpses {
         } else {
             Dummy d = new Dummy(net.pglol.kata.KataEntities.DUMMY, w);
             if (dead.hasCustomName()) d.setCustomName(dead.getCustomName());
+            d.setLook(((Dummy) dead).look());
+            d.setSize(dead.getScale());
             body = d;
         }
         for (EquipmentSlot s : EquipmentSlot.values()) body.equipStack(s, dead.getEquippedStack(s).copy());

@@ -134,6 +134,15 @@ public final class Animator {
     }
 
     public static Pose pose(PlayerEntity p, float td) {
+        float before = sized(p);
+        try {
+            return posed(p, td);
+        } finally {
+            size = before;
+        }
+    }
+
+    private static Pose posed(PlayerEntity p, float td) {
         if (!Telemetry.on) return poseInner(p, td);
         int was = Telemetry.begin(p.getId());
         Pose out;
@@ -1728,12 +1737,22 @@ public final class Animator {
     }
 
     /** A point in the world, in this player's model pixels (undoing the renderer's turn, flip and scale). */
+    /** The size of the body being posed right now (1: a player's): set by whoever starts on one, put back after. */
+    static float size = 1;
+
+    /** Work on this body, at its size; gives back the one before, to be put back after. */
+    static float sized(net.minecraft.entity.LivingEntity e) {
+        float was = size;
+        size = e.getScale();
+        return was;
+    }
+
     static Vector3f toModel(Vec3d w, Vec3d pos, float bodyYaw) {
         Vector3f v = new Vector3f((float) (w.x - pos.x), (float) (w.y - pos.y), (float) (w.z - pos.z));
         new Quaternionf().rotationY((float) Math.toRadians(-(180 - bodyYaw))).transform(v);
         v.x = -v.x;
         v.y = -v.y;
-        v.div(0.9375f);
+        v.div(0.9375f * size);
         v.y += 1.501f;
         return v.mul(16);
     }

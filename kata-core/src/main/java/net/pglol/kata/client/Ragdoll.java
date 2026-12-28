@@ -176,6 +176,15 @@ public final class Ragdoll {
 
     /** Go limp from the pose last shown, carrying on at velocity v (blocks per second). */
     public static void start(LivingEntity p, Pose from, float bodyYaw, Vec3d v) {
+        float before = Animator.sized(p);
+        try {
+            begin(p, from, bodyYaw, v);
+        } finally {
+            Animator.size = before;
+        }
+    }
+
+    private static void begin(LivingEntity p, Pose from, float bodyYaw, Vec3d v) {
         Ragdoll r = new Ragdoll();
         Vec3d pos = p.getPos();
         Vector3f[] m = joints(from == null ? new Pose() : from);
@@ -1052,7 +1061,7 @@ public final class Ragdoll {
         double low = Double.MAX_VALUE;
         for (Vector3f m : joints(pose)) low = Math.min(low, toWorld(m, pos, bodyYaw).y);
         double sink = ground - (low - RADIUS);
-        if (sink > 0) pose.offset[1] -= (float) (sink * 16 / 0.9375);
+        if (sink > 0) pose.offset[1] -= (float) (sink * 16 / 0.9375 / Animator.size);
     }
 
     static Vector3f[] joints(Pose pose) {
@@ -1093,7 +1102,7 @@ public final class Ragdoll {
     static Vec3d toWorld(Vector3f m, Vec3d pos, float bodyYaw) {
         Vector3f v = new Vector3f(m).div(16);
         v.y -= 1.501f;
-        v.mul(0.9375f);
+        v.mul(0.9375f * Animator.size);
         v.x = -v.x;
         v.y = -v.y;
         new Quaternionf().rotationY((float) Math.toRadians(180 - bodyYaw)).transform(v);

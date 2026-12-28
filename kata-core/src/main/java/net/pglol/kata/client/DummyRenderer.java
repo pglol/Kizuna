@@ -65,6 +65,11 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
 
     @Override
     public Identifier getTexture(Dummy entity) {
-        return SKIN;
+        return skin(entity);
+    }
+
+    /** Their own face and clothes, or the plain gi. */
+    static Identifier skin(Dummy d) {
+        return d.look() == 0 ? SKIN : Faces.of(d.look());
     }
 }

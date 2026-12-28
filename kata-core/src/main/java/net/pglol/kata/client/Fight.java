@@ -3731,7 +3731,9 @@ public final class Fight {
         int look = Look.of(e, Look.TRAIL);
         if (look == Look.CLASSIC && t[2] == 0) return; // (only behind the big ones)
         Vector3f[] jj = Ragdoll.joints(out);
+        float before = Animator.sized(e);
         Trails.add(e.getId(), Ragdoll.toWorld(jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw)), t[1] == 1, look);
+        Animator.size = before;
     }
 
     /** The strike someone's throwing right now, as drawn on this screen, or null. */

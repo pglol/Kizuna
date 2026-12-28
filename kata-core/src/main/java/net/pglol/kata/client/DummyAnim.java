@@ -87,6 +87,15 @@ public final class DummyAnim {
     }
 
     public static Pose pose(Dummy d, float td) {
+        float before = Animator.sized(d);
+        try {
+            return posed(d, td);
+        } finally {
+            Animator.size = before;
+        }
+    }
+
+    private static Pose posed(Dummy d, float td) {
         if (!Telemetry.on) return poseInner(d, td);
         int was = Telemetry.begin(d.getId());
         Pose out;
@@ -428,7 +437,7 @@ public final class DummyAnim {
         net.minecraft.entity.LivingEntity foe = d.foe();
         if (foe == null && mc.player != null && mc.player.squaredDistanceTo(d) < 5 * 5) foe = mc.player;
         if (foe != null && foe.squaredDistanceTo(d) < 5 * 5) {
-            Vec3d from = d.getEyePos().add(0, m.leg() ? -0.85 : -0.3, 0);
+            Vec3d from = d.getEyePos().add(0, (m.leg() ? -0.85 : -0.3) * Animator.size, 0);
             Vec3d want = foe.getLerpedPos(td).add(0, foe.getHeight() * (m.leg() ? 0.55 : 0.86), 0);
             // Guarding: it lands on the forearms in front of their face.
             boolean up = foe == mc.player ? Fight.guard : foe instanceof net.minecraft.entity.player.PlayerEntity pl && Fight.guardUpOf(pl);
@@ -437,7 +446,7 @@ public final class DummyAnim {
             Vec3d face = Vec3d.fromPolar(0, by);
             // Only in front of it (an aim behind it would wrench the arm round).
             if ((dd.x * face.x + dd.z * face.z) > 0.2 * dd.horizontalLength()) {
-                double max = m.leg() ? 1.3 : 1.2;
+                double max = (m.leg() ? 1.3 : 1.2) * Animator.size;
                 aimW = dd.length() > max ? from.add(dd.normalize().multiply(max)) : want;
             }
         }

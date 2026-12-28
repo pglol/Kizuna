@@ -78,7 +78,6 @@ public final class Dissolve {
     private static final Map<Identifier, int[]> SKINS = new HashMap<>();
     private static final Map<Identifier, Integer> SKIN_W = new HashMap<>();
     private static final Random R = new Random();
-    private static final Identifier DUMMY_SKIN = Identifier.of("kata_core", "textures/entity/kata_bot.png");
 
     /** Is this body hidden right now (it's being made of ash: arriving, or gone in a departure)? */
     /** ...or about to be: a body new here and close by is kept out of sight from its very first frame, so it
@@ -124,7 +123,7 @@ public final class Dissolve {
     private static Cloud build(LivingEntity e, float td, boolean arriving, float seconds, int hide, Vec3d shift) {
         List<Hitbox.Box> boxes = Hitbox.of(e, td);
         if (boxes.size() < 2) return null;
-        Identifier skinId = e instanceof AbstractClientPlayerEntity p ? p.getSkinTextures().texture() : DUMMY_SKIN;
+        Identifier skinId = e instanceof AbstractClientPlayerEntity p ? p.getSkinTextures().texture() : DummyRenderer.skin((net.pglol.kata.Dummy) e);
         int[] skin = skin(skinId);
         int sw = SKIN_W.getOrDefault(skinId, 64);
         boolean slim = e instanceof net.pglol.kata.Dummy || e instanceof AbstractClientPlayerEntity cp && cp.getSkinTextures().model() == net.minecraft.client.util.SkinTextures.Model.SLIM;
@@ -430,6 +429,7 @@ public final class Dissolve {
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (Entity en : mc.world.getEntities()) {
             if (!(en instanceof AbstractClientPlayerEntity || en instanceof net.pglol.kata.Dummy) || Corpses.is(en.getId())) continue;
+            if (en instanceof net.pglol.kata.Dummy qd && qd.quiet()) continue; // (someone passing through town just walks in)
             LivingEntity p = (LivingEntity) en;
             seen.add(p.getId());
             Vec3d at = p.getPos(), was = LAST_AT.put(p.getId(), at);

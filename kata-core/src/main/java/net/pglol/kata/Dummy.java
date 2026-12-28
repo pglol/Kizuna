@@ -55,8 +55,141 @@ public class Dummy extends PathAwareEntity {
     /** Reactions shown on the client: 1 blocked from the right, 2 from the left, 3 parried, 4 caught a kick, 5 guard broken. */
     public static final int BLOCK_R = 1, BLOCK_L = 2, PARRY = 3, CATCH = 4, BROKEN = 5;
 
+    /** What they look like (see Looks; 0 the plain gi), and 1: has something to say, 2: comes and goes quietly. */
+    private static final TrackedData<Integer> LOOK = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Integer> WAYS = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
+
     private BlockPos home;
     private LivingEntity foe;
+
+    // ---- who they are (whoever makes them says; the core gives none of it a meaning) ----
+
+    /** Whose side they're on (empty: nobody's). The same side never fights itself, and stands up for its own. */
+    public String side = "";
+    /** How many of a side go in on someone at once (1: they take turns, as sparring partners do). */
+    public int together = 1;
+    /** What they do with their day while nobody's fighting them (null: stay where they are). */
+    public Life life;
+    private java.util.UUID friend;
+
+    /** A day of their own, given to them by a game's own mod. Not saved: whoever gives it brings them back. */
+    public interface Life {
+        /** Every tick they're on their feet and not in a fight. */
+        void tick(Dummy d);
+
+        /** Someone speaks to them. True if they answer. */
+        default boolean talk(Dummy d, net.minecraft.server.network.ServerPlayerEntity by) {
+            return false;
+        }
+
+        /** Struck, or about to be. True if they fight back; else what they do about it is up to them. */
+        default boolean provoked(Dummy d, LivingEntity by) {
+            return true;
+        }
+    }
+
+    public int look() {
+        return dataTracker.get(LOOK);
+    }
+
+    public void setLook(int look) {
+        dataTracker.set(LOOK, look);
+    }
+
+    /** Their height, 1 a player's: the whole body, its reach and its hitbox with it. */
+    public void setSize(float size) {
+        var a = getAttributeInstance(EntityAttributes.GENERIC_SCALE);
+        if (a != null) a.setBaseValue(Looks.height(size));
+        calculateDimensions();
+    }
+
+    public boolean talks() {
+        return (dataTracker.get(WAYS) & 1) != 0;
+    }
+
+    public boolean quiet() {
+        return (dataTracker.get(WAYS) & 2) != 0;
+    }
+
+    public void ways(boolean talks, boolean quiet) {
+        dataTracker.set(WAYS, (talks ? 1 : 0) | (quiet ? 2 : 0));
+    }
+
+    /** At this one's side: keeps near them, and fights whoever fights them. (null: on their own again) */
+    public void befriend(LivingEntity e) {
+        friend = e == null ? null : e.getUuid();
+    }
+
+    public LivingEntity friend() {
+        return friend != null && getWorld() instanceof net.minecraft.server.world.ServerWorld sw && sw.getEntity(friend) instanceof LivingEntity l && l.isAlive() ? l : null;
+    }
+
+    /** Never fought: their friend, anyone else with the same friend, and their own side. */
+    public boolean friendly(LivingEntity o) {
+        if (o == this) return true;
+        if (friend != null && o.getUuid().equals(friend)) return true;
+        return o instanceof Dummy d && (!side.isEmpty() && side.equals(d.side) || friend != null && friend.equals(d.friend) || d.friend != null && d.friend.equals(getUuid()));
+    }
+
+    /** On their feet, going there: at a stroll, or running. */
+    public void walkTo(Vec3d to, boolean run) {
+        setSprinting(run);
+        getNavigation().startMovingTo(to.x, to.y, to.z, run ? 1.5 : 0.62);
+    }
+
+    public boolean walking() {
+        return !getNavigation().isIdle();
+    }
+
+    public void stand() {
+        getNavigation().stop();
+        setSprinting(false);
+    }
+
+    @Override
+    public boolean shouldSave() {
+        return life == null && super.shouldSave();
+    }
+
+    @Override
+    protected net.minecraft.util.ActionResult interactMob(PlayerEntity p, net.minecraft.util.Hand hand) {
+        if (hand != net.minecraft.util.Hand.MAIN_HAND || !talks()) return super.interactMob(p, hand);
+        if (getWorld().isClient) return net.minecraft.util.ActionResult.SUCCESS;
+        if (foe == null && down() <= 0 && life != null && p instanceof net.minecraft.server.network.ServerPlayerEntity sp && life.talk(this, sp)) return net.minecraft.util.ActionResult.SUCCESS;
+        return net.minecraft.util.ActionResult.PASS;
+    }
+
+    /** With a friend: whoever's on them is fought; otherwise kept up with. True if there's a friend to mind. */
+    private boolean mindFriend() {
+        LivingEntity f = friend();
+        if (f == null) return false;
+        if (age % 5 == 0) {
+            LivingEntity on = null;
+            double best = 18 * 18;
+            for (Dummy d : getWorld().getEntitiesByClass(Dummy.class, f.getBoundingBox().expand(18), d -> d.isAlive() && d.foe != null && !friendly(d) && friendly(d.foe))) {
+                // (One each, rather than all on the nearest: someone another friend is already on counts as further off.)
+                double far = d.squaredDistanceTo(this) + pack(d) * 40;
+                if (far < best) {
+                    best = far;
+                    on = d;
+                }
+            }
+            // Or whoever their friend's just gone for.
+            if (on == null && f.getAttacking() != null && f.age - f.getLastAttackTime() < 60 && f.getAttacking().isAlive() && !friendly(f.getAttacking())) on = f.getAttacking();
+            if (on != null) {
+                provoke(on);
+                return true;
+            }
+        }
+        double d = distanceTo(f);
+        if (d > 24) { // left far behind (a teleport): there again, out of the way
+            Vec3d back = f.getPos().subtract(Vec3d.fromPolar(0, f.getYaw()).multiply(1.6));
+            if (getWorld().isSpaceEmpty(this, getBoundingBox().offset(back.subtract(getPos())))) refreshPositionAndAngles(back.x, back.y, back.z, f.getYaw(), 0);
+        } else if (d > 3.4) {
+            if (age % 10 == 0) walkTo(f.getPos(), d > 6);
+        } else if (d < 2.4) stand();
+        return true;
+    }
 
     /** In a fight with someone (even someone too far off for this screen to have loaded). */
     public boolean inFight() {
@@ -107,6 +240,8 @@ public class Dummy extends PathAwareEntity {
         b.add(KNOCK_V, Fighting.packVelocity(Vec3d.ZERO));
         b.add(BLOCK, 0);
         b.add(FOE, -1);
+        b.add(LOOK, 0);
+        b.add(WAYS, 0);
     }
 
     @Override
@@ -237,7 +372,7 @@ public class Dummy extends PathAwareEntity {
     public void onDeath(DamageSource source) {
         super.onDeath(source);
         if (!getWorld().isClient && respawn && home != null && getWorld() instanceof net.minecraft.server.world.ServerWorld sw)
-            COMING_BACK.add(new Object[] {sw, home, getCustomName(), sw.getServer().getTicks() + 600});
+            COMING_BACK.add(new Object[] {sw, home, getCustomName(), sw.getServer().getTicks() + 600, look(), getScale(), side, together, skill});
         if (Grapple.busy(this)) Grapple.letGo(this);
     }
 
@@ -255,6 +390,11 @@ public class Dummy extends PathAwareEntity {
             d.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
             d.setHome(at);
             if (c[2] instanceof net.minecraft.text.Text name) d.setCustomName(name);
+            d.setLook((int) c[4]);
+            d.setSize((float) c[5]);
+            d.side = (String) c[6];
+            d.together = (int) c[7];
+            d.skill = (int) c[8];
             sw.spawnEntity(d);
         }
     }
@@ -284,6 +424,7 @@ public class Dummy extends PathAwareEntity {
     @Override
     public boolean damage(DamageSource source, float amount) {
         if (source.isOf(DamageTypes.GENERIC_KILL) || source.isOf(DamageTypes.OUT_OF_WORLD)) return super.damage(source, amount);
+        if (!getWorld().isClient && source.getAttacker() instanceof LivingEntity f && f != this && friendly(f)) return false; // (a friend's stray blow)
         if (!getWorld().isClient && source.getAttacker() instanceof LivingEntity l && l != this) {
             provoke(l);
             taken += amount;
@@ -333,7 +474,14 @@ public class Dummy extends PathAwareEntity {
     }
 
     private void provoke(LivingEntity by) {
+        if (friendly(by)) return;
+        if (life != null && !life.provoked(this, by)) return;
         foughtAt = age;
+        // Its own side sees it happen: they're in it too.
+        if (foe != by && !side.isEmpty() && !getWorld().isClient) {
+            foe = by; // (first, so it doesn't come back round)
+            for (Dummy d : getWorld().getEntitiesByClass(Dummy.class, getBoundingBox().expand(14), d -> d != this && d.foe == null && side.equals(d.side) && d.isAlive() && d.canSee(this))) d.provoke(by);
+        }
         foe = by;
         dataTracker.set(FOE, by.getId());
         calmAt = age + 200; // ten seconds of nothing and it lets it go
@@ -341,7 +489,9 @@ public class Dummy extends PathAwareEntity {
 
     /** A strike is coming (a player's wind-up): try to get the guard up in time, like a person would. */
     void anticipate(LivingEntity by, Fighting.Move m, int contactTicks, boolean rightLimb) {
+        if (friendly(by)) return;
         provoke(by);
+        if (foe == null) return; // (not a fighter: see their Life)
         sawStrike(m, contactTicks);
         if (down() > 0 || staggered() > 0 || move() >= 0) return;
         evadeOrGuard(by, m, rightLimb);
@@ -555,6 +705,11 @@ public class Dummy extends PathAwareEntity {
         if (Grapple.busy(this)) getNavigation().stop(); // caught in a hold (or holding one): it goes where it's taken
         else if (foe != null) fight(foe);
         else {
+            if (mindFriend()) return;
+            if (life != null) {
+                life.tick(this);
+                return;
+            }
             if (spar && age - foughtAt > 200) {
                 discard(); // the spar's over for it
                 return;
@@ -694,9 +849,9 @@ public class Dummy extends PathAwareEntity {
                 // moment), the way a crowd really fights one person. One on one: it fights, it doesn't circle.
                 int pack = rPack;
                 if (pack > 0 && attackerOf(foe) != getId() && attackerOf(foe) >= 0) break;
-                if (inPhase() < (pack > 0 ? 14 : 4)) break; // commitment
+                if (inPhase() < (pack > 0 ? (together > 1 ? 7 : 14) : 4)) break; // commitment
                 // Initiative: something has to happen, less eagerly into a raised guard.
-                float will = (pack > 0 ? 0.22f : 0.42f) + 0.08f * skill - (rFoeGuard ? 0.08f : 0) + (rClosing < -0.04 ? 0.15f : 0);
+                float will = (pack > 0 && together <= 1 ? 0.22f : 0.42f) + 0.08f * skill - (rFoeGuard ? 0.08f : 0) + (rClosing < -0.04 ? 0.15f : 0);
                 if (random.nextFloat() < will) {
                     phase(Phase.ENTER);
                     claim(foe, 50);
@@ -759,15 +914,35 @@ public class Dummy extends PathAwareEntity {
 
     /** The one whose turn it is on this foe (-1 none). */
     private int attackerOf(LivingEntity foe) {
+        // (Each place holds who and until when; one free, or its own, and it may go: -1, or its own id.)
         int[] t = TURN.get(foe.getId());
-        if (t == null || getServer() == null || getServer().getTicks() > t[1]) return -1;
-        return t[0];
+        if (t == null || getServer() == null) return -1;
+        int now = getServer().getTicks(), other = -1, on = 0;
+        for (int i = 0; i < t.length; i += 2) {
+            if (now > t[i + 1]) continue;
+            if (t[i] == getId()) return getId();
+            other = t[i];
+            on++;
+        }
+        return on < together ? -1 : other;
     }
 
     private void claim(LivingEntity foe, int ticks) {
         if (getServer() == null) return;
         if (TURN.size() > 256) TURN.clear();
-        TURN.put(foe.getId(), new int[] {getId(), getServer().getTicks() + ticks});
+        int now = getServer().getTicks();
+        int[] t = TURN.get(foe.getId());
+        if (t == null || t.length < together * 2) TURN.put(foe.getId(), t = java.util.Arrays.copyOf(t == null ? new int[0] : t, Math.max(1, together) * 2));
+        int at = 0;
+        for (int i = 0; i < t.length; i += 2) {
+            if (t[i] == getId()) {
+                at = i;
+                break;
+            }
+            if (t[i + 1] < t[at + 1]) at = i;
+        }
+        t[at] = getId();
+        t[at + 1] = now + ticks;
     }
 
     /** Each tick: the body carries out the phase (ontology 3 and 6). */
@@ -824,10 +999,17 @@ public class Dummy extends PathAwareEntity {
             case NEUTRAL, RECOVER -> {
                 // In and out of the edge of their reach, round them.
                 // One on one it stays close, just outside reach; in a crowd the ones waiting hold a wider ring.
-                double want = phase == Phase.RECOVER ? 4.2 : (rPack > 0 && attackerOf(foe) != getId() ? 3.8 : 2.6) + 0.3 * bounce;
+                double want = phase == Phase.RECOVER ? 4.2 : (rPack > 0 && attackerOf(foe) != getId() ? (together > 1 ? 3.2 : 3.8) : 2.6) + 0.3 * bounce;
                 if (age % (14 + random.nextInt(6)) == 0) bounce = -bounce;
                 double radial = MathHelper.clamp((d - want) * 0.6, -1, 1);
                 Vec3d dir = in.multiply(radial).add(side.multiply(0.8));
+                // Spread out round them, not bunched on one side: off whoever of its own is close by.
+                if (rPack > 0) for (Dummy m : getWorld().getEntitiesByClass(Dummy.class, getBoundingBox().expand(2.6), m -> m != this && m.foe == foe && m.isAlive())) {
+                    Vec3d off = getPos().subtract(m.getPos()).multiply(1, 0, 1);
+                    if (off.lengthSquared() > 1e-3) dir = dir.add(off.normalize().multiply(0.9));
+                    if (side.dotProduct(off) < 0) circle = -circle;
+                    break;
+                }
                 legs(dir, phase == Phase.RECOVER ? CIRCLE + 0.02 : CIRCLE, false);
             }
             case ENTER -> {
@@ -1141,6 +1323,7 @@ public class Dummy extends PathAwareEntity {
         dataTracker.set(MOVE, Fighting.id(m));
         dataTracker.set(MOVE_AT, age);
         contactAt = age + Math.max(1, Math.round(m.contact() * 20));
+        if (foe instanceof Dummy o) o.anticipate(this, m, contactAt - age, Fighting.rightLimb(m, Fighting.TR, 0));
         if (air) airCooldown = 12;
         else string--;
         // The next strike of the string follows this one closely; then the phase moves on.
@@ -1235,11 +1418,11 @@ public class Dummy extends PathAwareEntity {
         // Only if the limb really reaches them: from the shoulder (a punch) or the hip (a kick) to the
         // nearest part of their body, no further than an arm or a leg, and in front of it.
         Vec3d fwd = Vec3d.fromPolar(0, getYaw());
-        Vec3d from = getPos().add(0, m.leg() ? 0.8 : 1.4, 0).add(fwd.multiply(0.1));
+        Vec3d from = getPos().add(0, (m.leg() ? 0.8 : 1.4) * getScale(), 0).add(fwd.multiply(0.1));
         var b = foe.getBoundingBox();
         Vec3d near = new Vec3d(MathHelper.clamp(from.x, b.minX, b.maxX), MathHelper.clamp(from.y, b.minY, b.maxY), MathHelper.clamp(from.z, b.minZ, b.maxZ));
         Vec3d to = near.subtract(from);
-        double limb = m.leg() ? 1.38 : 1.05; // a touch past the drawn limb: a strike that visibly meets counts
+        double limb = (m.leg() ? 1.38 : 1.05) * getScale(); // a touch past the drawn limb: a strike that visibly meets counts
         if (to.length() > limb) return;
         Vec3d flat = new Vec3d(to.x, 0, to.z);
         if (flat.lengthSquared() > 0.04 && flat.normalize().dotProduct(fwd) < 0.2) return;
@@ -1278,6 +1461,9 @@ public class Dummy extends PathAwareEntity {
         nbt.putBoolean("Respawn", respawn);
         nbt.putInt("Skill", skill);
         nbt.putBoolean("Training", training);
+        nbt.putInt("Look", look());
+        nbt.putString("Side", side);
+        nbt.putInt("Together", together);
     }
 
     @Override
@@ -1286,6 +1472,9 @@ public class Dummy extends PathAwareEntity {
         if (nbt.contains("Home")) home = BlockPos.fromLong(nbt.getLong("Home"));
         if (nbt.contains("Mortal")) mortal = nbt.getBoolean("Mortal");
         if (nbt.contains("Respawn")) respawn = nbt.getBoolean("Respawn");
+        setLook(nbt.getInt("Look"));
+        side = nbt.getString("Side");
+        together = Math.max(1, nbt.getInt("Together"));
         if (nbt.contains("Skill")) skill = nbt.getInt("Skill");
         // (Saved before fighters and dummies were told apart: the ones named as dummies stay dummies.)
         training = nbt.contains("Training") ? nbt.getBoolean("Training") : hasCustomName() && getCustomName().getString().contains("dummy");

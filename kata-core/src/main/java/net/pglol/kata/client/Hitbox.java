@@ -80,7 +80,9 @@ public final class Hitbox {
             Pose pose = p instanceof PlayerEntity pl ? Animator.pose(pl, td) : DummyAnim.current((net.pglol.kata.Dummy) p, td);
             Vector3f[] j = Ragdoll.joints(pose);
             Vec3d[] w = new Vec3d[j.length];
+            float before = Animator.sized(p);
             for (int i = 0; i < j.length; i++) w[i] = Ragdoll.toWorld(j[i], pos, yaw);
+            Animator.size = before;
             // The head turns with the look (yaw and pitch), on the neck.
             float hy = MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw), hp = p.getPitch(td);
             Vec3d fwd = Vec3d.fromPolar(hp, hy), up = Vec3d.fromPolar(hp - 90, hy);
