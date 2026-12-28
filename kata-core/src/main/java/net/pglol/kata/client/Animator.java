@@ -448,6 +448,7 @@ public final class Animator {
         if (!preview) ground(p, td, dt, out, Parkour.view(p).mode() == Parkour.Mode.NONE && Rigging.of(p) == Rigging.Mode.NONE && !Fight.kicking(p) && !Finish.on(p.getId()));
         if (Fight.previewFixed < 0) Fluid.settle(preview ? ~p.getId() : p.getId(), out);
         if (!preview) Rigging.pinHands(p, td, out); // hands on a chain stay exactly on it, whatever's drawn over them
+        if (!preview) Rigging.pinFeet(p, td, out); // and feet on one
         if (!preview) Contact.record(p, out, td); // where its limbs are, for anything that has to meet them
         if (!preview && Rigging.trace) Rigging.traceFrame(p, td, out);
         if (!preview) Fight.drawTrail(p, out, td);

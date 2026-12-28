@@ -658,6 +658,7 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 ## Hanging and swinging on strung chains (`Span`, `Rigging.Mode.HANG`)
 - A level chain, 4 or longer, made fast at both ends, gives: it's brought down to the hands that catch it, sags most in the middle, goes with the swing, and rings when let go. Rods and stiff lines stay bars.
 - The bend is worked out from where the body is (hands always 2.0 above the feet), so every client draws the same one; the blocks are air on the client meanwhile and `Span.state` still knows them. A watcher remembers which line each player holds (`Rigging.lineOf`) instead of looking for one near them.
+- Walked on (`Mode.ROPE`) it gives 0.4 of that, a little more as each foot lands, takes a landing with a dip, and rings when you step off. Everyone sees the bend from where the walker's feet are. Coming off it you're sprung back up to its top first (the server only knows the block); a jump along it is a bound, never a dive at the same chain. `pinFeet` keeps the lower foot on it under any fight pose.
 - Jump anywhere in the forward half lets go with the whole swing behind it, at the next chain ahead (hanging or strung) if it'll carry. Thrown flight hardly slows: 0.993 a tick across, 0.078 up, 0.098 down (`Swing.arc`).
 - A teleport ends a hold, and a ragdoll (it used to drag you back).
 - For builders: strung across the way, 8 to 10 apart, 3 above the roof you leave, 8 to 14 long.

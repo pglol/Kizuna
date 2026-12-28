@@ -111,7 +111,7 @@ def fresh(a):
 def held(a): a.down('left'); a.wait(1.05); a.up('left'); a.wait(1.1)
 def lines(a):
     """The same string, then a held heavy, in every outline look, on the player's own screen."""
-    for k in ('glow', 'ink', 'flash', 'smear'):
+    for k in (os.environ.get('LOOKS') or 'glow ink flash smear').split():
         a.type('/kfx line ' + k); fresh(a); MARKS.append((k, time.time()))
         for _ in range(3): click(a, then=0.34)
         a.wait(0.4); fresh(a); MARKS.append((k + '+', time.time())); held(a)
@@ -160,7 +160,7 @@ def past(a, there, most=4):
     return False
 def fit(a):
     """Whole again (a break from an earlier fall): a fresh body."""
-    say('kill LabA'); a.wait(2.5)
+    say('gamerule doImmediateRespawn true', 'kill LabA'); a.wait(2.5); say('gamerule doImmediateRespawn false')
 def swing(a):
     """Three chains hung in a row over a drop: a run, a jump at the first, let go of each on the way up, off onto the far roof."""
     fit(a); say(D + 'forceload add -48 -72 -32 -20'); go(-41.5, 100, -10); a.wait(0.5); say(*[D + c for c in ('fill -48 100 -72 -36 124 -20 air', 'fill -45 109 -30 -39 109 -20 white_concrete', 'fill -45 106 -71 -39 106 -60 white_concrete', 'fill -42 122 -62 -42 122 -30 iron_block', 'fill -42 111 -34 -42 121 -34 chain', 'fill -42 111 -43 -42 121 -43 chain', 'fill -42 111 -52 -42 121 -52 chain')])
@@ -279,7 +279,17 @@ def arts(a):
         subprocess.run([sys.executable, 'deck.py', 'style', st], check=True, stdout=subprocess.DEVNULL); (lab.LAB / 'LabA/kata_trace/command').write_text('deck')
         a.wait(2.6); a.tap('left', s=.05, then=1.1); a.down('d'); a.wait(.7); a.up('d'); a.wait(.5); a.down('a'); a.wait(.6); a.up('a'); a.wait(.3)
     say('execute as LabA at LabA run kata dummies clear'); camera()
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts)}
+# Along the top of a strung chain: dropped onto it, stood, walked to the end third, run back, off it.
+def treads(a):
+    say('gamerule doImmediateRespawn true'); fit(a); say('gamerule doImmediateRespawn false', D + 'forceload add -52 -72 -32 -20'); a.wait(1); say(*[D + c for c in ('fill -50 100 -72 -34 124 -20 air', 'fill -50 113 -34 -50 113 -34 iron_block', 'fill -35 113 -34 -35 113 -34 iron_block', 'fill -49 113 -34 -36 113 -34 chain[axis=x]')])
+    camera(.2, .9, 4.6); go(-47.5, 114.5, -33.5, -90, 12); a.wait(1.4); bring((-47.5, 114.5, -33.5)); a.enter(); a.wait(1.2); print('stood', where(), flush=True)
+    a.down('w'); a.wait(1.35); a.up('w'); a.wait(1.3); print('middle', where(), flush=True)
+    a.down('w'); a.wait(1.1); a.up('w'); a.wait(.5); print('end', where(), flush=True); go(-38, 114.2, -33.5, 90, 12); a.wait(.6)
+    a.down('shift', 'w'); a.wait(.45); a.tap('space', s=.08, then=0); a.wait(.25); a.wait(.9); a.release(); a.wait(.8); print('bounded along', where(), flush=True)
+    go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
+    go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
+    camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

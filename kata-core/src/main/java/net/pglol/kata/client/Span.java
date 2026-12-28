@@ -24,6 +24,7 @@ import java.util.Map;
 /**
  * A chain strung between two things: not a bar. It gives under whoever hangs from it, most in the middle and
  * hardly at all by the ends, bends to their hands and goes with their swing; let go of, it twangs and settles.
+ * Walked on, it gives a little too, under each foot.
  *
  * Where the body is says it all (the hands are always the same way above the feet), so everyone sees the same
  * bend without being told. While it's bent its blocks aren't drawn and the links are; what was there is still
@@ -103,10 +104,19 @@ final class Span {
         double held;
         Vec3d pull = Vec3d.ZERO;
         boolean back;
+        /** Walked on, not hung from; how far it's down under the feet, this tick and last. */
+        boolean trod;
+        double dip, dipWas;
 
         Bend(World w, Line l) {
             this.l = l;
             for (BlockPos p : BlockPos.iterate(l.a, l.b)) was.put(p.toImmutable(), state(w, p));
+        }
+
+        /** Just over it. */
+        boolean above(Vec3d feet) {
+            double x = l.along(feet), up = feet.y - l.a.getY() - 0.5;
+            return x > -0.3 && x < l.length() + 0.3 && up > 0 && up < 1.4 && Math.abs(l.axis == Direction.Axis.X ? feet.z - l.a.getZ() - 0.5 : feet.x - l.a.getX() - 0.5) < 0.5;
         }
 
         void hide(World w) {
@@ -129,7 +139,8 @@ final class Span {
             double len = l.length();
             if (by >= 0 && w.getEntityById(by) instanceof PlayerEntity p) {
                 // Straight from each end to the hands, as they're drawn this frame.
-                take(p.getLerpedPos(td));
+                if (trod) tread(p, td);
+                else take(p.getLerpedPos(td));
                 return pull.multiply(x < held ? x / Math.max(0.05, held) : (len - x) / Math.max(0.05, len - held));
             }
             // Loose: the bend it had, ringing (each part of it at its own pitch, the finer ones gone first).
@@ -139,6 +150,18 @@ final class Span {
                 sum += b * Math.sin(n * Math.PI * x / len) * Math.cos(n * 22 * t) * Math.exp(-(2.6 + n * 1.3) * t);
             }
             return pull.multiply(sum);
+        }
+
+        /** Under someone's feet: down with them at once, back up after them in its own time (they come up off it in a stride). */
+        double under(PlayerEntity p, double y, double loose) {
+            BlockPos u = Rigging.under(p);
+            return u == null ? loose : MathHelper.clamp(Math.max(Rigging.top(p.getWorld(), u) - y, loose), 0, 0.7);
+        }
+
+        void tread(PlayerEntity p, float td) {
+            Vec3d at = p.getLerpedPos(td);
+            held = MathHelper.clamp(l.along(at), 0.05, l.length() - 0.05);
+            pull = new Vec3d(0, -under(p, at.y, MathHelper.lerp(td, dipWas, dip)), 0);
         }
 
         void take(Vec3d feet) {
@@ -175,7 +198,7 @@ final class Span {
     }
 
     /** Hanging from the line b is part of: it bends to them from now on (true if it's one that gives). */
-    static boolean hold(PlayerEntity p, BlockPos b) {
+    static boolean hold(PlayerEntity p, BlockPos b, boolean feet) {
         World w = p.getWorld();
         Line l = at(w, b);
         if (l == null) return false;
@@ -185,9 +208,26 @@ final class Span {
             BENDS.put(l.a, n);
         }
         n.hide(w);
+        if (n.by != p.getId() || n.trod != feet) n.dip = n.dipWas = 0;
         n.by = p.getId();
+        n.trod = feet;
         n.free = 0;
         return true;
+    }
+
+    /** The line someone's on: hanging from it, or walking it. Null: neither. */
+    private static BlockPos on(PlayerEntity p) {
+        return switch (Rigging.of(p)) {
+            case HANG -> Rigging.lineOf(p);
+            case ROPE -> Rigging.under(p);
+            default -> null;
+        };
+    }
+
+    /** How far the chain someone's walking is down under them, as it's drawn now. */
+    static double dip(PlayerEntity p, float td) {
+        for (Bend n : BENDS.values()) if (n.trod && n.by == p.getId()) return n.under(p, p.getLerpedPos(td).y, MathHelper.lerp(td, n.dipWas, n.dip));
+        return 0;
     }
 
     static void tick(MinecraftClient mc) {
@@ -197,19 +237,22 @@ final class Span {
             in = mc.world;
         }
         if (mc.world == null) return;
-        for (PlayerEntity p : mc.world.getPlayers())
-            if (Rigging.of(p) == Rigging.Mode.HANG) {
-                BlockPos b = Rigging.lineOf(p);
-                if (b != null) hold(p, b);
-            }
+        for (PlayerEntity p : mc.world.getPlayers()) {
+            BlockPos b = on(p);
+            if (b != null) hold(p, b, Rigging.of(p) == Rigging.Mode.ROPE);
+        }
         for (Iterator<Bend> i = BENDS.values().iterator(); i.hasNext(); ) {
             Bend n = i.next();
             if (n.by >= 0) {
-                if (mc.world.getEntityById(n.by) instanceof PlayerEntity p && Rigging.of(p) == Rigging.Mode.HANG) {
-                    BlockPos b = Rigging.lineOf(p);
+                if (mc.world.getEntityById(n.by) instanceof PlayerEntity p) {
+                    BlockPos b = on(p);
                     Line l = b == null ? null : at(mc.world, b);
                     if (l != null && l.a.equals(n.l.a)) {
-                        n.take(p.getPos());
+                        if (n.trod) {
+                            n.dipWas = n.dip;
+                            n.dip = n.under(p, p.getY(), Math.max(0, n.dip - 0.07));
+                            n.tread(p, 1);
+                        } else n.take(p.getPos());
                         continue;
                     }
                 }
@@ -218,9 +261,11 @@ final class Span {
                 continue;
             }
             n.free++;
-            // (Stood on, or going up onto it: straight back under the feet.)
-            boolean near = mc.player != null && Rigging.active() && Rigging.mode() != Rigging.Mode.HANG && Rigging.mode() != Rigging.Mode.SWING;
-            if (!n.back && (n.free > 28 || near && n.free > 3)) {
+            // (Going up onto it: straight back under the feet.)
+            boolean near = mc.player != null && Rigging.active() && Rigging.mode() != Rigging.Mode.HANG && Rigging.mode() != Rigging.Mode.SWING && Rigging.mode() != Rigging.Mode.ROPE;
+            // (Coming down on top of it with nothing held: it's there to land on.)
+            boolean onto = mc.player != null && !Rigging.active() && mc.player.getVelocity().y <= 0 && n.above(mc.player.getPos());
+            if (!n.back && (n.free > 28 || (near || onto) && n.free > 3)) {
                 n.restore(mc.world);
                 n.free = 100;
             }

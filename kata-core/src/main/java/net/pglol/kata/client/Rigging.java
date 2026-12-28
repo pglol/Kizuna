@@ -63,6 +63,8 @@ public final class Rigging {
     // walked (a footfall sounds every ROPE_STEP, the same spacing the feet are drawn at).
     private static double ropeLat, ropeWalk;
     static final double ROPE_STEP = 0.8;
+    /** How much of what a chain gives hanging from it, it gives walked on. */
+    private static final double TREAD = 0.4;
 
     /** How far a foot travels in a step on a rope at this pace (blocks a second): bounds when running. */
     static double ropeStride(double bps) {
@@ -76,6 +78,29 @@ public final class Rigging {
     /** The strung chain you hang from (null: a rod, a stiff one), and how far it's given under you. */
     private static Span.Line span;
     private static double sag, sagV;
+
+    /** Walking on a chain that gives: how far it's down under your feet, and how fast that's changing. */
+    private static double tread, treadV;
+
+    /** The line someone's standing on, or null (theirs: the one by their feet; it gives, so they may be a little under its top or up off it in a stride). */
+    static BlockPos under(PlayerEntity p) {
+        if (p == MinecraftClient.getInstance().player) return mode == Mode.ROPE ? at : null;
+        World w = p.getWorld();
+        Vec3d pos = p.getPos();
+        BlockPos best = null;
+        double bd = 0.9;
+        for (int dy = -1; dy <= 1; dy++) {
+            BlockPos m = BlockPos.ofFloored(pos.x, pos.y + dy, pos.z);
+            BlockState s = Span.state(w, m);
+            if (!grip(s) || axisOf(s) == Direction.Axis.Y) continue;
+            double d = Math.abs(pos.y - top(w, m));
+            if (d < bd) {
+                bd = d;
+                best = m;
+            }
+        }
+        return best;
+    }
 
     /** The line someone hangs from, or null. */
     static BlockPos lineOf(PlayerEntity p) {
@@ -173,7 +198,7 @@ public final class Rigging {
     }
 
     /** The top of a line (what a foot stands on). */
-    private static double top(World w, BlockPos b) {
+    static double top(World w, BlockPos b) {
         var shape = Span.state(w, b).getCollisionShape(w, b);
         return b.getY() + (shape.isEmpty() ? 0.6 : shape.getMax(Direction.Axis.Y));
     }
@@ -342,6 +367,8 @@ public final class Rigging {
                 }
                 start(p, Mode.ROPE, best, a);
                 lineY = top(w, best);
+                tread = 0;
+                treadV = MathHelper.clamp(-v.y * 0.3, 0, 0.16); // (come down onto it: it takes the landing)
                 along = coord(pos, a);
                 alongV = MathHelper.clamp(v.dotProduct(unit(a)), -0.3, 0.3);
                 // Eased onto the middle of it over the next few steps rather than put there.
@@ -478,7 +505,19 @@ public final class Rigging {
     private static boolean needChoice;
     private static int choiceT;
 
+    /**
+     * The chain walked on is down under the feet; the thing itself (all the server knows of it) isn't. Coming off
+     * it, it springs back and takes you up with it: never left standing in it, to be held there or fall through.
+     */
+    private static void sprung(ClientPlayerEntity p) {
+        if (mode != Mode.ROPE || tread <= 0) return;
+        tread = treadV = 0;
+        double down = lineY - p.getY();
+        if (down > 0 && down < 0.75 && Vec3d.ofCenter(at).squaredDistanceTo(p.getPos()) < 4) p.setPosition(p.getX(), lineY, p.getZ());
+    }
+
     private static void leave(ClientPlayerEntity p, Vec3d v) {
+        sprung(p);
         lastLine = mode == Mode.HANG || mode == Mode.CLIMB ? at : null;
         lastAxis = axis;
         mode = Mode.NONE;
@@ -627,6 +666,8 @@ public final class Rigging {
                     }
                     // Not the thing you're on (or the rest of it right by you).
                     if (mine != null && (h.squaredDistanceTo(mine) < 2.3 * 2.3 && (a == axis || mode == Mode.CLIMB))) continue;
+                    // (Nor any of the chain you're walking: a jump along it is a bound, not a dive under it.)
+                    if (mode == Mode.ROPE && a == axis && m.getY() == at.getY() && (a == Direction.Axis.X ? m.getZ() == at.getZ() : m.getX() == at.getX())) continue;
                     Vec3d to = h.subtract(hands);
                     double horiz = Math.hypot(to.x, to.z);
                     if (horiz < 0.7 || horiz > 5) continue;
@@ -1443,6 +1484,7 @@ public final class Rigging {
             // Up: standing on it.
             mode = Mode.ROPE;
             lineY = mountTo.y;
+            tread = treadV = 0;
             along = coord(mountTo, axis);
             alongV = 0;
             ropeLat = 0;
@@ -1495,6 +1537,7 @@ public final class Rigging {
     private static boolean rope(ClientPlayerEntity p, MinecraftClient mc, boolean jumpEdge, boolean sneakEdge) {
         World w = p.getWorld();
         Vec3d u = unit(axis);
+        if (jumpEdge) sprung(p);
         if (jumpEdge && leap(p)) return true;
         if (jumpEdge) {
             // A bound off it: the way you press (none: the way you look), carrying the pace you had.
@@ -1564,7 +1607,13 @@ public final class Rigging {
         if (Math.abs(ropeLat) < 0.005) ropeLat = 0;
         // Up off it between footfalls when moving (more running): real air, landing back on it each step.
         double air = Math.abs(alongV) > 0.05 ? Math.sin(Math.PI * strideK) * (running ? 0.24 : 0.06) : 0;
-        Vec3d feet = new Vec3d(nb.x, lineY + air, nb.z).add(perp(axis).multiply(ropeLat));
+        // A strung chain gives a little under the feet as well: most in the middle, a touch more as each foot comes
+        // down, and springing back up by its ends.
+        Span.Line gives = Span.at(w, at);
+        double down = gives == null ? 0 : TREAD * gives.give(gives.along(nb)) * (Math.abs(alongV) > 0.05 ? 0.92 + 0.2 * Math.cos(Math.PI * strideK) * Math.cos(Math.PI * strideK) : 1);
+        treadV = (treadV + (down - tread) * 0.22) * 0.74;
+        tread = MathHelper.clamp(tread + treadV, 0, gives == null ? 0 : 0.6);
+        Vec3d feet = new Vec3d(nb.x, lineY - tread + air, nb.z).add(perp(axis).multiply(ropeLat));
         p.move(MovementType.SELF, feet.subtract(p.getPos()));
         p.setVelocity(Vec3d.ZERO);
         p.setOnGround(true);
@@ -1881,6 +1930,35 @@ public final class Rigging {
         float bodyYaw = MathHelper.lerpAngleDegrees(td, p.prevBodyYaw, p.bodyYaw);
         if (h[0] != null) handTo(out, true, Animator.toModel(h[0], pos, bodyYaw), poles[0]);
         if (h[1] != null) handTo(out, false, Animator.toModel(h[1], pos, bodyYaw), poles[1]);
+    }
+
+    /** How far down each one walking a line is put to stand on it (model pixels, eased), and when last. */
+    private static final Map<Integer, float[]> STOOD = new HashMap<>();
+    private static final Map<Integer, Long> STOOD_N = new HashMap<>();
+
+    /**
+     * On a line, whatever's drawn over the walk (squared up, a strike): stood on it by the lower foot, not a
+     * little over it. (Not in a kick, nor in the bounds of a run, which leave it.)
+     */
+    static void pinFeet(PlayerEntity p, float td, Pose out) {
+        int id = p.getId();
+        BlockPos on = of(p) == Mode.ROPE ? under(p) : null;
+        if (on == null) {
+            STOOD.remove(id);
+            return;
+        }
+        float[] s = STOOD.computeIfAbsent(id, k -> new float[1]);
+        long now = System.nanoTime();
+        Long was = STOOD_N.put(id, now);
+        float dt = was == null ? 0 : MathHelper.clamp((now - was) / 1e9f, 0, 0.1f), want = 0;
+        if (!Fight.kicking(p) && ROPE_SP.getOrDefault(id, 0.0) < 4.6) {
+            Vector3f[] j = Ragdoll.joints(out);
+            Vec3d pos = p.getLerpedPos(td);
+            double low = Math.min(Ragdoll.toWorld(j[Ragdoll.RF], pos, 0).y, Ragdoll.toWorld(j[Ragdoll.LF], pos, 0).y);
+            want = (float) MathHelper.clamp((low - top(p.getWorld(), on) + Span.dip(p, td)) * 17, 0, 6);
+        }
+        s[0] += (want - s[0]) * (1 - (float) Math.exp(-dt * 18));
+        out.offset[1] += s[0];
     }
 
     static void repin(PlayerEntity p, float td, Pose out) {
@@ -2379,7 +2457,8 @@ public final class Rigging {
                 MOVE_W.put(id, mw);
                 Vec3d ropeDir = null;
                 // The end of the line near: more of a struggle.
-                BlockPos under = BlockPos.ofFloored(pos.x, pos.y - 0.25, pos.z);
+                BlockPos under = under(p);
+                if (under == null) under = BlockPos.ofFloored(pos.x, pos.y - 0.25, pos.z);
                 BlockState us = Span.state(w, under);
                 float edge = 0;
                 if (grip(us) && axisOf(us) != Direction.Axis.Y) {
@@ -2408,7 +2487,7 @@ public final class Rigging {
                     out.set(Bone.ROOT, Pose.YAW, MathHelper.wrapDegrees(face + turnNow - bodyYaw));
                     ropeDir = Vec3d.fromPolar(0, face);
                 }
-                double lineTopY = grip(us) ? top(w, under) : pos.y;
+                double lineTopY = grip(us) ? top(w, under) - Span.dip(p, td) : pos.y;
                 float fast = (float) MathHelper.clamp((sp - 4) / 2.6, 0, 1) * mw;
                 out.set(Bone.ROOT, Pose.PITCH, 9 * fast);
                 if (ropeDir != null) {
