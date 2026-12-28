@@ -50,9 +50,12 @@ def along(a):
     for turn, pitch in ((32, -14), (0, -10)):
         at(0.5); a.wait(0.5); a.down('shift', 'w'); until(a, 5); p = last(); a.tap('space', s=0.06); a.wait(0.85); a.turn(turn, pitch, s=0.1); q = last(); print(f'wall: {q[2] - p[2]:.1f} along, {q[1] - p[1]:+.1f} up')
         a.tap('space', then=1.5); a.up('w', 'shift'); a.wait(0.5)
-def down(a):
-    """Over the edge of a tower looking down: down its face to the ground; then again, kicked off half way."""
-    for kick in (0, 1):
+def kickoff(a):
+    """The same, kicked off half way."""
+    down(a, (1,))
+def down(a, kicks=(0,)):
+    """Over the edge of a tower looking down: down its face to the ground."""
+    for kick in kicks:
         at(-1.5, 15); a.wait(0.6); a.turn(0, 48, s=0.1); a.down('shift', 'w'); until(a, 3.0)
         if kick: height(a, 9); a.turn(0, -40, s=0.05); a.tap('space', s=0.06)
         else: height(a, 0.6)
@@ -138,8 +141,8 @@ def gaps(a):
     for z in (6, 14, 23): until(a, z - 0.2); a.tap('space', s=0.08)
     a.wait(1.2); a.up('w', 'shift'); a.wait(0.6)
 
-FAR = {'jumped', 'chase', 'dashes', 'along', 'down'}
-WAYS = {'jumped': (jumped, ()), 'chase': (chase, ((8, 18, 13),)), 'dashes': (dashes, ()), 'along': (along, ('fill 1 -60 4 3 -46 24 light_gray_concrete',)), 'down': (down, ((-4, 2, 15),)),
+FAR = {'kickoff', 'jumped', 'chase', 'dashes', 'along', 'down'}
+WAYS = {'jumped': (jumped, ()), 'chase': (chase, ((8, 18, 13),)), 'dashes': (dashes, ()), 'along': (along, ('fill 1 -60 4 3 -46 24 light_gray_concrete',)), 'down': (down, ((-4, 2, 15),)), 'kickoff': (kickoff, ((-4, 2, 15),)),
         'strafe': (strafe, ()), 'gaits': (gaits, ()), 'sides': (sides, ()), 'turns': (turns, ()), 'jumps': (jumps, ()), 'low': (low, ()), 'hurdles': (hurdles, ((8, 8, 1), (17, 18, 1), (27, 27, 1))),
         'climbs': (climbs, ((6, 9, 2), (20, 23, 3), (36, 39, 4))), 'drops': (drops, ((-1, 2, 3), (9, 12, 5), (19, 22, 5), (29, 32, 10))), 'deep': (deep, ((8, 9, 1), (18, 18, 1), (20, 20, 1), (30, 32, 1))), 'rails': (rails, ((8, 9, 1), (16, 16, 1), (18, 18, 1), (26, 27, 1), (34, 35, 1))),
         'column': (column, ('fill 0 -60 6 0 -50 6 minecraft:chain[axis=y]',)), 'hung': (hung, ('fill -1 -57 6 2 -57 6 minecraft:chain[axis=x]',)),
