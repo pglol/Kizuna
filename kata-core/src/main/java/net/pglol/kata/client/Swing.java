@@ -176,7 +176,8 @@ final class Swing {
     /** Where the speed goes at a jump off it: thrown a little further than it was going, and up. */
     static Vec3d thrown() {
         double hs = Math.hypot(v.x, v.z);
-        return new Vec3d(v.x * 1.22, Math.max(0.3, v.y * 0.75 + 0.3 + hs * 0.12), v.z * 1.22);
+        double k = Math.min(1.22, 0.86 / Math.max(0.01, hs)); // (never further than a roof you could see to land on)
+        return new Vec3d(v.x * k, MathHelper.clamp(v.y * 0.75 + 0.3 + hs * 0.12, 0.3, 0.58), v.z * k);
     }
 
     /**

@@ -1197,7 +1197,7 @@ public final class Rigging {
             if (dir.dotProduct(wish0) > -0.2) {
                 Vec3d aim = dir.add(wish0).normalize(), off = Swing.next(p, aim, hs, at);
                 boolean on = off != null;
-                if (!on) off = dir.multiply(hs * 1.2).add(0, Math.max(0.34, swingV.y * 0.75 + 0.3 + hs * 0.12), 0);
+                if (!on) off = dir.multiply(MathHelper.clamp(hs * 1.05, 0.45, 0.85)).add(0, MathHelper.clamp(swingV.y * 0.3 + 0.36 + hs * 0.15, 0.36, 0.56), 0); // (a good long throw: a roof's width past the next gap, no more)
                 w.playSound(p.getX(), lineY, p.getZ(), net.minecraft.sound.SoundEvents.BLOCK_CHAIN_HIT, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, 1.25f, false);
                 w.playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.3f, 1.3f, false);
                 leave(p, off);
