@@ -115,5 +115,7 @@ costs (breath) and rules a player has. It never does what a player couldn't.
 - Several NPCs on one foe take **turns**: one claims the attack (its ENTER) and the rest hold a wider ring
   (3.8 blocks) until the turn passes. One on one, neutral lasts only a moment and it stays close (2.6).
 - **Leaping in**: from 2.8 to 5 blocks, 12% + 5% per skill level of its entries come through the air, the
-  strike thrown on the way down.
+  strike thrown on the way down. Never in a brawl (several on one).
+- **In a brawl** everyone keeps their feet on the floor: no dashes inside 5 blocks, no leaps in, planted strikes, one
+  blow at a time. Whoever is outnumbered has the same flow, breaker and turnabout as a player (`Flow`).
 - **Backstep** is slow (0.115), as a player's backing off is while squared up.

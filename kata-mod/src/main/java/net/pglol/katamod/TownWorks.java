@@ -1645,21 +1645,21 @@ final class TownWorks {
             climb(bx1, bz1 - 10, Direction.EAST, top + 1);
         });
         JOBS.add(() -> {
-            // The ring: a raised wooden platform, a red-bordered blue mat, a step all round.
+            // The ring: a raised wooden platform, a red-bordered blue mat (18 by 18, see Arenas.budokan), a step all round.
             int base = G - 1;
-            for (int x = cx - 8; x <= cx + 7; x++)
-                for (int z = cz - 8; z <= cz + 7; z++) {
-                    boolean step = x == cx - 8 || x == cx + 7 || z == cz - 8 || z == cz + 7;
-                    boolean rim = x == cx - 7 || x == cx + 6 || z == cz - 7 || z == cz + 6;
-                    boolean border = x <= cx - 5 || x >= cx + 4 || z <= cz - 5 || z >= cz + 4;
+            for (int x = cx - 11; x <= cx + 10; x++)
+                for (int z = cz - 11; z <= cz + 10; z++) {
+                    boolean step = x == cx - 11 || x == cx + 10 || z == cz - 11 || z == cz + 10;
+                    boolean rim = x == cx - 10 || x == cx + 9 || z == cz - 10 || z == cz + 9;
+                    boolean border = x <= cx - 7 || x >= cx + 6 || z <= cz - 7 || z >= cz + 6;
                     set(x, G, z, step ? slab(Blocks.DARK_OAK_SLAB, false) : rim ? s(Blocks.DARK_OAK_PLANKS) : border ? s(Blocks.RED_WOOL) : s(Blocks.BLUE_WOOL));
                 }
             // Judges' corners.
-            for (int[] c : new int[][] {{cx - 10, cz - 10}, {cx + 9, cz - 10}, {cx - 10, cz + 9}, {cx + 9, cz + 9}}) {
+            for (int[] c : new int[][] {{cx - 13, cz - 13}, {cx + 12, cz - 13}, {cx - 13, cz + 12}, {cx + 12, cz + 12}}) {
                 set(c[0], G, c[1], stair(Blocks.DARK_OAK_STAIRS, c[1] < cz ? Direction.NORTH : Direction.SOUTH, false));
             }
-            // Stands on all four sides, rising away from the ring, with tunnels under the north and south.
-            for (int t = 0; t <= 10; t++) {
+            // Stands on all four sides behind a wall, rising away from the ring, with tunnels under the north and south.
+            for (int t = 4; t <= 10; t++) {
                 int sz = 12 + t, y = G + t;
                 Block seat = t % 2 == 0 ? Blocks.QUARTZ_STAIRS : Blocks.RED_NETHER_BRICK_STAIRS;
                 for (int x = cx - sz; x <= cx + sz - 1; x++)
@@ -1681,8 +1681,19 @@ final class TownWorks {
                         box(x, G, z, x, G + 10, z, s(Blocks.DEEPSLATE_BRICKS));
                         if (sz == 24) set(x, G + 11, z, s(Blocks.IRON_BARS));
                     }
-            for (int zz = cz + 12; zz <= cz + 24; zz++) box(cx - 2, G, zz, cx + 1, G + 3, zz, AIR);
-            for (int zz = cz - 25; zz <= cz - 12; zz++) box(cx - 2, G, zz, cx + 1, G + 3, zz, AIR);
+            for (int zz = cz + 15; zz <= cz + 24; zz++) box(cx - 2, G, zz, cx + 1, G + 3, zz, AIR);
+            for (int zz = cz - 25; zz <= cz - 15; zz++) box(cx - 2, G, zz, cx + 1, G + 3, zz, AIR);
+            // Lights along the tunnels' roofs, and round the back of the stands for the lobby and the passages.
+            for (int k = 18; k <= 22; k += 2) {
+                box(cx - 1, G + 4, cz + k, cx, G + 4, cz + k, s(Blocks.SEA_LANTERN));
+                box(cx - 1, G + 4, cz - k - 1, cx, G + 4, cz - k - 1, s(Blocks.SEA_LANTERN));
+            }
+            for (int k = -21; k <= 20; k += 5) {
+                set(cx + k, G + 5, cz + 23, s(Blocks.SEA_LANTERN));
+                set(cx + k, G + 5, cz - 24, s(Blocks.SEA_LANTERN));
+                set(cx + 23, G + 5, cz + k, s(Blocks.SEA_LANTERN));
+                set(cx - 24, G + 5, cz + k, s(Blocks.SEA_LANTERN));
+            }
             // Stairs up from the lobby to the walkway, along the back of the south stand, both sides.
             for (int k = 0; k <= 10; k++) {
                 set(cx - 17 + k, G + k, cz + 25, stair(Blocks.DEEPSLATE_BRICK_STAIRS, Direction.EAST, false));
@@ -1696,16 +1707,16 @@ final class TownWorks {
         JOBS.add(() -> {
             int base = G - 1, top = base + 20;
             // The light rig over the ring, and the score box.
-            walls(cx - 9, G + 15, cz - 9, cx + 8, G + 15, cz + 8, s(Blocks.POLISHED_BLACKSTONE));
-            for (int x = cx - 9; x <= cx + 8; x += 2) {
-                set(x, G + 14, cz - 9, s(Blocks.SEA_LANTERN));
-                set(x, G + 14, cz + 8, s(Blocks.SEA_LANTERN));
+            walls(cx - 12, G + 15, cz - 12, cx + 11, G + 15, cz + 11, s(Blocks.POLISHED_BLACKSTONE));
+            for (int x = cx - 12; x <= cx + 11; x += 2) {
+                set(x, G + 14, cz - 12, s(Blocks.SEA_LANTERN));
+                set(x, G + 14, cz + 11, s(Blocks.SEA_LANTERN));
             }
-            for (int z = cz - 9; z <= cz + 8; z += 2) {
-                set(cx - 9, G + 14, z, s(Blocks.SEA_LANTERN));
-                set(cx + 8, G + 14, z, s(Blocks.SEA_LANTERN));
+            for (int z = cz - 12; z <= cz + 11; z += 2) {
+                set(cx - 12, G + 14, z, s(Blocks.SEA_LANTERN));
+                set(cx + 11, G + 14, z, s(Blocks.SEA_LANTERN));
             }
-            for (int[] c : new int[][] {{cx - 9, cz - 9}, {cx + 8, cz - 9}, {cx - 9, cz + 8}, {cx + 8, cz + 8}})
+            for (int[] c : new int[][] {{cx - 12, cz - 12}, {cx + 11, cz - 12}, {cx - 12, cz + 11}, {cx + 11, cz + 11}})
                 for (int y = G + 16; y < top; y++) set(c[0], y, c[1], s(Blocks.CHAIN));
             box(cx - 2, G + 12, cz - 2, cx + 1, G + 15, cz + 1, s(Blocks.BLACK_CONCRETE));
             box(cx - 2, G + 13, cz - 2, cx + 1, G + 14, cz + 1, s(Blocks.SHROOMLIGHT));

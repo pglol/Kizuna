@@ -57,9 +57,18 @@ The rules every fighter (player or NPC) is held to. Code: `kata-core/.../Fightin
 - Squared up (locked on or in a fight), backing straight off is 38% slower (players and NPCs).
 - Knocked-down bodies only start getting up once they're lying on something.
 
-## Free flow
-- In the thick of a fight (you landed a hit in the last 2.2 s, or someone's winding up at you), a light
-  thrown at a fighter up to 7.5 blocks away within ~35° of your look carries you across to them.
+## Flow: fighting several at once (`Flow`)
+Players and NPCs alike, with two or more on them.
+- **Flow** counts up: a hit, a dodge or a counter that comes off. A beat without one, or being hit, takes it back.
+  Every point: 7% more damage, light hits push further, and a longer stride across to the next of them
+  (3.7 blocks, up to 5): a run on your feet, not a dash.
+- **Planted**: with several on you, moves that flip, hop, spin or leave the floor are thrown as planted ones
+  (straight, hooks, elbow, front kick, uppercut; overhand, palm, push kick).
+- **Counter**: guard tapped as a marked strike comes in meets it from any side, even in the middle of a light of yours.
+- **From 4**: a heavy held a third or more takes them off their feet, and whoever's behind them goes down under them.
+- **Breaker** (at 8): the next heavy floors everyone within 4.4 blocks and staggers those out to 6.
+- **Turnabout**: under 45% health, with two or more on you, a counter or dodge that comes off throws everyone within
+  4.2 blocks off you and puts your flow at 6 or more. Once a minute.
 
 ## Finishing blows and deaths
 - The blow that kills (or knocks out, in a bout) slows the world for both fighters, lands with a heavy

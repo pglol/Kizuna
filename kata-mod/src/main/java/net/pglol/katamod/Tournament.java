@@ -331,7 +331,7 @@ public final class Tournament {
                 Vec3d at;
                 float yaw;
                 if (brawlTeams == 2) {
-                    double a = Math.PI * 2 * i / brawl.size(), rad = Math.min(3.5, Math.min(area.x1() - area.x0(), area.z1() - area.z0()) / 2.0 - 1);
+                    double a = Math.PI * 2 * i / brawl.size(), rad = Math.min(5.5, Math.min(area.x1() - area.x0(), area.z1() - area.z0()) / 2.0 - 1);
                     at = new Vec3d(cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad);
                     yaw = (float) Math.toDegrees(Math.atan2(-(cx - at.x), cz - at.z));
                 } else {
