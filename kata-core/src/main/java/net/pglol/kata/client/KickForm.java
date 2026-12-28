@@ -78,7 +78,7 @@ final class KickForm {
 
         // The body goes over with the leg: gathered as the knee comes up, all the way there as it snaps out.
         float w = smooth(Math.min(1, on > 0 ? kk / 0.75f : kk)); // (and back with it, from the moment it lets go)
-        if (m.turns()) w = Math.max(w, smooth((on - 0.4f) / 0.6f)); // (going over on the way round, not all at once at the end of it)
+        if (m.turns()) w = Math.max(w, smooth(MathHelper.clamp((on - 0.4f) / 0.6f, 0, 1))); // (going over on the way round, not all at once at the end of it)
         Vector3f over = new Vector3f(0, -1, 0).cross(new Vector3f(flat).negate()).normalize();
         // (Turned first, then leaned: done as one blend, a body that starts with its back to them goes over sideways.)
         if (!m.turns()) {
