@@ -788,12 +788,25 @@ public class MeditationScreen extends Screen implements Stash.Host {
             if (!sel) c.fill(sx, y + 13, sx + (int) (sw * hv), y + 14, Ui.alpha(col, a));
             Ui.text(c, textRenderer, nm, sx + 7, y + 4, 0.65f, Ui.alpha(PAPER, a));
             hots.add(new Hot(sx, y, sw, 14, () -> {
+                looks = false;
                 Deck.show(s);
                 deckRow = deckSlot = -1;
             }));
             sx += sw + 4;
         }
+        // How it all looks is the player's own, whatever the style.
+        int lw = (int) Ui.width(textRenderer, "YOUR LOOK", 0.65f) + 14, lx = Math.max(sx + 6, x + w - lw - 4);
+        boolean lon = over(lx, y, lw, 14);
+        float lh = hover("look", lon || looks, dt);
+        c.fill(lx, y, lx + lw, y + 14, Ui.alpha(looks ? GOLD : 0xF0E9DC, (looks ? 0.75f : 0.05f + 0.08f * lh) * a));
+        if (!looks) c.fill(lx, y + 13, lx + (int) (lw * lh), y + 14, Ui.alpha(GOLD, a));
+        Ui.text(c, textRenderer, "YOUR LOOK", lx + 7, y + 4, 0.65f, Ui.alpha(looks ? 0xFF17181B : PAPER, a));
+        hots.add(new Hot(lx, y, lw, 14, () -> looks = !looks));
         int listW = Math.min(250, (int) (w * 0.6f));
+        if (looks) {
+            look(c, mc, x, y, w, h, listW, a, dt);
+            return;
+        }
         var base = Fighting.base(st);
         String[] bn = {"SPEED", "POWER", "STURDINESS", "STAMINA", "AGILITY"};
         float[] bv = {base.speed(), base.power(), base.sturdiness(), base.stamina(), base.agility()};
@@ -889,6 +902,54 @@ public class MeditationScreen extends Screen implements Stash.Host {
             if (mouseY >= top && mouseY < top + view) hots.add(new Hot(dx, ry, dw, ch - 2, () -> Deck.set(deckRow, deckSlot, id)));
         }
         c.disableScissor();
+    }
+
+    private boolean looks;
+    private int lookPart;
+
+    /** How you look fighting: each part picked on its own, mixed as you like, on any style and any deck. */
+    private void look(DrawContext c, MinecraftClient mc, int x, int y, int w, int h, int listW, float a, float dt) {
+        Ui.text(c, textRenderer, "Mix them as you like. It only changes how you look: moves and strength stay the same.", x, y + 22, 0.5f, Ui.alpha(SOFT, a));
+        int yy = y + 36, gap = 3, bw = (listW - gap * (Look.KINDS - 1)) / Look.KINDS;
+        for (int r = -1; r < Look.PARTS; r++) {
+            final int part = r;
+            float in = stagger(0.1f, r + 1, 0.04f) * a;
+            Ui.text(c, textRenderer, r < 0 ? "ALL OF IT" : Look.PART[r].toUpperCase(), x, yy, 0.5f, Ui.alpha(part == lookPart ? PAPER : SOFT, in));
+            for (int k = 0; k < Look.KINDS; k++) {
+                final int kind = k;
+                int bx = x + k * (bw + gap), by = yy + 8;
+                boolean sel = r >= 0 && Look.mine(r) == k, on = over(bx, by, bw, 15);
+                float hv = hover("look" + r + "." + k, on || sel, dt);
+                c.fill(bx, by, bx + bw, by + 15, Ui.alpha(sel ? 0xD9472B : 0xF0E9DC, (sel ? 0.3f : 0.06f + 0.06f * hv) * in));
+                c.fill(bx, by + 14, bx + (int) (bw * hv), by + 15, Ui.alpha(sel ? VERMILION : GOLD, in));
+                Ui.text(c, textRenderer, Look.KIND[k], bx + 5, by + 5, 0.6f, Ui.alpha(sel ? PAPER : SOFT, in));
+                hots.add(new Hot(bx, by, bw, 15, () -> {
+                    Look.pick(part, kind);
+                    lookPart = Math.max(0, part);
+                    Fight.previewStart = Fight.clock();
+                }));
+            }
+            yy += 27;
+        }
+        int dx = x + listW + 14, dw = w - listW - 14;
+        if (dw < 80) return;
+        // You, as you'd look: standing, throwing something, or getting out of the way.
+        int ph = Math.min(150, h - 60);
+        c.fill(dx, y + 18, dx + dw, y + 18 + ph, Ui.alpha(0x000000, 0.25f * a));
+        Fighting.Move kick = Deck.move(Fighting.id(Fighting.byId("taijutsu:roundhouse")));
+        Fight.previewMove = lookPart == Look.STANCE || lookPart == Look.DODGE ? null : kick;
+        Fight.previewDodge = lookPart == Look.DODGE ? 0 : -1;
+        Fight.previewStance = Fight.stance();
+        Fight.previewing = true;
+        try {
+            net.minecraft.client.gui.screen.ingame.InventoryScreen.drawEntity(c, dx, y + 18, dx + dw, y + 18 + ph, 44, 0.0625f, dx + dw * 0.5f + 60, y + 18 + ph * 0.4f, mc.player);
+        } finally {
+            Fight.previewing = false;
+            Fight.previewDodge = -1;
+        }
+        int ty = y + 18 + ph + 6;
+        for (int r = 0; r < Look.PARTS && ty < y + h - 6; r++, ty += 9)
+            Ui.text(c, textRenderer, Look.ABOUT[r][Look.mine(r)], dx, ty, 0.5f, Ui.alpha(r == lookPart ? PAPER : SOFT, a));
     }
 
     // ---- the move preview, and exporting its frames ----

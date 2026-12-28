@@ -350,7 +350,7 @@ public final class DummyAnim {
         } else if (near && !(d.isSprinting() && d.limbAnimator.getSpeed(td) > 0.55f) || d.move() >= 0) { // (running: out of the stance, into the run)
             o = Pose.lerp(new Pose(), Presets.GUARD, 0.65f);
             o.set(Bone.RIGHT_FOREARM, Pose.PITCH, 75).set(Bone.LEFT_FOREARM, Pose.PITCH, 80);
-            Fight.styleStance("taijutsu", o); // a sparring partner squares up the way it fights
+            Fight.styleStance(Look.BRAWLER, o); // a sparring partner squares up the way it fights
         } else {
             // At ease: weight on one leg, arms loose, a slow breath.
             float t = (d.age + td) / 20f;

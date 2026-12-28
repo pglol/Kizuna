@@ -1,7 +1,5 @@
 package net.pglol.kata.client;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.pglol.kata.Fighting;
 import net.pglol.kata.Fighting.Move;
@@ -10,52 +8,34 @@ import net.pglol.kata.rig.Bone;
 import net.pglol.kata.rig.Pose;
 
 /**
- * What makes each style its own to look at, whatever it's throwing: how it stands and never stands still, what the rest
- * of the body does behind a strike, how it gets out of the way, and the light it leaves behind.
+ * What each look a player can pick (see Look) does with the body, whatever style they fight in and whatever they're
+ * throwing: how it stands and never stands still, the rest of it behind a strike, how it gets out of the way, and the
+ * colour of the light it leaves.
  *
- * Taijutsu brawls: hunched over its fists, always weaving, short and hot. Senpu turns: open palms going round, long wind
- * behind them, twirled off a strike's line. Tenkyaku hangs: up on one leg with the other ready, the hands down and idle,
- * one wide golden cut. (The glow on the striking limb stays the same for all of them: blue light, orange heavy is how
+ * Brawler: hunched over its fists, always weaving, short and hot. Whirlwind: open palms going round, twirled off a
+ * strike's line, long wind behind it. Heavenly: up on one leg with the other ready, the hands down and idle, one wide
+ * golden cut. (The glow on the striking limb stays the same whatever's picked: blue light, orange heavy is how
  * anyone reads what's coming.)
  */
 final class StyleForm {
     private StyleForm() {
     }
 
-    static final int NONE = 0, TAIJUTSU = 1, SENPU = 2, TENKYAKU = 3;
-
-    static int of(String id) {
-        if (id == null) return NONE;
-        if (id.startsWith("taijutsu")) return TAIJUTSU;
-        if (id.startsWith("senpu")) return SENPU;
-        if (id.startsWith("tenkyaku")) return TENKYAKU;
-        return NONE;
-    }
-
-    /** The style someone's fighting in: of the strike they're throwing, or else the one they stand in. */
-    static int of(net.minecraft.entity.Entity e) {
-        if (!(e instanceof LivingEntity l)) return NONE;
-        Move m = Fight.strikeOf(l);
-        if (m != null) return of(m.id());
-        if (e instanceof net.pglol.kata.Dummy) return TAIJUTSU;
-        return e instanceof PlayerEntity p ? of(Fight.styleIdOf(p)) : NONE;
-    }
-
     /** The light it leaves: red, green, blue. */
-    static int[] light(int style, boolean heavy) {
-        return switch (style) {
-            case TAIJUTSU -> heavy ? new int[] {255, 72, 24} : new int[] {255, 104, 58};
-            case SENPU -> heavy ? new int[] {20, 196, 190} : new int[] {60, 206, 214};
-            case TENKYAKU -> heavy ? new int[] {255, 160, 10} : new int[] {255, 190, 40};
+    static int[] light(int look, boolean heavy) {
+        return switch (look) {
+            case Look.BRAWLER -> heavy ? new int[] {255, 72, 24} : new int[] {255, 104, 58};
+            case Look.WHIRLWIND -> heavy ? new int[] {20, 196, 190} : new int[] {60, 206, 214};
+            case Look.HEAVENLY -> heavy ? new int[] {255, 160, 10} : new int[] {255, 190, 40};
             default -> heavy ? new int[] {255, 214, 160} : new int[] {210, 232, 255};
         };
     }
 
     /** Squared up, and never quite still: t in seconds, still when the feet are planted (on the move only the top half goes). */
-    static void alive(int style, Pose g, float t, boolean mirror, boolean still) {
+    static void alive(int look, Pose g, float t, boolean mirror, boolean still) {
         float o = mirror ? -1 : 1; // the front side (the model's left is +x)
-        switch (style) {
-            case TAIJUTSU -> {
+        switch (look) {
+            case Look.BRAWLER -> {
                 // Weaving: the head never in the same place twice, the weight rolled from knee to knee, the fists turning over.
                 float a = t * 4.6f, x = MathHelper.sin(a), low = x * x;
                 if (still) DefenceForm.body(g, 1, 1.7f * x, 1.3f - 0.9f * low, 0.5f * MathHelper.cos(a), 0, 3 * x, 3, 5 * x, 5 * x, 0.4f);
@@ -63,7 +43,7 @@ final class StyleForm {
                 add(g, Bone.RIGHT_ARM, Pose.PITCH, 7 * MathHelper.sin(a * 2));
                 add(g, Bone.LEFT_ARM, Pose.PITCH, 7 * MathHelper.cos(a * 2));
             }
-            case SENPU -> {
+            case Look.WHIRLWIND -> {
                 // Turning the air: the palms going round one after the other, the body swaying after them.
                 float a = t * 2.4f, x = MathHelper.sin(a), y = MathHelper.cos(a);
                 if (still) DefenceForm.body(g, 1, 1.5f * x, 0.4f * y, 0, 0, 0, 0, 3 * x, 11 * x, 0);
@@ -75,7 +55,7 @@ final class StyleForm {
                 add(g, Bone.RIGHT_ARM, Pose.ROLL, -16 * y);
                 add(g, Bone.RIGHT_FOREARM, Pose.PITCH, -14 * y);
             }
-            case TENKYAKU -> {
+            case Look.HEAVENLY -> {
                 // On the ball of one foot, bouncing; the front knee cocked, the foot under it flicking on every beat.
                 float a = t * 5.2f, up = Math.abs(MathHelper.sin(a)), flick = MathHelper.sin(a * 2);
                 g.offset[1] += 0.3f - 1.2f * up;
@@ -93,34 +73,48 @@ final class StyleForm {
     }
 
     /** Behind a kick, the rest of it: k how far out it is (negative loading). */
-    static void carry(Pose out, Move m, float k) {
+    static void carry(int look, Pose out, Move m, float k) {
         if (!m.leg() || m.path() == Path.KNEE || m.path() == Path.DROPKICK || Fighting.flip(m) != 0) return;
         float w = Math.min(1, Math.abs(k) * 1.5f);
         w = w * w * (3 - 2 * w);
-        switch (of(m.id())) {
-            case TAIJUTSU -> { // the fists never leave the chin, the shoulders up round them
+        switch (look) {
+            case Look.BRAWLER -> { // the fists never leave the chin, the shoulders up round them
                 Fluid.toward(out, Bone.RIGHT_ARM, 0.85f * w, -64, -16, 6);
                 Fluid.toward(out, Bone.LEFT_ARM, 0.85f * w, -64, 16, -6);
                 Fluid.toward(out, Bone.RIGHT_FOREARM, 0.85f * w, 118, 0, 0);
                 Fluid.toward(out, Bone.LEFT_FOREARM, 0.85f * w, 118, 0, 0);
             }
-            case TENKYAKU -> { // the hands stay home: hung down behind the hips, nothing to do with it
+            case Look.HEAVENLY -> { // the hands stay home: hung down behind the hips, nothing to do with it
                 Fluid.toward(out, Bone.RIGHT_ARM, w, 30, 0, 17);
                 Fluid.toward(out, Bone.LEFT_ARM, w, 30, 0, -17);
                 Fluid.toward(out, Bone.RIGHT_FOREARM, w, 16, 0, 0);
                 Fluid.toward(out, Bone.LEFT_FOREARM, w, 16, 0, 0);
             }
+            case Look.WHIRLWIND -> wings(out, w, -14, 74, 10);
             default -> { }
         }
     }
 
-    /** Out of the way, its own way: true if this style has one (otherwise the boxer's: see DefenceForm). striking: already throwing out of it. */
-    static boolean dodge(int style, Pose out, int kind, float s, boolean striking) {
-        if (style != SENPU && style != TENKYAKU) return false;
+    /** Out of the way, its own way: true if this look has one (otherwise the classic: see DefenceForm). striking: already throwing out of it. */
+    static boolean dodge(int look, Pose out, int kind, float s, boolean striking) {
+        if (look == Look.CLASSIC) return false;
         float w = DefenceForm.weight(s);
         if (w <= 0) return true;
         float sd = kind == DefenceForm.LEFT ? 1 : kind == DefenceForm.RIGHT ? -1 : 0;
-        if (style == SENPU) {
+        if (look == Look.BRAWLER) {
+            // Dropped right down and rolled under it, the fists glued to the chin, coming up the other side of it.
+            float roll = MathHelper.clamp(s / 0.34f, 0, 1) * 2 - 1;
+            if (sd != 0) DefenceForm.body(out, w, 5.2f * sd, 5.4f, -2, 8, 16 * sd, 34, 16 * sd, -30 * sd * roll, 3);
+            else if (kind == DefenceForm.DUCK) DefenceForm.body(out, w, 4.4f * roll, 6.4f, -3, 14, 9 * roll, 52, 24 * roll, 24 * roll, 3.4f);
+            else DefenceForm.body(out, w, 0, 4.6f, 3.4f, 4, 0, 26, 0, 34, 3.4f); // (the shoulder rolled across in front of it)
+            add(out, Bone.HEAD, Pose.PITCH, -30 * w);
+            Fluid.toward(out, Bone.RIGHT_ARM, w, -72, -18, 4);
+            Fluid.toward(out, Bone.LEFT_ARM, w, -72, 18, -4);
+            Fluid.toward(out, Bone.RIGHT_FOREARM, w, 126, 0, 0);
+            Fluid.toward(out, Bone.LEFT_FOREARM, w, 126, 0, 0);
+            return true;
+        }
+        if (look == Look.WHIRLWIND) {
             if (sd != 0) {
                 // Twirled off it like a leaf: right round on the ball of the foot, the arms floating out.
                 DefenceForm.body(out, w, 4 * sd, 1.6f, 0, 0, 7 * sd, 4, 8 * sd, 0, 0.5f);

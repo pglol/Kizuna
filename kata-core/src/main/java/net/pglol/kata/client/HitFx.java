@@ -19,25 +19,25 @@ import java.util.Random;
 public final class HitFx {
     private HitFx() {}
 
-    private record Fx(Vec3d at, Vec3d along, long start, boolean heavy, float power, long seed, int style) { }
+    private record Fx(Vec3d at, Vec3d along, long start, boolean heavy, float power, long seed, int look) { }
 
     private static final List<Fx> FX = new ArrayList<>();
 
-    static void add(Vec3d at, Vec3d along, boolean heavy, float power, int style) {
+    static void add(Vec3d at, Vec3d along, boolean heavy, float power, int look) {
         if (FX.size() > 32) FX.remove(0);
         long now = System.nanoTime();
-        FX.add(new Fx(at, along, now, heavy, power, now ^ (long) (at.x * 1000) ^ (long) (at.z * 7919), style));
+        FX.add(new Fx(at, along, now, heavy, power, now ^ (long) (at.x * 1000) ^ (long) (at.z * 7919), look));
     }
 
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam) {
         if (FX.isEmpty()) return;
         long now = System.nanoTime();
         Matrix4f m = ms.peek().getPositionMatrix();
-        // The style's mark first, in its own colour laid over what's behind it (added light turns white against the sky).
+        // The look's mark first, in its own colour laid over what's behind it (added light turns white against the sky).
         VertexConsumer body = vcp.getBuffer(RenderLayer.getDebugQuads());
         for (Fx f : FX) {
             float t = (now - f.start) / 1e9f / (f.heavy ? 0.3f : 0.2f);
-            if (t < 1) shape(body, m, f, t, cam, StyleForm.light(f.style, f.heavy));
+            if (t < 1) shape(body, m, f, t, cam, StyleForm.light(f.look, f.heavy));
         }
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getLightning());
         for (var it = FX.iterator(); it.hasNext(); ) {
@@ -49,7 +49,7 @@ public final class HitFx {
                 continue;
             }
             Vec3d u = new Vec3d(-f.along.z, 0, f.along.x), w = new Vec3d(0, 1, 0);
-            int[] col = StyleForm.light(f.style, f.heavy);
+            int[] col = StyleForm.light(f.look, f.heavy);
             int r = col[0], g = col[1], b = col[2];
             // The ring: out fast, thinning as it goes.
             float reach = f.heavy ? 0.7f + 0.7f * f.power : 0.5f;
@@ -72,7 +72,7 @@ public final class HitFx {
         }
     }
 
-    /** The style's own mark over it: a jagged star for the brawler, a spiral of wind, one long cut for the kicker. */
+    /** The picked look's own mark over it: a jagged star for the brawler, a spiral of wind, one long cut for the kicker. */
     private static void shape(VertexConsumer vc, Matrix4f m, Fx f, float t, Vec3d cam, int[] c) {
         Random rnd = new Random(f.seed * 31);
         double size = f.heavy ? 0.75 + 0.5 * f.power : 0.5;
@@ -83,8 +83,8 @@ public final class HitFx {
         u = u.lengthSquared() < 1e-6 ? new Vec3d(1, 0, 0) : u.normalize();
         Vec3d w = u.crossProduct(n0);
         at = at.subtract(n0.multiply(Math.min(0.45, at.length() * 0.3)));
-        switch (f.style) {
-            case StyleForm.TAIJUTSU -> {
+        switch (f.look) {
+            case Look.BRAWLER -> {
                 int n = f.heavy ? 11 : 8;
                 double turn = rnd.nextDouble() * Math.PI;
                 for (int i = 0; i < n; i++) {
@@ -100,7 +100,7 @@ public final class HitFx {
                     }
                 }
             }
-            case StyleForm.SENPU -> {
+            case Look.WHIRLWIND -> {
                 double turn = rnd.nextDouble() * Math.PI * 2 + t * 5;
                 for (int arm = 0; arm < 3; arm++) for (int i = 0; i < 14; i++) {
                     double p0 = i / 14.0, p1 = (i + 1) / 14.0, r0 = size * 1.25 * e * p0, r1 = size * 1.25 * e * p1, th = 0.11 * size * (1 - t);
@@ -111,7 +111,7 @@ public final class HitFx {
                     v(vc, m, at.add(on(u, w, a1, r1)), c[0], c[1], c[2], a * (float) (1 - p1));
                 }
             }
-            case StyleForm.TENKYAKU -> {
+            case Look.HEAVENLY -> {
                 double tilt = (rnd.nextBoolean() ? 1 : -1) * (0.35 + rnd.nextDouble() * 0.4), len = size * 1.7 * (0.55 + 0.45 * e), th = 0.13 * size * (1 - t);
                 for (int lay = 0; lay < 2; lay++) {
                     double l = lay == 0 ? len : len * 0.75, h = lay == 0 ? th : th * 0.4;

@@ -1,0 +1,109 @@
+package net.pglol.kata.client;
+
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
+import net.pglol.kata.KataNet;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * How a fighter looks doing it, picked by the player part by part and mixed as they like; nothing to do with the style
+ * they fight in or the moves in their deck. What each one looks like is StyleForm's (the body), Trails' and HitFx's (the
+ * light). Kept in config/kizuna/kata_look.json, and told to everyone.
+ */
+public final class Look {
+    private Look() {
+    }
+
+    public static final int STANCE = 0, STRIKES = 1, DODGE = 2, TRAIL = 3, IMPACT = 4, PARTS = 5;
+    public static final int CLASSIC = 0, BRAWLER = 1, WHIRLWIND = 2, HEAVENLY = 3, KINDS = 4;
+
+    static final String[] PART = {"Stance", "Strikes", "Dodge", "Trail", "Impact"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly"};
+    static final String[][] ABOUT = {
+        {"Deep and side-on, one fist at the hip", "Hunched over the fists, always weaving", "Low and square, palms turning the air", "Up on one leg, the other ready"},
+        {"As each move is made", "Fists tight by the chin", "Arms thrown wide like wings", "Hands hung low, the legs do it all"},
+        {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside"},
+        {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
+        {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"}};
+
+    private static final int[] mine = new int[PARTS];
+    private static final Map<Integer, Integer> OTHERS = new HashMap<>();
+    private static boolean loaded;
+
+    /** What someone picked for a part (anything that can't pick: a sparring partner brawls, the rest are classic). */
+    static int of(Entity e, int part) {
+        if (e instanceof net.pglol.kata.Dummy) return BRAWLER;
+        if (!(e instanceof PlayerEntity)) return CLASSIC;
+        var me = MinecraftClient.getInstance().player;
+        if (me != null && me.getId() == e.getId()) return mine(part);
+        int k = OTHERS.getOrDefault(e.getId(), 0) >> part * 3 & 7;
+        return k < KINDS ? k : CLASSIC;
+    }
+
+    static int mine(int part) {
+        load();
+        return mine[part];
+    }
+
+    /** Pick one (part -1: all of them at once). */
+    static void pick(int part, int kind) {
+        load();
+        for (int i = 0; i < PARTS; i++) if (part < 0 || part == i) mine[i] = MathHelper.clamp(kind, 0, KINDS - 1);
+        save();
+        send();
+    }
+
+    static void heard(int entity, int packed) {
+        if (OTHERS.size() > 512) OTHERS.clear();
+        OTHERS.put(entity, packed);
+    }
+
+    static void send() {
+        load();
+        int packed = 0;
+        for (int i = 0; i < PARTS; i++) packed |= mine[i] << i * 3;
+        Fight.send(KataNet.LOOK, packed, 0);
+    }
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("kizuna").resolve("kata_look.json");
+    }
+
+    static void reread() {
+        loaded = false;
+        send();
+    }
+
+    private static void load() {
+        if (loaded) return;
+        loaded = true;
+        try {
+            if (!Files.exists(file())) return;
+            var o = com.google.gson.JsonParser.parseString(Files.readString(file())).getAsJsonObject();
+            for (int i = 0; i < PARTS; i++) {
+                String k = o.has(PART[i].toLowerCase()) ? o.get(PART[i].toLowerCase()).getAsString() : "";
+                mine[i] = CLASSIC;
+                for (int n = 0; n < KINDS; n++) if (KIND[n].equalsIgnoreCase(k)) mine[i] = n;
+            }
+        } catch (Exception ignored) { // (unreadable: as it was)
+        }
+    }
+
+    private static void save() {
+        try {
+            Map<String, String> o = new LinkedHashMap<>();
+            for (int i = 0; i < PARTS; i++) o.put(PART[i].toLowerCase(), KIND[mine[i]].toLowerCase());
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), new GsonBuilder().setPrettyPrinting().create().toJson(o));
+        } catch (Exception ignored) {
+        }
+    }
+}

@@ -225,6 +225,8 @@ public final class KataNet {
     /** Server -> everyone seeing it (FightOf, a: ticks | 256 if it's a big one): this body held still a beat (a freeze frame); a big one
      *  catches time for anyone close by. */
     public static final int FREEZE = 76;
+    /** How a player looks fighting, as they picked it (C2S and back out): a = three bits a part (see client Look). */
+    public static final int LOOK = 77;
     /** Powers and skills (see net.pglol.kata.api.Skills). Server -> the player: SKILL_RANK (a: ability << 8 | rank),
      * SKILL_POINTS, SKILL_LEVEL, SKILL_SLOT (a: slot << 16 | ability + 1), SKILL_COOL (a: slot << 16 | ticks), SKILL_RESET,
      * STYLE_TEACH (a: style). Client -> server (Fight): SKILL_LEARN (a: ability), SKILL_USE (a: slot), SKILL_SLOT (a: slot, b: ability + 1). */
@@ -286,6 +288,7 @@ public final class KataNet {
                 }
                 case MEDITATE -> Meditation.request(p, payload.a() != 0);
                 case STYLE -> Fighting.styleChosen(p, payload.a());
+                case LOOK -> Fighting.lookChosen(p, payload.a());
                 case CLINCH -> Grapple.clinch(p, payload.a());
                 case CLINCH_HIT -> Grapple.hit(p, payload.a());
                 case CLINCH_THROW -> Grapple.throwThem(p, payload.a(), payload.b());

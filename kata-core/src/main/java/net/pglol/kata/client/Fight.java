@@ -2466,7 +2466,7 @@ public final class Fight {
             Vec3d sv = along.multiply(0.3 + r.nextDouble() * 0.4).add((r.nextDouble() - 0.5) * 0.5, r.nextDouble() * 0.3, (r.nextDouble() - 0.5) * 0.5);
             mc.world.addParticle(i % 3 == 0 ? net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK : net.minecraft.particle.ParticleTypes.CRIT, at.x, at.y, at.z, sv.x, sv.y, sv.z);
         }
-        HitFx.add(at, along, heavy, power, StyleForm.of(src)); // a hard ring of light and impact streaks, not smoke
+        HitFx.add(at, along, heavy, power, Look.of(src, Look.IMPACT)); // a hard ring of light and impact streaks, not smoke
         // A heavy lands with weight: a low thud under the crack.
         if (heavy) mc.world.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS,
             0.5f + 0.4f * power, 0.5f, false);
@@ -3023,19 +3023,10 @@ public final class Fight {
         if (mine(p)) return p.getAbilities().flying && !p.isSpectator();
         return FLYING.contains(p.getId()) && !p.isSpectator() && !p.isOnGround();
     }
-    /** Each other fighter's style (its number), as the server tells it. */
-    private static final Map<Integer, Integer> STYLE_OF = new HashMap<>();
     private static final Map<Integer, Float> STANCE_W = new HashMap<>();
 
-    /** The style this body fights in (its id), or null if unknown. */
-    static String styleIdOf(PlayerEntity p) {
-        if (mine(p)) return Deck.style().id();
-        Integer i = STYLE_OF.get(p.getId());
-        return i == null || i < 0 || i >= Fighting.STYLES.length ? null : Fighting.STYLES[i].id();
-    }
-
     /**
-     * Squared up in your style, drawn over everything else of the fight (so nothing levels it out): eased in
+     * Squared up in the stance you've picked (see Look), drawn over everything else of the fight (so nothing levels it out): eased in
      * while you're in a fight and not throwing, blocking or reeling, eased out otherwise. Standing, the whole
      * stance; on the move, the upper body's (the legs walk) and the kicker's bounce.
      */
@@ -3049,29 +3040,35 @@ public final class Fight {
         STANCE_W.put(p.getId(), w);
         if (STANCE_W.size() > 256) STANCE_W.clear();
         if (w < 0.01f) return;
-        String st = styleIdOf(p);
-        if (st == null) return;
+        int look = Look.of(p, Look.STANCE);
         Pose want = out.copy();
         boolean mirror = leftStance(p);
-        styleStance(st, want, mirror);
+        styleStance(look, want, mirror);
         // Keep the turn to the stance's side (bodyTurn, already on the root) and only add how much more or
         // less bladed the style stands than the usual 30 degrees; the head turns back by as much to keep
         // looking at them.
         float sgn = mirror ? -1 : 1, extra = want.get(Bone.ROOT, Pose.YAW) - 30 * sgn;
-        if (st.endsWith("senpu")) extra = -0.7f * 30 * sgn; // the horse stance stands square on
+        if (look == Look.WHIRLWIND) extra = -0.7f * 30 * sgn; // the horse stance stands square on
         want.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + extra);
         want.set(Bone.HEAD, Pose.YAW, out.get(Bone.HEAD, Pose.YAW) - extra * 0.85f);
         // Moving at all (the legs are the walk's, footwork's or a side step's then, only the arms take the
         // stance): judged by the stride as well as the step, since others' positions arrive in jumps over the
         // network and a slow step can read as standing still between them.
         boolean moving = Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) > 0.02 || p.limbAnimator.getSpeed() > 0.14; // (nudged by whoever's up against you isn't a step)
-        StyleForm.alive(StyleForm.of(st), want, (p.age + td) / 20f, mirror, !moving);
+        StyleForm.alive(look, want, (p.age + td) / 20f, mirror, !moving);
         Bone[] upper = {Bone.ROOT, Bone.CHEST, Bone.HEAD, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM};
         Bone[] all = {Bone.ROOT, Bone.CHEST, Bone.HEAD, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM, Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN};
         for (Bone b : moving ? upper : all)
             toward(out, b, w, want.get(b, Pose.PITCH), want.get(b, Pose.YAW), want.get(b, Pose.ROLL)); // (as one turn: number by number, a turned back went over sideways)
         for (int i = 0; i < 3; i++)
-            if (!moving || i == 1 && StyleForm.of(st) == StyleForm.TENKYAKU) out.offset[i] += (want.offset[i] - out.offset[i]) * w;
+            if (!moving || i == 1 && look == Look.HEAVENLY) out.offset[i] += (want.offset[i] - out.offset[i]) * w;
+        if (mine(p) && previewing && previewDodge >= 0) {
+            float s = secs(previewStart) % 4;
+            int kind = 1 + (int) s % 4;
+            if (kind == 4) kind = 0;
+            s = s % 1;
+            if (!StyleForm.dodge(Look.mine(Look.DODGE), out, kind, s, false)) DefenceForm.dodge(out, kind, s);
+        }
     }
 
     private static final Map<Integer, Float> WINDED_W = new HashMap<>();
@@ -3461,7 +3458,8 @@ public final class Fight {
             case KataNet.AIR_HIT -> {
                 if ((a >> 16 & 1) != 0) HANGS.put(entity, clock() + (a & 0xFFFF) * 50_000_000L);
             }
-            case KataNet.STYLE -> STYLE_OF.put(entity, a);
+            case KataNet.STYLE -> { } // (the style's its moves and its base: how they look is their own, see Look)
+            case KataNet.LOOK -> Look.heard(entity, a);
             case KataNet.FLY -> { if (a != 0) FLYING.add(entity); else FLYING.remove(entity); }
             case KataNet.CONCUSS -> CONCUSSED.put(entity, clock() + a * 50_000_000L);
             case KataNet.STANCE -> {
@@ -3515,15 +3513,17 @@ public final class Fight {
         // Out to them and a little past: not the limb being brought home.
         float u = moveS - (m.hits() > 1 && m.interval() > 0 ? Math.min(m.hits() - 1, (int) (moveS / m.interval())) * m.interval() : 0);
         if (u > m.contact() + (m.turns() || Fighting.flip(m) != 0 ? 0.2f : 0.1f)) return;
-        TRAIL.put(id, new int[] {joint, m.heavy() ? 1 : 0, StyleForm.of(m.id())});
+        TRAIL.put(id, new int[] {joint, m.heavy() ? 1 : 0, m.heavy() || m.from() == Fighting.From.AIR || whirlwind(m) ? 1 : 0});
     }
 
     /** The trail's point, from the pose as it's drawn (after everything, joins smoothed). */
     static void drawTrail(LivingEntity e, Pose out, float td) {
         int[] t = TRAIL.remove(e.getId());
         if (t == null) return;
+        int look = Look.of(e, Look.TRAIL);
+        if (look == Look.CLASSIC && t[2] == 0) return; // (only behind the big ones)
         Vector3f[] jj = Ragdoll.joints(out);
-        Trails.add(e.getId(), Ragdoll.toWorld(jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw)), t[1] == 1, t[2]);
+        Trails.add(e.getId(), Ragdoll.toWorld(jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw)), t[1] == 1, look);
     }
 
     /** The strike someone's throwing right now, as drawn on this screen, or null. */
@@ -3667,9 +3667,9 @@ public final class Fight {
      * Senpu: open hands wide, palms out, arms rounded. (The base guard otherwise: hands at the chin.)
      */
     /** The style's stance on the side you stand: authored leading for the right-side stances, mirrored for the left. */
-    static void styleStance(String style, Pose g, boolean mirror) {
-        styleStance(style, g);
-        if (style == null || !mirror) return;
+    static void styleStance(int look, Pose g, boolean mirror) {
+        styleStance(look, g);
+        if (!mirror) return;
         Bone[][] pairs = {{Bone.LEFT_ARM, Bone.RIGHT_ARM}, {Bone.LEFT_FOREARM, Bone.RIGHT_FOREARM}, {Bone.LEFT_LEG, Bone.RIGHT_LEG}, {Bone.LEFT_SHIN, Bone.RIGHT_SHIN}};
         for (Bone[] pr : pairs) {
             float lp = g.get(pr[0], Pose.PITCH), ly = g.get(pr[0], Pose.YAW), lr = g.get(pr[0], Pose.ROLL);
@@ -3686,10 +3686,19 @@ public final class Fight {
         return !Fighting.rightSide(s);
     }
 
-    static void styleStance(String style, Pose g) {
-        if (style == null) return;
-        switch (style.substring(style.indexOf(':') + 1)) {
-            case "taijutsu" -> {
+    static void styleStance(int look, Pose g) {
+        switch (look) {
+            case Look.CLASSIC -> {
+                // Karate's front stance: deep and side-on, the lead hand out at the line of their chest,
+                // the rear fist chambered at the hip ready to drive.
+                g.set(Bone.ROOT, 0, 26, 0).set(Bone.CHEST, 4, 6, 0).set(Bone.HEAD, -4, -28, 0);
+                g.set(Bone.LEFT_ARM, -78, 14, -4).set(Bone.LEFT_FOREARM, 22, 0, 0);
+                g.set(Bone.RIGHT_ARM, 26, -8, 12).set(Bone.RIGHT_FOREARM, 104, 0, 0);
+                g.set(Bone.LEFT_LEG, -26, -8, -6).set(Bone.LEFT_SHIN, 30, 0, 0);
+                g.set(Bone.RIGHT_LEG, 22, 6, 8).set(Bone.RIGHT_SHIN, 8, 0, 0);
+                g.offset[1] = 1.6f;
+            }
+            case Look.BRAWLER -> {
                 // The brawler: hunched forward over bent knees, the chin behind the shoulders, the lead fist
                 // half out and low, the rear one cocked by the jaw.
                 g.set(Bone.ROOT, 0, 26, 0).set(Bone.CHEST, 17, 6, 0).set(Bone.HEAD, -15, -28, 0);
@@ -3699,7 +3708,7 @@ public final class Fight {
                 g.set(Bone.RIGHT_LEG, 22, 6, 8).set(Bone.RIGHT_SHIN, 8, 0, 0);
                 g.offset[1] = 1.6f;
             }
-            case "tenkyaku" -> {
+            case Look.HEAVENLY -> {
                 // The kicker: bladed right round and upright, light on the toes, the hands hung low by
                 // the hips (the legs do the work), the lead knee soft and ready to lift.
                 g.set(Bone.ROOT, 0, 38, 0).set(Bone.CHEST, -6, 4, 0).set(Bone.HEAD, -2, -38, 0);
@@ -3709,7 +3718,7 @@ public final class Fight {
                 g.set(Bone.RIGHT_LEG, 10, 0, 4).set(Bone.RIGHT_SHIN, 12, 0, 0);
                 g.offset[1] = -0.4f;
             }
-            case "senpu" -> {
+            case Look.WHIRLWIND -> {
                 // The whirlwind: low and wide in a horse stance, square on, one open palm out to them at the
                 // height of the eyes, the other low and out by the hip, ready to turn either way.
                 g.set(Bone.ROOT, 0, 0, 0).set(Bone.CHEST, 8, 0, 0).set(Bone.HEAD, -8, 0, 0);
@@ -3749,7 +3758,7 @@ public final class Fight {
             // In your own style, on the side you stand. The body's turn to that side is bodyTurn's (on the
             // root), so the style doesn't set it here: only its stance, hands and legs.
             float ry = g.get(Bone.ROOT, Pose.YAW), hy = g.get(Bone.HEAD, Pose.YAW);
-            styleStance(styleIdOf(p), g, leftStance(p));
+            styleStance(Look.of(p, Look.STANCE), g, leftStance(p));
             g.set(Bone.ROOT, Pose.YAW, ry);
             g.set(Bone.HEAD, Pose.YAW, hy);
         }
@@ -3875,6 +3884,9 @@ public final class Fight {
         out.offset[1] -= 0.5f * w; // a touch down into it (the fist's line stays level with the head)
         out.gait = false;
     }
+
+    /** The menu's preview: a dodge over and over instead of a move (which way, or -1). */
+    static int previewDodge = -1;
 
     static void apply(PlayerEntity p, float td, Pose out) {
         StrikeGlow.clear(p.getId());
@@ -4017,7 +4029,7 @@ public final class Fight {
 
         if (m.leg()) {
             kick(p, out, m, k, right, out_, sign, mass, aim, pos, bodyYaw);
-            StyleForm.carry(out, m, k);
+            StyleForm.carry(Look.of(p, Look.STRIKES), out, m, k);
             if (mine(p) && cur != null) limbTd = td;
             return;
         }
@@ -4650,7 +4662,7 @@ public final class Fight {
         Vec3d in = a == null ? Vec3d.fromPolar(0, d.getYaw()).multiply(-1) : d.getPos().subtract(a.getPos()).multiply(1, 0, 1);
         in = in.lengthSquared() < 1e-4 ? Vec3d.fromPolar(0, d.getYaw()).multiply(-1) : in.normalize();
         Vec3d at = d.getPos().add(0, d.getHeight() * 0.68, 0).subtract(in.multiply(0.45));
-        HitFx.add(at, in, false, 0.5f, StyleForm.NONE);
+        HitFx.add(at, in, false, 0.5f, Look.CLASSIC);
         var rnd = mc.world.random;
         for (int i = 0; i < 9; i++) {
             double ang = rnd.nextDouble() * Math.PI * 2, sp = 0.15 + rnd.nextDouble() * 0.3;
@@ -5033,7 +5045,7 @@ public final class Fight {
         }
         // What's seen outlasts what's played (the recovery's short), so a slip reads as a body moving, not a pop.
         if (d.packed != 4 && e.isOnGround()) {
-            if (!StyleForm.dodge(StyleForm.of(e), out, d.packed, s, strikeOf(e) != null)) DefenceForm.dodge(out, d.packed, s);
+            if (!StyleForm.dodge(Look.of(e, Look.DODGE), out, d.packed, s, strikeOf(e) != null)) DefenceForm.dodge(out, d.packed, s);
             return;
         }
         if (s > 0.46f || d.packed != 4) return;

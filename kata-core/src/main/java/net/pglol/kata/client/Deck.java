@@ -139,6 +139,15 @@ public final class Deck {
         save();
     }
 
+    /** The deck file read again (written by the lab between takes). */
+    static String reread() {
+        loaded = false;
+        Look.reread();
+        load();
+        sendStyle();
+        return "deck read";
+    }
+
     /** Tell the server which style we fight in (its base is applied there too). */
     static void sendStyle() {
         load();

@@ -14,33 +14,33 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Flowing trails behind a striking fist or foot, along the path it took, in the look of its style (see StyleForm):
+ * Flowing trails behind a striking fist or foot, along the path it took, in the look picked for it (see Look):
  * a short hot streak, long strands of wind, or one wide golden cut. Bigger for heavies.
  */
 public final class Trails {
     private Trails() {}
 
-    private record Point(Vec3d at, long time, boolean heavy, int style) { }
+    private record Point(Vec3d at, long time, boolean heavy, int look) { }
 
     private static final Map<Integer, ArrayDeque<Point>> TRAILS = new HashMap<>();
     private static final long LIFE = 420_000_000L; // (the longest: see life)
 
-    /** How long each style's hangs in the air: the brawler's gone at once, the wind's lingers. */
+    /** How long each look's hangs in the air: the brawler's gone at once, the wind's lingers. */
     private static float life(Point p) {
-        return switch (p.style) {
-            case StyleForm.TAIJUTSU -> 0.17e9f;
-            case StyleForm.SENPU -> 0.42e9f;
-            case StyleForm.TENKYAKU -> 0.3e9f;
+        return switch (p.look) {
+            case Look.BRAWLER -> 0.17e9f;
+            case Look.WHIRLWIND -> 0.42e9f;
+            case Look.HEAVENLY -> 0.3e9f;
             default -> 0.25e9f;
         };
     }
 
     /** Where a striking limb is this frame. */
-    static void add(int entity, Vec3d at, boolean heavy, int style) {
+    static void add(int entity, Vec3d at, boolean heavy, int look) {
         ArrayDeque<Point> q = TRAILS.computeIfAbsent(entity, k -> new ArrayDeque<>());
         long now = System.nanoTime();
         if (!q.isEmpty() && q.peekLast().at.squaredDistanceTo(at) < 0.0004) return;
-        q.addLast(new Point(at, now, heavy, style));
+        q.addLast(new Point(at, now, heavy, look));
         while (q.size() > 24) q.removeFirst();
         if (TRAILS.size() > 64) TRAILS.clear();
     }
@@ -68,12 +68,12 @@ public final class Trails {
         List<Point> sm = new ArrayList<>();
         for (int i = 0; i < raw.length - 1; i++) {
             Point p0 = raw[Math.max(0, i - 1)], p1 = raw[i], p2 = raw[i + 1], p3 = raw[Math.min(raw.length - 1, i + 2)];
-            if (p2.time - p1.time > 90_000_000L || p1.style != p2.style) sm.add(null); // (a new strike: not joined to the last one's)
+            if (p2.time - p1.time > 90_000_000L || p1.look != p2.look) sm.add(null); // (a new strike: not joined to the last one's)
             for (int k = 0; k < 4; k++) {
                 double t = k / 4.0, t2 = t * t, t3 = t2 * t;
                 Vec3d at = p0.at.multiply(-0.5 * t3 + t2 - 0.5 * t).add(p1.at.multiply(1.5 * t3 - 2.5 * t2 + 1))
                     .add(p2.at.multiply(-1.5 * t3 + 2 * t2 + 0.5 * t)).add(p3.at.multiply(0.5 * t3 - 0.5 * t2));
-                sm.add(new Point(at, p1.time + (long) ((p2.time - p1.time) * t), p2.heavy, p2.style));
+                sm.add(new Point(at, p1.time + (long) ((p2.time - p1.time) * t), p2.heavy, p2.look));
             }
         }
         sm.add(raw[raw.length - 1]);
@@ -105,21 +105,21 @@ public final class Trails {
             if (a == null || b == null) continue;
             float ka = Math.max(0, 1 - (now - a.time) / life(a)), kb = Math.max(0, 1 - (now - b.time) / life(b));
             if (ka <= 0 && kb <= 0) continue;
-            int[] c = StyleForm.light(b.style, b.heavy);
+            int[] c = StyleForm.light(b.look, b.heavy);
             float big = b.heavy ? 1.35f : 1;
-            switch (b.style) {
-                case StyleForm.TAIJUTSU -> { // a thick streak, white hot down the middle
+            switch (b.look) {
+                case Look.BRAWLER -> { // a thick streak, white hot down the middle
                     if (hot) ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.05 * big * ka, 0.05 * big * kb, WHITE, ka * 0.8f, kb * 0.8f);
                     else ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.15 * big * ka, 0.15 * big * kb, c, ka * 0.75f, kb * 0.75f);
                 }
-                case StyleForm.SENPU -> { // wind: three long strands turning slowly round each other, spreading as they fade
+                case Look.WHIRLWIND -> { // wind: three long strands turning slowly round each other, spreading as they fade
                     for (int k = 0; k < 3; k++) {
                         Vec3d oa = strand(a, k, ka, side[i - 1], cam, big), ob = strand(b, k, kb, side[i], cam, big);
                         double wide = hot ? 0.014 : 0.05;
                         ribbon(vc, m, cam, a.at.add(oa), b.at.add(ob), side[i - 1], side[i], wide * big * Math.sqrt(ka), wide * big * Math.sqrt(kb), hot ? WHITE : c, ka * (hot ? 0.5f : 0.7f), kb * (hot ? 0.5f : 0.7f));
                     }
                 }
-                case StyleForm.TENKYAKU -> { // one clean cut: a bright edge where the foot went, filled in towards the middle of the arc
+                case Look.HEAVENLY -> { // one clean cut: a bright edge where the foot went, filled in towards the middle of the arc
                     if (hot) ribbon(vc, m, cam, a.at, b.at, side[i - 1], side[i], 0.035 * big * blade(ka), 0.035 * big * blade(kb), WHITE, ka * 0.85f, kb * 0.85f);
                     else {
                         Vec3d ia = a.at.add(mid.subtract(a.at).multiply(0.6 * blade(ka))), ib = b.at.add(mid.subtract(b.at).multiply(0.6 * blade(kb)));

@@ -207,6 +207,15 @@ public final class Fighting {
         relayAround(p, KataNet.STYLE, STYLE_OF.get(p.getUuid())); // everyone sees how you fight
     }
 
+    /** How each player looks fighting (their own pick, only ever shown). */
+    private static final Map<UUID, Integer> LOOKS = new HashMap<>();
+
+    static void lookChosen(ServerPlayerEntity p, int a) {
+        if (LOOKS.size() > 1024) LOOKS.clear();
+        LOOKS.put(p.getUuid(), a & 0x7FFF);
+        relayAround(p, KataNet.LOOK, a & 0x7FFF);
+    }
+
     /** The base of whoever this is (dummies and everything else: ordinary). */
     public static Base baseOf(Entity e) {
         if (!(e instanceof ServerPlayerEntity p)) return Base.PLAIN;
@@ -432,6 +441,8 @@ public final class Fighting {
             ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.GUARD, guardPacked(p)));
             Integer sty = STYLE_OF.get(p.getUuid());
             if (sty != null) ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.STYLE, sty));
+            Integer look = LOOKS.get(p.getUuid());
+            if (look != null) ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.LOOK, look));
             Map<Integer, Integer> last = LASTING.get(p.getUuid());
             if (last != null) last.forEach((k, v) -> ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), k, v)));
             Integer st = STANCE.get(p.getUuid());
@@ -881,6 +892,8 @@ public final class Fighting {
             for (ServerPlayerEntity sp : server.getPlayerManager().getPlayerList()) {
                 Integer si = STYLE_OF.get(sp.getUuid());
                 if (si != null) relayAround(sp, KataNet.STYLE, si);
+                Integer lk = LOOKS.get(sp.getUuid());
+                if (lk != null) relayAround(sp, KataNet.LOOK, lk);
             }
         if (!SLIDES.isEmpty()) tickSlides();
         // Knockback held back through a hit-stop, now let go.
