@@ -34,13 +34,13 @@ final class TownWorks {
         }
         // North: downtown (three blocks of towers), then industry down the east side.
         downtown(0, 1101L);
-        downtown(1, 1102L);
-        downtown(2, 1103L);
+        TownCity.plan(); // the old centre: two blocks to run over
         warehouseLot(lx(3), lz(0), 2101L);
         factoryLot(lx(3), lz(1), 2102L);
         railLot(lx(3), lz(2), 2103L);
         // The middle: the school (spawn), and south of it the tournament hall and the shops.
         school(lx(1), lz(1));
+        TownCity.planLate();
         tournament(lx(1), lz(2));
         townCentre(lx(2), lz(2), 3101L);
         // Neighbourhoods, a dojo in each.
@@ -464,6 +464,11 @@ final class TownWorks {
 
     /** Kinds of cell in a downtown block. */
     private static final int TOWER = 0, GARAGE = 1, SITE = 2, SQUARE = 3;
+
+    /** Kizuna Tower, the tallest roof in town, with a helipad. */
+    static void landmark(int x0, int z0) {
+        tower(x0, z0, 30, 34, 120, STYLES[1], 1102L * 31 + 4, 1);
+    }
 
     static void downtown(int i, long seed) {
         int x0 = lx(i), z0 = lz(0);

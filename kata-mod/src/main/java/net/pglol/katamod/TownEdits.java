@@ -149,6 +149,13 @@ public final class TownEdits {
                 }
             }
             Path own = dir == null ? null : dir.resolve("town_edits.txt");
+            if (recentred) {
+                // Kept in a file of their own (never thrown away), just not laid over the new streets.
+                Path old = dir == null ? null : dir.resolve("town_edits_before_6.txt");
+                if (own != null && Files.exists(own) && !Files.exists(old)) Files.copy(own, old);
+                TOUCHED.removeIf((long l) -> gone(BlockPos.unpackLongX(l), BlockPos.unpackLongZ(l)));
+                dirty = true;
+            }
             if (own != null && Files.exists(own)) texts.add(Files.readString(own, StandardCharsets.UTF_8));
         } catch (Exception e) {
             KataCore.LOG.error("Could not read the town edit files", e);
@@ -156,6 +163,13 @@ public final class TownEdits {
         int n = 0;
         for (String t : texts) n += apply(w, t);
         if (n > 0) KataCore.LOG.info("Laid {} hand-built blocks back over the town", n);
+    }
+
+    /** This town was last built before the old centre was (version 6): what was changed there by hand was on towers that are gone. */
+    static boolean recentred;
+
+    private static boolean gone(int x, int z) {
+        return x >= Town.lx(1) && x < Town.lx(2) + Town.LOT && z >= Town.lz(0) && z < Town.lz(0) + Town.LOT;
     }
 
     private static int apply(ServerWorld w, String text) {
@@ -182,7 +196,7 @@ public final class TownEdits {
                     String[] p = line.split(" ");
                     int x = Integer.parseInt(p[1]), y = Integer.parseInt(p[2]), z = Integer.parseInt(p[3]);
                     BlockState st = palette.get(Integer.parseInt(p[4]));
-                    if (st == null) continue;
+                    if (st == null || recentred && gone(x, z)) continue;
                     Town.setExact(x, y, z, st);
                     n++;
                     if (nbt != null) {
