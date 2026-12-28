@@ -63,8 +63,8 @@ public final class Bow {
         org.joml.Vector3f feet = ms.peek().getPositionMatrix().transformPosition(0, 1.5f, 0, new org.joml.Vector3f());
         float tall = e.getHeight(), top = feet.y + (tall + 0.9f) * smooth(t);
         java.util.function.Consumer<net.minecraft.client.render.VertexConsumer> all = vc -> model.render(ms, vc, 0xF000F0, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, -1);
-        Edge.round(vcp, 0.022f, 0xFFFFFFFF, 0, null, top - 0.75f, top, all);
-        Edge.round(vcp, 0.06f, 0xE6F2B632, 0, null, top - 0.95f, top, all);
+        Edge.round(vcp, 0.015f, 0xFFFFFFFF, 0, null, top - 0.75f, top, all);
+        Edge.round(vcp, 0.038f, 0xE6F2B632, 0, null, top - 0.95f, top, all);
     }
 
     /** The circle: one stroke of the brush round the feet as they go down, running dry, then lifted off from where it began. */

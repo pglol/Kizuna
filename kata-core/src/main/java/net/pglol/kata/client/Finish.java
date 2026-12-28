@@ -194,7 +194,7 @@ final class Finish {
         Long at = OPEN.get(e.getId());
         if (at == null || !e.isAlive()) return;
         float s = (System.nanoTime() - at) / 1e9f, beat = (float) Math.exp(-(s * 1.9f % 1) * 3.2f), k = smooth(s / 0.2f) * (0.35f + 0.65f * beat);
-        Edge.round(vcp, 0.02f + 0.018f * k, (int) (235 * k) << 24 | 0xFF3B2E, 0, null, vc -> model.render(ms, vc, 0xF000F0, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, -1));
+        Edge.round(vcp, 0.014f + 0.012f * k, (int) (235 * k) << 24 | 0xFF3B2E, 0, null, vc -> model.render(ms, vc, 0xF000F0, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, -1));
     }
 
     /** Someone open in reach in front of you: what to press, by the crosshair. */

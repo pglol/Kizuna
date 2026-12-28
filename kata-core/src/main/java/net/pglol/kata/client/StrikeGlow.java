@@ -58,7 +58,7 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
 
     /** The strike's drawn line: a light's round the limb, a heavy's round all of them; boldest as it lands. */
     private void line(int id, Glow g, PlayerEntityModel<T> model, ModelPart part, MatrixStack ms, VertexConsumerProvider vcp) {
-        float k = MathHelper.clamp(g.alpha / 0.8f, 0, 1), big = g.heavy ? 1.7f : 1;
+        float k = MathHelper.clamp(g.alpha / 0.8f, 0, 1), big = g.heavy ? 1.15f : 1;
         java.util.function.Consumer<VertexConsumer> limb = Edge.limb(part, ms),
             all = vc -> model.render(ms, vc, 0xF000F0, OverlayTexture.DEFAULT_UV, -1), what = g.heavy ? all : limb;
         switch (Edge.line) {
@@ -68,8 +68,8 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
             }
             case Edge.FLASH -> { // nothing much till it goes; then white hot, and its colour round that
                 float f = (g.out ? k : (g.heavy ? 0.5f : 0.25f) * k) * (g.heavy ? 0.8f : 1);
-                Edge.round(vcp, 0.022f * big * f, 0xFFFFFFFF, 0, null, what);
-                Edge.round(vcp, 0.06f * big * f, (int) (230 * f) << 24 | g.rgb, 0, null, what);
+                Edge.round(vcp, 0.015f * big * f, 0xFFFFFFFF, 0, null, what);
+                Edge.round(vcp, 0.038f * big * f, (int) (230 * f) << 24 | g.rgb, 0, null, what);
             }
             default -> { // the line dragged out behind the limb, in torn points
                 org.joml.Vector3f[] tip = {null};
