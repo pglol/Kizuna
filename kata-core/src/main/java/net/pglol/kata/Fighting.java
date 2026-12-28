@@ -285,9 +285,9 @@ public final class Fighting {
                 Path.valueOf(m.get("path").getAsString().toUpperCase(java.util.Locale.ROOT)),
                 "lead".equals(m.get("hand").getAsString()), "heavy".equals(m.get("kind").getAsString()),
                 From.valueOf(from.toUpperCase(java.util.Locale.ROOT)), m.has("spin") && m.get("spin").getAsBoolean(),
-                m.get("contact").getAsFloat() * tempo, m.get("length").getAsFloat() * tempo, m.get("damage").getAsFloat(), m.get("push").getAsFloat(),
+                m.get("contact").getAsFloat() * tempo * quick(m, tempo), m.get("length").getAsFloat() * tempo * quick(m, tempo), m.get("damage").getAsFloat(), m.get("push").getAsFloat(),
                 m.has("lift") ? m.get("lift").getAsFloat() : 0,
-                m.has("hits") ? m.get("hits").getAsInt() : 1, m.has("interval") ? m.get("interval").getAsFloat() * tempo : 0,
+                m.has("hits") ? m.get("hits").getAsInt() : 1, m.has("interval") ? m.get("interval").getAsFloat() * tempo * quick(m, tempo) : 0,
                 m.has("alternate") && m.get("alternate").getAsBoolean(), m.has("knockdown") && m.get("knockdown").getAsBoolean(),
                 Role.valueOf((m.has("role") ? m.get("role").getAsString() : "link").toUpperCase(java.util.Locale.ROOT))));
         }
@@ -881,6 +881,7 @@ public final class Fighting {
                 Integer si = STYLE_OF.get(sp.getUuid());
                 if (si != null) relayAround(sp, KataNet.STYLE, si);
             }
+        if (!SLIDES.isEmpty()) tickSlides();
         // Knockback held back through a hit-stop, now let go.
         if (!AFTER_STOP.isEmpty()) {
             for (var it = AFTER_STOP.iterator(); it.hasNext(); ) {
@@ -1042,11 +1043,61 @@ public final class Fighting {
         return 1;
     }
 
+    /**
+     * How much quicker a ground strike is thrown than its file says: kicks most of all (they were the slow ones), a
+     * heavy less, since its weight is in the wait. A style that already has its own quick tempo gains less. Air
+     * strikes are timed to the fall, and stay as they are.
+     */
+    private static float quick(com.google.gson.JsonObject m, float tempo) {
+        if ("air".equals(m.get("from").getAsString())) return 1;
+        boolean heavy = "heavy".equals(m.get("kind").getAsString());
+        float q = Path.valueOf(m.get("path").getAsString().toUpperCase(java.util.Locale.ROOT)).leg() ? heavy ? 0.86f : 0.78f : heavy ? 0.92f : 0.88f;
+        return tempo < 0.95f ? (1 + q) / 2 : q;
+    }
+
     /** Pushed back along the ground (dir flat, s blocks a tick): no hop, and their own run mostly cancelled. */
     static void shove(LivingEntity e, Vec3d dir, double s) {
         Vec3d v = e.getVelocity();
         e.setVelocity(v.x * 0.4 + dir.x * s, Math.min(v.y, 0.05), v.z * 0.4 + dir.z * s);
         e.velocityModified = true;
+    }
+
+    /** Bodies a blow is carrying along the ground: which way, and how fast now (blocks a tick). */
+    private static final Map<LivingEntity, Vec3d> SLIDES = new java.util.WeakHashMap<>();
+    /** What's left of a slide's speed after each tick: most of the ground covered early, then easing to a stop. */
+    private static final double SLIDE_KEEP = 0.8;
+
+    /**
+     * Carried along the ground by a blow, this many blocks in all, over about half a second. (One push is eaten by
+     * the ground's grip in three or four ticks: they twitch, and stand there.) Any body: a player, a dummy, a mob.
+     */
+    static void slide(LivingEntity e, Vec3d dir, double blocks) {
+        SLIDES.put(e, new Vec3d(dir.x, 0, dir.z).multiply(blocks * (1 - SLIDE_KEEP)));
+        slideOn(e, SLIDES.get(e));
+    }
+
+    static boolean sliding(Entity e) {
+        return e instanceof LivingEntity && SLIDES.containsKey(e);
+    }
+
+    private static void slideOn(LivingEntity e, Vec3d s) {
+        e.setVelocity(s.x, Math.min(e.getVelocity().y, 0.05), s.z);
+        e.velocityModified = true;
+    }
+
+    private static void tickSlides() {
+        for (var it = SLIDES.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            LivingEntity e = en.getKey();
+            Vec3d s = en.getValue().multiply(SLIDE_KEEP);
+            // Over when it's slow, off the ground's edge, or met something solid.
+            if (e == null || e.isRemoved() || !e.isAlive() || e.horizontalCollision || s.horizontalLength() < 0.03 || !e.isOnGround() && e.getVelocity().y < -0.3) {
+                it.remove();
+                continue;
+            }
+            en.setValue(s);
+            slideOn(e, s);
+        }
     }
 
     /** When each body was last knocked down (server ticks): it gets the chance to get back up. */
@@ -1082,6 +1133,7 @@ public final class Fighting {
     public static void knockdown(Entity e, Vec3d v, double across, double up) {
         if (e.getServer() != null) DOWNED_AT.put(e.getId(), e.getServer().getTicks());
         if (DOWNED_AT.size() > 1024) DOWNED_AT.clear();
+        if (e instanceof LivingEntity le) SLIDES.remove(le);
         double hl = Math.hypot(v.x, v.z);
         if (hl > across) v = new Vec3d(v.x * across / hl, v.y, v.z * across / hl);
         v = new Vec3d(v.x, Math.min(v.y, up), v.z);
@@ -1293,7 +1345,8 @@ public final class Fighting {
         // A new strike only once the last has nearly run its course; the later hits of the same move
         // (a flurry, a one-two) come as fast as the move throws them, but never more of them than it has.
         Integer lastId = LAST_ID.get(p.getUuid()), lastStart = LAST_START.get(p.getUuid());
-        boolean sameMove = lastId != null && lastId == id && lastStart != null && now - lastStart < Math.round(m.length() * 20) + 2;
+        // (Only as long as its own hits take: thrown again straight after, it's a new strike.)
+        boolean sameMove = lastId != null && lastId == id && lastStart != null && now - lastStart < Math.round((m.hits() - 1) * m.interval() * 20) + 3;
         if (sameMove) {
             int n = LAST_HITS.merge(p.getUuid(), 1, Integer::sum);
             if (n > m.hits()) {
@@ -1659,7 +1712,10 @@ public final class Fighting {
                 Vec3d across = strikeRight ? new Vec3d(back.z, 0, -back.x) : new Vec3d(-back.z, 0, back.x); // (the right limb sweeps them to the striker's left)
                 flat = back.multiply(0.6).add(across.multiply(0.8));
             }
-            double k = m.heavy() ? 0.5 + 0.6 * power : 0.38; // a light: a slide back, still in range (the striker follows in)
+            // How far it carries them (blocks): a light, a short slide the striker follows in on; a foot driven
+            // straight in, further; a heavy, right across the ground.
+            boolean thrust = m.path() == Path.FRONT_KICK || m.path() == Path.SIDE_KICK || m.path() == Path.BACK_KICK || m.path() == Path.DROPKICK;
+            final double far = (m.heavy() ? 1.0 + sh * 1.6 : 0.35 + sh * 0.75) * (thrust ? 1.35 : 1);
             float lift0 = m.lift() > 0 ? m.lift() * (m.heavy() ? 0.6f + 0.6f * power : 1) : 0;
             // An uppercut under the chin rocks them up onto their toes (a little air under the heels).
             final float lift = m.path() == Path.UPPER && part == Part.HEAD ? Math.max(lift0, m.heavy() ? 0.2f : 0.12f) : lift0;
@@ -1669,8 +1725,9 @@ public final class Fighting {
             Vec3d carryDir = momH > 1e-3 ? new Vec3d(mom.x / momH, 0, mom.z / momH) : Vec3d.ZERO;
             final Vec3d pushDir = flat;
             afterStop(t, stop, () -> {
-                if (pushDir.lengthSquared() > 1e-4) shove(t, pushDir.normalize(), sh * k);
-                if (carry > 0) shove(t, carryDir, carry);
+                Vec3d go = pushDir.lengthSquared() > 1e-4 ? pushDir.normalize().multiply(far) : Vec3d.ZERO;
+                go = go.add(carryDir.multiply(carry * 3)); // (and whatever run the striker brought in with them)
+                if (go.lengthSquared() > 1e-4) slide(t, go.normalize(), go.length());
                 if (lift > 0) {
                     t.addVelocity(0, lift, 0);
                     t.velocityModified = true;
@@ -1716,6 +1773,7 @@ public final class Fighting {
             r.run();
             return;
         }
+        SLIDES.remove(t); // (a new blow stops the last one's slide)
         Vec3d v = t.getVelocity();
         t.setVelocity(0, Math.min(v.y, 0), 0);
         t.velocityModified = true;

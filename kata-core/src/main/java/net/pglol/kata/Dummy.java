@@ -832,6 +832,7 @@ public class Dummy extends PathAwareEntity {
      * a little air control.
      */
     private void legs(Vec3d dir, double speed, boolean chasing) {
+        if (Fighting.sliding(this)) return; // a blow's carrying it: its feet have no say till that's done
         Vec3d v = getVelocity();
         boolean ground = isOnGround();
         setSprinting(speed >= RUN - 1e-3 && dir.lengthSquared() > 1e-4);

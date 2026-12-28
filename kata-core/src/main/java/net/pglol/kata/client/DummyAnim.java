@@ -403,16 +403,18 @@ public final class DummyAnim {
         int hit = m.hits() > 1 && m.interval() > 0 ? Math.min(m.hits() - 1, (int) (s / m.interval())) : 0;
         float u = s - hit * m.interval();
         float end = hit < m.hits() - 1 ? m.interval() : m.length() - hit * m.interval();
-        float c = m.contact(), k;
+        float c = m.contact(), hold = Math.min(m.leg() ? 0.12f : 0.09f, Math.max(0.04f, (end - c) * 0.5f)), k; // (held out as long as a player's)
         if (u < c) {
             float x = u / c;
             k = x * x * (1.4f - 0.4f * x);
-        } else if (u < c + 0.05f) k = 1;
-        else k = 1 - MathHelper.clamp((u - c - 0.05f) / Math.max(0.05f, end - c - 0.05f), 0, 1);
+        } else if (u < c + hold) k = 1;
+        else k = 1 - MathHelper.clamp((u - c - hold) / Math.max(0.05f, end - c - hold), 0, 1);
         k = k * k * (3 - 2 * k);
         k = Contact.stopK(d.getId(), k, Contact.guardNear(d, m.leg())); // blocked: stopped where it met the block, then drawn back
         if (k > 0.86f && Contact.guardNear(d, m.leg())) k = 0.86f; // never drawn through a raised arm
         boolean right = Fighting.rightLimb(m, Fighting.TR, hit);
+        if (m.leg()) Fluid.striking(d.getId(), right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, s, c);
+        else Fluid.striking(d.getId(), right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, s, c);
         float out_ = right ? -1 : 1, sign = right ? -1 : 1;
         // The striking limb glows as it comes (the same as a player's).
         // The wind-up, plain to read: the limb drawn back and the body coiled away before it goes, lit up

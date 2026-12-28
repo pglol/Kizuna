@@ -1332,7 +1332,10 @@ public final class Fight {
             }
             // Hit-confirm: a strike that landed flows into the next one pressed for, through its own recovery
             // (the body's already moving on): the string reads as one motion, not a list of moves.
-            boolean flow = curLanded && pendingLight && nextHit >= cur.hits() && !cur.heavy() && s >= cur.length() * 0.68f;
+            // The next takes over from the strike at its full length, the moment it's been seen to land; missed,
+            // part way back (still quicker than standing up out of it first).
+            float shown = cur.contactOf(cur.hits() - 1) + (cur.leg() ? 0.1f : 0.07f);
+            boolean flow = pendingLight && nextHit >= cur.hits() && !cur.heavy() && s >= (curLanded ? shown : Math.max(shown, cur.length() * 0.74f));
             if (s >= cur.length() || flow) {
                 endStance(cur, curStance);
                 // A beat before the next: longer after a heavy, longer still after a miss (none flowing on a hit).
@@ -1713,9 +1716,11 @@ public final class Fight {
             }
         }
         // One on one: a strike steps you in, it doesn't fly you across to them (closing distance is your feet's job).
-        if (crowd < 2 && m != Fighting.RUN_THRUST) max = Math.min(max, m.heavy() ? 0.85 : 0.55);
+        // (Someone you've just hit is still going back from it: you go with them, or the next one falls short.)
+        boolean onThem = tg != null && tg.getId() == lastStruck && secs(lastStruckAt) < 1.2f;
+        if (crowd < 2 && m != Fighting.RUN_THRUST) max = onThem ? Math.max(max, m.heavy() ? 1.7 : 1.25) : Math.min(max, m.heavy() ? 0.95 : 0.65);
         lungeTurn = Math.min(1.4f, Fighting.lungeScale(m));
-        double stop = m.leg() ? 1.45 : 1.15; // centre to centre where the limb lands at full extension
+        double stop = m.path() == Path.DROPKICK ? 1.35 : m.leg() ? 1.2 : 1.05; // centre to centre where the limb lands at full extension
         if (tg != null) {
             Vec3d to = tg.getPos().subtract(p.getPos()).multiply(1, 0, 1);
             double d = to.length();
@@ -2688,6 +2693,18 @@ public final class Fight {
 
     /** Hits and blocks being shown on bodies (anyone's, yours too): what, and since when. */
     private record React(int packed, long at) { }
+
+    /** The last blow a body took: seconds ago (a very long time: none), and whether it was a heavy. */
+    static float struckAgo(int id) {
+        React r = HITS.get(id);
+        return r == null ? 1e6f : secs(r.at);
+    }
+
+    static boolean struckHeavy(int id) {
+        React r = HITS.get(id);
+        return r != null && (r.packed & 1 << 8) != 0;
+    }
+
     private static final Map<Integer, React> HITS = new HashMap<>(), BLOCKS = new HashMap<>();
     /** The same for other players' blocked hits (side), parries (kind) and staggers (until). */
     private static final Map<Integer, React> JOLTS = new HashMap<>(), PARRIES = new HashMap<>(), DODGES = new HashMap<>();
@@ -3781,8 +3798,8 @@ public final class Fight {
         boolean right = Fighting.rightLimb(m, st, hit);
         StrikeGlow.set(p.getId(), m.leg() ? (right ? StrikeGlow.RIGHT_LEG : StrikeGlow.LEFT_LEG) : (right ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM), m.heavy(), k, wind, power);
         if (wind <= 0) {
-            if (m.leg()) Fluid.striking(p.getId(), right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN);
-            else Fluid.striking(p.getId(), right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM);
+            if (m.leg()) Fluid.striking(p.getId(), right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, s, c);
+            else Fluid.striking(p.getId(), right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, s, c);
         }
         float out_ = right ? -1 : 1; // the limb's outside (model x: right is negative)
         float mass = m.heavy() ? 0.6f + 0.8f * power : 1;
@@ -4580,6 +4597,7 @@ public final class Fight {
         dazedPose(e, out);
         React r = HITS.get(e.getId());
         if (r == null) return;
+        if (!holding) skid(e, out, r);
         boolean heavy = (r.packed & 1 << 8) != 0;
         float s = secs(r.at);
         Path by = Path.values()[Math.min(Path.values().length - 1, (r.packed >> 2) & 0x1F)];
@@ -4664,6 +4682,41 @@ public final class Fight {
                 add(out, Bone.CHEST, Pose.YAW, -8 * side * w);
             }
         }
+    }
+
+    /** The tick each skidding body last threw up dust. */
+    private static final Map<Integer, Integer> DUSTED = new java.util.HashMap<>();
+
+    /**
+     * Carried back along the ground by a blow: braced low and wide against it, the front foot dragging, the weight
+     * thrown forward over it, dust off the heels; as deep as it's really moving, so it eases up as they come to rest.
+     */
+    private static void skid(LivingEntity e, Pose out, React r) {
+        if (secs(r.at) > 1.2f || !e.isOnGround()) return;
+        double vx = e.getX() - e.prevX, vz = e.getZ() - e.prevZ, a = Math.toRadians(e.bodyYaw);
+        double back = vx * Math.sin(a) - vz * Math.cos(a); // against the way it faces, blocks a tick
+        float w = MathHelper.clamp((float) (back - 0.05) / 0.15f, 0, 1);
+        if (w <= 0) return;
+        w = ease(w);
+        out.offset[1] += 2.4f * w;
+        add(out, Bone.CHEST, Pose.PITCH, 18 * w);
+        add(out, Bone.HEAD, Pose.PITCH, -10 * w);
+        toward(out, Bone.LEFT_LEG, w, -44, 0, -6);
+        toward(out, Bone.LEFT_SHIN, w, 14, 0, 0);
+        toward(out, Bone.RIGHT_LEG, w, 24, 0, 8);
+        toward(out, Bone.RIGHT_SHIN, w, 48, 0, 0);
+        out.gait = false;
+        Integer last = DUSTED.get(e.getId());
+        if (last != null && last == e.age) return;
+        if (DUSTED.size() > 128) DUSTED.clear();
+        DUSTED.put(e.getId(), e.age);
+        var ground = e.getWorld().getBlockState(net.minecraft.util.math.BlockPos.ofFloored(e.getX(), e.getY() - 0.2, e.getZ()));
+        if (ground.isAir()) return;
+        var rnd = e.getWorld().random;
+        for (int i = 0; i < 2 + Math.round(4 * w); i++)
+            e.getWorld().addParticle(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, ground),
+                e.getX() + (rnd.nextDouble() - 0.5) * 0.7, e.getY() + 0.08, e.getZ() + (rnd.nextDouble() - 0.5) * 0.7, -vx * 2, 0.12, -vz * 2);
+        if (w > 0.5f) e.getWorld().addParticle(net.minecraft.particle.ParticleTypes.POOF, e.getX(), e.getY() + 0.1, e.getZ(), -vx * 0.2, 0.02, -vz * 0.2);
     }
 
     /**
