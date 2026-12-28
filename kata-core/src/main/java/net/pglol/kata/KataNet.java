@@ -332,6 +332,7 @@ public final class KataNet {
             // Lying there limp (not already getting up): grabbable by the collar.
             short[] pts = payload.points();
             if (pts.length < 46 || pts[45] < 0 || pts[45] % 2000 < 150) Fighting.ragged(p);
+            Fighting.lies(p, pts);
             for (ServerPlayerEntity other : PlayerLookup.tracking(p)) {
                 if (other != p && ServerPlayNetworking.canSend(other, RagOf.ID)) ServerPlayNetworking.send(other, new RagOf(p.getId(), payload.points()));
             }

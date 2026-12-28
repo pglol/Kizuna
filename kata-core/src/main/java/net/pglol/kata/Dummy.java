@@ -141,7 +141,7 @@ public class Dummy extends PathAwareEntity {
     /** On their feet, going there: at a stroll, or running. */
     public void walkTo(Vec3d to, boolean run) {
         setSprinting(run);
-        getNavigation().startMovingTo(to.x, to.y, to.z, run ? 1.5 : 0.62);
+        getNavigation().startMovingTo(to.x, to.y, to.z, run ? pace(RUN) : 0.62); // (a run's a player's run)
     }
 
     public boolean walking() {
@@ -701,12 +701,15 @@ public class Dummy extends PathAwareEntity {
         if (Fighting.juggled(this) && guarding()) setGuard(false); // helpless in the air
 
         // The guard: up when it decided to raise it, down again a moment after nothing more comes.
+        // Running, the hands are for running: no guard comes up till it's there.
+        boolean running = isSprinting() && (phase == Phase.CHASE || leaving());
+        if (running) raiseAt = -1;
         if (raiseAt >= 0 && age >= raiseAt && !busy && move() < 0) {
             raiseAt = -1;
             setGuard(true);
             guardUntil = age + 10 + random.nextInt(6);
         }
-        if (guarding() && (age > guardUntil || busy)) setGuard(false);
+        if (guarding() && (age > guardUntil || busy || running)) setGuard(false);
         if (dodgeAt >= 0 && age >= dodgeAt) {
             dodgeAt = -1;
             // (Not while still reeling from a blow: the push it took would hold it where it stands, out of
@@ -779,11 +782,16 @@ public class Dummy extends PathAwareEntity {
     private enum Band { CLINCH, POCKET, FRINGE, OUTSIDE, GONE }
 
     /** Phases (ontology 3). */
+    /** What to ask Minecraft's path-walking for to really go this fast (blocks a tick; what it's asked for counts twice over there). */
+    private double pace(double perTick) {
+        return Math.sqrt(perTick * 0.463) / Math.max(0.05, getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED));
+    }
+
     private enum Phase { CHASE, NEUTRAL, ENTER, EXCHANGE, EXIT, PRESS, RECOVER }
 
     private static final double CLINCH_R = 1.2, POCKET_R = 2.4, FRINGE_R = 4.5, OUTSIDE_R = 14;
     /** Movement speeds, blocks a tick (ontology 6). */
-    private static final double WALK = 0.13, RUN = 0.27, DASH = 0.38, BACKSTEP = 0.115, CIRCLE = 0.11; // (backing off facing them is slow, as for a player)
+    private static final double WALK = 0.13, JOG = 0.27, RUN = 0.615, DASH = 0.38, BACKSTEP = 0.115, CIRCLE = 0.11; // (backing off facing them is slow, as for a player)
 
     private Phase phase = Phase.NEUTRAL;
     private int phaseAt, beatAt, lastDist100 = -1;
@@ -1108,13 +1116,17 @@ public class Dummy extends PathAwareEntity {
                 }
                 if (Math.abs(up) < 2.4 ? d > OUTSIDE_R || !canSee(foe) : age < roundUntil && !wallWay(in, up)) {
                     // Out of sight or far: a path to them, at a run.
-                    if (age % 10 == 0) getNavigation().startMovingTo(foe, 2.1); // a run's pace along the path
                     setSprinting(true);
+                    if (age % 10 == 0) getNavigation().startMovingTo(foe, pace(RUN)); // a run's pace along the path
                     Vec3d pv = getVelocity();
                     runFacing = pv.horizontalLengthSquared() > 0.004 ? (float) Math.toDegrees(Math.atan2(-pv.x, pv.z)) : Float.NaN;
-                } else if (wall == 0 && !wallWay(in, up)) legs(in, d > FRINGE_R || Math.abs(up) > 2.4 ? RUN : WALK + 0.05, true);
+                } else if (wall == 0 && !wallWay(in, up)) legs(in, Math.abs(up) > 2.4 ? 0.36 : d > FRINGE_R || leaving() ? arriving(d) : WALK + 0.05, true);
             }
             case NEUTRAL, RECOVER -> {
+                if (phase == Phase.NEUTRAL && d > 2.2 && leaving()) { // they've turned and run: after them, not circling where they were
+                    legs(in, arriving(d), true);
+                    return;
+                }
                 // In and out of the edge of their reach, round them.
                 // One on one it stays close, just outside reach; in a crowd the ones waiting hold a wider ring.
                 double want = phase == Phase.RECOVER ? 4.2 : (rPack > 0 && attackerOf(foe) != getId() ? (together > 1 ? 3.2 : 3.8) : 2.6) + 0.3 * bounce;
@@ -1161,6 +1173,16 @@ public class Dummy extends PathAwareEntity {
         }
     }
 
+    /** They're running from it. */
+    private boolean leaving() {
+        return rClosing < -0.2;
+    }
+
+    /** Flat out, easing off over the last few strides unless they're still running. */
+    private double arriving(double d) {
+        return leaving() ? RUN : MathHelper.clamp(JOG + (d - FRINGE_R) * 0.09, JOG, RUN);
+    }
+
     /**
      * Its feet (ontology 6): set as a player's input sets them (accelerating, not jumping to speed), with a
      * player's parkour: a one-block step up, a two-block climb, a leap over a drop. In the air: its momentum,
@@ -1170,7 +1192,7 @@ public class Dummy extends PathAwareEntity {
         if (Fighting.sliding(this)) return; // a blow's carrying it: its feet have no say till that's done
         Vec3d v = getVelocity();
         boolean ground = isOnGround();
-        setSprinting(speed >= RUN - 1e-3 && dir.lengthSquared() > 1e-4);
+        if (ground) setSprinting(speed >= JOG - 1e-3 && dir.lengthSquared() > 1e-4); // (a hop on the way is still the same run)
         runFacing = Float.NaN;
         if (dir.lengthSquared() < 1e-4 || speed <= 0) {
             lastLegs = lastLegs.multiply(0.4);
@@ -1191,17 +1213,30 @@ public class Dummy extends PathAwareEntity {
         BlockPos feet = getBlockPos();
         BlockPos ahead = BlockPos.ofFloored(getX() + n.x * 0.75, getY() + 0.05, getZ() + n.z * 0.75);
         boolean wall1 = solid(ahead) && blockTop(ahead) > 0.55, open1 = !solid(ahead.up()) && !solid(ahead.up(2)) && !solid(feet.up(2));
-        if (wall1 && open1) vy = 0.42; // a step up: a hop onto it
+        if ((wall1 || horizontalCollision) && age < noHopUntil) { // couldn't get over that: round it instead
+            Vec3d along = new Vec3d(-n.z, 0, n.x).multiply(circle);
+            h = along.multiply(Math.min(speed, 0.2));
+        } else if (wall1 && open1) {
+            vy = 0.42; // a step up: a hop onto it
+            if (getPos().subtract(hopFrom).horizontalLength() > 1) {
+                hopFrom = getPos();
+                hops = 0;
+            } else if (++hops > 2) { // the same hop again, getting nowhere
+                hops = 0;
+                noHopUntil = age + 50;
+                circle = -circle;
+            }
+        }
         else if (wall1 && solid(ahead.up()) && !solid(ahead.up(2)) && !solid(ahead.up(3)) && !solid(feet.up(2)) && !solid(feet.up(3)) && chasing) {
             vy = 0.62; // a wall, chest high: up and over it
-            h = h.multiply(0.6);
-        } else if (speed >= RUN - 1e-3 && !solid(ahead.down()) && !solid(ahead.down(2))) {
+            h = n.multiply(Math.min(0.2, speed * 0.6));
+        } else if (speed >= JOG - 1e-3 && !solid(ahead.down()) && !solid(ahead.down(2))) {
             // A drop or a gap: if there's ground beyond (level or a little lower), leap it; else it'll drop.
-            for (double far = 2; far <= 3.5; far += 0.5) {
+            for (double far = 2; far <= (speed > 0.45 ? 4.5 : 3.5); far += 0.5) {
                 BlockPos land = BlockPos.ofFloored(getX() + n.x * far, getY() - 0.5, getZ() + n.z * far);
                 if (solid(land) || solid(land.down())) {
                     vy = 0.42;
-                    h = h.multiply(1.35);
+                    lastLegs = h = n.multiply((far + 0.7) / 7.5); // (as far as it is, no further: it comes down on it)
                     break;
                 }
             }
@@ -1213,7 +1248,7 @@ public class Dummy extends PathAwareEntity {
         setVelocity(lastLegs.x, vy, lastLegs.z);
         velocityModified = true;
         // Running: the body turns the way it's going (a person runs facing where they run).
-        if (speed >= RUN - 1e-3) runFacing = (float) Math.toDegrees(Math.atan2(-n.x, n.z));
+        if (speed >= JOG - 1e-3) runFacing = (float) Math.toDegrees(Math.atan2(-n.x, n.z));
     }
 
     // ---- walls and the dash: a player's, seen the same way ----
@@ -1223,6 +1258,9 @@ public class Dummy extends PathAwareEntity {
     private Vec3d dashDir = Vec3d.ZERO;
     private Vec3d lastSpot = Vec3d.ZERO;
     private int roundUntil, caughtAt, launches;
+    /** Where it last hopped at something, how often from there, and till when it's given up on that. */
+    private Vec3d hopFrom = Vec3d.ZERO;
+    private int hops, noHopUntil;
     /** On a wall: 1 going up it (caught, launched off it upward, caught again), 2 running down it (0: not), since when, which way it faces, how fast. */
     private int wall, wallAt;
     private net.minecraft.util.math.Direction wallOut = net.minecraft.util.math.Direction.NORTH;
@@ -1425,7 +1463,13 @@ public class Dummy extends PathAwareEntity {
         Fighting.Style s = Fighting.style("taijutsu");
         String[] picks;
         boolean breaker = !air && Flow.count(this) >= Flow.FULL; // (full: the heavy that goes through all of them)
-        if (breaker) picks = d > 1.9 ? new String[] {"push_kick", "side_kick", "driving_palm"} : new String[] {"overhand", "spinning_hook_kick", "driving_palm"};
+        if (!air && Fighting.lying(foe, 40, 8)) { // on the floor: a kick down at them, or it waits for them to get up
+            if (random.nextFloat() < 0.6f) {
+                cooldown = 12;
+                return;
+            }
+            picks = new String[] {"low_kick"};
+        } else if (breaker) picks = d > 1.9 ? new String[] {"push_kick", "side_kick", "driving_palm"} : new String[] {"overhand", "spinning_hook_kick", "driving_palm"};
         else if (air) picks = new String[] {"air_jab", "air_hook", "air_knee", "whirl_kick"};
         // A heavy now and then: more into a guard that's holding (to break it), when they're hurt or winded (to
         // finish), and at the end of a string; less when it's low on breath itself. Charged a while (the tell).
@@ -1553,9 +1597,8 @@ public class Dummy extends PathAwareEntity {
         // nearest part of their body, no further than an arm or a leg, and in front of it.
         Vec3d fwd = Vec3d.fromPolar(0, getYaw());
         Vec3d from = getPos().add(0, (m.leg() ? 0.8 : 1.4) * getScale(), 0).add(fwd.multiply(0.1));
-        var b = foe.getBoundingBox();
-        Vec3d near = new Vec3d(MathHelper.clamp(from.x, b.minX, b.maxX), MathHelper.clamp(from.y, b.minY, b.maxY), MathHelper.clamp(from.z, b.minZ, b.maxZ));
-        Vec3d to = near.subtract(from);
+        // (Down, their body's what's lying there, not the space they stood in.)
+        Vec3d to = Fighting.nearest(foe, from).subtract(from);
         double limb = (m.leg() ? 1.38 : 1.05) * getScale(); // a touch past the drawn limb: a strike that visibly meets counts
         if (to.length() > limb) return;
         Vec3d flat = new Vec3d(to.x, 0, to.z);

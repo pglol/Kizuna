@@ -305,6 +305,8 @@ moves the body somewhere the physics wouldn't.
 ## Movement while fighting
 - Locked on, guarding or charging a heavy: walking pace only, no running.
 - Ground speeds (walk, fast walk, run, guard and stance factors) apply on the player's own speed.
+- A fighter's run is a player's run (`Dummy.RUN` 0.615 a tick, about 12.3 blocks a second), chasing, following a friend or fleeing; it eases off over the last few strides, and a leap over a gap is as long as the gap. Whoever turns and runs from one is run after at once. Strolling is untouched. Running, its hands are in the run, never up in guard. What it can't hop over in two tries it goes round.
+- Whoever's down is hit where the body lies (`Fighting.nearest`, from the points their own game reports), never where they stood or in the empty space above them.
 
 ## Dummies fight back
 - A dummy's strikes use their own damage type, the same on every difficulty (mob attacks do nothing on Peaceful). Reach 3.0 for punches and 3.3 for kicks; it steps in as it throws if you're backing off; head, body or legs by the strike; shorter breathers between strings.

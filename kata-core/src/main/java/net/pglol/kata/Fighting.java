@@ -1189,6 +1189,39 @@ public final class Fighting {
         if (RAGGED_AT.size() > 1024) RAGGED_AT.clear();
     }
 
+    /** Where a limp player's body really is, as their own game last told it: when, and its points (x, y, z in the world). */
+    private record Lying(int at, double[] pts) { }
+    private static final Map<Integer, Lying> LYING = new HashMap<>();
+
+    static void lies(Entity e, short[] p) {
+        int n = p.length / 3 * 3;
+        if (e.getServer() == null || n < 45) return;
+        double[] at = new double[45];
+        for (int i = 0; i < 45; i++) {
+            if (Math.abs(p[i]) > 8 * 256) return; // (nobody's arm is that long)
+            at[i] = p[i] / 256.0 + (i % 3 == 0 ? e.getX() : i % 3 == 1 ? e.getY() : e.getZ());
+        }
+        if (LYING.size() > 256) LYING.clear();
+        LYING.put(e.getId(), new Lying(e.getServer().getTicks(), at));
+    }
+
+    /** The nearest of their body to this point: where it lies if they're down, or anywhere up the height of them on their feet. */
+    static Vec3d nearest(LivingEntity e, Vec3d from) {
+        Lying l = LYING.get(e.getId());
+        if (l != null && e.getServer() != null && e.getServer().getTicks() - l.at < 8) {
+            Vec3d best = null;
+            for (int i = 0; i < 45; i += 3) {
+                Vec3d q = new Vec3d(l.pts[i], l.pts[i + 1], l.pts[i + 2]), to = from.subtract(q);
+                if (to.length() > 0.12) q = q.add(to.normalize().multiply(0.12)); // (a limb's thickness)
+                if (best == null || q.squaredDistanceTo(from) < best.squaredDistanceTo(from)) best = q;
+            }
+            return best;
+        }
+        var b = e.getBoundingBox();
+        double top = e instanceof Dummy d && d.down() > 0 && d.isOnGround() ? Math.min(b.maxY, b.minY + 0.55) : b.maxY;
+        return new Vec3d(MathHelper.clamp(from.x, b.minX, b.maxX), MathHelper.clamp(from.y, b.minY, top), MathHelper.clamp(from.z, b.minZ, b.maxZ));
+    }
+
     /** On the ground: knocked down here lately, or their body was a ragdoll in the last {@code ticks}. */
     public static boolean lying(Entity e, int downTicks, int ticks) {
         Integer at = RAGGED_AT.get(e.getId());

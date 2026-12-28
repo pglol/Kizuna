@@ -29,6 +29,7 @@ public final class DummyAnim {
     private DummyAnim() {}
 
     private static final class State {
+        long ranAt;
         final float[][] ang = new float[Bone.values().length][3], vel = new float[Bone.values().length][3];
         long last;
         boolean ragdoll, wasDown;
@@ -409,7 +410,7 @@ public final class DummyAnim {
         if (speed < 0.05f || !d.isOnGround()) return;
         float w = Math.min(1, speed * 1.4f);
         // (Running only while it really goes at a run: a walk is a walk, whatever was last set.)
-        float run = d.isSprinting() && speed > 0.55f ? MathHelper.clamp((speed - 0.55f) / 0.25f, 0, 1) : 0;
+        float run = running(d, STATES.get(d.getId())) && speed > 0.55f ? MathHelper.clamp((speed - 0.55f) / 0.25f, 0, 1) : 0;
         float phase = d.limbAnimator.getPos(td) * 0.6662f;
         float c = MathHelper.cos(phase), sn = MathHelper.sin(phase);
         // Which way it's really going against the way it faces: squared up and going sideways (circling,
@@ -454,6 +455,15 @@ public final class DummyAnim {
         }
     }
 
+    /** Really running (and for a moment after, so a hop or a change of mind on the way doesn't flick the hands up and down). */
+    private static boolean running(Dummy d, State s) {
+        boolean now = d.isSprinting() && Math.hypot(d.getX() - d.prevX, d.getZ() - d.prevZ) > 0.2;
+        if (s == null) return now;
+        long t = System.nanoTime();
+        if (now) s.ranAt = t;
+        return s.ranAt != 0 && t - s.ranAt < 220_000_000L;
+    }
+
     private static Pose target(Dummy d, float td) {
         MinecraftClient mc = MinecraftClient.getInstance();
         State st = STATES.get(d.getId());
@@ -481,7 +491,7 @@ public final class DummyAnim {
                 case 3 -> o.set(Bone.LEFT_LEG, -62, 0, -18).set(Bone.LEFT_SHIN, 85, 0, 0).set(Bone.RIGHT_SHIN, 12, 0, 0);
                 default -> { }
             }
-        } else if (near && !(d.isSprinting() && d.limbAnimator.getSpeed(td) > 0.55f) || d.move() >= 0) { // (running: out of the stance, into the run)
+        } else if (near && !running(d, st) || d.move() >= 0) { // (running: out of the stance, into the run)
             o = Pose.lerp(new Pose(), Presets.GUARD, 0.65f);
             o.set(Bone.RIGHT_FOREARM, Pose.PITCH, 75).set(Bone.LEFT_FOREARM, Pose.PITCH, 80);
             Fight.styleStance(Look.BRAWLER, o); // a sparring partner squares up the way it fights
