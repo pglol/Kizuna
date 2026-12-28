@@ -1602,7 +1602,7 @@ public final class Fight {
         if (grounding(p)) { strikeNote(p, what + " refused: air string over, not landed"); return; } // the air string's over: nothing more till your feet are down
         if (m == null || staggered()) { strikeNote(p, what + " refused: " + (m == null ? "no move in that slot" : "staggered")); return; }
         // In the air only air moves; on the ground none of them.
-        if ((m.from() == Fighting.From.AIR) != airborne(p)) {
+        if (!Rigging.active() && (m.from() == Fighting.From.AIR) != airborne(p)) {
             // Pressed right on the leap or the landing: kept for the moment it fits, not lost.
             if (!m.heavy()) {
                 pendingLight = true;
@@ -3536,6 +3536,15 @@ public final class Fight {
         if (mine(p)) return cur;
         Act a = MOVES.get(p.getId());
         return a != null && secs(a.start) < a.move.length() ? a.move : null;
+    }
+
+    /** The hand striking now (1 right, -1 left; 0: none, or a leg). */
+    static int strikeHand(PlayerEntity p) {
+        Move m = strikeOf(p);
+        if (m == null || m.leg()) return 0;
+        if (mine(p)) return Fighting.rightLimb(m, curStance, Math.max(0, nextHit - 1)) ? 1 : -1;
+        Act a = MOVES.get(p.getId());
+        return a != null && Fighting.rightLimb(m, a.stance, 0) ? 1 : -1;
     }
 
     /** Seconds into the strike a body is throwing now (-1: none). */
