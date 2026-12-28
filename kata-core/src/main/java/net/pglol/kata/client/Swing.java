@@ -180,12 +180,12 @@ final class Swing {
     }
 
     /**
-     * The next one to go for (its speed to leave with), or null: a chain hanging ahead the way dir goes, that the
-     * speed there is will reach.
+     * The next one to go for (its speed to leave with), or null: a chain hanging ahead, or strung across
+     * the way dir goes, that the speed there is (hs) will reach. mine: the one held now.
      */
-    static Vec3d next(ClientPlayerEntity p, Vec3d dir) {
+    static Vec3d next(ClientPlayerEntity p, Vec3d dir, double hs, BlockPos mine) {
         World w = p.getWorld();
-        double hs = Math.hypot(v.x, v.z), hands = p.getY() + REACH;
+        double hands = p.getY() + REACH;
         BlockPos.Mutable m = new BlockPos.Mutable();
         Vec3d best = null;
         double score = 99;
@@ -197,6 +197,20 @@ final class Swing {
                 if (along < 0.78) continue;
                 for (int dy = 6; dy >= -6; dy--) {
                     m.set(MathHelper.floor(p.getX()) + dx, MathHelper.floor(hands) + dy, MathHelper.floor(p.getZ()) + dz);
+                    BlockState s0 = Span.state(w, m);
+                    if (s0.getBlock() instanceof ChainBlock && s0.get(Properties.AXIS) != Direction.Axis.Y) {
+                        // One strung across the way: the hands to it where the way there meets it.
+                        Direction.Axis a = s0.get(Properties.AXIS);
+                        if (Math.abs(a == Direction.Axis.X ? dir.z : dir.x) < 0.5) continue;
+                        if (mine != null && m.getY() == mine.getY() && (a == Direction.Axis.X ? m.getZ() == mine.getZ() : m.getX() == mine.getX())) continue;
+                        double to = m.getY() + 0.35, s = (1 - along) * 12 + far * 0.2 + Math.abs(to - hands) * 0.1;
+                        Vec3d go = s >= score ? null : arc(far, to - hands, hs * 1.45 + 0.3);
+                        if (go != null) {
+                            score = s;
+                            best = new Vec3d(hx / far * go.x, go.y, hz / far * go.x);
+                        }
+                        continue;
+                    }
                     if (!link(w, m)) continue;
                     Chain c = at(w, m.toImmutable());
                     if (c == null || on != null && c.high.equals(on.high)) break;
@@ -216,9 +230,19 @@ final class Swing {
 
     /** The flattest throw that goes far across and up by 'up' (across, up), no faster across than most. */
     private static Vec3d arc(double far, double up, double most) {
-        for (int t = 7; t <= 26; t++) {
-            double across = far * 0.09 / (1 - Math.pow(0.91, t)), vy = (up + 0.04 * t * t) / t * 1.05;
-            if (across <= Math.min(1.35, most)) return vy <= 0.95 ? new Vec3d(across, vy, 0) : null;
+        // (Thrown, the air hardly slows you, and coming down pulls harder than going up.)
+        for (int t = 6; t <= 26; t++) {
+            double across = far * 0.007 / (1 - Math.pow(0.993, t));
+            if (across > Math.min(1.2, most)) continue;
+            for (double vy = 0.1; vy <= 0.86; vy += 0.02) {
+                double y = 0, u = vy;
+                for (int k = 0; k < t; k++) {
+                    y += u;
+                    u -= u > 0 ? 0.078 : 0.098;
+                }
+                if (y >= up) return new Vec3d(across, vy, 0);
+            }
+            return null;
         }
         return null;
     }

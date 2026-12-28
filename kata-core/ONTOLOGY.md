@@ -653,3 +653,10 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
 - Keys pump the swing the way you hold; jump lets go with a throw on, onto the next free chain within about 14 blocks ahead if the speed will carry; looking up with forward held climbs it, crouch slides down.
 - While someone's on one its blocks are air on every client and the links are drawn as a rope through their hands; let go of, it swings to rest and the blocks come back. The server's blocks never change (`KataNet.Swing` / `SwingOf` say who's on which).
 - For builders: hang them 8 to 11 apart, bottoms about a head above the roof you leave, 8 or more long.
+
+## Hanging and swinging on strung chains (`Span`, `Rigging.Mode.HANG`)
+- A level chain, 4 or longer, made fast at both ends, gives: it's brought down to the hands that catch it, sags most in the middle, goes with the swing, and rings when let go. Rods and stiff lines stay bars.
+- The bend is worked out from where the body is (hands always 2.0 above the feet), so every client draws the same one; the blocks are air on the client meanwhile and `Span.state` still knows them. A watcher remembers which line each player holds (`Rigging.lineOf`) instead of looking for one near them.
+- Jump anywhere in the forward half lets go with the whole swing behind it, at the next chain ahead (hanging or strung) if it'll carry. Thrown flight hardly slows: 0.993 a tick across, 0.078 up, 0.098 down (`Swing.arc`).
+- A teleport ends a hold, and a ragdoll (it used to drag you back).
+- For builders: strung across the way, 8 to 10 apart, 3 above the roof you leave, 8 to 14 long.

@@ -169,7 +169,25 @@ def swing(a):
     for z in (-34, -43, -52): past(a, lambda p: p[2] < z - 3.2 and p[1] > 107, 3); a.tap('space', s=0.08, then=0.1)
     a.wait(1.4); a.release(); a.wait(0.6)
     go(-41.5, 111.2, -33.6, 180, 4); a.wait(0.3); a.down('w'); a.wait(5); a.release(); a.wait(1); camera(); go(*STREET); say(D + 'fill -48 100 -72 -36 124 -20 air', D + 'forceload remove -48 -72 -32 -20')
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing)}
+def spans(a):
+    """Chains strung across a drop, one after another: a run, a jump at the first, let go of each going up, off onto the far roof. Then hung on one: still, pumped, along it."""
+    fit(a); say(D + 'forceload add -52 -72 -32 -20'); go(-41.5, 100, -10); a.wait(0.5); say(*[D + c for c in ('fill -50 100 -72 -34 124 -20 air', 'fill -45 109 -30 -39 109 -20 white_concrete', 'fill -45 106 -71 -39 106 -60 white_concrete', 'fill -49 113 -56 -49 113 -32 iron_block', 'fill -35 113 -56 -35 113 -32 iron_block',
+        *(f'fill -48 113 {z} -36 113 {z} chain[axis=x]' for z in (-34, -43, -52)))])
+    camera(8, 1.0, -1); go(-41.5, 110, -22.5, 180, 4); a.wait(2.6)
+    a.down('shift', 'w'); past(a, lambda p: p[2] < -29.0); a.tap('space', s=0.08, then=0)
+    for z in (-34, -43, -52): past(a, lambda p: p[2] < z - float(os.environ.get('OUT', 1.4)) and p[1] > 110.6, 3); a.tap('space', s=0.08, then=0.1)
+    a.wait(1.4); a.release(); a.wait(0.6)
+    go(-41.5, 111.4, -33.5, 180, 4); a.wait(1.2); a.down('w'); a.wait(3); a.up('w'); a.wait(0.8); a.down('d'); a.wait(1.5); a.release(); a.wait(1); camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
+def sway(a):
+    """Back and forth on a strung chain, then on a hanging one, seen close from the side by the other player."""
+    fit(a); say(D + 'forceload add -52 -72 -32 -20'); a.wait(1); say(*[D + c for c in ('fill -50 100 -72 -34 124 -20 air', 'fill -49 113 -34 -49 113 -34 iron_block', 'fill -35 113 -34 -35 113 -34 iron_block', 'fill -48 113 -34 -36 113 -34 chain[axis=x]', 'fill -42 122 -52 -42 122 -52 iron_block', 'fill -42 111 -52 -42 121 -52 chain')])
+    camera(3.6, 0.6, -1)
+    for z in (-33.6, -50.8):
+        go(-41.5, 111.4, z, 180, 4); a.wait(1.2)
+        for k in ('w', 's', 'w', 's', 'w', 's'): a.down(k); a.wait(0.85); a.up(k)
+        a.wait(0.8)
+    camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

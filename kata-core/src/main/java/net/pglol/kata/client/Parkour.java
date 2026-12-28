@@ -1222,6 +1222,17 @@ public final class Parkour {
             case RAGDOLL -> {
                 ticks++;
                 Ragdoll r = Ragdoll.of(p);
+                // Taken somewhere else (a teleport, a checkpoint): the limp body stays behind, not drags you back to it.
+                if (r != null && r.pelvis().squaredDistanceTo(p.getPos()) > 7 * 7) {
+                    Ragdoll.stop(p);
+                    limpHang = null;
+                    set(Mode.NONE);
+                    p.setVelocity(Vec3d.ZERO);
+                    p.fallDistance = 0;
+                    peakY = p.getY();
+                    airVel = lastVel = Vec3d.ZERO;
+                    break;
+                }
                 // Knocked flying by a fight into a wall: stuck there stunned (it can be hit, or grabbed off it).
                 // (The limp body flies on its own: it's the body that's watched, stopping dead with a wall
                 // right there the way it was going.)

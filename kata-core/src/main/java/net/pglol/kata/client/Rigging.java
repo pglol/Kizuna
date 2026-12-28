@@ -73,6 +73,60 @@ public final class Rigging {
     private static BlockPos lastLine;
 
     private static final double HANG_R = 2.0, COM_R = 1.25, G = 0.08;
+    /** The strung chain you hang from (null: a rod, a stiff one), and how far it's given under you. */
+    private static Span.Line span;
+    private static double sag, sagV;
+
+    /** The line someone hangs from, or null. */
+    static BlockPos lineOf(PlayerEntity p) {
+        if (p == MinecraftClient.getInstance().player) return mode == Mode.HANG ? at : null;
+        // Theirs: the one they were on a moment ago, for as long as they're hanging (out at the end of a swing
+        // there's nothing by the body to tell it by), else whichever their hands would be on.
+        World w = p.getWorld();
+        Vec3d pos = p.getPos();
+        BlockPos was = THEIRS.get(p.getId());
+        if (was != null) {
+            Direction.Axis a = axisOf(Span.state(w, was));
+            if (grip(Span.state(w, was)) && a != Direction.Axis.Y) {
+                BlockPos now = a == Direction.Axis.X ? new BlockPos(MathHelper.floor(pos.x), was.getY(), was.getZ()) : new BlockPos(was.getX(), was.getY(), MathHelper.floor(pos.z));
+                if (!line(w, now, a)) now = was;
+                if (Vec3d.ofCenter(now).distanceTo(pos) < HANG_R + 2.2) {
+                    THEIRS.put(p.getId(), now);
+                    return now;
+                }
+            }
+        }
+        BlockPos best = null;
+        double bd = 1.6;
+        for (BlockPos m : BlockPos.iterate(BlockPos.ofFloored(pos.x - 3, pos.y, pos.z - 3), BlockPos.ofFloored(pos.x + 3, pos.y + 4, pos.z + 3))) {
+            BlockState s = Span.state(w, m);
+            if (!grip(s) || axisOf(s) == Direction.Axis.Y || Math.abs(coord(pos, axisOf(s)) - coord(Vec3d.ofCenter(m), axisOf(s))) > 0.51) continue;
+            Vec3d c = Vec3d.ofCenter(m);
+            double across = axisOf(s) == Direction.Axis.X ? c.z - pos.z : c.x - pos.x, d = Math.abs(Math.hypot(across, c.y - pos.y) - HANG_R - 0.2) + Math.abs(across) * 0.15;
+            if (d < bd) {
+                bd = d;
+                best = m.toImmutable();
+            }
+        }
+        if (best != null) THEIRS.put(p.getId(), best);
+        return best;
+    }
+
+    /** The line each other player hangs from (forgotten when they let go). */
+    private static final Map<Integer, BlockPos> THEIRS = new HashMap<>();
+
+    /** How fast you're going on it (blocks a tick). */
+    static double swinging() {
+        return mode == Mode.HANG ? Math.abs(omega) * (HANG_R + sag) : 0;
+    }
+
+    /** The line just let go of (any part of it, not only the piece held)? */
+    private static boolean same(World w, BlockPos b, Direction.Axis a) {
+        if (lastLine == null || b.getY() != lastLine.getY() || (a == Direction.Axis.X ? b.getZ() != lastLine.getZ() : b.getX() != lastLine.getX())) return b.equals(lastLine);
+        return a == lastAxis;
+    }
+
+    private static Direction.Axis lastAxis = Direction.Axis.Y;
 
     public static boolean active() {
         return mode != Mode.NONE;
@@ -97,12 +151,12 @@ public final class Rigging {
     }
 
     private static boolean column(World w, BlockPos b) {
-        BlockState s = w.getBlockState(b);
+        BlockState s = Span.state(w, b);
         return grip(s) && axisOf(s) == Direction.Axis.Y;
     }
 
     private static boolean line(World w, BlockPos b, Direction.Axis a) {
-        BlockState s = w.getBlockState(b);
+        BlockState s = Span.state(w, b);
         return grip(s) && axisOf(s) == a && a != Direction.Axis.Y;
     }
 
@@ -120,7 +174,7 @@ public final class Rigging {
 
     /** The top of a line (what a foot stands on). */
     private static double top(World w, BlockPos b) {
-        var shape = w.getBlockState(b).getCollisionShape(w, b);
+        var shape = Span.state(w, b).getCollisionShape(w, b);
         return b.getY() + (shape.isEmpty() ? 0.6 : shape.getMax(Direction.Axis.Y));
     }
 
@@ -132,7 +186,7 @@ public final class Rigging {
             for (int dz = -1; dz <= 1; dz++)
                 for (int dy = 0; dy <= 2; dy++) {
                     m.set(p.getX() + dx * 0.6, p.getY() + dy, p.getZ() + dz * 0.6);
-                    if (grip(w.getBlockState(m))) return true;
+                    if (grip(Span.state(w, m))) return true;
                 }
         return false;
     }
@@ -158,6 +212,8 @@ public final class Rigging {
         if (mode != Mode.NONE && heldAt != null && heldAt.squaredDistanceTo(p.getPos()) > 9) {
             if (mode == Mode.SWING) Swing.letGo(p, false);
             leave(p, Vec3d.ZERO);
+            needChoice = false;
+            lastLine = null;
             heldAt = null;
             return false;
         }
@@ -218,7 +274,7 @@ public final class Rigging {
             for (int dz = -r; dz <= r; dz++)
                 for (int dy = -2; dy <= 3; dy++) {
                     m.set(MathHelper.floor(pos.x) + dx, MathHelper.floor(pos.y) + dy, MathHelper.floor(pos.z) + dz);
-                    BlockState s = w.getBlockState(m);
+                    BlockState s = Span.state(w, m);
                     if (!grip(s)) continue;
                     Direction.Axis a = axisOf(s);
                     double cx = m.getX() + 0.5, cz = m.getZ() + 0.5;
@@ -253,7 +309,7 @@ public final class Rigging {
                     if (Math.abs(coord(pos, a) - (a == Direction.Axis.X ? cx : cz)) > 0.65) continue;
                     // Underfoot, coming down onto it: the rope.
                     double above = pos.y - top(w, m);
-                    if (v.y < 0.05 && above > -0.15 && above < 1.8 && off < reach) {
+                    if (aimTicks == 0 && v.y < 0.05 && above > -0.15 && above < 1.8 && off < reach) {
                         if (off < bestD) {
                             bestD = off;
                             best = m.toImmutable();
@@ -263,7 +319,9 @@ public final class Rigging {
                     }
                     // Overhead, at the hands: the bar.
                     double hands = pos.y + HANG_R - (m.getY() + 0.5);
-                    if (hands > -0.7 && hands < 0.6 && off < Math.min(1.3, reach) && off + 0.3 < bestD && !m.equals(lastLine)) {
+                    // (A chain that gives comes down to the hands that take it: from a block under it, or flying at it.)
+                    boolean gives = (hands <= -0.7 || off >= 1.3) && Span.at(w, m.toImmutable()) != null;
+                    if (hands > (gives ? -1.25 : -0.7) && hands < 0.6 && off < Math.min(gives ? 1.7 : 1.3, reach) && off + 0.3 < bestD && !same(w, m, a)) {
                         bestD = off + 0.3;
                         best = m.toImmutable();
                         bestMode = Mode.HANG;
@@ -272,7 +330,7 @@ public final class Rigging {
         if (best == null) return;
         if (bestMode == Mode.ROPE) {
             // Drawn in: the fall bends towards it, and you land on it once it's under your feet.
-            Direction.Axis a = axisOf(w.getBlockState(best));
+            Direction.Axis a = axisOf(Span.state(w, best));
             Vec3d n = perp(a);
             double off = coord(pos, a == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X) - coord(Vec3d.ofCenter(best), a == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X);
             double above = pos.y - top(w, best);
@@ -297,15 +355,19 @@ public final class Rigging {
             return;
         }
         if (bestMode == Mode.HANG) {
-            Direction.Axis a = axisOf(w.getBlockState(best));
+            Direction.Axis a = axisOf(Span.state(w, best));
             double ly0 = best.getY() + 0.5;
             Vec3d piv0 = new Vec3d(best.getX() + 0.5, ly0, best.getZ() + 0.5);
             piv0 = piv0.add(unit(a).multiply(coord(pos, a) - coord(piv0, a)));
             Vec3d d0 = pos.subtract(piv0), n0 = perp(a);
-            double th0 = MathHelper.clamp(Math.atan2(d0.dotProduct(n0), Math.max(0.3, -d0.y)), -0.45, 0.45);
+            double th0 = MathHelper.clamp(Math.atan2(d0.dotProduct(n0), Math.max(0.3, -d0.y)), -0.45, 0.45), far0 = HANG_R;
+            if (Span.at(w, best) != null) {
+                th0 = MathHelper.clamp(Math.atan2(d0.dotProduct(n0), Math.max(0.3, -d0.y)), -0.95, 0.95);
+                far0 = MathHelper.clamp(Math.hypot(d0.dotProduct(n0), d0.y), HANG_R, HANG_R + 1.2);
+            }
             // Only if there's room to hang there (a post under the end of it, a wall beside it: no catch,
             // never shoved into it).
-            Vec3d hangFeet = piv0.add(n0.multiply(Math.sin(th0) * HANG_R)).add(0, -Math.cos(th0) * HANG_R, 0);
+            Vec3d hangFeet = piv0.add(n0.multiply(Math.sin(th0) * far0)).add(0, -Math.cos(th0) * far0, 0);
             if (!clear(w, p, hangFeet) || !clear(w, p, piv0.add(0, -HANG_R, 0))) {
                 cooldown = 4;
                 return;
@@ -318,10 +380,21 @@ public final class Rigging {
             // that's lively but not wild.
             theta = MathHelper.clamp(Math.atan2(d.dotProduct(n), Math.max(0.3, -d.y)), -0.45, 0.45);
             omega = MathHelper.clamp((v.dotProduct(n) * Math.cos(theta) + v.y * Math.sin(theta)) / COM_R, -0.16, 0.16);
+            span = Span.at(w, best);
+            sag = sagV = 0;
+            if (span != null) {
+                // Right where the hands took it, the chain brought down to them (never the body jumped up to it).
+                theta = th0;
+                sag = far0 - HANG_R;
+                // A chain gives: all the speed there was goes on into it (a fall as well, down and through).
+                double across = v.dotProduct(n), sp = Math.abs(across) * 1.1 + Math.max(0, -v.y) * 0.35;
+                omega = Math.abs(across) < 0.05 ? across / COM_R : MathHelper.clamp(Math.signum(across) * sp / COM_R, -0.34, 0.34);
+                sagV = MathHelper.clamp(-v.y * 0.35, -0.12, 0.3);
+            }
             goodTheta = 0;
             along = coord(pos, a);
             alongV = v.dotProduct(unit(a)) * 0.6;
-            quick = MinecraftClient.getInstance().player.isSprinting() && Math.abs(omega) > 0.08;
+            quick = span == null && MinecraftClient.getInstance().player.isSprinting() && Math.abs(omega) > 0.08;
             p.setVelocity(Vec3d.ZERO);
             return;
         }
@@ -335,7 +408,7 @@ public final class Rigging {
         }
         // A column.
         start(p, Mode.CLIMB, best, Direction.Axis.Y);
-        BlockState s = w.getBlockState(best);
+        BlockState s = Span.state(w, best);
         lattice = !(s.getBlock() instanceof ChainBlock) && !(s.getBlock() instanceof RodBlock);
         Vec3d out = new Vec3d(pos.x - (best.getX() + 0.5), 0, pos.z - (best.getZ() + 0.5));
         if (out.lengthSquared() < 1e-4) out = Vec3d.fromPolar(0, p.getYaw()).multiply(-1);
@@ -346,8 +419,8 @@ public final class Rigging {
             boolean runX = false, runZ = false;
             for (int dy = -1; dy <= 1; dy++) {
                 BlockPos b = best.up(dy);
-                runX |= grip(w.getBlockState(b.east())) || grip(w.getBlockState(b.west()));
-                runZ |= grip(w.getBlockState(b.north())) || grip(w.getBlockState(b.south()));
+                runX |= grip(Span.state(w, b.east())) || grip(Span.state(w, b.west()));
+                runZ |= grip(Span.state(w, b.north())) || grip(Span.state(w, b.south()));
             }
             Direction d;
             if (runX && !runZ) d = out.z >= 0 ? Direction.SOUTH : Direction.NORTH;
@@ -407,6 +480,7 @@ public final class Rigging {
 
     private static void leave(ClientPlayerEntity p, Vec3d v) {
         lastLine = mode == Mode.HANG || mode == Mode.CLIMB ? at : null;
+        lastAxis = axis;
         mode = Mode.NONE;
         needChoice = !p.isOnGround();
         choiceT = 0;
@@ -510,7 +584,7 @@ public final class Rigging {
             for (int dz = -3; dz <= 3; dz++)
                 for (int dy = -2; dy <= 3; dy++) {
                     m.set(MathHelper.floor(p.getX()) + dx, MathHelper.floor(p.getY()) + dy, MathHelper.floor(p.getZ()) + dz);
-                    if (grip(w.getBlockState(m))) return true;
+                    if (grip(Span.state(w, m))) return true;
                 }
         return false;
     }
@@ -536,7 +610,7 @@ public final class Rigging {
             for (int dz = -5; dz <= 5; dz++)
                 for (int dy = -3; dy <= 5; dy++) {
                     m.set(MathHelper.floor(p.getX()) + dx, MathHelper.floor(p.getY()) + dy, MathHelper.floor(p.getZ()) + dz);
-                    BlockState s = w.getBlockState(m);
+                    BlockState s = Span.state(w, m);
                     if (!grip(s)) continue;
                     Direction.Axis a = axisOf(s);
                     Vec3d c = Vec3d.ofCenter(m);
@@ -610,7 +684,7 @@ public final class Rigging {
             // Let go: on to the next one ahead if this swing will carry you there, else thrown the way it's going.
             Vec3d dir = hs > 0.12 ? new Vec3d(going.x / hs, 0, going.z / hs) : wantDir(p);
             Vec3d aim = keys && dir.dotProduct(wish) > 0 ? dir.add(wish).normalize() : dir;
-            Vec3d next = Swing.next(p, aim), off = next != null ? next : hs > 0.12 ? Swing.thrown() : dir.multiply(0.42).add(0, 0.42, 0);
+            Vec3d next = Swing.next(p, aim, hs, at), off = next != null ? next : hs > 0.12 ? Swing.thrown() : dir.multiply(0.42).add(0, 0.42, 0);
             Swing.letGo(p, false);
             leave(p, off);
             needChoice = false; // (the next one's yours the moment it's in reach)
@@ -800,7 +874,7 @@ public final class Rigging {
             float u = Math.min(1, hopT);
             double target = hopY0 + hopDist * hopDir * surge(u, hopDir);
             dy = target - feet;
-            BlockState gs = w.getBlockState(at);
+            BlockState gs = Span.state(w, at);
             var sg = gs.getSoundGroup();
             // The hand closing on the next hold, the feet driving off.
             float grabAt = hopDir > 0 ? REACH : 1.0f, pushAt = hopDir > 0 ? REACH + 0.02f : 0.05f;
@@ -922,7 +996,7 @@ public final class Rigging {
         float face = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
         p.setBodyYaw(striking ? p.getYaw() : face);
         if (sneak && hopT < 0 && ticks % 4 == 0) {
-            var sg = w.getBlockState(at).getSoundGroup();
+            var sg = Span.state(w, at).getSoundGroup();
             w.playSound(p.getX(), p.getY() + 1.6, p.getZ(), sg.getStepSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.25f, sg.getPitch() * 1.3f, false);
         }
         return true;
@@ -979,7 +1053,7 @@ public final class Rigging {
         overSide = side;
         overRight = (hops & 1) == 0;
         mode = Mode.OVER;
-        w.playSound(p.getX(), top, p.getZ(), w.getBlockState(at).getSoundGroup().getHitSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, 1.1f, false);
+        w.playSound(p.getX(), top, p.getZ(), Span.state(w, at).getSoundGroup().getHitSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, 1.1f, false);
         return true;
     }
 
@@ -1097,7 +1171,10 @@ public final class Rigging {
         // Which way you face across it.
         double faceSign = Math.signum(Vec3d.fromPolar(0, p.getYaw()).dotProduct(n));
         if (faceSign == 0) faceSign = 1;
-        Vec3d swingV = n.multiply(Math.cos(theta)).add(up.multiply(Math.sin(theta))).multiply(omega * COM_R * 1.35);
+        // (Come to it any other way, dropped from standing on it: the chain's looked for once.)
+        if (ticks == 1 || dropT > 0) span = Span.at(w, at);
+        double com = COM_R + sag, len = HANG_R + sag;
+        Vec3d swingV = n.multiply(Math.cos(theta)).add(up.multiply(Math.sin(theta))).multiply(omega * (span != null ? len : COM_R * 1.35));
         // A quick swing: through, and off at the front of it, flung up and out.
         boolean fling = quick && omega * Math.signum(omega) > 0.02 && theta * Math.signum(omega) > 0.75;
         if (boostT > 0) boostT--;
@@ -1108,6 +1185,27 @@ public final class Rigging {
             w.playSound(p.getX(), lineY, p.getZ(), net.minecraft.sound.SoundEvents.BLOCK_CHAIN_HIT, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, 1.2f, false);
             leave(p, look.multiply(0.62).add(0, 0.46, 0));
             return true;
+        }
+        // (All the swing there is in it, wherever in it you are: at the very top of it as much as going up.)
+        double all = len * Math.sqrt(omega * omega + 0.2 / com * (1 - Math.cos(theta)));
+        boolean going = Math.abs(theta) < 0.3 || theta * omega > 0 || Math.abs(omega) < 0.05;
+        if (jumpEdge && span != null && all > 0.14 && going) {
+            // Off a chain with the swing in it: on to the next hold ahead if it'll carry you there, else thrown.
+            Vec3d wish0 = keyed(p) ? wantDir(p) : Vec3d.ZERO;
+            double hs = Math.max(Math.hypot(swingV.x, swingV.z), all * 0.8);
+            Vec3d dir = n.multiply(Math.abs(theta) < 0.3 ? Math.signum(omega) : Math.signum(theta));
+            if (dir.dotProduct(wish0) > -0.2) {
+                Vec3d aim = dir.add(wish0).normalize(), off = Swing.next(p, aim, hs, at);
+                boolean on = off != null;
+                if (!on) off = dir.multiply(hs * 1.2).add(0, Math.max(0.34, swingV.y * 0.75 + 0.3 + hs * 0.12), 0);
+                w.playSound(p.getX(), lineY, p.getZ(), net.minecraft.sound.SoundEvents.BLOCK_CHAIN_HIT, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, 1.25f, false);
+                w.playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.3f, 1.3f, false);
+                leave(p, off);
+                needChoice = false;
+                cooldown = 3;
+                aimTicks = on ? 30 : 0;
+                return true;
+            }
         }
         if (jumpEdge && (Math.abs(omega) < 0.08 || Math.abs(p.input.movementSideways) > 0.1f) && leap(p)) return true;
         if (jumpEdge && Math.abs(omega) < 0.08 && ledgeJump(p)) return true;
@@ -1162,7 +1260,7 @@ public final class Rigging {
             omega *= 0.4;
             theta *= 0.68;
             holdW++;
-            if (holdW >= 2 && Math.abs(theta) < 0.25) {
+            if (holdW >= 2 && Math.abs(theta) < 0.25 && sag < 0.12) {
                 mode = Mode.MOUNT;
                 mountT = 0;
                 mountFrom = p.getPos();
@@ -1175,19 +1273,27 @@ public final class Rigging {
             }
         } else holdW = 0;
         // The pendulum, and the legs pumping it.
-        omega += -(G / COM_R) * Math.sin(theta);
+        if (span != null) {
+            // It gives under the weight, more the harder the swing pulls on it, with a little bounce.
+            double pull = Math.cos(theta) + omega * omega * len / G * 0.5;
+            double want = holdW > 0 ? 0 : span.give(span.along(pivot())) * MathHelper.clamp(pull, 0.3, 1.35);
+            sagV = (sagV + (want - sag) * 0.16) * 0.72;
+            sag = Math.max(0, sag + sagV);
+        } else sag = 0;
+        omega += -((span != null ? 0.1 : G) / com) * Math.sin(theta);
         boolean pumping = Math.abs(wc) > 0.3;
         if (pumping && Math.cos(theta) > 0.5) {
             // Pumping it: the legs drive it on, harder the way you want to go (from still: that way).
             double dirC = Math.signum(wc);
             if (Math.abs(omega) < 0.004) omega += 0.004 * dirC;
-            else omega += Math.signum(omega) == dirC ? 0.0058 * dirC : 0.0022 * Math.signum(omega);
+            else omega += (Math.signum(omega) == dirC ? 0.0058 * dirC : 0.0022 * Math.signum(omega)) * (span != null && Math.signum(omega) == dirC ? 1.5 : 1);
         }
         // A swing dies away and the body comes to rest under its hands (kept going by pumping it).
-        omega *= pumping ? 0.988 : 0.965;
+        omega *= pumping ? 0.988 : span != null ? 0.978 : 0.965;
         theta += omega;
-        if (Math.abs(theta) > 1.05) {
-            theta = Math.signum(theta) * 1.05;
+        double most = span != null ? 1.3 : 1.05;
+        if (Math.abs(theta) > most) {
+            theta = Math.signum(theta) * most;
             omega = 0;
         }
         // Dropping in from standing on it: held swung out to the side it was stepped off (the head kept clear
@@ -1217,7 +1323,7 @@ public final class Rigging {
             BlockPos wasAt = at;
             along = next;
             at = cb;
-            Vec3d test = pivot().add(n.multiply(Math.sin(theta) * HANG_R)).add(0, -Math.cos(theta) * HANG_R, 0);
+            Vec3d test = pivot().add(n.multiply(Math.sin(theta) * (HANG_R + sag))).add(0, -Math.cos(theta) * (HANG_R + sag), 0);
             if (dropT <= 0 && !clear(w, p, test)) {
                 along = was;
                 at = wasAt;
@@ -1225,7 +1331,7 @@ public final class Rigging {
             }
         } else alongV = 0;
         // Where the body is on the swing.
-        Vec3d feet = pivot().add(n.multiply(Math.sin(theta) * HANG_R)).add(0, -Math.cos(theta) * HANG_R, 0);
+        Vec3d feet = pivot().add(n.multiply(Math.sin(theta) * (HANG_R + sag))).add(0, -Math.cos(theta) * (HANG_R + sag), 0);
         if (dropT > 0) {
             // Dropping down onto it from standing on it: falling the last of the way into the hang.
             // Stepped off to the side of it (not down through it), the hands taking it as the body goes, and
@@ -1244,6 +1350,11 @@ public final class Rigging {
             // under the line from there) rather than bouncing against it every tick.
             theta = goodTheta;
             omega = 0;
+            // (Or it was the give of the chain that put the feet to the ground: no lower than there's room.)
+            if (sag > 0) {
+                sag = Math.max(0, sag - 0.12);
+                sagV = 0;
+            }
         }
         p.setVelocity(Vec3d.ZERO);
         if (dropT <= 0 && ticks > 2 && p.isOnGround() && Math.abs(theta) < 0.4 && omega * omega < 0.001) leave(p, Vec3d.ZERO);
@@ -1368,7 +1479,7 @@ public final class Rigging {
             for (int y = MathHelper.floor(box.minY); y <= MathHelper.floor(box.maxY); y++)
                 for (int z = MathHelper.floor(box.minZ); z <= MathHelper.floor(box.maxZ); z++) {
                     m.set(x, y, z);
-                    BlockState s = w.getBlockState(m);
+                    BlockState s = Span.state(w, m);
                     if (s.isAir()) continue;
                     // A chain or rod is what you hold (passed by); a fence, bars or a post under a line you're
                     // hanging from or standing on is in the way (only a wall of bars you climb is held).
@@ -1616,7 +1727,7 @@ public final class Rigging {
     static BlockPos ladderAt(PlayerEntity p) {
         World w = p.getWorld();
         BlockPos b = p.getBlockPos();
-        for (int dy = 0; dy <= 1; dy++) if (w.getBlockState(b.up(dy)).getBlock() instanceof net.minecraft.block.LadderBlock) return b.up(dy);
+        for (int dy = 0; dy <= 1; dy++) if (Span.state(w, b.up(dy)).getBlock() instanceof net.minecraft.block.LadderBlock) return b.up(dy);
         return null;
     }
 
@@ -1840,6 +1951,7 @@ public final class Rigging {
             PHASE.remove(p.getId());
         }
         if (m != Mode.MOUNT && m != Mode.OVER) MOUNT_N.remove(p.getId());
+        if (m != Mode.HANG) THEIRS.remove(p.getId());
         if (m != Mode.CLIMB) {
             CLIMB_FACE.remove(p.getId());
             CLIMB_N.remove(p.getId());
@@ -1879,7 +1991,7 @@ public final class Rigging {
                 out.set(Bone.ROOT, -4, MathHelper.wrapDegrees(face - bodyYaw), 0);
                 out.set(Bone.CHEST, 10, 0, 0).set(Bone.HEAD, -20, 0, 0);
                 Vec3d right = new Vec3d(out_.z, 0, -out_.x); // your right, facing it
-                BlockState cs = w.getBlockState(col);
+                BlockState cs = Span.state(w, col);
                 boolean lat = !(cs.getBlock() instanceof ChainBlock) && !(cs.getBlock() instanceof RodBlock);
                 // Across a wall of bars or fence: the hands and feet go where the body is along it (not
                 // back on the post it last passed).
@@ -1980,9 +2092,9 @@ public final class Rigging {
             }
             case SWING -> swingPose(p, td, out, pos, bodyYaw);
             case HANG -> {
-                BlockPos ln = local ? at : nearest(w, pos, false);
+                BlockPos ln = lineOf(p);
                 if (ln == null) return;
-                Direction.Axis a = local ? axis : axisOf(w.getBlockState(ln));
+                Direction.Axis a = local ? axis : axisOf(Span.state(w, ln));
                 if (a == Direction.Axis.Y) return;
                 Vec3d n = perp(a), u = unit(a);
                 double ly = ln.getY() + 0.5;
@@ -2004,6 +2116,12 @@ public final class Rigging {
                 face += MathHelper.wrapDegrees(targetFace - face) * Math.min(1, dt * 7);
                 FACE_YAW.put(id, face);
                 Vec3d facing = Vec3d.fromPolar(0, face), rightV = new Vec3d(-facing.z, 0, facing.x);
+                // On a chain that gives, the hands are down where it's bent to.
+                if (Span.at(w, ln) != null) {
+                    Vec3d hung = pos.subtract(onLine);
+                    double far = hung.length();
+                    if (far > HANG_R) onLine = onLine.add(hung.multiply((far - HANG_R) / far));
+                }
                 // The swing's angle from where they are under it (forward is the way they face), smoothed.
                 Vec3d d = pos.subtract(onLine);
                 double thNow = Math.atan2(d.dotProduct(facing), Math.max(0.2, -d.y));
@@ -2056,6 +2174,14 @@ public final class Rigging {
                 float idle = MathHelper.sin(t * 1.4f) * 2 * one;
                 out.set(Bone.RIGHT_LEG, trail + 2 + idle, 0, 1).set(Bone.RIGHT_SHIN, 6 + Math.abs(trail) * 0.3f, 0, 0);
                 out.set(Bone.LEFT_LEG, trail + 1 + idle, 0, -1).set(Bone.LEFT_SHIN, 7 + Math.abs(trail) * 0.3f, 0, 0);
+                // Going at it: the legs driven on out ahead through the bottom, folded up behind coming back.
+                float kS = (float) MathHelper.clamp(swV * 0.6, -1, 1) * (1 - MOVE_W.getOrDefault(id, 0f)), go = Math.max(0, kS - 0.15f) / 0.85f, ret = Math.max(0, -kS - 0.15f) / 0.85f;
+                if (go > 0 || ret > 0) {
+                    float g2 = Math.max(go, ret);
+                    out.set(Bone.CHEST, -12 * go + 14 * ret, 0, 0);
+                    out.set(Bone.RIGHT_LEG, MathHelper.lerp(g2, out.get(Bone.RIGHT_LEG, Pose.PITCH), go > 0 ? -70 : 26), 0, 3).set(Bone.RIGHT_SHIN, MathHelper.lerp(g2, out.get(Bone.RIGHT_SHIN, Pose.PITCH), go > 0 ? 12 : 66), 0, 0);
+                    out.set(Bone.LEFT_LEG, MathHelper.lerp(g2, out.get(Bone.LEFT_LEG, Pose.PITCH), go > 0 ? -46 : 10), 0, -3).set(Bone.LEFT_SHIN, MathHelper.lerp(g2, out.get(Bone.LEFT_SHIN, Pose.PITCH), go > 0 ? 26 : 46), 0, 0);
+                }
                 out.set(Bone.RIGHT_ARM, -175, 0, 6).set(Bone.LEFT_ARM, -175, 0, -6);
                 // Hand over hand along it: each hand in turn lifts off and reaches on ahead, the other
                 // catching up past it, the body rocking under whichever hand is holding.
@@ -2118,7 +2244,7 @@ public final class Rigging {
                     BlockPos.Mutable mm = new BlockPos.Mutable();
                     for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = -1; dy <= 2; dy++) {
                         mm.set(MathHelper.floor(pos.x) + dx, MathHelper.floor(pos.y) + dy, MathHelper.floor(pos.z) + dz);
-                        BlockState bs = w.getBlockState(mm);
+                        BlockState bs = Span.state(w, mm);
                         if (!grip(bs) || axisOf(bs) == Direction.Axis.Y) continue;
                         Direction.Axis ax = axisOf(bs);
                         double d = Math.abs(ax == Direction.Axis.X ? mm.getZ() + 0.5 - pos.z : mm.getX() + 0.5 - pos.x) + Math.abs(dx) * 0.01 + Math.abs(dz) * 0.01;
@@ -2254,7 +2380,7 @@ public final class Rigging {
                 Vec3d ropeDir = null;
                 // The end of the line near: more of a struggle.
                 BlockPos under = BlockPos.ofFloored(pos.x, pos.y - 0.25, pos.z);
-                BlockState us = w.getBlockState(under);
+                BlockState us = Span.state(w, under);
                 float edge = 0;
                 if (grip(us) && axisOf(us) != Direction.Axis.Y) {
                     Direction.Axis a = axisOf(us);
@@ -2358,7 +2484,7 @@ public final class Rigging {
             for (int dz = -1; dz <= 1; dz++)
                 for (int dy = 0; dy <= 3; dy++) {
                     m.set(MathHelper.floor(pos.x) + dx, MathHelper.floor(pos.y) + dy, MathHelper.floor(pos.z) + dz);
-                    BlockState s = w.getBlockState(m);
+                    BlockState s = Span.state(w, m);
                     if (!grip(s) || (axisOf(s) == Direction.Axis.Y) != col) continue;
                     double d = col ? Math.hypot(m.getX() + 0.5 - pos.x, m.getZ() + 0.5 - pos.z) + Math.abs(m.getY() + 0.5 - (pos.y + 1.4)) * 0.3
                         : Math.abs(m.getY() + 0.5 - (pos.y + HANG_R)) + (axisOf(s) == Direction.Axis.X ? Math.abs(m.getZ() + 0.5 - pos.z) : Math.abs(m.getX() + 0.5 - pos.x));

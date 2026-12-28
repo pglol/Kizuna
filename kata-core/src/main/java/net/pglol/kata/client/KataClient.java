@@ -116,6 +116,7 @@ public final class KataClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(SpeedFx::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Steps::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Swing::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(Span::tick);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.SwingOf.ID, (payload, ctx) -> Swing.heard(payload));
         ClientTickEvents.END_CLIENT_TICK.register(Corpses::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Dissolve::tick);
@@ -148,6 +149,7 @@ public final class KataClient implements ClientModInitializer {
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Swing.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
+                Span.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
                 Bow.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
                 Wind.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(true));
                 Fx.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
