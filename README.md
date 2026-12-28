@@ -5,9 +5,9 @@
 Sign in with Microsoft, pick a server, press Play. Kizuna installs Minecraft, Java, mods and updates for you.</p>
 
 <p align="center">
-  <a href="https://pglol.github.io/minecraft/"><b>Website</b></a> ·
+  <a href="https://pglol.github.io/Kizuna/"><b>Website</b></a> ·
   <a href="https://github.com/pglol/minecraft/releases/latest"><b>Download</b></a> ·
-  <a href="https://pglol.github.io/minecraft/privacy.html">Privacy</a>
+  <a href="https://pglol.github.io/Kizuna/privacy.html">Privacy</a>
 </p>
 
 ## Servers
@@ -15,13 +15,13 @@ Sign in with Microsoft, pick a server, press Play. Kizuna installs Minecraft, Ja
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://pglol.github.io/minecraft/servers/aot.html"><img src="servers/art/aot-cover.webp" alt="Attack on Titan RPG"></a>
-<h3><a href="https://pglol.github.io/minecraft/servers/aot.html">Attack on Titan RPG</a></h3>
+<a href="https://pglol.github.io/Kizuna/servers/aot.html"><img src="servers/art/aot-cover.webp" alt="Attack on Titan RPG"></a>
+<h3><a href="https://pglol.github.io/Kizuna/servers/aot.html">Attack on Titan RPG</a></h3>
 Open world. Titans. Extraction runs.<br>
 <sub>Builds: Public · Early Access · Development</sub>
 </td>
 <td width="50%" valign="top">
-<h3><a href="https://pglol.github.io/minecraft/servers/kata.html">Kata</a></h3>
+<h3><a href="https://pglol.github.io/Kizuna/servers/kata.html">Kata</a></h3>
 Martial arts duels in a ruined kingdom.<br>
 <sub>Coming soon</sub>
 </td>
