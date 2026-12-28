@@ -425,16 +425,17 @@ public final class Animator {
         Contact.slip(p, td, out); // a slip: off the line of what's coming
         Grip.pose(p, out); // a grapple over everything
         Bow.pose(p, out);
+        if (!(Fight.previewing && p == MinecraftClient.getInstance().player)) Finish.pose(p, td, out); // a finisher, over all of it
         // Last: nothing jumps from one frame to the next (not for a frame export, whose frames are posed
         // out of time: those show the raw shape, snaps and all, for reviewing the moves themselves).
         // (The deck's preview is drawn from the same player as the body in the world, in the same frame:
         // it keeps its own track, so neither drags the other.)
         boolean preview = Fight.previewing && p == MinecraftClient.getInstance().player;
         // The body's weight: sway, blows, contact (see Physique).
-        if (!preview && Fight.previewFixed < 0) Physique.apply(p, td, out);
+        if (!preview && Fight.previewFixed < 0 && !Finish.on(p.getId())) Physique.apply(p, td, out);
         // The feet on the real ground under them (a step, a kerb, a ledge's edge): last on the legs, so it
         // stays out of everything that owns them.
-        if (!preview) ground(p, td, dt, out, Parkour.view(p).mode() == Parkour.Mode.NONE && Rigging.of(p) == Rigging.Mode.NONE && !Fight.kicking(p));
+        if (!preview) ground(p, td, dt, out, Parkour.view(p).mode() == Parkour.Mode.NONE && Rigging.of(p) == Rigging.Mode.NONE && !Fight.kicking(p) && !Finish.on(p.getId()));
         if (Fight.previewFixed < 0) Fluid.settle(preview ? ~p.getId() : p.getId(), out);
         if (!preview) Rigging.pinHands(p, td, out); // hands on a chain stay exactly on it, whatever's drawn over them
         if (!preview) Contact.record(p, out, td); // where its limbs are, for anything that has to meet them

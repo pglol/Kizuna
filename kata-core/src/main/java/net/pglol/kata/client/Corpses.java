@@ -198,6 +198,8 @@ public final class Corpses {
         // Limp from the last pose, carried on by the blow (its speed, a little more: a body that dies falls hard).
         Vec3d v = dead.getVelocity();
         Vec3d fling = new Vec3d(v.x, Math.max(v.y, 0) + 0.05, v.z).multiply(20 * 1.15);
+        Vec3d sent = Finish.fling(dead.getId()); // (finished: the way that blow sends them, whenever the word of it gets here)
+        if (sent != null) fling = sent.multiply(20);
         Ragdoll.nextCombat = true;
         Ragdoll.start(body, last == null ? new Pose() : last, by, fling);
         Ragdoll r = Ragdoll.of(body);

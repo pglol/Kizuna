@@ -1303,7 +1303,7 @@ public final class Fight {
             cur = null;
             lastEnd = clock();
         }
-        guard = free && !Cover.active() && !juggled() && !Parkour.splatted() && !Grip.involved() && !net.pglol.kata.client.Move.winded() && mc.options.useKey.isPressed() && cur == null && !charging && !staggered() && !recovering() && clock() > brokenUntil;
+        guard = free && !Finish.local() && !Cover.active() && !juggled() && !Parkour.splatted() && !Grip.involved() && !net.pglol.kata.client.Move.winded() && mc.options.useKey.isPressed() && cur == null && !charging && !staggered() && !recovering() && clock() > brokenUntil;
         if (guard && target < 0) target = pick(p, 8, 50, true); // raising a guard locks onto whoever's in front (not someone just standing about)
         // The guard covers the side of your stance (a left stance on the diamond guards the left); pressing
         // left or right while guarding turns it to that side instead; raised while pressing one, it's a
@@ -1677,6 +1677,7 @@ public final class Fight {
             KitClient.send(net.pglol.kata.Kit.WORK, 0, 0);
             KitClient.working = false;
         }
+        if (Finish.local()) return true;
         if (juggled() || Parkour.splatted()) { inputNote(p, "click ignored: " + (juggled() ? "juggled" : "stuck on a wall")); return true; } // knocked up in their string (or stuck on a wall): nothing to throw
         if (Cover.active()) Cover.exit(p); // out from cover with the strike
         if (!fists(p) && !Grip.involved()) return false;
@@ -3437,6 +3438,10 @@ public final class Fight {
         if (kind >= KataNet.SKILL_RANK && kind <= KataNet.SKILL_RESET && kind != KataNet.SKILL_LEARN && kind != KataNet.SKILL_USE) {
             if (kind == KataNet.STYLE_TEACH) Deck.teach(a);
             else SkillsClient.heard(kind, a);
+            return;
+        }
+        if (kind == KataNet.OPEN) {
+            Finish.open(entity, a != 0);
             return;
         }
         if (kind == KataNet.BOW || kind == KataNet.BOW_ASK) {
@@ -5527,7 +5532,7 @@ public final class Fight {
         // Reeling from a hit: rooted where you stand for its moment, so the next one in the string finds you.
         if (flinching()) s *= 0.35f;
         if (Grip.holding()) s *= 0.8f; // carrying someone (dragging, you can still run)
-        if (Grip.held()) s = 0; // held: you go where you're taken
+        if (Grip.held() || Finish.local()) s = 0; // held: you go where you're taken
         return s;
     }
 

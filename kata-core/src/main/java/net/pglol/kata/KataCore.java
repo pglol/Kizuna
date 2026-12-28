@@ -154,6 +154,20 @@ public final class KataCore implements ModInitializer {
                 c.getSource().sendFeedback(() -> Text.literal("Removed " + count + " dumm" + (count == 1 ? "y." : "ies.")), true);
                 return count;
             })))
+            // One finisher over and over, to look at (or any: the usual).
+            .then(CommandManager.literal("finisher").then(CommandManager.argument("which", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((c, b) -> {
+                    b.suggest("any");
+                    for (Finisher.Kind k : Finisher.KINDS) b.suggest(k.id());
+                    return b.buildFuture();
+                })
+                .executes(c -> {
+                    String which = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "which");
+                    Finisher.forced = -1;
+                    for (int i = 0; i < Finisher.KINDS.length; i++) if (Finisher.KINDS[i].id().equals(which)) Finisher.forced = i;
+                    c.getSource().sendFeedback(() -> Text.literal(Finisher.forced < 0 ? "Finishers: any." : "Finishers: only " + which + "."), false);
+                    return 1;
+                })))
             .then(CommandManager.literal("walls")
                 .then(CommandManager.literal("on").executes(c -> {
                     Walls.breaking = true;
@@ -184,6 +198,7 @@ public final class KataCore implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Meditation::tick);
         ServerTickEvents.END_SERVER_TICK.register(Kit::tick);
         ServerTickEvents.END_SERVER_TICK.register(Grapple::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Finisher::tick);
         ServerTickEvents.END_SERVER_TICK.register(Dummy::comeBack);
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((h, s, server) -> Kit.sync(h.getPlayer()));
         Awareness.register();

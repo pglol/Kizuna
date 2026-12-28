@@ -95,6 +95,16 @@ public final class Tournament {
             Bout b = boutOf(e);
             return b == null ? 1 : b.phase != Phase.FIGHT ? 0 : b.points() ? 0.6 : b.mode == BoutNet.KNOCKOUT || b.mode == BoutNet.TAKEDOWN ? 1.4 : 1;
         };
+        // A finisher only where it'd really be the end of it: in a bout, the last of it; never on your own side.
+        net.pglol.kata.Finisher.may = (by, t) -> {
+            Bout b = boutOf(t);
+            if (b != boutOf(by)) return false;
+            if (b == null) return !(by instanceof Dummy d && d.friendly(t)) && !(t instanceof Dummy o && o.friendly(by));
+            if (b.phase != Phase.FIGHT) return false;
+            if (b.mode == BoutNet.BRAWL) return !b.sameTeam(by, t);
+            Bout.Fighter f = b.of(t);
+            return f != null && (b.mode != BoutNet.TAKEDOWN || f.downs >= 2) && (b.mode != BoutNet.KNOCKOUT || f.winds > 0);
+        };
         net.pglol.kata.Courtesy.BOWED.add(e -> {
             if (e instanceof ServerPlayerEntity p) for (Bout b : new ArrayList<>(BOUTS)) if (b.phase == Phase.IDLE && b.onMat(p)) b.bowed(p);
         });

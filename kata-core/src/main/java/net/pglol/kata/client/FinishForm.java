@@ -1,0 +1,219 @@
+package net.pglol.kata.client;
+
+import net.minecraft.util.math.MathHelper;
+import net.pglol.kata.Finisher;
+import net.pglol.kata.rig.Bone;
+import net.pglol.kata.rig.Pose;
+import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * The finishers as they're drawn (see Finisher): each a run of keyed shapes for the two bodies in it, both off one clock.
+ * A shape is written as short words: f12 (blocks along the line, both from where the striker began), u up, z across;
+ * t and w the whole body tipped over (forward) and sideways about the waist, y turned; c, h chest and head (bend, turn,
+ * lean); a, l the right and left arm (up, in, out, elbow); r, k the right and left leg (forward, turn, out, knee).
+ */
+final class FinishForm {
+    private FinishForm() {}
+
+    private static final int F = 0, U = 1, Z = 2, T = 3, W = 4, Y = 5, C = 6, H = 9, A = 11, L = 15, R = 19, K = 23, N = 27;
+
+    private static final Map<String, float[]> SHAPES = new HashMap<>();
+
+    private static void shape(String name, String is) {
+        SHAPES.put(name, words(new float[N], is));
+    }
+
+    private static float[] words(float[] v, String is) {
+        for (String s : is.trim().split("\\s+")) {
+            if (s.isEmpty()) continue;
+            int at = switch (s.charAt(0)) {
+                case 'f' -> F; case 'u' -> U; case 'z' -> Z; case 't' -> T; case 'w' -> W; case 'y' -> Y;
+                case 'c' -> C; case 'h' -> H; case 'a' -> A; case 'l' -> L; case 'r' -> R; case 'k' -> K;
+                default -> throw new IllegalArgumentException(s);
+            };
+            String[] n = s.substring(1).split(",");
+            for (int i = 0; i < n.length; i++) v[at + i] = Float.parseFloat(n[i]);
+        }
+        return v;
+    }
+
+    static {
+        // ---- the one giving it
+        shape("guard", "c8,16,0 h2,-12 a-58,12,6,104 l-74,-10,-6,84 r18,0,6,22 k-26,0,-5,26");
+        shape("cockL", "c16,-34,6 h-4,26 a-62,14,6,108 l14,0,-26,104 r-20,0,6,38 k14,0,-6,40");           // left hand back at the hip
+        shape("bodyL", "f.12 c22,40,8 h-10,-34 a-66,16,6,112 l-70,-14,-18,66 r-34,0,5,46 k26,0,-6,34");    // a shovel hook, left, into the ribs
+        shape("cockR", "c4,38,0 h0,-32 a6,0,34,116 l-78,-14,-4,70 r24,0,6,34 k-24,0,-5,34");
+        shape("hookR", "f.16 c10,-44,-6 h0,36 a-88,-16,14,42 l-58,-12,-6,118 r30,0,6,30 k-36,0,-5,44");
+        shape("sunk", "f.18 c40,46,10 h-26,-38 a34,0,22,62 l-64,-16,-6,104 r-46,0,10,96 k-52,0,-10,104");   // right down under it, the fist by the floor
+        shape("rise", "f.32 u.42 c-16,-40,-4 h-26,30 a-166,-14,0,14 l24,0,-24,62 r18,0,6,10 k-46,0,-5,74");
+        shape("soar", "f.36 u.85 c-22,-52,-4 h-34,38 a-176,-10,0,2 l34,0,-28,40 r26,0,6,14 k-58,0,-5,92");
+        shape("grab", "f.08 c10,0,0 h2,0 a-84,14,0,30 l-84,-14,0,30 r20,0,6,20 k-26,0,-5,28");             // both hands in the collar
+        shape("haul", "f.02 c-20,0,0 h-26,0 a-74,12,0,56 l-74,-12,0,56 r24,0,6,18 k-22,0,-5,24");          // drawn back, chin up
+        shape("butt", "f.2 c34,0,0 h26,0 a-62,14,0,74 l-62,-14,0,74 r32,0,6,20 k-38,0,-5,46");
+        shape("hang", "f.0 c-14,50,-8 h-6,-44 a-158,0,34,82 l-82,-12,0,20 r26,0,8,20 k-30,0,-6,34");       // the right hand gone right up behind the ear, the left still holding on
+        shape("drive", "f.42 c62,-42,4 h-8,30 a-52,-10,-4,4 l34,0,-26,50 r28,0,8,44 k-72,0,-8,92");         // and brought all the way down
+        shape("cross", "f.5 c18,-56,0 h-4,48 a-92,-46,0,0 l-40,-10,-6,122 r42,0,6,8 k-50,0,-5,54");
+        shape("horse", "c10,0,0 h0,0 a34,0,16,112 l34,0,-16,112 r-40,-14,26,72 k-40,14,-26,72");          // low and square, both hands at the hips
+        shape("palmR", "f.12 c12,-26,0 h-2,22 a-88,-22,0,4 l26,0,-16,112 r-30,-10,20,56 k-44,10,-20,66");
+        shape("palmL", "f.12 c12,26,0 h-2,-22 a26,0,16,112 l-88,22,0,4 r-44,-10,20,66 k-30,10,-20,56");
+        shape("gather", "f-.2 c26,40,4 h-14,-34 a30,10,26,104 l-14,-34,-4,96 r-26,0,12,74 k-54,0,-12,70");  // both of them drawn back to the one hip, right down
+        shape("twin", "f.42 c20,0,0 h-10,0 a-88,8,0,2 l-88,-8,0,2 r40,0,8,10 k-62,0,-8,68");
+        shape("low", "c46,34,0 h-34,-30 a40,0,24,40 l-60,-30,-6,96 r-10,0,16,86 k-70,0,-14,84");            // down over the front knee, about to go
+        shape("gone", "c58,-30,0 h-40,28 a-86,-20,20,6 l50,0,-34,20 r58,0,8,12 k-82,0,-8,60");             // through, long and low, the arm still out
+        shape("still", "c26,-18,0 h-14,14 a-70,-10,40,10 l36,0,-24,46 r34,0,10,26 k-52,0,-10,66");
+        shape("rest", "c4,0,0 h16,0 a4,0,8,14 l4,0,-8,14 r6,0,5,8 k-8,0,-5,10");                         // stood up straight with their back to it
+        shape("wind", "y40 c12,30,0 h0,-40 a-40,40,0,90 l-60,-20,-6,96 r-14,0,8,36 k-22,0,-8,40");
+        shape("back", "f.1 y-172 c2,-30,-8 h0,40 a-88,-92,0,4 l-50,-20,-6,100 r12,0,10,18 k-18,0,-10,24");   // the turn, their back to them
+        shape("lash", "f.22 y-300 c4,-40,-6 h0,-30 a-90,-88,6,0 l40,0,-40,30 r18,0,14,16 k-34,0,-14,40");    // the arm coming round flat after it
+        shape("dip", "c30,0,0 h-14,0 a40,0,18,40 l40,0,-18,40 r-44,0,6,92 k-50,0,-6,94");
+        shape("axeUp", "f.12 u.1 c-22,0,0 h10,0 a24,0,44,30 l24,0,-44,30 r-156,0,2,4 k14,0,-6,10");         // the leg straight up under the chin
+        shape("leap", "f.3 u1.4 c10,0,0 h0,0 a-150,0,16,20 l-150,0,-16,20 r-40,0,5,80 k-20,0,-5,96");
+        shape("ball", "f.5 u2.7 t150 c48,0,0 h30,0 a-60,10,8,100 l-60,-10,-8,100 r-112,0,4,124 k-112,0,-4,124");
+        shape("heelUp", "f.5 u2.75 t318 c0,0,0 h6,0 a20,0,60,20 l20,0,-60,20 r-150,0,2,4 k-40,0,-6,96");
+        shape("heelDown", "f.55 u2.1 t368 c38,0,0 h-10,0 a48,0,50,16 l48,0,-50,16 r-52,0,2,0 k10,0,-6,88");
+        shape("knee1", "f.3 t360 c44,0,0 h-20,0 a-30,0,10,20 l46,0,-46,14 r12,0,6,100 k-88,0,-12,92");       // down on one knee, a fist in the floor
+        shape("knee1up", "f.3 t360 c14,0,0 h10,0 a-20,0,12,40 l10,0,-14,30 r12,0,6,60 k-52,0,-8,64");
+        shape("lowKick", "f.1 y-34 c10,20,-10 h0,20 a30,0,40,30 l-74,-10,-6,90 r-46,0,30,8 k8,0,-8,24");
+        shape("kneeUp", "f.34 c-14,0,0 h12,0 a26,0,18,60 l26,0,-18,60 r-118,0,0,118 k12,0,-4,6");
+        shape("coil", "f.1 y64 c26,30,0 h-6,-40 a-30,40,0,80 l-50,-30,0,90 r-30,0,8,70 k-40,0,-8,76");
+        shape("turn", "f.2 u.42 y-150 w0 c10,-20,0 h0,40 a-40,10,30,60 l-40,-10,-30,60 r-50,0,20,90 k-30,0,-10,70");
+        shape("gate", "f.35 u.66 y-296 w-34 c-6,-20,-10 h0,-40 a30,0,60,20 l-30,0,-50,40 r-30,0,86,2 k-10,0,-6,84");  // laid over sideways, the heel coming round level with the head
+        shape("gated", "f.4 u.2 y-380 w-6 c14,-16,0 h0,0 a10,0,40,40 l-40,0,-30,70 r-20,0,30,30 k-20,0,-8,50");
+        shape("flashUp", "f.2 u.5 t-46 c-16,0,0 h-10,0 a-126,0,46,20 l-126,0,-46,20 r-96,0,2,2 k8,0,-6,60");
+        shape("flashOver", "f.05 u1.15 t-200 c-20,0,0 h-20,0 a-150,0,36,20 l-150,0,-36,20 r-30,0,3,10 k-10,0,-5,50");
+        shape("flashLand", "f-.1 t-360 c34,0,0 h-10,0 a20,0,30,40 l20,0,-30,40 r-44,0,6,86 k-50,0,-6,88");
+        shape("flashEnd", "f-.1 t-360 c8,16,0 h2,-12 a-58,12,6,104 l-74,-10,-6,84 r18,0,6,22 k-26,0,-5,26");
+        shape("heelEnd", "f.3 t360 c8,16,0 h2,-12 a-58,12,6,104 l-74,-10,-6,84 r18,0,6,22 k-26,0,-5,26");
+        shape("gateEnd", "f.35 y-360 c8,16,0 h2,-12 a-58,12,6,104 l-74,-10,-6,84 r18,0,6,22 k-26,0,-5,26");
+        shape("windEnd", "f.2 y-360 c8,16,0 h2,-12 a-58,12,6,104 l-74,-10,-6,84 r18,0,6,22 k-26,0,-5,26");
+        // ---- the one taking it (f from where they stand, back the way it drives them)
+        shape("out", "c18,8,4 h26,6 a-6,0,8,24 l-10,0,-8,20 r8,0,6,30 k-16,0,-6,32");                       // out on their feet
+        shape("outL", "c10,-10,-8 h20,-12 a4,0,12,18 l-4,0,-14,26 r-8,0,6,28 k6,0,-6,30");
+        shape("folded", "f.08 u.06 c66,-14,-6 h24,0 a-60,20,0,80 l-60,-20,0,80 r-22,0,6,44 k-26,0,-6,48");
+        shape("headL", "f.14 c-4,52,14 h-6,52 a-30,0,50,30 l20,0,-30,20 r14,0,8,30 k-20,0,-6,20");
+        shape("headBack", "f.1 c-24,0,0 h-40,0 a-34,0,26,30 l-34,0,-26,30 r12,0,6,26 k-14,0,-6,22");
+        shape("headBack2", "f.16 c-30,8,4 h-46,8 a-14,0,34,24 l-20,0,-34,24 r16,0,6,34 k-10,0,-6,40");
+        shape("chin", "f.16 u.4 c-38,0,0 h-54,0 a-40,0,52,18 l-40,0,-52,18 r24,0,8,22 k10,0,-8,40");
+        shape("held", "f-.04 c-6,0,0 h14,0 a-44,16,0,96 l-44,-16,0,96 r6,0,6,30 k-12,0,-6,34");
+        shape("floored", "f.05 c84,0,0 h40,0 a-40,0,30,40 l-40,0,-30,40 r-60,0,10,116 k-56,0,-10,112");
+        shape("blown", "f.4 u.25 t-34 c26,0,0 h20,0 a-92,0,20,10 l-92,0,-20,10 r-58,0,8,20 k-50,0,-8,14");
+        shape("jolt1", "f.03 c-10,22,4 h-20,18 a-24,0,26,30 l-14,0,-20,30 r8,0,6,26 k-14,0,-6,26");
+        shape("jolt2", "f.06 c-12,-22,-4 h-22,-18 a-14,0,20,30 l-24,0,-26,30 r6,0,6,28 k-16,0,-6,24");
+        shape("struck", "u.12 c-30,0,0 h-40,0 a-50,0,70,10 l-50,0,-70,10 r10,0,8,16 k-6,0,-8,20");
+        shape("spunR", "f.2 y80 u.1 c-6,40,20 h-10,40 a-60,0,60,10 l-40,0,-60,10 r20,0,10,20 k-20,0,-10,16");
+        shape("spunL", "f.2 y-80 u.14 w16 c-6,-40,-20 h-10,-40 a-60,0,60,10 l-40,0,-60,10 r20,0,10,20 k-20,0,-10,16");
+        shape("tossed", "f.12 u.9 t-30 c-30,0,0 h-44,0 a-60,0,50,14 l-60,0,-50,14 r10,0,8,26 k-4,0,-8,34");
+        shape("aloft", "f-.1 u2.15 t-78 c-14,0,0 h-30,0 a-70,0,60,12 l-70,0,-60,12 r-16,0,10,30 k-8,0,-10,24");
+        shape("snapped", "f-.05 u1.7 t-86 c44,0,0 h30,0 a-110,0,30,6 l-110,0,-30,6 r-60,0,8,12 k-54,0,-8,10");
+        shape("buckled", "f.02 c34,18,10 h10,10 a-20,0,30,30 l-30,0,-20,40 r14,0,6,96 k-30,0,-6,64");
+    }
+
+    /** A shape at a time (seconds), with anything of it changed. */
+    private record At(float t, float[] v) { }
+
+    private static At at(double t, String shape, String... but) {
+        float[] v = SHAPES.get(shape).clone();
+        for (String b : but) words(v, b);
+        return new At((float) t, v);
+    }
+
+    /** By finisher: the striker's, then the struck one's. (A hit, from Finisher, is at ticks / 20.) */
+    private static final Map<String, At[][]> SCENES = new HashMap<>();
+
+    static {
+        SCENES.put("skyline", new At[][] {
+            {at(0, "guard"), at(.10, "cockL"), at(.20, "bodyL"), at(.29, "bodyL"), at(.36, "cockR"), at(.45, "hookR"), at(.54, "hookR"), at(.72, "sunk"), at(.87, "sunk", "c44,52,12"), at(.95, "rise"), at(1.08, "soar"), at(1.20, "soar", "u.6"), at(1.36, "guard", "f.3")},
+            {at(0, "out"), at(.16, "out"), at(.23, "folded"), at(.41, "folded", "u0 c50,-8,0"), at(.49, "headL"), at(.70, "outL", "f.1"), at(.93, "out", "f.08"), at(.98, "chin"), at(1.4, "chin")}});
+        SCENES.put("headcrack", new At[][] {
+            {at(0, "guard"), at(.14, "grab"), at(.24, "haul"), at(.35, "butt"), at(.41, "butt"), at(.50, "haul"), at(.60, "butt"), at(.68, "butt"), at(.88, "hang"), at(1.02, "hang", "c-20,58,-10 f-.06"), at(1.10, "drive"), at(1.28, "drive", "f.4"), at(1.45, "guard", "f.3")},
+            {at(0, "out"), at(.14, "held"), at(.32, "held"), at(.38, "headBack"), at(.52, "held", "h30,0"), at(.57, "held", "h26,0"), at(.63, "headBack2"), at(.86, "outL", "f.0"), at(1.06, "out", "f.0"), at(1.12, "floored"), at(1.5, "floored")}});
+        SCENES.put("last_word", new At[][] {
+            {at(0, "guard"), at(.10, "cockR"), at(.22, "cockR", "f-.06 c0,46,0"), at(.30, "cross"), at(.44, "cross"), at(.70, "guard", "f.4")},
+            {at(0, "out"), at(.27, "out"), at(.33, "headBack2", "u.1"), at(.7, "blown")}});
+        SCENES.put("thousand_palms", new At[][] {
+            {at(0, "guard"), at(.08, "horse"), at(.15, "palmR"), at(.25, "palmL"), at(.35, "palmR"), at(.45, "palmL"), at(.55, "palmR"), at(.65, "palmL"), at(.75, "palmR"), at(.80, "palmR"), at(1.02, "gather"), at(1.20, "gather", "f-.28 c32,48,6"), at(1.30, "twin"), at(1.46, "twin"), at(1.62, "guard", "f.3")},
+            {at(0, "out"), at(.12, "out"), at(.17, "jolt1"), at(.27, "jolt2"), at(.37, "jolt1", "f.07"), at(.47, "jolt2", "f.1"), at(.57, "jolt1", "f.13"), at(.67, "jolt2", "f.16"), at(.77, "jolt1", "f.18"), at(1.0, "out", "f.1"), at(1.28, "outL", "f.06"), at(1.34, "blown"), at(1.6, "blown")}});
+        SCENES.put("eye_of_the_storm", new At[][] {
+            {at(0, "guard"), at(.16, "low"), at(.38, "low", "c52,38,0 f-.12"), at(.44, "gone", "f1.6"), at(.50, "gone", "f3.7"), at(.74, "still", "f3.7"), at(.98, "still", "f3.7"), at(1.30, "rest", "f3.7"), at(1.70, "rest", "f3.7"), at(1.90, "rest", "f3.7")},
+            {at(0, "out"), at(.40, "out"), at(.47, "outL", "h-6,10 c2,14,0"), at(1.12, "outL", "h-2,8 c4,10,0"), at(1.17, "jolt1"), at(1.27, "jolt2"), at(1.37, "struck"), at(1.9, "struck")}});
+        SCENES.put("whirlwind", new At[][] {
+            {at(0, "guard"), at(.14, "wind"), at(.20, "wind", "y50"), at(.32, "back"), at(.41, "lash"), at(.52, "lash", "y-330"), at(.66, "windEnd"), at(.85, "windEnd")},
+            {at(0, "out"), at(.38, "out"), at(.44, "spunL"), at(.85, "spunL")}});
+        SCENES.put("moonfall", new At[][] {
+            {at(0, "guard"), at(.14, "dip"), at(.25, "axeUp"), at(.34, "axeUp", "u.0 r-140,0,2,10"), at(.44, "dip"), at(.62, "leap"), at(.78, "ball"), at(.93, "heelUp"), at(1.0, "heelDown"), at(1.20, "knee1"), at(1.42, "knee1"), at(1.56, "knee1up"), at(1.70, "heelEnd")},
+            {at(0, "out"), at(.23, "out"), at(.30, "tossed"), at(.60, "aloft"), at(.80, "aloft", "u2.3 t-84"), at(.99, "aloft", "u2.1 t-88"), at(1.03, "snapped"), at(1.7, "snapped")}});
+        SCENES.put("heavens_gate", new At[][] {
+            {at(0, "guard"), at(.11, "coil", "y20"), at(.20, "lowKick"), at(.28, "lowKick"), at(.36, "dip", "f.1"), at(.45, "kneeUp"), at(.55, "kneeUp"), at(.76, "coil"), at(.88, "coil", "y74"), at(.98, "turn"), at(1.06, "gate"), at(1.18, "gated"), at(1.40, "gateEnd")},
+            {at(0, "out"), at(.18, "out"), at(.24, "buckled"), at(.42, "buckled"), at(.49, "headBack", "r14,0,6,70 k-10,0,-6,60"), at(.76, "outL", "f.06"), at(1.03, "out", "f.04"), at(1.09, "spunL"), at(1.4, "spunL")}});
+        SCENES.put("flash_kick", new At[][] {
+            {at(0, "guard"), at(.14, "dip"), at(.20, "dip"), at(.30, "flashUp"), at(.48, "flashOver"), at(.68, "flashLand"), at(.76, "flashLand"), at(.86, "flashEnd")},
+            {at(0, "out"), at(.27, "out"), at(.33, "chin"), at(.85, "tossed")}});
+    }
+
+    static float length(int which) {
+        return Finisher.KINDS[which].length() / 20f;
+    }
+
+    /** Every channel of one of the two, s seconds in. */
+    private static float[] value(int which, boolean on, float s) {
+        At[] run = SCENES.get(Finisher.KINDS[which].id())[on ? 1 : 0];
+        int n = run.length;
+        float[] t = new float[n], v = new float[n], o = new float[N];
+        for (int i = 0; i < n; i++) t[i] = run[i].t;
+        s = MathHelper.clamp(s, 0, t[n - 1]);
+        for (int c = 0; c < N; c++) {
+            for (int i = 0; i < n; i++) v[i] = run[i].v[c];
+            o[c] = FlipForm.key(s, t, v);
+        }
+        return o;
+    }
+
+    /** Where the scene has them: along the line, across it (blocks) and up. */
+    static float[] place(int which, boolean on, float s) {
+        float[] v = value(which, on, s);
+        return new float[] {v[F], v[Z], v[U]};
+    }
+
+    /** The body, standing where it is and facing down the line (its place is put on after: see Finish). w: how far into it. */
+    static void pose(Pose out, int which, boolean on, float s, float w) {
+        float[] v = value(which, on, s);
+        out.gait = true;
+        out.headFollow = w;
+        for (int i = 0; i < 3; i++) out.offset[i] *= 1 - w;
+        Fluid.toward(out, Bone.ROOT, w, 0, v[Y], 0);
+        Fluid.toward(out, Bone.CHEST, w, v[C], v[C + 1], v[C + 2]);
+        Fluid.toward(out, Bone.HEAD, w, v[H], v[H + 1] + v[Y], 0);
+        limb(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, w, v, A);
+        limb(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, w, v, L);
+        limb(out, Bone.RIGHT_LEG, Bone.RIGHT_SHIN, w, v, R);
+        limb(out, Bone.LEFT_LEG, Bone.LEFT_SHIN, w, v, K);
+        // On the floor, the hips are as high as the legs under them hold them (worked out, so nobody floats or sinks).
+        float ground = 1 - MathHelper.clamp(v[U] / 0.35f, 0, 1);
+        out.offset[1] += w * ground * (12 - Math.max(under(v[R], v[R + 3]), under(v[K], v[K + 3])));
+        if (v[T] != 0) Fight.tipAboutWaist(out, new Vector3f(1, 0, 0), v[T] * w);
+        if (v[W] != 0) Fight.tipAboutWaist(out, new Vector3f(0, 0, 1), v[W] * w);
+        out.headFollow = w;
+    }
+
+    private static void limb(Pose out, Bone upper, Bone lower, float w, float[] v, int at) {
+        Fluid.toward(out, upper, w, v[at], v[at + 1], v[at + 2]);
+        Fluid.toward(out, lower, w, Math.max(0, v[at + 3]), 0, 0);
+    }
+
+    private static float under(float thigh, float knee) {
+        return 6 * MathHelper.cos((float) Math.toRadians(thigh)) + 6 * MathHelper.cos((float) Math.toRadians(thigh + knee));
+    }
+
+    /** Which limb is landing it, for its light: the leg or the arm, by finisher and hit. */
+    static int limb(int which, int hit) {
+        return switch (Finisher.KINDS[which].id()) {
+            case "skyline" -> hit == 0 ? StrikeGlow.LEFT_ARM : StrikeGlow.RIGHT_ARM;
+            case "thousand_palms" -> hit % 2 == 0 ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM;
+            case "moonfall", "heavens_gate", "flash_kick" -> StrikeGlow.RIGHT_LEG;
+            default -> StrikeGlow.RIGHT_ARM;
+        };
+    }
+}

@@ -100,6 +100,7 @@ public final class KataClient implements ClientModInitializer {
             Animator.newFrame();
             Fight.guideFrame(); // the view turned where it's being guided, smoothly, a little each frame
             Fight.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false), dt);
+            Finish.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false));
             Grip.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false));
         });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Stance::render);
@@ -133,6 +134,8 @@ public final class KataClient implements ClientModInitializer {
         Frames.init();
         HudRenderCallback.EVENT.register((c, tick) -> Grip.hud(c));
         HudRenderCallback.EVENT.register((c, tick) -> Bow.hud(c));
+        HudRenderCallback.EVENT.register((c, tick) -> Finish.hud(c));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.FinishOf.ID, (payload, ctx) -> Finish.heard(payload));
         HudRenderCallback.EVENT.register((c, tick) -> Sense.hud(c));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> mc.execute(() -> {
             Deck.sendStyle();
@@ -183,6 +186,7 @@ public final class KataClient implements ClientModInitializer {
         Fight.tick(mc);
         KitClient.tick(mc);
         Grip.tick(mc);
+        Finish.tick(mc);
         Bow.tick(mc);
         Meditate.tick(mc);
         SkillsClient.tick(mc);

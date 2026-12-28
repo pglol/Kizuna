@@ -466,10 +466,26 @@ public final class Fighting {
                 ServerPlayNetworking.send(viewer, new KataNet.ActOf(p.getId(), md[0], md[1]));
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> {
+            if (Finisher.ending()) return true;
+            if (Finisher.busy(victim) && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) { // in a finisher's scene: nobody else's business
+                kataRefused = true;
+                return false;
+            }
             boolean ok = allow(victim, source, amount);
+            if (ok && finishing && striking != null && source.getAttacker() instanceof LivingEntity by) { // it's through, and it's the last one: a finisher
+                Finisher.begin(by, victim, striking);
+                kataRefused = true;
+                return false;
+            }
             if (!ok) kataRefused = true; // dodged, parried or blocked: Kata's own refusal
             return ok;
         });
+    }
+
+    /** The strike being landed ends them, if it gets through (see Finisher). */
+    private static boolean finishing;
+    static boolean finishing() {
+        return finishing;
     }
 
     /** Set when Kata itself turns a hit away (so a refused player hit isn't then forced through). */
@@ -1392,6 +1408,7 @@ public final class Fighting {
     static void strike(ServerPlayerEntity p, int packed, int target) {
         int id = packed & 0xFF;
         if (id >= MOVES.length || !p.isAlive() || p.isSpectator()) return;
+        if (Finisher.busy(p)) return; // in a finisher, either end of it
         if (juggled(p)) return; // hanging helpless in someone's air string
         if (Grapple.heldIn(p) != null) return; // caught in someone's hold: only struggling (and the elbow back) gets you out
         int[] md = KataNet.MODES.get(p.getUuid());
@@ -1569,6 +1586,7 @@ public final class Fighting {
     }
 
     static boolean land(LivingEntity by, LivingEntity t, Move m, float power, Part part, Vec3d look, net.minecraft.entity.damage.DamageSource src) {
+        if (Finisher.busy(by) || Finisher.busy(t)) return false;
         if (Meditation.untouchable(t)) return false; // settled in meditation: nothing touches them
         // Every blow carries them the way it was travelling when it met them (see drive).
         // (In the air the string keeps them in front of you, driven straight on: no sliding off to a side.)
@@ -1624,11 +1642,16 @@ public final class Fighting {
         kataRefused = false;
         refusal = 0;
         invulnerableNote = false;
+        finishing = Finisher.due(by, t, m, dmg);
+        Finisher.struck(by, t);
         try {
             hit = t.damage(src, dmg);
             // A fighter's strike that really touched another player: the game's PvP and team rules
             // don't get a say (they turned every player hit away). Creative and spectators stay untouchable.
             if (!hit && !kataRefused && t instanceof ServerPlayerEntity victim && by instanceof ServerPlayerEntity && !victim.isCreative() && !victim.isSpectator()
+                && victim.isAlive() && !guarding(victim) && finishing) {
+                Finisher.begin(by, t, m);
+            } else if (!hit && !kataRefused && t instanceof ServerPlayerEntity victim && by instanceof ServerPlayerEntity && !victim.isCreative() && !victim.isSpectator()
                 && victim.isAlive() && !guarding(victim)) {
                 var key = net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE, net.minecraft.util.Identifier.of(KataCore.ID, "strike"));
                 var type = t.getWorld().getRegistryManager().get(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).getEntry(key);
@@ -1657,8 +1680,14 @@ public final class Fighting {
             breaking = false;
             striking = null;
             strikingPart = null;
+            finishing = false;
         }
         dealt = hit;
+        if (Finisher.busy(t)) {
+            relayAround(t, KataNet.HIT, part.ordinal() | m.path().ordinal() << 2);
+            dealt = true;
+            return true;
+        }
         if (hit) Injuries.struck(t, part, power, m.heavy());
         // The finishing blow (a death, or a bout's knockout): the moment held for both of them (the world slows,
         // K.O.), and a dead body sent the way the blow drove it, as hard as it was thrown.

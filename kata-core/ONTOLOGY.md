@@ -640,3 +640,10 @@ Kata Core is the base for weapon, power and style mods: see `docs/KATA_ADDONS.md
   keeps them (`api.Skills`, saved per world) and checks every learn and use.
 - **Combat Deck**: Kata Core's schools and any combat mod's styles. A combat mod can replace the core's
   schools and decide whether its styles are known from the start or taught (`KataApi.teach`).
+
+## Finishers (`Finisher` server, `Finish` + `FinishForm` client)
+- A strike that gets through (not guarded, parried or slipped) on a player or fighter it would end, or who's already on their last legs (2.2 health or 11%), becomes a finisher: any left click, any style. Someone that low sways, outlined red, and the one who hit them last sees LEFT CLICK FINISH.
+- Nine kinds, three a style (`Finisher.KINDS`), by the style of the move that landed; each style has a quick one, picked mostly when two or more are on you. Never the same twice running if there's another.
+- Both bodies are drawn from keyed shapes (`FinishForm`); nobody can touch either during it. The last blow does the damage and sends the body the kind's way (`Finish.fling` for the ragdoll).
+- `Finisher.may` lets a mod say no (kata-mod: never your own side, and in a bout only the blow that ends it).
+- `/kata finisher <kind|any>` forces one kind, for looking at it.

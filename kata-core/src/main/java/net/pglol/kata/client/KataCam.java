@@ -69,6 +69,7 @@ public final class KataCam {
     private static boolean want(MinecraftClient mc) {
         if (mc.player == null || mc.player.isSpectator() || mc.player.isSleeping()) return false;
         load();
+        if (Finish.local()) return true; // (seen from outside, whatever you play in)
         Perspective per = mc.options.getPerspective();
         if (per == Perspective.THIRD_PERSON_FRONT) return false;
         return (cfg.thirdPerson && per == Perspective.THIRD_PERSON_BACK) || (cfg.onLockOn && Fight.locked());
@@ -101,7 +102,7 @@ public final class KataCam {
         float dt = lastFrame == 0 ? 0.016f : MathHelper.clamp((now - lastFrame) / 1000f, 0.001f, 0.1f);
         lastFrame = now;
         momentum(MinecraftClient.getInstance().player, dt);
-        return Meditate.camera(shoulder(td, dt), td, dt);
+        return Meditate.camera(Finish.camera(shoulder(td, dt), MinecraftClient.getInstance().player, td, dt), td, dt);
     }
 
     /** How far back the view eases for the move you're in (and, first person, how much wider it opens). */

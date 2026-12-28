@@ -448,8 +448,14 @@ public class Dummy extends PathAwareEntity {
                 dataTracker.set(KNOCKS, dataTracker.get(KNOCKS) + 1);
             }
         }
+        if (!getWorld().isClient && Finisher.busy(this) && !Finisher.ending()) return false;
         // Never knocked out: a hit that would finish it resets it instead.
         if (mortal) return super.damage(source, amount); // a real fighter: it can be beaten
+        if (Finisher.ending()) { // (worn down and finished, for the practice of it: good as new)
+            setHealth(getMaxHealth());
+            return super.damage(source, 0.01f);
+        }
+        if (Fighting.finishing()) return super.damage(source, amount);
         if (amount >= getHealth() - 0.5f) setHealth(getMaxHealth());
         return super.damage(source, Math.min(amount, getMaxHealth() - 1));
     }
@@ -611,6 +617,15 @@ public class Dummy extends PathAwareEntity {
         string = 0;
     }
 
+    /** Taken into a finisher: whatever it was doing is over. */
+    void staged() {
+        cancelSwing();
+        setGuard(false);
+        raiseAt = dodgeAt = -1;
+        lungeTicks = 0;
+        getNavigation().stop();
+    }
+
     void knockdown(Vec3d v) {
         knockedAt = age;
         bodyRested = false;
@@ -718,7 +733,7 @@ public class Dummy extends PathAwareEntity {
             dataTracker.set(FOE, -1);
         }
 
-        if (busy) return;
+        if (busy || Finisher.busy(this)) return;
         holdOn();
         if (Grapple.busy(this)) getNavigation().stop(); // caught in a hold (or holding one): it goes where it's taken
         else if (foe != null) fight(foe);

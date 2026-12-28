@@ -149,6 +149,21 @@ public final class KataNet {
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Server -> everyone near: a finisher begins (see Finisher): who, on whom, which, from where and which way. */
+    public record FinishOf(int by, int on, int which, double x, double y, double z, float yaw) implements CustomPayload {
+        public static final Id<FinishOf> ID = new Id<>(Identifier.of(KataCore.ID, "finish_of"));
+        public static final PacketCodec<RegistryByteBuf, FinishOf> CODEC = PacketCodec.of((v, b) -> {
+            b.writeVarInt(v.by);
+            b.writeVarInt(v.on);
+            b.writeVarInt(v.which);
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.yaw);
+        }, b -> new FinishOf(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat()));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     public static final int GUARD = 0, STRIKE = 1, STANCE = 2, GUARD_HIT = 3, GUARD_BROKEN = 4, WINDUP = 5, STAGGER = 6, PARRY = 7, KNOCKDOWN = 8, DUMMY_REST = 9, DUMMY_AT = 10, HIT = 11, BLOCKED = 12, DODGE = 13, POISE = 14, FLINCH = 15, PARRIED = 16, EVADED = 17, CHARGE = 18, AIR_HIT = 19, CONCUSS = 20, DEBUG = 21, TETHER = 22, WHIFFED = 23, SMASH_LAND = 24, INJURY = 25, AWARE = 26, DUMMY_SPLAT = 27, EMBED = 28;
     /** The meditation menu (MEDITATE: 0 off, 1 settling, 2 untouchable), F pickups, kit actions (see Kit), a grab shown. */
     public static final int MEDITATE = 40, PICKUP = 41, KIT = 42, GRAB = 43, STYLE = 44;
@@ -226,6 +241,8 @@ public final class KataNet {
      *  catches time for anyone close by. */
     public static final int FREEZE = 76;
     /** Flow, fighting several at once (see Flow). Server -> everyone seeing them (FightOf): how much they have (a), the turn, the breaker (a: who it hit). */
+    /** Server -> everyone seeing them (FightOf, a: 1 or 0): one blow from the end, open to a finisher. */
+    public static final int OPEN = 81;
     public static final int FLOW = 78, TURN = 79, BREAK = 80;
     /** How a player looks fighting, as they picked it (C2S and back out): a = three bits a part (see client Look). */
     public static final int LOOK = 77;
@@ -242,6 +259,7 @@ public final class KataNet {
         PayloadTypeRegistry.playS2C().register(ActOf.ID, ActOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Fight.ID, Fight.CODEC);
         PayloadTypeRegistry.playS2C().register(FightOf.ID, FightOf.CODEC);
+        PayloadTypeRegistry.playS2C().register(FinishOf.ID, FinishOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Rag.ID, Rag.CODEC);
         PayloadTypeRegistry.playS2C().register(RagOf.ID, RagOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Corpse.ID, Corpse.CODEC);
