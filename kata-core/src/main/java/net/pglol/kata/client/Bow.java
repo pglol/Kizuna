@@ -117,9 +117,9 @@ public final class Bow {
             asked = false;
             return;
         }
-        while (key.wasPressed()) {
-            if (mc.currentScreen != null || Grip.involved() || Rigging.active() || !mc.player.isOnGround()) continue;
-            if ((System.nanoTime() - sentAt) / 1e9f < LEN) continue;
+        if (Aura.tapped(mc, key)) {
+            if (mc.currentScreen != null || Grip.involved() || Rigging.active() || !mc.player.isOnGround()) return;
+            if ((System.nanoTime() - sentAt) / 1e9f < LEN) return;
             sentAt = System.nanoTime();
             Fight.send(KataNet.BOW, 0, 0);
         }

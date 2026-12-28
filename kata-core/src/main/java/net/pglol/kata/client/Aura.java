@@ -26,8 +26,9 @@ import java.util.Map;
 /**
  * Aura: the life in a body let out round it, on and off with a key nothing on screen ever mentions. Five ways it can
  * look and eight colours, a player's own pick (see Look). Drawn from pixels the size of a skin's (tools/fx/aura.py),
- * cut flat and hard-edged on twos, so it's anime's flame and still Minecraft's: a sheet of it behind the body, a
- * little licking up in front, a line round the body itself. It leans away from the way they move, flares as it's let
+ * cut flat and hard-edged on twos, so it's anime's flame and still Minecraft's: let go off the
+ * body all round and floating free of it (see drift), little of it across the near side, each style its own thing:
+ * rolling fire, a skin of water, long dark ribbons, broken flecks and sparks, arcs whipping round, and a line round the body itself. It leans away from the way they move, flares as it's let
  * out and again as a heavy blow is loaded, and gives their strikes its colour.
  */
 public final class Aura {
@@ -50,15 +51,24 @@ public final class Aura {
         float level, swell, wantSwell;
         Vec3d at, blow = Vec3d.ZERO;
         long frame;
+        /** What's floating off it (or the skin of water round it), and where it was let go from last. */
+        int kind = -1;
+        Strand[] strands;
+        Vec3d stood;
+        Vec3d[] rings, going;
+        long drawn;
+        double pace;
     }
 
     private static final Map<Integer, Lit> LIT = new HashMap<>();
+    /** Its own key for whoever wants one (none to begin with); otherwise the bow's, held. */
     private static KeyBinding key;
+    private static long holding;
     /** The floors it has been let out on, and their colour. */
     private static final Map<net.minecraft.block.BlockState, Integer> FLOORS = new HashMap<>();
 
     static void init() {
-        key = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.aura", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, "category.kata_core"));
+        key = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.aura_own", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "category.kata_core"));
     }
 
     static void tick(MinecraftClient mc) {
@@ -67,16 +77,33 @@ public final class Aura {
             return;
         }
         boolean mine = on(mc.player.getId());
-        while (key.wasPressed()) {
-            if (mc.currentScreen != null || mc.player.isSpectator()) continue;
-            mine = !mine;
-            heard(mc.player.getId(), mine ? 1 : 0);
-            Fight.send(KataNet.AURA, mine ? 1 : 0, 0);
-        }
+        while (key.wasPressed()) if (mc.currentScreen == null) mine = toggle(mc);
         if (mine && !mc.player.isAlive()) { // (it goes out with them)
             heard(mc.player.getId(), 0);
             Fight.send(KataNet.AURA, 0, 0);
         }
+    }
+
+    private static boolean toggle(MinecraftClient mc) {
+        boolean on = !on(mc.player.getId()) && !mc.player.isSpectator();
+        heard(mc.player.getId(), on ? 1 : 0);
+        Fight.send(KataNet.AURA, on ? 1 : 0, 0);
+        return on;
+    }
+
+    /** The bow's key, every tick: let go quickly it's a bow (true, once); held, it's the aura. */
+    static boolean tapped(MinecraftClient mc, KeyBinding bow) {
+        while (bow.wasPressed()) if (mc.currentScreen == null && holding == 0) holding = System.nanoTime();
+        if (holding == 0) return false;
+        long held = holding < 0 ? 0 : System.nanoTime() - holding;
+        if (holding > 0 && bow.isPressed() && held > 280_000_000L) {
+            holding = -1; // (done; nothing more till it's let go)
+            toggle(mc);
+        }
+        if (bow.isPressed()) return false;
+        boolean tap = holding > 0 && mc.currentScreen == null;
+        holding = 0;
+        return tap;
     }
 
     static void heard(int entity, int a) {
@@ -119,7 +146,7 @@ public final class Aura {
         Lit l = LIT.get(e.getId());
         if (l == null || l.level < 0.05f) return;
         int style = Look.of(e, Look.AURA), c = colour(e);
-        float wide = (style == SHROUD ? 0.03f : 0.02f) * l.level * (1 + 0.6f * l.swell);
+        float wide = (style == SHROUD ? 0.015f : 0.01f) * l.level * (1 + 0.6f * l.swell);
         Edge.round(vcp, wide, 0xFF000000 | (style == NIGHT ? mix(EDGE[c], BODY[c], 0.5f) : EDGE[c]), style == STORM ? 0.7f : 0.3f, null, vc -> model.render(ms, vc, 0xF000F0, OverlayTexture.DEFAULT_UV, -1));
     }
 
@@ -155,63 +182,243 @@ public final class Aura {
         float burst = l.on ? (float) (Math.exp(-s * 5.5) * Math.cos(s * 9)) : 0;
         float tall = l.level * (1 + 0.5f * burst + 0.28f * l.swell), wide = (0.35f + 0.65f * l.level) * (1 + 0.38f * burst + 0.12f * l.swell);
         double big = e.getHeight() / 1.8;
-        Vec3d to = new Vec3d(cam.x - at.x, 0, cam.z - at.z);
-        to = to.lengthSquared() < 1e-4 ? new Vec3d(1, 0, 0) : to.normalize();
-        Vec3d side = new Vec3d(-to.z, 0, to.x);
-        int f = (int) (now / 1e9 * FPS + e.getId() * 5L) & FRAMES - 1;
-        int body = style == NIGHT ? 0x0D0B13 : BODY[c], edge = style == NIGHT ? mix(EDGE[c], BODY[c], 0.5f) : EDGE[c];
-        float solid = switch (style) { case SHROUD -> 0.34f; case NIGHT -> 0.92f; case STORM -> 0.55f; default -> 0.72f; };
-        VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(SHEET));
-        MatrixStack.Entry m = ms.peek();
-        // Round the body, not a card held up to the eye: the same flame wrapped as a ring of faces standing fixed
-        // round them (turning slowly of its own accord), so walking round someone shows it from round the side,
-        // the far faces seen dimmer through the near ones. Your own isn't drawn round the eye in first person.
+        // Standing fixed round the body, a solid thing: walked round, it's seen from round there. Not drawn round your own eye.
         boolean inside = me && MinecraftClient.getInstance().options.getPerspective().isFirstPerson();
-        double r = 0.54 * wide * big;
-        if (!inside && at.add(0, 1, 0).distanceTo(cam) > r + 0.35) {
-            double spin = s * 0.35 + e.getId() * 0.9;
-            Vec3d base = at.subtract(cam);
-            ring(vc, m, base, to, r, spin, l.blow, style * 2, f, body, solid * l.level, tall * big, 1);
-            ring(vc, m, base, to, r + 0.02, spin, l.blow, style * 2 + 1, f, edge, l.level, tall * big, 1);
-        }
+        if (!inside && vcp instanceof VertexConsumerProvider.Immediate drawn) drawn.draw(); // (the body itself first: it hides whatever's drawn behind it later)
+        if (!inside) flame(vcp.getBuffer(FLOW), ms.peek().getPositionMatrix(), cam, e, l, at, style, c, now, tall, wide * big, big, me);
+        MatrixStack.Entry m = ms.peek();
         embers(vcp.getBuffer(RenderLayer.getDebugQuads()), m.getPositionMatrix(), cam, e, l, at, style, c, now, inside);
         ground(vcp.getBuffer(RenderLayer.getDebugQuads()), m.getPositionMatrix(), cam, e, l, at, style, c, s, now);
     }
 
-    /** Faces round the body, the flame's frame wrapped round them (a slice of it on each), blown over the higher it goes. */
-    private static void ring(VertexConsumer vc, MatrixStack.Entry m, Vec3d at, Vec3d toEye, double r, double spin, Vec3d blow, int row, int f, int rgb, float a, double tall, float up) {
-        int faces = 8, n = 6;
-        for (int j = 0; j < faces; j++) {
-            double a0 = spin + Math.PI * 2 * j / faces, a1 = spin + Math.PI * 2 * (j + 1) / faces;
-            Vec3d o0 = new Vec3d(Math.cos(a0) * r, 0, Math.sin(a0) * r), o1 = new Vec3d(Math.cos(a1) * r, 0, Math.sin(a1) * r);
-            // The far side is seen through the near: dimmer, so it reads as behind.
-            Vec3d out = o0.add(o1).normalize();
-            float k = out.dotProduct(toEye) > 0 ? 1 : 0.55f;
-            float u0 = (f + (float) j / faces) / FRAMES, u1 = (f + (j + 1f) / faces) / FRAMES;
-            Vec3d was0 = null, was1 = null;
-            for (int i = 0; i <= n; i++) {
-                float u = up * i / n;
-                double lean = Math.pow(u, 1.5);
-                // (narrowing in a little as it rises: a flame, not a tube)
-                double pinch = 1 - 0.18 * u;
-                Vec3d lift = new Vec3d(blow.x * lean, u * CELL * tall + Math.max(-0.5, Math.min(0.5, blow.y)) * lean, blow.z * lean);
-                Vec3d p0 = at.add(o0.multiply(pinch)).add(lift), p1 = at.add(o1.multiply(pinch)).add(lift);
-                if (was0 != null) {
-                    float v0 = (row + 1 - up * (i - 1) / n) / 10, v1 = (row + 1 - u) / 10;
-                    put(vc, m, was0, u0, v0, rgb, a * k);
-                    put(vc, m, was1, u1, v0, rgb, a * k);
-                    put(vc, m, p1, u1, v1, rgb, a * k);
-                    put(vc, m, p0, u0, v1, rgb, a * k);
+    // ---- the aura itself: it isn't drawn to a pattern, it's let go of. Each strand is what's come off one place on the body
+    // these last moments, every bit of it floating on its own way since: left below in a jump, streaming up in a fall.
+
+    /** One bit of it: where it is, how far through its life (0..1), how much there was as it came off. */
+    private static final class Bit {
+        double x, y, z, age, much;
+    }
+
+    private static final class Strand {
+        final java.util.ArrayList<Bit> bits = new java.util.ArrayList<>();
+        double since;
+    }
+
+    /** By style: how many strands, how long a bit of it lives (s), how fast it floats up, how much it wanders, half how wide it gets, how much it's carried along with the body. */
+    private static final int[] STRANDS = {32, 0, 13, 34, 14};
+    private static final double[] LIFE = {0.9, 1, 1.7, 0.75, 0.34}, RISE = {1.85, 1, 1.05, 1.9, 0.3}, WANDER = {0.85, 0, 0.42, 1.2, 0.2}, HALF = {0.18, 0, 0.13, 0.075, 0.05}, CARRY = {0.35, 0, 0.45, 0.2, 0.92};
+
+    /** Drawn in the order it's given, near ones first, each hiding what's behind: many strands, one shape with one edge. */
+    private static final RenderLayer FLOW = new RenderLayer("kata_core_aura", net.minecraft.client.render.VertexFormats.POSITION_COLOR, net.minecraft.client.render.VertexFormat.DrawMode.QUADS, 262144, false, false, () -> {
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.render.GameRenderer::getPositionColorProgram);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.disableCull();
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.depthFunc(515); // (nearer or level)
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+    }, () -> {
+        com.mojang.blaze3d.systems.RenderSystem.enableCull();
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }) { };
+
+    private static double hash(long n) {
+        n = (n ^ n >>> 31) * 0x7FB5D329728EA185L;
+        n = (n ^ n >>> 27) * 0x81DADEF4BC2DD44DL;
+        return ((n ^ n >>> 33) & 0xFFFFFF) / (double) 0x1000000;
+    }
+
+    private static double clamp(double v) {
+        return MathHelper.clamp(v, 0, 1);
+    }
+
+    /** Where on the body a strand comes off now, and how much is coming off there. */
+    private static Bit source(int style, int k, double t, Vec3d at, double big, double wide) {
+        double h1 = hash(k * 7919L + 3), h2 = hash(k * 104729L + 11), a = k * 2.399963 + 0.5 * Math.sin(t * (0.4 + 0.5 * h1) + k), h, r, much;
+        switch (style) {
+            case NIGHT -> { // (off the back and shoulders, long and unbroken)
+                h = 0.45 + 1.15 * h2;
+                r = 0.32;
+                much = 0.75 + 0.35 * Math.sin(t * (0.8 + 0.7 * h1) + k * 1.9);
+            }
+            case CINDER -> { // (flecks: a lick, a gap, a lick)
+                h = 0.15 + 1.6 * h2;
+                r = 0.3 + 0.12 * h1;
+                much = 1.7 * Math.sin(t * (7 + 6 * h1) + k * 2.7) - 0.45;
+            }
+            case STORM -> { // (whipping round, each on its own tilted hoop, one way or the other, and stopping short)
+                a = k * 2.399963 + t * (5.5 + 4.5 * h1) * (k % 3 == 0 ? -1 : 1);
+                h = 0.15 + 1.9 * (k + 0.5) / STRANDS[STORM] + (0.12 + 0.3 * h1) * Math.sin(a + k * 1.3) + 0.09 * (hash((long) (t * 45) * 31 + k) - 0.5);
+                r = 0.5 + 0.22 * h2 + 0.13 * (hash((long) (t * 45) * 17 + k) - 0.5);
+                much = 1.5 * Math.sin(t * (2.2 + 1.6 * h2) + k * 2.1) + 0.35;
+            }
+            default -> { // (more off the legs and hips than the head; swelling, sinking away, breaking off)
+                h = 0.12 + 1.6 * h2 * h2;
+                r = 0.27 + 0.1 * h1;
+                much = 0.62 + 0.55 * Math.sin(t * (2 + 2.6 * h1) + k * 2.4) + 0.3 * Math.sin(t * (5 + 3 * h2) + k * 5.1);
+            }
+        }
+        Bit b = new Bit();
+        b.x = at.x + Math.cos(a) * r * wide;
+        b.y = at.y + h * big;
+        b.z = at.z + Math.sin(a) * r * wide;
+        b.much = MathHelper.clamp(much, 0, 1.25) * (0.7 + 0.6 * h1);
+        return b;
+    }
+
+    /** A moment of it: carried a little with the body, floating up, wandering as water does, out from the body and in again above. */
+    private static void drift(Lit l, LivingEntity e, Vec3d at, int style, double t, double dt, double tall, double wide, double big) {
+        int n = STRANDS[style];
+        Vec3d moved = l.stood == null ? Vec3d.ZERO : at.subtract(l.stood);
+        if (l.strands == null || l.strands.length != n || l.kind != style || moved.lengthSquared() > 16) {
+            l.strands = new Strand[n];
+            for (int k = 0; k < n; k++) l.strands[k] = new Strand();
+            l.kind = style;
+            moved = Vec3d.ZERO;
+        }
+        l.stood = at;
+        // However fast they go it never trails more than this far behind them (a run leans it back, it isn't a comet).
+        double pace = dt > 0 ? moved.horizontalLength() / dt : 0, drop = dt > 0 ? Math.abs(moved.y) / dt : 0;
+        l.pace += (pace - l.pace) * (1 - Math.exp(-dt * 12));
+        double keep = Math.max(CARRY[style], 1 - 0.75 * big / Math.max(0.01, l.pace * LIFE[style])), keepUp = Math.max(CARRY[style], 1 - 1.5 * big / Math.max(0.01, drop * LIFE[style])), life = LIFE[style], wander = WANDER[style] * big;
+        for (int k = 0; k < n; k++) {
+            Strand s = l.strands[k];
+            double up = RISE[style] * tall * big * (0.75 + 0.5 * hash(k * 31L + 5));
+            for (Bit b : s.bits) {
+                b.age += dt / life;
+                double q = b.age, rx = b.x - at.x, rz = b.z - at.z, far = Math.max(0.05, Math.hypot(rx, rz)), out = (q < 0.3 ? 0.75 * (1 - q / 0.3) : style == NIGHT ? 0.12 : -0.5 * Math.min(1, far * 2)) * wander;
+                double vx = Math.sin(b.y * 2.3 - t * 2.9 + b.z * 1.9 + k * 0.35) + 0.6 * Math.sin(b.y * 4.7 - t * 4.3 + k), vz = Math.cos(b.y * 2.0 - t * 2.5 + b.x * 2.2 + k * 0.35) + 0.6 * Math.cos(b.y * 4.1 - t * 4.9 + k * 1.7);
+                double sway = wander * (0.25 + 0.75 * Math.min(1, q * 2)) * 0.6;
+                b.x += moved.x * keep + (vx * sway + rx / far * out) * dt;
+                b.y += moved.y * keepUp + up * (0.3 + 0.9 * Math.min(1, q * 2.5)) * (1 + 0.25 * Math.sin(t * 2.1 + k * 1.3)) * dt;
+                b.z += moved.z * keep + (vz * sway + rz / far * out) * dt;
+            }
+            while (!s.bits.isEmpty() && s.bits.get(s.bits.size() - 1).age >= 1) s.bits.remove(s.bits.size() - 1);
+            s.since += dt;
+            double gap = life / 22;
+            Bit now = source(style, k, t, at, big, wide);
+            if (s.bits.isEmpty() || s.since > gap) {
+                s.bits.add(0, now);
+                s.since = 0;
+            } else s.bits.set(0, now); // (the end that's still on the body)
+        }
+    }
+
+    private static void flame(VertexConsumer vc, Matrix4f m, Vec3d cam, LivingEntity e, Lit l, Vec3d at, int style, int c, long now, float tall, double wide, double big, boolean me) {
+        double t = now / 1e9 + e.getId() * 0.37 % 10, dt = l.drawn == 0 ? 0 : Math.min(0.06, (now - l.drawn) / 1e9);
+        l.drawn = now;
+        if (style == SHROUD) {
+            veil(vc, m, cam, l, at, c, t, dt, tall, wide, big, me);
+            return;
+        }
+        drift(l, e, at, style, t, dt, tall, wide, big);
+        double eye = at.add(0, 1, 0).distanceTo(cam), ex = (cam.x - at.x) / Math.max(0.1, eye), ez = (cam.z - at.z) / Math.max(0.1, eye);
+        int body = style == NIGHT ? 0x0D0B13 : style == STORM ? EDGE[c] : BODY[c], edge = style == NIGHT ? mix(EDGE[c], BODY[c], 0.55f) : style == STORM ? BODY[c] : EDGE[c];
+        double fine = Math.max(style == NIGHT ? 0.016 : 0.012, eye * 0.0022);
+        // The hot middle of it, then its body, then the edge set back behind them all: it only shows round the outside.
+        for (int lay = style == BLAZE || style == CINDER ? 0 : 1; lay < 3; lay++) {
+            int rgb = lay == 0 ? mix(body, edge, 0.6f) : lay == 1 ? body : edge;
+            double nearer = lay == 0 ? -0.05 : lay == 1 ? 0 : style == BLAZE ? 0.2 : 0.05;
+            for (Strand s : l.strands) {
+                int n = s.bits.size();
+                Vec3d a0 = null, b0 = null, was = null;
+                float al0 = 0;
+                for (int i = 0; i < n; i++) {
+                    Bit b = s.bits.get(i), p = s.bits.get(Math.max(0, i - 1)), q = s.bits.get(Math.min(n - 1, i + 1));
+                    Vec3d v = new Vec3d(b.x - cam.x, b.y - cam.y, b.z - cam.z), way = new Vec3d(q.x - p.x, q.y - p.y, q.z - p.z);
+                    double len = v.length(), u = Math.min(1, b.age);
+                    double shape = style == NIGHT ? Math.min(1, u * 4) * (1 - u * u) : style == STORM ? 1 - u : Math.sqrt(Math.min(1, u / 0.25)) * Math.pow(1 - u, 0.75);
+                    double w = b.much * HALF[style] * shape * Math.min(1, (n - 1 - i) / 4.0) * wide * (lay == 0 ? 0.42 : 1);
+                    if (lay == 0) w *= clamp(1.5 - u * 1.6);
+                    if (lay == 2) w = w < 0.004 ? 0 : w + fine;
+                    Vec3d side = way.crossProduct(v);
+                    side = side.lengthSquared() < 1e-9 ? was == null ? new Vec3d(1, 0, 0) : was : side.normalize();
+                    if (was != null && side.dotProduct(was) < 0) side = side.multiply(-1);
+                    was = side;
+                    Vec3d o = v.multiply(1 + nearer / Math.max(0.5, len)), a1 = o.add(side.multiply(w)), b1 = o.subtract(side.multiply(w));
+                    // Little of it across the front of them: you see who it is.
+                    double rx = b.x - at.x, rz = b.z - at.z, ahead = clamp((rx * ex + rz * ez) * 6), across = clamp((0.5 * big - Math.abs(rx * ez - rz * ex)) * 6), h = (b.y - at.y) / big;
+                    float al = (float) ((1 - (me ? 0.86 : 0.75) * ahead * across * clamp((h - 0.35) * 3) * clamp((2.05 - h) * 5)) * (lay == 1 ? style == NIGHT ? 0.93 : 0.82 : 1)) * l.level;
+                    if (i > 0 && len > 0.6) face(vc, m, a0, b0, b1, a1, rgb, (al + al0) / 2);
+                    a0 = a1;
+                    b0 = b1;
+                    al0 = al;
                 }
-                was0 = p0;
-                was1 = p1;
             }
         }
     }
 
+    // ---- Shroud: a skin of water standing off the body, hung on springs: it lags, bobs and settles, light running up it
+
+    private static final int RINGS = 18, ROUND = 30;
+
+    private static void veil(VertexConsumer vc, Matrix4f m, Vec3d cam, Lit l, Vec3d at, int c, double t, double dt, double tall, double wide, double big, boolean me) {
+        if (l.rings == null || l.kind != SHROUD || l.rings[0].distanceTo(at) > 5) {
+            l.rings = new Vec3d[RINGS + 1];
+            l.going = new Vec3d[RINGS + 1];
+            for (int i = 0; i <= RINGS; i++) {
+                l.rings[i] = at;
+                l.going[i] = Vec3d.ZERO;
+            }
+            l.kind = SHROUD;
+        }
+        for (int i = 0; i <= RINGS; i++) {
+            double u = i / (double) RINGS, pull = 150 - 105 * u;
+            // (in small steps, so it's as soft at any frame rate; the bottom hangs too, only less)
+            int steps = Math.max(1, (int) Math.ceil(dt / 0.012));
+            for (int k = 0; k < steps; k++) {
+                double d = dt / steps;
+                l.going[i] = l.going[i].add(at.subtract(l.rings[i]).multiply(pull * d)).multiply(Math.exp(-6.5 * d));
+                l.rings[i] = l.rings[i].add(l.going[i].multiply(d));
+            }
+            Vec3d off = l.rings[i].subtract(at);
+            if (off.length() > 0.95) l.rings[i] = at.add(off.normalize().multiply(0.95));
+        }
+        Vec3d[][] p = new Vec3d[RINGS + 1][ROUND + 1];
+        int[][] col = new int[RINGS + 1][ROUND + 1];
+        double high = 2.45 * tall * big;
+        for (int i = 0; i <= RINGS; i++) {
+            double u = i / (double) RINGS, h = 0.06 * big + u * high, fat = 0.6 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.85) * 0.985 + 0.02), 0.6) * (1 - 0.2 * u);
+            for (int j = 0; j <= ROUND; j++) {
+                double a = Math.PI * 2 * j / ROUND, wave = 0.05 * Math.sin(2 * a + h * 3 - t * 2.3) + 0.035 * Math.sin(3 * a - h * 4.6 + t * 1.7) + 0.03 * Math.sin(h * 6 - t * 4);
+                double r = Math.max(0.005, fat + wave * Math.min(1, fat * 3)) * wide, lift = 0.12 * u * u * Math.sin(a * 3 + t * 1.9);
+                p[i][j] = new Vec3d(l.rings[i].x - cam.x + Math.cos(a) * r + 0.1 * u * u * Math.sin(t * 1.3), l.rings[i].y - cam.y + h + lift, l.rings[i].z - cam.z + Math.sin(a) * r + 0.1 * u * u * Math.cos(t * 1.1));
+            }
+        }
+        boolean[][] near = new boolean[RINGS + 1][ROUND + 1];
+        for (int i = 0; i <= RINGS; i++) for (int j = 0; j <= ROUND; j++) {
+            Vec3d along = p[Math.min(RINGS, i + 1)][j].subtract(p[Math.max(0, i - 1)][j]), round = p[i][(j + 1) % ROUND].subtract(p[i][(j + ROUND - 1) % ROUND]), n = along.crossProduct(round);
+            double look = n.lengthSquared() < 1e-12 ? 0 : n.normalize().dotProduct(p[i][j].normalize()), h = i / (double) RINGS * 2.45, a = Math.PI * 2 * j / ROUND;
+            // Clear where it's looked straight through, bright where it's seen along its skin, thin light running up it.
+            double rim = clamp((0.62 - Math.abs(look)) / 0.4), run = clamp((Math.sin(2 * a + h * 5 - t * 4 + Math.sin(a * 3 + t)) - 0.86) * 7) * 0.45;
+            near[i][j] = new Vec3d(Math.cos(a), 0, Math.sin(a)).dotProduct(p[i][j]) < 0;
+            double al = clamp((near[i][j] ? me ? 0.07 : 0.1 : 0.3) + rim * rim * 0.85 + run * (near[i][j] ? 0.6 : 1)) * l.level;
+            col[i][j] = (int) (al * 255) << 24 | mix(BODY[c], EDGE[c], (float) clamp(rim * rim * 1.1 + run * 1.5));
+        }
+        for (int side = 0; side < 2; side++) for (int i = 0; i < RINGS; i++) for (int j = 0; j < ROUND; j++) {
+            if (near[i][j] != (side == 1) || p[i][j].lengthSquared() < 0.4) continue;
+            put(vc, m, p[i][j], col[i][j]);
+            put(vc, m, p[i][j + 1], col[i][j + 1]);
+            put(vc, m, p[i + 1][j + 1], col[i + 1][j + 1]);
+            put(vc, m, p[i + 1][j], col[i + 1][j]);
+        }
+    }
+
+    private static void put(VertexConsumer vc, Matrix4f m, Vec3d p, int argb) {
+        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(argb);
+    }
+
+    private static void face(VertexConsumer vc, Matrix4f m, Vec3d a, Vec3d b, Vec3d c, Vec3d d, int rgb, float al) {
+        int col = (int) (MathHelper.clamp(al, 0, 1) * 255) << 24 | rgb;
+        put(vc, m, a, col);
+        put(vc, m, b, col);
+        put(vc, m, c, col);
+        put(vc, m, d, col);
+    }
+
     /** Pixel embers rising off the body through the flame and turning, gone small at the top (round them, so seen from anywhere). */
     private static void embers(VertexConsumer vc, Matrix4f m, Vec3d cam, LivingEntity e, Lit l, Vec3d at, int style, int c, long now, boolean inside) {
-        int n = style == SHROUD ? 6 : style == STORM ? 16 : 11;
+        int n = style == SHROUD ? 0 : style == CINDER ? 44 : style == STORM || style == NIGHT ? 5 : 9;
         double big = e.getHeight() / 1.8;
         for (int i = 0; i < n; i++) {
             double rate = 0.55 + 0.12 * (i % 4);
@@ -221,29 +428,9 @@ public final class Aura {
             double a = i * 2.39 + lap * 1.3, r = (0.25 + 0.35 * ((i * 29 + lap * 7) % 10) / 10.0) * big;
             Vec3d p = new Vec3d(at.x + Math.cos(a + q) * r + l.blow.x * q, at.y + 0.1 + q * 2.3 * big, at.z + Math.sin(a + q) * r + l.blow.z * q);
             if (inside && p.squaredDistanceTo(cam) < 0.8) continue;
-            float z = 0.0293f * (2 - q * 1.6f) * Math.min(1, q * 6) * l.level;
+            float z = 0.0293f * (0.9f - q * 0.7f) * Math.min(1, q * 6) * l.level;
             int rgb = style == NIGHT ? 0x0D0B13 : mix(EDGE[c], BODY[c], q);
             cube(vc, m, p.subtract(cam), z, rgb, EDGE[c], a + q * 4);
-        }
-    }
-
-    /** One sheet of it, standing up square to the eye, blown over the higher it goes. (up: how much of its height; fade: gone by the top of that) */
-    private static void sheet(VertexConsumer vc, MatrixStack.Entry m, Vec3d at, Vec3d side, Vec3d blow, int row, int f, int rgb, float a, double tall, double wide, float up, boolean fade) {
-        int n = 6;
-        double half = CELL / 2 * wide;
-        Vec3d was = null;
-        for (int i = 0; i <= n; i++) {
-            float u = up * i / n;
-            double lean = Math.pow(u, 1.5);
-            Vec3d p = at.add(blow.x * lean, u * CELL * tall + Math.max(-0.5, Math.min(0.5, blow.y)) * lean, blow.z * lean);
-            if (was != null) {
-                float v0 = (row + 1 - up * (i - 1) / n) / 10, v1 = (row + 1 - u) / 10, a0 = fade ? a * (1 - (i - 1f) / n) : a, a1 = fade ? a * (1 - (float) i / n) : a;
-                put(vc, m, was.subtract(side.multiply(half)), f / (float) FRAMES, v0, rgb, a0);
-                put(vc, m, was.add(side.multiply(half)), (f + 1) / (float) FRAMES, v0, rgb, a0);
-                put(vc, m, p.add(side.multiply(half)), (f + 1) / (float) FRAMES, v1, rgb, a1);
-                put(vc, m, p.subtract(side.multiply(half)), f / (float) FRAMES, v1, rgb, a1);
-            }
-            was = p;
         }
     }
 
@@ -258,11 +445,6 @@ public final class Aura {
             c.drawTexture(SHEET, px, py, w, w, f * 64, (style * 2 + lay) * 64, 64, 64, 1024, 640);
         }
         c.setShaderColor(1, 1, 1, 1);
-    }
-
-    private static void put(VertexConsumer vc, MatrixStack.Entry m, Vec3d p, float u, float v, int rgb, float a) {
-        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, (int) (MathHelper.clamp(a, 0, 1) * 255))
-            .texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(0xF000F0).normal(m, 0, 1, 0);
     }
 
     /** Under it: a square-cut ring that runs out as it's let go, and crumbs of the floor drawn up off it, turning. */
@@ -289,7 +471,7 @@ public final class Aura {
             float q = (float) ((now / 1e9 * (0.3 + 0.05 * (i % 3)) + i * 0.618) % 1);
             long lap = (long) Math.floor(now / 1e9 * (0.3 + 0.05 * (i % 3)) + i * 0.618);
             double a = i * 2.4 + lap * 1.7, r = 0.75 + 0.5 * ((i * 37 + lap * 11) % 10) / 10.0;
-            float z = 0.0293f * (1 + (i + (int) lap) % 3) * Math.min(1, q * 8) * Math.min(1, (1 - q) * 5) * l.level; // (a pixel's half, one to three)
+            float z = 0.0293f * 0.5f * (1 + (i + (int) lap) % 3) * Math.min(1, q * 8) * Math.min(1, (1 - q) * 5) * l.level; // (a pixel's half, one to three)
             cube(vc, m, new Vec3d(at.x + Math.cos(a) * r, at.y + 0.05 + 1.5 * q * q + 0.25 * q, at.z + Math.sin(a) * r).subtract(cam), z, rgb, EDGE[c], a + q * 5);
         }
     }

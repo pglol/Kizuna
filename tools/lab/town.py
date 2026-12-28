@@ -203,15 +203,18 @@ def lines(a):
     a.type('/kfx line flash')
 def frames(a):
     """A held heavy in every impact-frame look."""
+    import subprocess, sys
+    if os.environ.get('ART'):
+        subprocess.run([sys.executable, 'deck.py', 'style', os.environ['ART']], check=True, stdout=subprocess.DEVNULL); (lab.LAB / 'LabA/kata_trace/command').write_text('deck'); a.wait(2)
     for k in (os.environ.get('FRAMES') or 'none ink negative lines duo manga star void').split():
-        a.type('/kfx frames ' + k); fresh(a); say('execute as @e[type=kata_core:dummy,name="Training dummy"] run data merge entity @s {Skill:0}'); a.wait(0.2); MARKS.append((k, time.time())); held(a)
-    a.type('/kfx frames negative')
+        k, _, way = k.partition(':'); a.type('/kfx frames ' + k); fresh(a); say('execute as @e[type=kata_core:dummy,name="Training dummy"] run data merge entity @s {Skill:0}'); a.wait(0.2); MARKS.append((k, time.time())); w = list(way); [a.down(x) for x in w]; held(a); a.release()
+    a.type('/kfx frames ' + os.environ.get('KEEP', 'negative'))
 def aura(a):
     """Every aura let out on the player's own screen and the watcher's: stood, a run, two strikes, a held heavy, then put away."""
     camera(-1.4, 0.9, 3.4)
     for n, k in enumerate((os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split()):
-        look, tint = k.split(':'); a.type('/kfx aura ' + look); a.type('/kfx aura ' + tint); fresh(a); a.wait(0.4); MARKS.append((k, time.time()))
-        a.tap('grave', then=2.2); click(a, then=0.4); click(a, then=0.5); held(a); a.down('shift', 's'); a.wait(1.1); a.release(); a.wait(0.3); a.tap('grave', then=0.6)
+        look, tint = k.split(':'); a.type('/kfx aura ' + look); a.type('/kfx aura ' + tint); a.release(); say('kata dummies clear'); go(-43.4, 64, 0.5, -90, 6); a.wait(1.2); MARKS.append((k, time.time()))
+        a.tap('v', s=0.4, then=0.9); a.turn(180, 0, 2.0); a.turn(180, 0, 2.0); a.tap('space', then=0.9); a.tap('space', then=0.9); a.down('shift', 'w'); a.wait(1.2); a.release(); a.wait(0.9); fresh(a); click(a, then=0.4); held(a); a.tap('v', s=0.4, then=0.6)
     camera()
 def bow(a):
     """A bow, seen from the front."""
