@@ -225,6 +225,8 @@ public final class KataNet {
     /** Server -> everyone seeing it (FightOf, a: ticks | 256 if it's a big one): this body held still a beat (a freeze frame); a big one
      *  catches time for anyone close by. */
     public static final int FREEZE = 76;
+    /** Flow, fighting several at once (see Flow). Server -> everyone seeing them (FightOf): how much they have (a), the turn, the breaker (a: who it hit). */
+    public static final int FLOW = 78, TURN = 79, BREAK = 80;
     /** How a player looks fighting, as they picked it (C2S and back out): a = three bits a part (see client Look). */
     public static final int LOOK = 77;
     /** Powers and skills (see net.pglol.kata.api.Skills). Server -> the player: SKILL_RANK (a: ability << 8 | rank),

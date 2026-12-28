@@ -336,13 +336,24 @@ public final class KitClient {
             if (e instanceof net.pglol.kata.Dummy d && d.talks() && !d.inFight() && d.down() <= 0) return new Target("Talk to " + d.getName().getString(), e, null);
             if (e instanceof MerchantEntity || (e instanceof LivingEntity && !(e instanceof PlayerEntity) && !(e instanceof HostileEntity)
                 && !(e instanceof net.pglol.kata.Dummy) && e.hasCustomName())) return new Target("Talk", e, null);
-            return null;
+            if (!(e instanceof net.pglol.kata.Dummy)) return null;
         }
         if (h instanceof BlockHitResult bh && h.getType() == HitResult.Type.BLOCK) {
             String l = label(mc, bh);
-            return l == null ? null : new Target(l, null, bh);
+            if (l != null) return new Target(l, null, bh);
         }
-        return null;
+        // Someone you're near and roughly facing: no need to be dead on them to say hello.
+        Entity near = null;
+        double bestTalk = 1e9;
+        for (Entity e : mc.world.getOtherEntities(mc.player, mc.player.getBoundingBox().expand(3))) {
+            if (!(e instanceof net.pglol.kata.Dummy d) || !d.talks() || d.inFight() || d.down() > 0) continue;
+            var to = e.getPos().subtract(mc.player.getPos()).multiply(1, 0, 1);
+            double far = to.length(), dot = far < 1e-3 ? 1 : to.dotProduct(net.minecraft.util.math.Vec3d.fromPolar(0, mc.player.getYaw())) / far;
+            if (far > 3 || dot < 0.75 || far * (2 - dot) > bestTalk || !mc.player.canSee(e)) continue;
+            bestTalk = far * (2 - dot);
+            near = e;
+        }
+        return near == null ? null : new Target("Talk to " + near.getName().getString(), near, null);
     }
 
     private static String label(MinecraftClient mc, BlockHitResult bh) {

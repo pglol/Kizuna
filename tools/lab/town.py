@@ -1,0 +1,112 @@
+"""Films scenes in the town (server and clients started with KATA_TOWN=1, after build.py town):  python town.py <run> <scene> [...]
+A camera goes along with whoever's tagged star (LabA if nobody). Out: runs/<run>/raw.mp4 (left LabA's view, right the camera), a sheet each."""
+import json, sys, time
+import cv2, numpy as np
+import lab, play, session
+say = session.say
+D = 'execute in kata_core:town run '
+STREET = (-43.5, 64, 0.5)  # between the school and the Budokan
+
+def camera(dx=-2.4, dy=1.2, dz=-2.0):
+    f = lab.LAB / 'server/town/datapacks/lab'; g = f / 'data/lab/function/cam.mcfunction'; g.parent.mkdir(parents=True, exist_ok=True)
+    who = '@e[tag=star,limit=1]'
+    g.write_text(f'execute as @e[tag=cam] at {who} run tp @s ~{dx} ~{dy} ~{dz} facing entity {who} eyes\nexecute unless entity {who} as @e[tag=cam] at LabA run tp @s ~{dx} ~{dy} ~{dz} facing entity LabA eyes\n')
+    t = f / 'data/minecraft/tags/function/tick.json'; t.parent.mkdir(parents=True, exist_ok=True)
+    t.write_text('{"values":["lab:cam"]}'); (f / 'pack.mcmeta').write_text('{"pack":{"pack_format":48,"description":"lab"}}')
+    say('reload', 'datapack enable "file/lab"')
+
+def go(x, y, z, yaw=0, pitch=0): say(D + f'tp LabA {x} {y} {z} {yaw} {pitch}')
+def clean(): say('execute as LabA at LabA run kata crew clear', 'execute as LabA at LabA run kata ally clear', 'tag @e remove star', 'effect give LabA minecraft:instant_health 1 10 true')
+def click(a, *way, then=0.2):
+    for k in way: a.down(k)
+    if way: a.wait(0.03)
+    a.tap('left', s=0.04, then=0.03)
+    for k in way: a.up(k)
+    a.wait(then)
+
+def jumped(a):
+    """Four of a crew on LabA: beaten on a while, then the comeback, one to the next."""
+    go(*STREET); a.wait(1.0); say('execute as LabA at LabA run kata crew sabi 4 1'); a.wait(3.2)
+    for n in range(22):  # clicks with a guard tapped now and then, a way pushed now and then
+        if n % 4 == 3: a.tap('right', s=0.12, then=0.05)
+        click(a, *(('wasd'[n // 3 % 4],) if n % 3 == 0 else ()), then=0.17)
+        if n in (11, 21): a.down('left'); a.wait(0.7); a.up('left'); a.wait(0.8)
+    a.wait(0.6); clean()
+def stand(a):
+    """An NPC jumped by a crew, on its own: does it turn it round?"""
+    go(STREET[0] - 9, 64, STREET[2], -90); a.wait(0.8); say('execute as LabA at LabA run kata ally'); a.wait(0.4)
+    say('tag @e[tag=kata_ally] add star', D + 'tp @e[tag=star] -43.5 64 0.5', 'execute as LabA at LabA run kata crew tetsu 4 1 @e[tag=star,limit=1]'); a.wait(16); clean()
+def walk(a):
+    """Down the pavement past the school and the shops."""
+    go(20, 64.5, 5.5, -90); a.wait(9); a.down('w'); a.wait(9); a.up('w'); a.wait(1)
+def yard(a):
+    go(-43.5, 64, -46, -20); a.wait(2.5); a.down('w'); a.wait(1.2); a.up('w'); a.wait(2)
+def talk(a):
+    """Up to the Budokan's steward, and a word."""
+    go(-52.5, 64.5, 3.4, 0, 0); a.wait(3); a.tap('f', then=2.6); a.tap('1', then=0.2); a.wait(3); a.tap('1', then=1)
+def cover(a):
+    """Back to a wall in the street: along it, at its end, leaning out, along to the other end, then a low one."""
+    camera(2.4, 1.0, -1.9); a.wait(2)  # (a reload holds the server up a moment)
+    for top in (67, 65, 64):
+        say(D + f'fill -48 64 3 -44 {top} 3 stone_bricks'); go(-46, 64, 2.4, 0, 5); a.wait(0.9); a.tap('q', then=0.6)
+        if top < 67: a.down('right'); a.wait(1.4); a.up('right'); a.wait(0.4)
+        a.down('a'); a.wait(1.6); a.up('a'); a.wait(0.3); a.down('right'); a.wait(1.0); a.turn(-60, s=0.4); a.wait(0.6); a.turn(60, s=0.4); a.up('right'); a.wait(0.5)
+        if top == 67: a.down('d'); a.wait(2.4); a.up('d'); a.down('right'); a.wait(1.3); a.up('right'); a.wait(0.3)
+        a.tap('q', then=0.4); say(D + 'fill -48 64 3 -44 67 3 air')
+    camera()
+def thrown(a):
+    """Back to a wall, beaten into it: does the view come round to it?"""
+    say(D + 'fill -50 64 3 -38 68 3 stone_bricks'); go(-44, 64, 1.6, 180, 5); a.wait(0.6); say('execute as LabA at LabA run kata crew sabi 3 3'); a.wait(13)
+    clean(); say(D + 'fill -50 64 3 -38 68 3 air')
+def hurled(a):
+    """The other player's heavies send LabA into a wall behind: the view on LabA's screen."""
+    b = OTHER[0]; say(D + 'fill -50 64 3 -38 68 3 stone_bricks', 'gamemode adventure LabB'); a.release(); b.enter()
+    for n in range(3):
+        say(D + 'tp LabA -44 64 2.1 180 5', D + 'tp LabB -44 64 0.2 0 5', 'effect give LabA minecraft:instant_health 1 10 true'); b.wait(0.9)
+        b.down('left'); b.wait(0.95); b.up('left'); b.wait(3.4)
+    say(D + 'fill -50 64 3 -38 68 3 air', 'gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); b.wait(0.4); b.release(); a.enter()
+OTHER = []
+def air(a):
+    """Jumping in at one of them, striking on the way: from near, from too far, and at nobody."""
+    go(-50, 64, 0.5, -90); a.wait(0.6); say('execute as LabA at LabA run kata crew sabi 1 1'); a.wait(1.2)
+    for n in range(6):
+        a.down('w'); a.wait(0.12); a.tap('space', s=0.08, then=0.12); a.tap('left', s=0.04, then=0.25); a.tap('left', s=0.04, then=0.2); a.up('w'); a.wait(0.8)
+    clean(); a.wait(0.5)
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, cover, thrown, hurled, air)}
+
+def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
+    out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
+    for s in np.linspace(t0, t1, n):
+        v.set(1, int(s * fps)); ok, f = v.read()
+        if not ok: break
+        h = f.shape[1] // 2; f = cv2.resize(f[:, :h] if half == 'A' else f[:, h:], (w, int(w * 9 / 16)), interpolation=cv2.INTER_AREA)
+        cv2.putText(f, f'{s - t0:.2f}', (6, 20), 0, 0.6, (0, 0, 255), 2); t.append(f)
+    while len(t) % cols: t.append(np.zeros_like(t[0]))
+    p = out / f'{name}_{half}.png'; cv2.imwrite(str(p), np.vstack([np.hstack(t[i:i + cols]) for i in range(0, len(t), cols)])); print(p)
+
+def main(run, names):
+    out = lab.LAB / 'runs' / run; out.mkdir(parents=True, exist_ok=True)
+    P = [play.Player(int((lab.LAB / n / 'pid').read_text())) for n in ('LabA', 'LabB')]; a, b = P; OTHER[:] = [b]
+    play.place(a, 0, 360); play.place(b, 1280, 360); camera(); clean(); go(*STREET)
+    say(D + 'gamerule doDaylightCycle false', D + 'time set 6000', 'gamerule doDaylightCycle false', 'time set 6000', 'weather clear 1000000', 'gamemode adventure LabA', 'gamemode spectator LabB', D + 'kill @e[tag=cam]', D + f'summon item_display {STREET[0]} 66 {STREET[2] - 3} {{teleport_duration:3,Tags:["cam"]}}', D + f'tp LabB {STREET[0]} 66 {STREET[2] - 3}')
+    time.sleep(1.5); say(D + 'spectate @e[tag=cam,limit=1] LabB'); session.clear_menu(b); a.enter(); session.clear_menu(a); marks, why = [], None
+    try:
+        with play.Recorder(P, out / 'raw.mp4') as r:
+            session.trace('start'); a.wait(0.3)
+            for n in names: clean(); t = r.now(); SCENES[n](a); marks.append([n, round(t, 2), round(r.now(), 2)])
+    except play.Stopped as e: why = str(e)
+    finally: a.release(); b.release(); session.trace('stop'); play.unplace(a); play.unplace(b)
+    (out / 'marks.json').write_text(json.dumps({'marks': marks, 'stopped': why})); print(marks, why or '')
+    time.sleep(1); f = max((lab.LAB / 'LabB/kata_trace').glob('*anomal*'), key=lambda x: x.stat().st_mtime, default=None)
+    if f: print('flow:', *[f'{int(l[1][:-2]) / 1000:.1f}s #{l[2]} {l[4].strip()}' for l in (x.split('\t') for x in f.read_text(errors='ignore').splitlines()) if len(l) > 4 and l[4].split()[0] in ('FLOW', 'TURN', 'BREAK', 'COVER')], sep=' | ')
+    t = max((lab.LAB / 'LabA/kata_trace').glob('trace*'), key=lambda x: x.stat().st_mtime); was = None; jumps = []
+    for l in t.open():
+        if '"who":"me"' not in l: continue
+        try: j = json.loads(l)
+        except ValueError: continue
+        v = j['vel']; sp = (v[0] ** 2 + v[2] ** 2) ** 0.5
+        if j['move'] and not j['ground']: jumps.append((round(j['ms'] / 1000, 1), round(sp * 20, 1)))
+        was = sp
+    if jumps: print('air strikes: fastest', max(x[1] for x in jumps), 'blocks a second')
+    for n, s, e in marks: sheet(run, n, s, e); sheet(run, n, s, e, half='A')
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2:])

@@ -47,6 +47,7 @@ public final class Hud {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         if (p == null || p.isSpectator() || mc.options.hudHidden) return;
+        FlowFx.hud(c);
         long now = System.nanoTime();
         float dt = last == 0 ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, 0.1f);
         last = now;

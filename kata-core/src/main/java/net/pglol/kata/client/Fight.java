@@ -10,6 +10,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.Fighting;
+import net.pglol.kata.Flow;
 import net.pglol.kata.Fighting.Move;
 import net.pglol.kata.Fighting.Path;
 import net.pglol.kata.KataNet;
@@ -1110,6 +1111,7 @@ public final class Fight {
     }
 
     static void tick(MinecraftClient mc) {
+        FlowFx.tick(mc);
         if (mc.player != null) {
             syncOut(mc.player);
             squaredUp(mc.player);
@@ -1219,6 +1221,7 @@ public final class Fight {
         }
         boolean aloft = !p.isOnGround() && !p.isTouchingWater() && !p.getAbilities().flying && Parkour.view(p).mode() == Parkour.Mode.NONE;
         dashKeys(mc, p);
+        crossTick(p);
         shedding(mc);
         if (wallRunning()) runTick(p, fresh);
         else if (startDown(mc, p, false, aloft)) { }
@@ -1300,7 +1303,7 @@ public final class Fight {
             lastEnd = clock();
         }
         guard = free && !Cover.active() && !juggled() && !Parkour.splatted() && !Grip.involved() && !net.pglol.kata.client.Move.winded() && mc.options.useKey.isPressed() && cur == null && !charging && !staggered() && !recovering() && clock() > brokenUntil;
-        if (guard && target < 0) target = pick(p, 8, 50); // raising a guard locks onto whoever's in front
+        if (guard && target < 0) target = pick(p, 8, 50, true); // raising a guard locks onto whoever's in front (not someone just standing about)
         // The guard covers the side of your stance (a left stance on the diamond guards the left); pressing
         // left or right while guarding turns it to that side instead; raised while pressing one, it's a
         // parry towards that side. Strikes coming in on the other side get round it.
@@ -1728,6 +1731,10 @@ public final class Fight {
             pendingLight = true; // too soon: it goes on the beat
             return;
         }
+        if (cross(p)) {
+            pendingLight = false;
+            return;
+        }
         // Off a sprint on the ground: the running thrust, once (a way in, not a flurry). It doesn't lock
         // on; it bends onto anyone close ahead, or goes straight.
         if (p.isSprinting() && p.isOnGround() && !airborne(p)) {
@@ -1964,19 +1971,11 @@ public final class Fight {
             }
         }
         if (Fighting.hop(m) > 0) max += 0.5; // a flying kick covers ground
-        // Free flow: in the thick of it (you've just landed one, or someone's coming at you), a strike thrown at
-        // someone further off carries you across to them: one fluid line through a crowd, strike to strike.
         int crowd = crowd(p);
-        if (!m.heavy() && m != Fighting.RUN_THRUST && crowd >= 2 && p.isOnGround() && (secs(lastStruckAt) < 1.6f || threatFromOther(p, tg))) {
-            Entity far = flowTarget(p);
-            if (far != null) {
-                double fd = far.getPos().subtract(p.getPos()).horizontalLength();
-                if (fd > 2.4 && fd < 6 && (tg == null || tg.distanceTo(p) > fd + 0.5 || tg == far)) {
-                    tg = far;
-                    max = Math.max(max, fd - (m.leg() ? 1.45 : 1.15));
-                    Afterimages.dodge(p.getId()); // the blur of it
-                }
-            }
+        if (crossed >= 0) { // carried across to them (see cross): it's them this is for
+            Entity on = p.getWorld().getEntityById(crossed);
+            if (on != null && on.isAlive()) tg = on;
+            crossed = -1;
         }
         // One on one: a strike steps you in, it doesn't fly you across to them (closing distance is your feet's job).
         // (Someone you've just hit is still going back from it: you go with them, or the next one falls short.)
@@ -2078,46 +2077,107 @@ public final class Fight {
     }
 
     private static boolean fighter(Entity e) {
-        return e != null && e.isAlive() && !Corpses.is(e.getId()) && (e instanceof PlayerEntity && !e.isSpectator() || e instanceof net.pglol.kata.Dummy dd && dd.inFight());
+        return e != null && e.isAlive() && !Corpses.is(e.getId()) && (e instanceof PlayerEntity && !e.isSpectator() || e instanceof net.pglol.kata.Dummy dd && dd.inFight() && !(MinecraftClient.getInstance().player instanceof ClientPlayerEntity me && dd.friendly(me)));
     }
 
     /** How many fighters (players, dummies) are about you, within 8 blocks: two or more is a crowd. */
     private static int crowd(ClientPlayerEntity p) {
         int n = 0;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(8))) {
-            if (!(e instanceof PlayerEntity || e instanceof net.pglol.kata.Dummy) || !e.isAlive() || e.isSpectator() || Corpses.is(e.getId())) continue;
-            if (Math.abs(e.getY() - p.getY()) > 3) continue;
+            if (!fighter(e) || Math.abs(e.getY() - p.getY()) > 3) continue; // (not friends, nor people passing by)
             n++;
         }
         return n;
     }
 
-    /** Someone other than who you're on is coming at you right now (free flow answers them). */
-    private static boolean threatFromOther(ClientPlayerEntity p, Entity on) {
-        for (Threat t : threats(p)) if (on == null || t.e().getId() != on.getId()) return true;
-        return false;
-    }
+    // ---- flow: one line through a crowd (see net.pglol.kata.Flow; an NPC does the same) ----
 
-    /** Free flow's target: the nearest fighter within 7.5 blocks, close to where you look, on your level. */
-    private static Entity flowTarget(ClientPlayerEntity p) {
+    /** Who you're being carried across to, since when; and who the strike it ends in is for. */
+    private static int crossing = -1, crossed = -1;
+    private static long crossAt;
+    private static boolean crossRan;
+
+    /**
+     * Several on you and a light pressed: pushing a way (W/A/S/D, against where you look), it's for whoever's there,
+     * near or far, in front or behind; with no way pushed it stays on who you're on, until they're down or there's
+     * nobody in reach there, and then it's the next of them. Anyone out of a step's reach, you're
+     * carried across to and the strike's thrown as you get there. True if it's taken the press.
+     */
+    private static boolean cross(ClientPlayerEntity p) {
+        int flow = FlowFx.of(p.getId());
+        if (!p.isOnGround() || crossing >= 0 || Rigging.active() || crowd(p) < 2) return false;
         Vec3d look = Vec3d.fromPolar(0, p.getYaw());
-        Entity best = null;
-        double bestScore = 1e9;
-        for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(7.5))) {
-            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || Corpses.is(e.getId())) continue;
-            if (!(e instanceof PlayerEntity || e instanceof net.pglol.kata.Dummy)) continue;
-            Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1);
-            double d = to.length();
-            if (d > 7.5 || d < 1e-3 || Math.abs(e.getY() - p.getY()) > 1.6) continue;
-            double dot = to.dotProduct(look) / d;
-            if (dot < 0.82) continue; // within about 35 degrees
-            double score = d * (1.6 - dot);
-            if (score < bestScore) {
-                bestScore = score;
-                best = e;
+        float f = p.input.movementForward, s = p.input.movementSideways;
+        boolean pushed = Math.abs(f) + Math.abs(s) > 0.3f;
+        Vec3d way = pushed ? look.multiply(f).add(new Vec3d(look.z, 0, -look.x).multiply(s)).normalize() : look;
+        if (!pushed) {
+            Entity on = p.getWorld().getEntityById(target >= 0 ? target : lastStruck);
+            if (fighter(on) && !floored(on) && on.distanceTo(p) < 3) return false;
+        }
+        Entity to = null;
+        double best = 1e9;
+        for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(8, 1.6, 8))) {
+            if (!fighter(e) || floored(e) || Math.abs(e.getY() - p.getY()) > 1.6) continue;
+            Vec3d at = e.getPos().subtract(p.getPos()).multiply(1, 0, 1);
+            double d = at.length(), dot = d < 1e-3 ? 1 : at.dotProduct(way) / d;
+            if (d > Flow.reach(flow) || pushed && dot < 0.6 || !p.canSee(e)) continue;
+            double score = pushed ? d * (2 - dot) : d * (1.6 - 0.6 * dot); // (nobody meant: the nearest, one you're looking at sooner than one behind you)
+            for (Threat t : threats(p)) if (t.e() == e) score -= 1.5;
+            if (score < best) {
+                best = score;
+                to = e;
             }
         }
-        return best;
+        if (to == null) return false;
+        crossing = to.getId();
+        crossAt = clock();
+        crossRan = false;
+        if (target >= 0) target = crossing;
+        p.setSprinting(false);
+        return true;
+    }
+
+    private static boolean floored(Entity e) {
+        if (e instanceof net.pglol.kata.Dummy d) return d.down() > 0;
+        Ragdoll rd = e instanceof LivingEntity l ? Ragdoll.of(l) : null;
+        return rd != null;
+    }
+
+    /** Every tick on the way across: quick, slowing into them, turned to them; there, the strike. */
+    private static void crossTick(ClientPlayerEntity p) {
+        if (crossing < 0) return;
+        Entity e = p.getWorld().getEntityById(crossing);
+        if (cur != null || !p.isOnGround() || e == null || !e.isAlive() || limp(p) || staggered() || flinching() || juggled() || guard || secs(crossAt) > 0.6f) {
+            crossing = -1;
+            return;
+        }
+        Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1);
+        double d = to.length();
+        float off = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - p.getYaw());
+        guidePending = off;
+        if (d > 2.5) {
+            if (!crossRan) { // the dash in, as every screen shows it
+                crossRan = true;
+                int code = DashForm.CODE;
+                air(p, code);
+                Afterimages.dodge(p.getId());
+                DODGES.put(p.getId(), new React(code, clock()));
+                send(KataNet.DODGE, code, 0);
+                p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.3f, 1.4f, false);
+            }
+            double sp = Math.min(0.72, (d - 1.3) * 0.5); // (a run in you can follow, not a blink)
+            p.setVelocity(to.x / d * sp, p.getVelocity().y, to.z / d * sp);
+            return;
+        }
+        if (Math.abs(off) > 35) return; // (round to them first: a tick or two)
+        int on = crossing;
+        crossing = -1;
+        crossed = on;
+        readyAt = 0;
+        if (secs(lastEnd) > 0.9f) chain = 0;
+        begin(p, Deck.pick(row(p), false, chain), 1);
+        crossed = -1;
+        chain++;
     }
 
     private static int lungeTotal;
@@ -2184,9 +2244,21 @@ public final class Fight {
             if (tg != null) airTarget = tg.getId();
         }
         if (tg == null || !tg.isAlive() || tg.squaredDistanceTo(p) > 7 * 7) {
-            // No one to go after: the strike still drives you on the way you face (an air strike has force).
-            Vec3d f = Vec3d.fromPolar(0, p.getYaw());
-            p.setVelocity(MathHelper.lerp(0.35, v.x, f.x * 0.38), Math.max(v.y, -0.08), MathHelper.lerp(0.35, v.z, f.z * 0.38));
+            p.setVelocity(v.x, Math.max(v.y, -0.12), v.z); // no one there: your own jump, held up a little by the strike
+            return;
+        }
+        // Jumping in at someone: the jump is yours. It goes where you jumped, the body only turns to them and drifts
+        // in a hand's breadth if they're nearly in reach. (Only a body you've already knocked up is followed: below.)
+        boolean following = !tg.isOnGround() && (tg == heldByMe(p) || tg.getId() == lastStruck && secs(lastStruckAt) < 1.5f);
+        if (!following) {
+            Vec3d gap = tg.getPos().subtract(p.getPos()).multiply(1, 0, 1);
+            double far = gap.length(), short_ = far - (cur.leg() ? 1.25 : 0.95);
+            double ease = far < 1e-3 || short_ > 1.6 ? 0 : MathHelper.clamp(short_ * 0.06, -0.05, 0.05);
+            p.setVelocity(v.x + gap.x / Math.max(far, 1e-3) * ease, Math.max(v.y, -0.12), v.z + gap.z / Math.max(far, 1e-3) * ease);
+            if (target < 0 && far > 1e-3) {
+                float diff = MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-gap.x, gap.z)) - p.getYaw());
+                if (Math.abs(diff) < 60) guide(MathHelper.clamp(diff * 0.2f, -8, 8));
+            }
             return;
         }
         // Where they'll be when this one lands (they're flying on from the last): led, not chased.
@@ -2212,7 +2284,7 @@ public final class Fight {
         Vec3d need = want.subtract(p.getPos()).multiply(1.0 / ticks);
         // Fast enough to close and to keep up with them as the last hit sends them (the second and last of a
         // string chase a flying body), never so fast it sails past: the spot is short of them, not through them.
-        double hs = Math.hypot(need.x, need.z), cap = MathHelper.clamp(Math.hypot(tgV.x, tgV.z) + 0.4, 0.6, 1.15);
+        double hs = Math.hypot(need.x, need.z), cap = MathHelper.clamp(Math.hypot(tgV.x, tgV.z) + 0.16, 0.3, 0.7);
         if (hs > cap) need = new Vec3d(need.x * cap / hs, need.y, need.z * cap / hs);
         // Gravity takes some of each tick back: allowed for, so the height is met, not fallen short of.
         double vy = MathHelper.clamp(need.y + 0.04, -0.4, 0.38);
@@ -2220,7 +2292,7 @@ public final class Fight {
         // After it lands: the follow-through carries you on after them (the same way they went), ready for
         // the next, rather than stopping dead where you hit them.
         if (after) need = need.add(new Vec3d(tgV.x, 0, tgV.z).multiply(0.5));
-        double k = after ? 0.45 : 0.75;
+        double k = after ? 0.3 : 0.4; // (bent onto their line, not snapped to it)
         p.setVelocity(MathHelper.lerp(k, v.x, need.x), MathHelper.lerp(k, v.y, vy), MathHelper.lerp(k, v.z, need.z));
         // Square up to them (a little each tick, never a snap), unless locked on (then the view is theirs).
         if (target < 0) {
@@ -2906,11 +2978,20 @@ public final class Fight {
 
     /** The best opponent to lock: alive, in range, nearest the middle of the view. */
     private static int pick(ClientPlayerEntity p, double range, double cone) {
+        return pick(p, range, cone, false);
+    }
+
+    /** Someone with no quarrel with you: a friend, or a person you could talk to, not fighting. */
+    private static boolean peaceful(ClientPlayerEntity p, Entity e) {
+        return e instanceof net.pglol.kata.Dummy d && (d.friendly(p) || d.talks() && !d.inFight());
+    }
+
+    private static int pick(ClientPlayerEntity p, double range, double cone, boolean foesOnly) {
         Vec3d look = p.getRotationVec(1);
         Entity best = null;
         double bestScore = Double.MAX_VALUE;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(range))) {
-            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || e.isInvisible()) continue;
+            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || e.isInvisible() || foesOnly && peaceful(p, e)) continue;
             Vec3d to = e.getPos().add(0, e.getHeight() * 0.6, 0).subtract(p.getEyePos());
             double d = to.length();
             if (d > range) continue;
@@ -3332,6 +3413,7 @@ public final class Fight {
 
     static void remote(int entity, int kind, int a) {
         noteEvent(entity, kind, a);
+        if (FlowFx.heard(MinecraftClient.getInstance(), entity, kind, a)) return;
         if (kind == KataNet.HOLD || kind == KataNet.GRIP || kind == KataNet.CLINCH_HIT || kind == KataNet.CLINCH_TRY || kind == KataNet.THROW_AIM) {
             Grip.heard(entity, kind, a);
             return;

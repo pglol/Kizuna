@@ -131,17 +131,18 @@ final class People {
     }
 
     /** A crew jumps someone: from all round, whoever runs it among them. */
-    static int jump(ServerPlayerEntity p, Crew c, int count, int skill) {
+    static int jump(LivingEntity p, Crew c, int count, int skill) {
+        ServerWorld w = (ServerWorld) p.getWorld();
         Random r = p.getRandom();
         double a0 = r.nextDouble() * Math.PI * 2;
         List<Dummy> all = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             Vec3d at = beside(p, a0 + Math.PI * 2 * i / count, 7);
             Person who = i < c.leaders().length && count > 2 ? in(c.leaders()[i], c) : member(r, c, skill);
-            Dummy d = make(p.getServerWorld(), at, facing(at, p.getPos()), who);
+            Dummy d = make(w, at, facing(at, p.getPos()), who);
             d.spar = true;
             d.addCommandTag("kata_crew");
-            p.getWorld().spawnEntity(d);
+            w.spawnEntity(d);
             all.add(d);
         }
         for (Dummy d : all) d.engage(p, 20 * 120);
@@ -181,7 +182,12 @@ final class People {
                 }).executes(c -> crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), 4, 2))
                     .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 12)).executes(c -> crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "count"), 2))
                         .then(CommandManager.argument("skill", IntegerArgumentType.integer(0, 3)).executes(c ->
-                            crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "skill")))))))
+                            crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "skill")))
+                            .then(CommandManager.argument("who", net.minecraft.command.argument.EntityArgumentType.entity()).executes(c -> {
+                                Crew x = crew(StringArgumentType.getString(c, "name"));
+                                return x != null && net.minecraft.command.argument.EntityArgumentType.getEntity(c, "who") instanceof LivingEntity l
+                                    ? jump(l, x, IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "skill")) : 0;
+                            }))))))
             .then(CommandManager.literal("ally").executes(c -> {
                 Dummy a = ally(c.getSource().getPlayerOrThrow(), 2);
                 c.getSource().sendFeedback(() -> Text.literal(a.getName().getString() + " is with you."), false);

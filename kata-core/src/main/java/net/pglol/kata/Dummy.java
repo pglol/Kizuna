@@ -59,6 +59,9 @@ public class Dummy extends PathAwareEntity {
     private static final TrackedData<Integer> LOOK = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> WAYS = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
 
+    /** Whose friend it is, for the screens (-1 nobody's). */
+    private static final TrackedData<Integer> FRIEND = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
+
     private BlockPos home;
     private LivingEntity foe;
 
@@ -118,6 +121,7 @@ public class Dummy extends PathAwareEntity {
     /** At this one's side: keeps near them, and fights whoever fights them. (null: on their own again) */
     public void befriend(LivingEntity e) {
         friend = e == null ? null : e.getUuid();
+        dataTracker.set(FRIEND, e == null ? -1 : e.getId());
     }
 
     public LivingEntity friend() {
@@ -127,6 +131,7 @@ public class Dummy extends PathAwareEntity {
     /** Never fought: their friend, anyone else with the same friend, and their own side. */
     public boolean friendly(LivingEntity o) {
         if (o == this) return true;
+        if (getWorld().isClient) return dataTracker.get(FRIEND) == o.getId();
         if (friend != null && o.getUuid().equals(friend)) return true;
         return o instanceof Dummy d && (!side.isEmpty() && side.equals(d.side) || friend != null && friend.equals(d.friend) || d.friend != null && d.friend.equals(getUuid()));
     }
@@ -162,6 +167,7 @@ public class Dummy extends PathAwareEntity {
     /** With a friend: whoever's on them is fought; otherwise kept up with. True if there's a friend to mind. */
     private boolean mindFriend() {
         LivingEntity f = friend();
+        dataTracker.set(FRIEND, f == null ? -1 : f.getId());
         if (f == null) return false;
         if (age % 5 == 0) {
             LivingEntity on = null;
@@ -242,6 +248,7 @@ public class Dummy extends PathAwareEntity {
         b.add(FOE, -1);
         b.add(LOOK, 0);
         b.add(WAYS, 0);
+        b.add(FRIEND, -1);
     }
 
     @Override
@@ -806,6 +813,7 @@ public class Dummy extends PathAwareEntity {
             hurtAt = age;
             if (phase == Phase.ENTER) phase(Phase.EXIT); // its entry was stuffed
         }
+        if (crossing(foe) || cross(foe)) return;
         // Ontology 4: decisions on the beat only; the body carries out the last one in between.
         if (age >= beatAt) {
             beatAt = age + beat();
@@ -898,6 +906,72 @@ public class Dummy extends PathAwareEntity {
         if (rFoeAbove && rDist < 3 && age >= jumpReadyAt && skill >= 1 && foe.getY() - getY() < 4 && random.nextFloat() < 0.5f) {
             jumpAt(foe);
         }
+    }
+
+    // ---- outnumbered (ontology 9): one line through them, strike to strike, as a player's flow is ----
+
+    private int crossTicks, crossAt, landedAt = -999;
+
+    /**
+     * Its strike's landed (or it's just met one) and there's more than one on it: on to the next of them, whoever's
+     * coming at it first, else the nearest of the others, as far as its flow carries it.
+     */
+    private boolean cross(LivingEntity foe) {
+        int flow = Flow.count(this);
+        if (flow <= 0 || swing != null || age < crossAt || !isOnGround() || down() > 0 || staggered() > 0) return false;
+        boolean done = foe instanceof Dummy fd && fd.down() > 0 || !foe.isAlive() || string <= 0 && age - landedAt < 14;
+        LivingEntity next = null;
+        double best = 1e9;
+        for (LivingEntity o : Flow.foes(this)) {
+            if (o == foe || o instanceof Dummy od && od.down() > 0 || Math.abs(o.getY() - getY()) > 1.6) continue;
+            double d = o.distanceTo(this);
+            boolean coming = o instanceof Dummy od && od.move() >= 0;
+            if (d > Flow.reach(flow) || !done && !(coming && d < 3.4 && age - landedAt < 10) || !canSee(o)) continue;
+            double score = d - (coming ? 3 : 0);
+            if (score < best) {
+                best = score;
+                next = o;
+            }
+        }
+        if (next == null) return false;
+        this.foe = next;
+        dataTracker.set(FOE, next.getId());
+        crossTicks = 12;
+        crossAt = age + 14 - 2 * skill;
+        phase(Phase.EXCHANGE);
+        string = 1 + random.nextInt(2);
+        guardHolds = 0;
+        cooldown = 0;
+        setGuard(false);
+        Flow.carry(this);
+        if (next.distanceTo(this) > 2.6) Fighting.dodgeOf(this, 5);
+        return true;
+    }
+
+    /** On its way across: fast, slowing into them, and the strike thrown as it gets there. */
+    private boolean crossing(LivingEntity foe) {
+        if (crossTicks <= 0) return false;
+        crossTicks--;
+        Vec3d to = new Vec3d(foe.getX() - getX(), 0, foe.getZ() - getZ());
+        double d = to.length();
+        if (!isOnGround() || down() > 0 || staggered() > 0 || d < 1e-3) {
+            crossTicks = 0;
+            return false;
+        }
+        getNavigation().stop();
+        if (d <= 2.5) {
+            crossTicks = 0;
+            runFacing = Float.NaN;
+            setYaw((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            read(foe);
+            attack(foe, d, false);
+            return true;
+        }
+        double sp = Math.min(0.95, (d - 1.3) * 0.7);
+        setVelocity(to.x / d * sp, getVelocity().y, to.z / d * sp);
+        velocityModified = true;
+        lastLegs = Vec3d.ZERO;
+        return true;
     }
 
     // ---- turns, when several fight one ----
@@ -1298,9 +1372,17 @@ public class Dummy extends PathAwareEntity {
     private void attack(LivingEntity foe, double d, boolean air) {
         getNavigation().stop();
         if (swing != null || cooldown > 0) return;
+        // One blow at a time, however many are in there: each to be seen, and met.
+        if (pack(foe) > 0) for (Dummy m : getWorld().getEntitiesByClass(Dummy.class, foe.getBoundingBox().expand(5), m -> m != this && m.foe == foe && m.swing != null))
+            if (m.contactAt - m.age > -5) {
+                cooldown = 3;
+                return;
+            }
         Fighting.Style s = Fighting.style("taijutsu");
         String[] picks;
-        if (air) picks = new String[] {"air_jab", "air_hook", "air_knee", "whirl_kick"};
+        boolean breaker = !air && Flow.count(this) >= Flow.FULL; // (full: the heavy that goes through all of them)
+        if (breaker) picks = d > 1.9 ? new String[] {"push_kick", "side_kick", "driving_palm"} : new String[] {"overhand", "spinning_hook_kick", "driving_palm"};
+        else if (air) picks = new String[] {"air_jab", "air_hook", "air_knee", "whirl_kick"};
         // A heavy now and then: more into a guard that's holding (to break it), when they're hurt or winded (to
         // finish), and at the end of a string; less when it's low on breath itself. Charged a while (the tell).
         else if (Fighting.poise(this) > 0.35f && random.nextFloat() < 0.14f + 0.12f * guardHolds + (rFoeBreath < 0.35f ? 0.2f : 0) + (string <= 1 ? 0.08f : 0))
@@ -1319,7 +1401,7 @@ public class Dummy extends PathAwareEntity {
         }
         // A heavy goes with more or less behind it (its own long wind-up is the tell); now and then a full one.
         int hold = 0;
-        swingPower = m.heavy() ? (random.nextFloat() < 0.2f + 0.05f * skill ? 0.85f : 0.45f + random.nextFloat() * 0.3f) : 1;
+        swingPower = breaker ? 0.95f : m.heavy() ? (random.nextFloat() < 0.2f + 0.05f * skill ? 0.85f : 0.45f + random.nextFloat() * 0.3f) : 1;
         dataTracker.set(MOVE, Fighting.id(m));
         dataTracker.set(MOVE_AT, age);
         contactAt = age + Math.max(1, Math.round(m.contact() * 20));
@@ -1356,6 +1438,11 @@ public class Dummy extends PathAwareEntity {
         // sharpens up. Every fight stays a fight.
         float lead = (dealt - taken) / Math.max(12f, dealt + taken);
         read *= MathHelper.clamp(1 - 0.35f * lead, 0.82f, 1.15f);
+        // One of several on someone: it's watching its own too, and not all there for what's coming; less, the more they're
+        // on a roll.
+        if (pack(by) > 0) read *= Math.max(0.3f, 0.62f - 0.04f * Flow.count(by));
+        // Several on it: everything it has goes into reading them, more so as it finds its flow.
+        if (Flow.foes(this).size() >= 2) read *= 1.1f + 0.04f * Flow.count(this);
         if (age - hurtAt < 14) read *= 0.45f;
         if (Fighting.poise(this) < 0.3f) read *= 0.7f;
         if (age - prevFoeStrikeAt < 12) read *= 0.8f; // strikes coming one on another
@@ -1438,7 +1525,9 @@ public class Dummy extends PathAwareEntity {
         // The limb it's drawn throwing (as every screen draws it): that's the side it comes in on.
         float before = foe.getHealth();
         Fighting.land(this, foe, m, swingPower, part, look, strikeSource(), Fighting.rightLimb(m, Fighting.TR, 0));
-        dealt += Math.max(0, before - foe.getHealth());
+        float took = Math.max(0, before - foe.getHealth());
+        if (took > 0) landedAt = age;
+        dealt += took;
     }
 
     /** Its own kind of damage: a fighter's strike, the same on every difficulty (mob attacks do nothing on Peaceful). */

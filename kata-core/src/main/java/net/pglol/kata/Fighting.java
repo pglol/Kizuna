@@ -607,6 +607,7 @@ public final class Fighting {
             knockdown(by, away.multiply(0.35).add(0, 0.24, 0));
         } else stagger(by, 18); // long enough that the counter is sure to land
         setPoise(victim, Math.min(1, poise(victim) + 0.25f));
+        Flow.defended(victim, by);
     }
 
     /** Guard stamina now: what was left at the last hit, coming back after a second's breather. */
@@ -884,6 +885,7 @@ public final class Fighting {
 
     /** Every tick: let go of whoever has floated long enough; concuss whoever a smash put into the ground. */
     static void tick(net.minecraft.server.MinecraftServer server) {
+        Flow.tick(server);
         KataCore.moveCheck = false; // never left on past a tick (it only means "checking a move right now")
         int now = server.getTicks();
         // Every few seconds, each fighter's style again (for anyone who's just come into view of them).
@@ -1009,6 +1011,7 @@ public final class Fighting {
         setPoise(victim, Math.min(1, poise(victim) + 0.15f));
         if (by != null) setPoise(by, Math.max(0, poise(by) - 0.15f));
         tell(victim, KataNet.EVADED, by != null ? by.getId() : 0); // who it was slipped from (see Contact)
+        Flow.defended(victim, by);
         if (by != null) tell(by, KataNet.WHIFFED, 0); // the one who missed feels it too (the slow-down)
         victim.getWorld().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE, SoundCategory.PLAYERS, 0.7f, 1.4f);
     }
@@ -1040,6 +1043,7 @@ public final class Fighting {
         DODGE_KIND.put(p.getUuid(), MathHelper.clamp(dir, 0, 127));
         if (DODGE_KIND.size() > 1024) DODGE_KIND.clear();
         relay(p, KataNet.DODGE, MathHelper.clamp(dir, 0, 127));
+        if (dir == 5) Flow.carry(p);
     }
 
     /** Running along a wall or down one (their game says so, and there is one by them): not falling. */
@@ -1335,6 +1339,7 @@ public final class Fighting {
     }
 
     static boolean armoured(LivingEntity t) {
+        if (Flow.carried(t)) return true;
         if (!(t instanceof ServerPlayerEntity p)) return false;
         Integer u = ARMOUR_UNTIL.get(p.getUuid());
         return u != null && p.getServer().getTicks() <= u;
@@ -1637,6 +1642,7 @@ public final class Fighting {
             tell(by, KataNet.FINISH, t.getId());
             tell(t, KataNet.FINISH, t.getId());
             if (t.isDead() || t.getHealth() <= 0) {
+                Flow.landed(by, t, m, power, counter, look);
                 Vec3d fl = new Vec3d(look.x, 0, look.z);
                 if (fl.lengthSquared() > 1e-6) fl = fl.normalize();
                 t.setVelocity(fl.multiply(0.55 + 0.5 * (m.heavy() ? power : 0.4f)).add(0, 0.28 + m.lift() * 0.4, 0));
@@ -1654,6 +1660,7 @@ public final class Fighting {
         // Just put down and getting up: not put straight back down (no keeping someone on the floor).
         boolean downs = !tanked && m.from() != From.AIR && downing && !justDowned(t, 70);
         for (Landed l : LANDED) l.landed(by, t, m, part, power, downs);
+        if (Flow.landed(by, t, m, power, counter, look) && !tanked) downs = true; // (the breaker: off their feet, whatever)
         // A fight is loud: anyone watching nearby hears the blow (and who threw it).
         if (by instanceof ServerPlayerEntity sp) Awareness.noise(sp, m.heavy() ? 14 : 9, m.heavy() ? 0.6f : 0.35f);
         // The hit's reaction, for everyone to see: where it landed, what kind of strike, from which side.

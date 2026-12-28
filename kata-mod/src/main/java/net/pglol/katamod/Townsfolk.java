@@ -98,6 +98,10 @@ final class Townsfolk {
     }
 
     private static Dummy born(ServerWorld w, Vec3d at, float yaw, Person who, Folk f) {
+        // On whatever's underfoot there (a pavement's a half step up).
+        BlockPos foot = BlockPos.ofFloored(at.x, Town.G, at.z);
+        var shape = w.getBlockState(foot).getCollisionShape(w, foot);
+        at = new Vec3d(at.x, Town.G + (shape.isEmpty() ? 0 : shape.getMax(Direction.Axis.Y)), at.z);
         Dummy d = People.make(w, at, yaw, who);
         d.life = f;
         d.mortal = f.fights; // (nobody passing by is ever killed)
