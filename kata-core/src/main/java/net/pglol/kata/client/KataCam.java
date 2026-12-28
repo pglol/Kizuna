@@ -111,7 +111,7 @@ public final class KataCam {
         var pm = Parkour.view(p).mode();
         float rollWant = 0;
         if (Fight.wallRunning()) {
-            zoomWant = Fight.runningDown() ? 1.3f : 0.7f;
+            zoomWant = Fight.runningDown() ? 0.4f : 0.7f; // (down it has a framing of its own: see fall)
             leanWant = Fight.runWall().multiply(0.3);
             // The view tilts away from the wall you run along (which side it's on, as you face).
             float yr = p.getYaw() * MathHelper.RADIANS_PER_DEGREE;
@@ -248,6 +248,57 @@ public final class KataCam {
             camYaw = MathHelper.lerpAngleDegrees(k, yaw, (float) (MathHelper.atan2(to.z, to.x) * MathHelper.DEGREES_PER_RADIAN) - 90f);
             camPitch = MathHelper.lerp(k, pitch, (float) -(MathHelper.atan2(to.y, hz) * MathHelper.DEGREES_PER_RADIAN));
         }
-        return new Cam(pos.x, pos.y, pos.z, camYaw, camPitch);
+        return fall(new Cam(pos.x, pos.y, pos.z, camYaw, camPitch), p, td, dt, k);
+    }
+
+    /** Running down a wall: how far into its own framing (0..1, even in time), since when it's been off the wall, and from which side. */
+    private static float fallNow, offFor, fallFast;
+    private static int fallSide = 1;
+    private static Vec3d fallOut = new Vec3d(0, 0, 1);
+    private static double fallLen = Double.NaN;
+
+    /**
+     * The view down a wall: swung out to one side and above, the feet on the wall and the ground coming up
+     * both in it, further back the faster it goes. Held through the kick-off, and eased home once landed.
+     */
+    private static Cam fall(Cam c, net.minecraft.client.network.ClientPlayerEntity p, float td, float dt, float k) {
+        boolean on = Fight.runningDown();
+        Vec3d mid = p.getLerpedPos(td).add(0, 1, 0);
+        if (on) {
+            offFor = 0;
+            if (fallNow <= 0) {
+                Vec3d n = Fight.runWall();
+                fallOut = new Vec3d(n.x, 0, n.z).normalize();
+                // The side the shoulder's on, unless something's in the way there and not on the other.
+                fallSide = shoulderSign() < 0 ? -1 : 1;
+                if (room(p, mid, shot(fallSide, 1)) < room(p, mid, shot(-fallSide, 1)) - 0.4) fallSide = -fallSide;
+                fallLen = Double.NaN;
+            }
+        } else offFor = p.isOnGround() ? 9 : offFor + dt;
+        boolean hold = on || fallNow > 0 && offFor < 1.3f;
+        fallNow = MathHelper.clamp(fallNow + (hold ? dt / 0.55f : -dt / 0.8f), 0, 1);
+        fallFast += ((on ? (float) MathHelper.clamp(-p.getVelocity().y / 0.95, 0, 1) : 0.5f) - fallFast) * (1 - (float) Math.exp(-dt * 3));
+        if (fallNow <= 0) return c;
+        float s = fallNow * fallNow * fallNow * (fallNow * (fallNow * 6 - 15) + 10) * k; // (no start or stop to be felt in it)
+        Vec3d off = shot(fallSide, 1 + 0.3 * fallFast);
+        double len = off.length(), ok = room(p, mid, off);
+        fallLen = Double.isNaN(fallLen) || ok < fallLen ? ok : fallLen + (ok - fallLen) * (1 - Math.exp(-dt * 4));
+        Vec3d at = mid.add(off.multiply(fallLen / len));
+        Vec3d to = mid.add(fallOut.multiply(2.6)).add(0, -3.6, 0).subtract(at);
+        float yaw = (float) (MathHelper.atan2(to.z, to.x) * MathHelper.DEGREES_PER_RADIAN) - 90f;
+        float pitch = (float) -(MathHelper.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)) * MathHelper.DEGREES_PER_RADIAN);
+        Vec3d pos = new Vec3d(c.x, c.y, c.z).lerp(at, s);
+        return new Cam(pos.x, pos.y, pos.z, MathHelper.lerpAngleDegrees(s, c.yaw, yaw), MathHelper.lerp(s, c.pitch, pitch));
+    }
+
+    /** Where that view sits, from the middle of the body. */
+    private static Vec3d shot(int side, double back) {
+        Vec3d across = new Vec3d(-fallOut.z, 0, fallOut.x); // (to the right, facing out from the wall)
+        return fallOut.multiply(0.8).add(across.multiply(2.4 * side)).add(0, 2.8, 0).multiply(back);
+    }
+
+    private static double room(net.minecraft.client.network.ClientPlayerEntity p, Vec3d from, Vec3d off) {
+        var hit = p.getWorld().raycast(new RaycastContext(from, from.add(off), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
+        return hit.getType() == HitResult.Type.MISS ? off.length() : Math.max(0.2, hit.getPos().distanceTo(from) - 0.3);
     }
 }
