@@ -443,6 +443,10 @@ public final class DummyAnim {
         }
         if (aimW == null) aimW = d.getEyePos().add(Vec3d.fromPolar(0, by).multiply(1.0)).add(0, m.leg() ? -0.75 : -0.2, 0);
         Vector3f aim = Animator.toModel(aimW, pos, by);
+        if (HookForm.fits(m)) {
+            HookForm.pose(out, m, u, c, k, 0, right, aim);
+            return;
+        }
         if (m.path() == Path.UPPER) {
             UpperForm.pose(out, m, u, c, k, 0, right, aim, d.isOnGround()); // the same body behind it as a player's
             return;

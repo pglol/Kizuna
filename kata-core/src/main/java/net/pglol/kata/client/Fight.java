@@ -253,8 +253,10 @@ public final class Fight {
     /** The air string's last strike, the kick-off (see begin). */
     private static boolean kickoff;
 
-    /** One of the kick-offs, at random: the backflip kick, the corkscrew, the whirl kick. */
+    /** The kick-off: your deck's own air finisher, or else one at random: the backflip kick, the corkscrew, the whirl kick. */
     private static Move kickoffMove() {
+        Move own = Deck.pick(Fighting.AIR, false, 2);
+        if (own != null && own.role() == Fighting.Role.FINISHER) return own; // the one in your deck
         String[][] options = {{"tenkyaku", "falling_moon"}, {"tenkyaku", "air_corkscrew"}, {"taijutsu", "whirl_kick"}};
         String[] o = options[(int) (Math.random() * options.length)];
         Fighting.Style s = Fighting.style(o[0]);
@@ -2195,6 +2197,24 @@ public final class Fight {
         LANDINGS.put(id, new Landing(was.move, stop, clock() + (long) (gap * 0.5e9)));
     }
 
+    /** Held longer than its own hit-stop: the strike it's in waits too, or it comes out of the hold with the rest of the move gone. */
+    private static void hold(int id, float stop) {
+        Landing l = LANDINGS.get(id);
+        if (l != null && !l.drawn) { // (not shown landing yet: held for this long once it is)
+            LANDINGS.put(id, new Landing(l.move, Math.max(l.stop, stop), l.at));
+            return;
+        }
+        Long held = FREEZE.get(id);
+        long now = clock(), more = now + (long) (stop * 1e9) - (held == null ? now : Math.max(now, held));
+        if (more > 0) {
+            Act act = MOVES.get(id);
+            if (act != null) MOVES.put(id, new Act(act.move, act.stance, act.power, act.start + more));
+            var me = MinecraftClient.getInstance().player;
+            if (me != null && me.getId() == id && cur != null) curStart += more;
+        }
+        freeze(id, stop);
+    }
+
     /** Before each drawing of a body: a strike on its way to the blow is drawn at it once, then held. */
     static void landing(int id) {
         Landing l = LANDINGS.get(id);
@@ -3154,7 +3174,7 @@ public final class Fight {
         if (kind == KataNet.FREEZE) {
             // A freeze frame: this body held still a beat; a big one (a string's last blow, a body bowling
             // others over) catches time for anyone close enough to be in it.
-            freeze(entity, (a & 0xFF) * 0.05f);
+            hold(entity, (a & 0xFF) * 0.05f);
             if ((a & 256) != 0 && mc.player != null && mc.world != null) {
                 Entity fe = mc.world.getEntityById(entity);
                 if (fe != null && fe.squaredDistanceTo(mc.player) < 14 * 14) {
@@ -3587,16 +3607,18 @@ public final class Fight {
                 // goes out of the turn, not after it), then carries on round while the leg comes back.
                 float ac = from + spin * 45; // (a quarter turn sent a back kick from the back stance round once more: two turns in a blur)
                 ac = ac + spin * MathHelper.floorMod(spin * (at - ac), 360f); // the next time round it's on them, at least an eighth of a turn in
-                while (spin > 0 && to < ac + 25) to += 360;
-                while (spin < 0 && to > ac - 25) to -= 360;
+                float on = Fighting.flip(m) == 3 ? 4 : 25; // (a corkscrew ends its lap about where its foot lands: not one more after it)
+                while (spin > 0 && to < ac + on) to += 360;
+                while (spin < 0 && to > ac - on) to -= 360;
                 float cT = Math.max(0.05f, m.contact()), T = Math.max(cT + 0.1f, m.length() * 0.8f);
+                float even = Math.abs(ac - from) > 260 ? 0.7f : 0.35f; // (most of a lap to get there: turned evenly, or the end of it is a blur)
                 if (s <= cT) {
                     float x = MathHelper.clamp(s / cT, 0, 1);
-                    c = from + (ac - from) * (0.35f * x + 0.65f * x * x); // winding up into it, fastest as it lands, never a flick
+                    c = from + (ac - from) * (even * x + (1 - even) * x * x); // winding up into it, fastest as it lands, never a flick
                 } else {
                     float y = MathHelper.clamp((s - cT) / (T - cT), 0, 1);
                     // On through, easing out; as fast at the start as it came in (no hitch at contact).
-                    float n = Math.abs(to - ac) < 1 ? 1 : MathHelper.clamp(1.65f * (ac - from) / cT * (T - cT) / (to - ac), 1, 3);
+                    float n = Math.abs(to - ac) < 1 ? 1 : MathHelper.clamp((2 - even) * (ac - from) / cT * (T - cT) / (to - ac), 1, 3);
                     c = ac + (to - ac) * (1 - (float) Math.pow(1 - y, n));
                 }
                 TURN.put(p.getId(), c);
@@ -3980,8 +4002,9 @@ public final class Fight {
             return;
         }
 
-        if (m.path() == Path.UPPER) {
-            UpperForm.pose(out, m, u, c, k, wind, right, aim, p.isOnGround());
+        if (m.path() == Path.UPPER || HookForm.fits(m)) {
+            if (m.path() == Path.UPPER || m.id().endsWith("hook_upper") && hit == 1) UpperForm.pose(out, m, u, c, k, wind, right, aim, p.isOnGround());
+            else HookForm.pose(out, m, u, c, k, wind, right, aim);
             if (wind <= 0) trail(p.getId(), right ? Ragdoll.RH : Ragdoll.LH, m.heavy());
             handEnds(p, out, right, td, pos, bodyYaw);
             return;
