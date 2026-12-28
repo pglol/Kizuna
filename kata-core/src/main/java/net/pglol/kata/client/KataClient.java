@@ -43,14 +43,14 @@ public final class KataClient implements ClientModInitializer {
         })));
         ClientTickEvents.END_CLIENT_TICK.register(Telemetry::tick);
         // Live tracking of every body's animation, every frame (see Telemetry).
-        // To try the looks of a blow on: /kfx line glow|ink|flash|smear, /kfx frames none|ink|negative|lines|duo.
+        // To try the looks of a blow on: /kfx line glow|ink|flash|smear, /kfx frames none|ink|negative|lines|duo|manga|star|void.
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("kfx")
             .then(ClientCommandManager.literal("line").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Edge.LINES, b))
                 .executes(c -> pick(c.getSource(), "Line", Edge.LINES, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), i -> Edge.line = i))))
             .then(ClientCommandManager.literal("frames").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Frames.LOOKS, b))
-                .executes(c -> pick(c.getSource(), "Frames", Frames.LOOKS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), i -> Frames.look = i))))
+                .executes(c -> pick(c.getSource(), "Frames", Frames.LOOKS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), Look::frames))))
             // How often a running leap off an edge is a flip.
             .then(ClientCommandManager.literal("flips").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Parkour.FLIPS, b))
@@ -158,6 +158,7 @@ public final class KataClient implements ClientModInitializer {
         }));
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             if (ctx.consumers() != null) {
+                Frames.eye(ctx.positionMatrix(), ctx.projectionMatrix());
                 Dents.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());

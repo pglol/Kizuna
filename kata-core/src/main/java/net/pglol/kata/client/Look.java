@@ -108,14 +108,23 @@ public final class Look {
                 mine[i] = CLASSIC;
                 for (int n = 0; n < kinds(i); n++) if (name(i, n).equalsIgnoreCase(k)) mine[i] = n;
             }
+            for (int n = 0; n < Frames.LOOKS.length; n++) if (o.has("frames") && Frames.LOOKS[n].equalsIgnoreCase(o.get("frames").getAsString())) Frames.look = n;
         } catch (Exception ignored) { // (unreadable: as it was)
         }
+    }
+
+    /** Which drawing a big blow lands as (only on your own screen). */
+    static void frames(int look) {
+        load();
+        Frames.look = look;
+        save();
     }
 
     private static void save() {
         try {
             Map<String, String> o = new LinkedHashMap<>();
             for (int i = 0; i < PARTS; i++) o.put(PART[i].toLowerCase(), name(i, mine[i]).toLowerCase());
+            o.put("frames", Frames.LOOKS[Frames.look]);
             Files.createDirectories(file().getParent());
             Files.writeString(file(), new GsonBuilder().setPrettyPrinting().create().toJson(o));
         } catch (Exception ignored) {
