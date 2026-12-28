@@ -82,6 +82,12 @@ def hurled(a):
         say(D + 'tp LabA -44 64 2.1 180 5', D + 'tp LabB -44 64 0.2 0 5', 'effect give LabA minecraft:instant_health 1 10 true'); b.wait(0.9)
         b.down('left'); b.wait(0.95); b.up('left'); b.wait(3.4)
     say(D + 'fill -50 64 3 -38 68 3 air', 'gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); b.wait(0.4); b.release(); a.enter()
+def budokan(a):
+    """Round the Budokan, floating (on foot the mat opens its menu): lobby, over the mat, mat level, the stands, the way in."""
+    say('gamemode spectator LabA')
+    for x, y, z, yaw, pitch in ((-50, 67, 80, 180, 5), (-50, 74, 66, 180, 35), (-50, 66, 60, 180, 5), (-68, 74, 50, -90, 25), (-50, 66, 40, 0, 5), (-42, 66, 78, 120, 5)):
+        go(x, y, z, yaw, pitch); a.wait(1.7)
+    say('gamemode adventure LabA')
 OTHER = []
 def air(a):
     """Jumping in at one of them, striking on the way: from near, from too far, and at nobody."""
@@ -89,7 +95,7 @@ def air(a):
     for n in range(6):
         a.down('w'); a.wait(0.12); a.tap('space', s=0.08, then=0.12); a.tap('left', s=0.04, then=0.25); a.tap('left', s=0.04, then=0.2); a.up('w'); a.wait(0.8)
     clean(); a.wait(0.5)
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air)}
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
