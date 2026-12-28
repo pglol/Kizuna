@@ -317,6 +317,7 @@ public final class KataCam {
             wallAt = System.nanoTime();
             wallMid = mid = real;
             Fight.slowDown();
+            Frames.from(wallOut.multiply(-1));
             ImpactFrames.hit(real, 1.5f, ImpactFrames.VICTIM);
             ImpactFrames.jolt(wallSide * 5, -4, 1.6f);
         }

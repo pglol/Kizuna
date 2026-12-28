@@ -64,6 +64,7 @@ final class SlamCam {
         float s = mine ? 1 : (float) (1 - d / 14);
         ImpactFrames.jolt(0, (second ? 7 : 4.5f) * s, second ? 1.5f : 1);
         if (mine) {
+            Frames.from(new Vec3d(0, -1, 0));
             ImpactFrames.hit(where, second ? 1.5f : 0.8f, mc.player.getId() == by ? ImpactFrames.ATTACKER : ImpactFrames.VICTIM);
             if (second) Fight.slowDown();
         }

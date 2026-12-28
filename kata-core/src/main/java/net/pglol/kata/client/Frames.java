@@ -14,13 +14,15 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
  * Impact frames as they're cut into a fight scene: for a few drawn beats (a twentieth of a second each) the picture
  * itself is redrawn, in ink, in negative, torn by speed lines, or in two colours, with the lines closing on where the
  * blow landed. Three of them (manga, star, void) draw the two fighters themselves: white paper and pencil, a cross of
- * light with the shade scribbled in, black scratched out round a white line. Only for the two in it, and only for heavies (see ImpactFrames.hit).
+ * light with the shade scribbled in, black scratched out round a white line. In every one the blow is seen coming: the
+ * fist or the foot, big, on the way it really took, its streaks behind it, and every line on the page running its way. Only for the two in it, and only for heavies (see ImpactFrames.hit).
  */
 final class Frames {
     private Frames() {}
@@ -47,6 +49,149 @@ final class Frames {
         where = pos;
         beats = look == MANGA ? 5 : strength >= 0.9f ? 4 : 3;
         hot = mine ? 0xFF7A2E : 0x5AA9FF;
+        path(pos, mine);
+        hint = null;
+    }
+
+    // ---- the blow itself: where it came from, so it can be seen coming
+
+    private record Step(Vec3d at, long time) { }
+
+    private static final java.util.Map<Integer, java.util.ArrayDeque<Step>> STRIKES = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Boolean> LEGS = new java.util.HashMap<>();
+    private static final int POINTS = 8;
+    private static final Vec3d[] way = new Vec3d[POINTS];
+    private static Vec3d along = new Vec3d(0, 0, 1), hint;
+    /** 0 nothing to draw at the head of it (a body thrown), 1 a fist, 2 a foot. */
+    private static int head;
+
+    /** Every frame of a strike going out: where its fist or foot is. */
+    static void strike(int id, Vec3d tip, boolean leg) {
+        var q = STRIKES.computeIfAbsent(id, k -> new java.util.ArrayDeque<>());
+        long now = Util.getMeasuringTimeMs();
+        if (!q.isEmpty() && now - q.peekLast().time > 120) q.clear(); // (another strike)
+        q.addLast(new Step(tip, now));
+        while (q.size() > 60 || now - q.peekFirst().time > 260) q.removeFirst();
+        LEGS.put(id, leg);
+        if (STRIKES.size() > 64) {
+            STRIKES.clear();
+            LEGS.clear();
+        }
+    }
+
+    /** The next one isn't a limb but a body going this way. */
+    static void from(Vec3d dir) {
+        hint = dir.normalize();
+    }
+
+    /** The way it came: the last of the path the limb took, carried on back the way it was going till it's long enough to see. */
+    private static void path(Vec3d pos, boolean mine) {
+        long now = Util.getMeasuringTimeMs();
+        java.util.List<Vec3d> back = new java.util.ArrayList<>();
+        head = 0;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        // (hit straight into a wall: it's the fist that's seen, not the wall)
+        if (hint != null && STRIKES.values().stream().anyMatch(q -> !q.isEmpty() && now - q.peekLast().time < 260 && q.peekLast().at.squaredDistanceTo(pos) < 5)) hint = null;
+        if (hint == null) {
+            Integer who = null;
+            double best = 9;
+            for (var s : STRIKES.entrySet()) {
+                if (s.getValue().isEmpty() || now - s.getValue().peekLast().time > 450) continue;
+                double d = s.getValue().peekLast().at.squaredDistanceTo(pos) + (mine == (s.getKey() == mc.player.getId()) ? 0 : 4);
+                if (d < best) {
+                    best = d;
+                    who = s.getKey();
+                }
+            }
+            if (who != null) {
+                head = LEGS.getOrDefault(who, false) ? 2 : 1;
+                for (var it = STRIKES.get(who).descendingIterator(); it.hasNext(); ) {
+                    Vec3d p = it.next().at;
+                    if (back.isEmpty() || back.get(back.size() - 1).squaredDistanceTo(p) > 0.01) back.add(p);
+                }
+            }
+        }
+        if (back.isEmpty()) back.add(pos);
+        Vec3d tip = back.get(0), dir = hint;
+        if (dir == null) {
+            Vec3d chest = null;
+            if (mine) chest = mc.player.getEyePos().add(0, -0.3, 0);
+            Vec3d went = back.size() > 1 ? tip.subtract(back.get(Math.min(back.size() - 1, 4))) : Vec3d.ZERO, to = chest == null ? went : pos.subtract(chest);
+            dir = went.normalize().add(to.normalize().multiply(0.6));
+            dir = dir.lengthSquared() < 0.01 ? mc.player.getRotationVector().multiply(mine ? 1 : -1) : dir.normalize();
+        }
+        along = dir;
+        // (an even string of points, the last one the fist)
+        double step = 0.4;
+        way[POINTS - 1] = tip;
+        int i = 0;
+        Vec3d last = tip, going = dir;
+        for (int k = POINTS - 2; k >= 0; k--) {
+            double left = step;
+            while (left > 1e-4) {
+                if (i + 1 < back.size()) {
+                    Vec3d to = back.get(i + 1).subtract(last);
+                    double len = to.length();
+                    if (len > 1e-4) going = to.multiply(-1 / len);
+                    if (len <= left) {
+                        last = back.get(++i);
+                        left -= len;
+                        continue;
+                    }
+                }
+                last = last.subtract(going.multiply(left));
+                left = 0;
+            }
+            way[k] = last;
+        }
+    }
+
+    /** All of that on the screen, for the drawing. */
+    private static void coming(MinecraftClient mc) {
+        Vec3d cam = mc.gameRenderer.getCamera().getPos();
+        float focal = seen.m11() * 0.5f, wide = seen.m00() * 0.5f * mc.getWindow().getFramebufferWidth() / mc.getWindow().getFramebufferHeight();
+        float[] v = new float[32];
+        for (int i = 0; i < POINTS; i++) {
+            Vec3d r = way[i].subtract(cam);
+            org.joml.Vector3f p = turned.transformPosition(new org.joml.Vector3f((float) r.x, (float) r.y, (float) r.z));
+            boolean front = p.z < -0.45f;
+            float u = i / (POINTS - 1f), thick = (0.05f + 0.24f * u * u) ; // (its streaks; none once it's gone by, in the looks where it only flashes past)
+            v[i * 4] = front ? p.x / -p.z * wide : 0;
+            v[i * 4 + 1] = front ? p.y / -p.z * focal : 0;
+            v[i * 4 + 2] = front ? look < MANGA && Util.getMeasuringTimeMs() - at > 2 * BEAT ? 0 : Math.min(head == 0 ? 0.075f : 0.14f, thick * focal / -p.z) : 0;
+            v[i * 4 + 3] = front ? 1 : 0;
+        }
+        for (int k = 0; k < 2; k++) program.getUniformOrDefault("Way" + k).set(new org.joml.Matrix4f().set(java.util.Arrays.copyOfRange(v, k * 16, k * 16 + 16)));
+        // Where lines running its way meet on the screen: at the fist, coming or going; a long way off it, straight across.
+        org.joml.Vector3f d = turned.transformDirection(new org.joml.Vector3f((float) along.x, (float) along.y, (float) along.z));
+        float z = Math.abs(d.z) < 0.12f ? d.z < 0 ? -0.12f : 0.12f : d.z, mx = d.x / -z * wide, my = d.y / -z * focal, off = (float) Math.hypot(mx - v[28], my - v[29]);
+        float keep = MathHelper.clamp((off - 0.7f) / 0.8f, 0, 1);
+        program.getUniformOrDefault("Blow").set(v[28] + (mx - v[28]) * keep, v[29] + (my - v[29]) * keep, (float) head, 0f);
+        // The fist and the arm behind it (or the sole and the shin): the panel's own, coming out of the page at whoever's
+        // looking, whichever side of it they're on, off the way it really came. Bigger every beat, then it's landed.
+        float t = (Util.getMeasuringTimeMs() - at) / (float) BEAT, k = Math.min(1, t / 3.2f), far = 3.1f - 2.0f * k * (2 - k);
+        float cx = MathHelper.clamp(v[28], -0.45f, 0.45f), cy = MathHelper.clamp(v[29], -0.22f, 0.22f), sx = v[28] - v[16], sy = v[29] - v[17], len = (float) Math.hypot(sx, sy);
+        if (len < 0.02f) {
+            sx = 0.5f;
+            sy = 0.35f;
+        } else {
+            sx *= (head == 2 ? 1.05f : 0.62f) / len;
+            sy *= (head == 2 ? 1.05f : 0.62f) / len;
+        }
+        Vec3d go = new Vec3d(sx, sy, 1.15).normalize(), side = new Vec3d(Math.cos(sx * 0.3), -Math.sin(sx * 0.3), 0), up = go.crossProduct(side).normalize();
+        side = up.crossProduct(go).normalize();
+        Vec3d tip = new Vec3d(cx / wide * far, cy / focal * far, -far);
+        boolean leg = head == 2;
+        block("Fist", tip, side.multiply(leg ? 0.19 : 0.26), up.multiply(leg ? 0.35 : 0.25), go.multiply(leg ? 0.12 : 0.25));
+        block("Arm", tip.subtract(go.multiply(leg ? 1.0 : 1.2)).subtract(leg ? up.multiply(0.2) : Vec3d.ZERO), side.multiply(leg ? 0.17 : 0.2), up.multiply(leg ? 0.17 : 0.2), go.multiply(0.95));
+        program.getUniformOrDefault("Lens").set(wide, focal);
+        if (keep < 0.5f) program.getUniformOrDefault("Blow").set(cx, cy, look < MANGA && t > 2 ? 0f : head, 0f);
+        else program.getUniformOrDefault("Blow").set(v[28] + (mx - v[28]) * keep, v[29] + (my - v[29]) * keep, look < MANGA && t > 2 ? 0f : head, 0f);
+    }
+
+    private static void block(String name, Vec3d at, Vec3d x, Vec3d y, Vec3d z) {
+        org.joml.Matrix4f own = new org.joml.Matrix4f((float) x.x, (float) x.y, (float) x.z, 0, (float) y.x, (float) y.y, (float) y.z, 0, (float) z.x, (float) z.y, (float) z.z, 0, (float) at.x, (float) at.y, (float) at.z, 1);
+        program.getUniformOrDefault(name).set(own.invert());
     }
 
     /** How the world was looked at, the last time it was drawn (every shake, tilt and zoom in it). */
@@ -118,6 +263,7 @@ final class Frames {
         program.getUniformOrDefault("Spot").set(o[0] / mc.getWindow().getScaledWidth(), 1 - o[1] / mc.getWindow().getScaledHeight(), (float) w, (float) h);
         program.getUniformOrDefault("Hot").set((hot >> 16 & 255) / 255f, (hot >> 8 & 255) / 255f, (hot & 255) / 255f);
         if (look >= MANGA) bodies(mc);
+        coming(mc);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableBlend();
