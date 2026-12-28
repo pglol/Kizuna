@@ -115,12 +115,12 @@ def lines(a):
         a.type('/kfx line ' + k); fresh(a); MARKS.append((k, time.time()))
         for _ in range(3): click(a, then=0.34)
         a.wait(0.4); fresh(a); MARKS.append((k + '+', time.time())); held(a)
-    a.type('/kfx line ink')
+    a.type('/kfx line flash')
 def frames(a):
     """A held heavy in every impact-frame look."""
     for k in (os.environ.get('LOOKS') or 'none ink negative lines duo').split():
         a.type('/kfx frames ' + k); fresh(a); MARKS.append((k, time.time())); held(a)
-    a.type('/kfx frames ink')
+    a.type('/kfx frames negative')
 def bow(a):
     """A bow, seen from the front."""
     go(-43.5, 64, 0.5, 180, 5); a.wait(1.0); a.tap('v'); a.wait(2.6)

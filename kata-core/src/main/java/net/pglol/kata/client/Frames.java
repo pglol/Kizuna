@@ -26,7 +26,7 @@ final class Frames {
 
     static final int NONE = 0, INK = 1, NEGATIVE = 2, LINES = 3, DUO = 4;
     static final String[] LOOKS = {"none", "ink", "negative", "lines", "duo"};
-    static int look = INK;
+    static int look = NEGATIVE;
 
     private static final int BEAT = 50;
     private static ShaderProgram program;

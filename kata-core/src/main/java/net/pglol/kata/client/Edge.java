@@ -25,7 +25,7 @@ final class Edge implements VertexConsumer {
     /** What a strike's line looks like: none (the old glow), ink, a flash, a smear. */
     static final int GLOW = 0, INK = 1, FLASH = 2, SMEAR = 3;
     static final String[] LINES = {"glow", "ink", "flash", "smear"};
-    static int line = INK;
+    static int line = FLASH;
 
     private record Quad(Vector3f[] p, Vector3f n) { }
 

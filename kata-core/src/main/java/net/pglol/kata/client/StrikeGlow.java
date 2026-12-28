@@ -67,7 +67,7 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
                 Edge.round(vcp, 0.055f * big * k, (int) (255 * k) << 24 | g.rgb, 0.4f, null, limb);
             }
             case Edge.FLASH -> { // nothing much till it goes; then white hot, and its colour round that
-                float f = (g.out ? k : 0.25f * k) * (g.heavy ? 0.75f : 1);
+                float f = (g.out ? k : (g.heavy ? 0.5f : 0.25f) * k) * (g.heavy ? 0.8f : 1);
                 Edge.round(vcp, 0.022f * big * f, 0xFFFFFFFF, 0, null, what);
                 Edge.round(vcp, 0.06f * big * f, (int) (230 * f) << 24 | g.rgb, 0, null, what);
             }
