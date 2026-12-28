@@ -109,6 +109,36 @@ def fresh(a):
     """A new dummy in front (one that's been hit fights back), out of its smoke."""
     a.release(); say('kata dummies clear'); go(-43.4, 64, 0.5, -90, 6); a.wait(0.15); say('execute as LabA at LabA run kata dummy'); a.wait(2.5)
 def held(a): a.down('left'); a.wait(1.05); a.up('left'); a.wait(1.1)
+def grab(a, others=0):
+    """A dummy caught, worn down and dragged by the head, `others` more standing round where it'll come down."""
+    a.release(); say('kata dummies clear'); go(-49, 64, 0.5, 90, 6); a.wait(4.8 if MARKS else 0.3); say('execute as LabA at LabA run kata dummy'); a.wait(1.2)
+    say(D + 'execute at @e[name="Training dummy",limit=1] run tp LabA ~1.3 64 ~ 90 6'); a.wait(0.35)
+    a.down('right'); a.wait(0.12); a.tap('left', s=0.04, then=0.35); a.up('right'); a.wait(0.25)
+    for _ in range(3): a.tap('left', then=0.55)
+    a.tap('g', then=0.3); go(-49, 64, 0.5, 90, 6); a.wait(0.5)
+    say(*[D + f'summon kata_core:dummy {x} 64 {z}' for x, z in ((-50.6, 1.7), (-50.8, -0.9), (-51.8, 0.6))[:others]] if others < 3 else [D + f'summon kata_core:dummy {x} 64 {z} {{NoAI:1b}}' for x, z in ((-53.4, -1.0), (-54.6, -1.9), (-55.0, -0.6))]); a.wait(0.9 if others else 0.3)
+def toss(a, wind=0.8): a.down('right'); a.wait(0.35); a.down('left'); a.wait(wind); a.up('left'); a.wait(0.1); a.up('right')
+def slams(a):
+    """Two slams running, with two stood where they land; one slam and then a full throw into a wall; a throw down the open street; a throw into two others."""
+    want = (os.environ.get('SLAMS') or 'two wall open crowd').split(); camera(-3.0, 1.5, -2.8)
+    if 'two' in want: grab(a, 2); MARKS.append(('two', time.time())); a.tap('left', then=1.15); a.tap('left', then=4.6)
+    if 'wall' in want: say(D + 'fill -58 64 -3 -58 69 4 stone_bricks'); grab(a); MARKS.append(('wall', time.time())); a.tap('left', then=1.1); toss(a); a.wait(4.6); say(D + 'fill -58 64 -3 -58 69 4 air')
+    if 'open' in want: grab(a); MARKS.append(('open', time.time())); camera(-1.2, 1.5, -3.2); say('tag @e[name="Training dummy"] add star'); toss(a); a.wait(5); camera(-3.0, 1.5, -2.8)
+    if 'crowd' in want: grab(a, 3); MARKS.append(('crowd', time.time())); toss(a, 0.5); a.wait(4.5)
+    if 'ups' in want: # thrown down the open street a few times, the camera by whoever was thrown, to see them get up
+        camera(-1.0, 1.0, -2.4)
+        for n in range(4): grab(a); MARKS.append((f'ups{n}', time.time())); say('tag @e[name="Training dummy"] add star'); toss(a, 0.25); a.wait(3.4)
+    say('kata dummies clear'); camera()
+def chase(a):
+    """Flat out down the open street with two of a crew behind: do they keep up? (chase.py measures it.)"""
+    camera(-5, 3.2, 2.5); go(-49, 64, 0.5, 90, 4); a.wait(0.8); say('execute as LabA at LabA run kata crew sabi 2 2'); a.wait(1.5); go(-55, 64, 0.5, 90, 4); a.wait(0.4)
+    MARKS.append(('run', time.time())); a.down('shift', 'w'); a.wait(7); a.release(); a.wait(1.5); clean(); camera(); go(*STREET)
+def floored(a):
+    """Knocked down again and again with three of a crew round LabA, who does nothing about it: what lands while down?"""
+    camera(-2.6, 1.8, 2.6); go(*STREET); a.wait(0.8); say('execute as LabA at LabA run kata crew sabi 3 2'); a.wait(2.5)
+    for n in range(4):
+        say('effect give LabA minecraft:instant_health 1 10 true'); a.wait(6)
+    clean(); camera()
 def lines(a):
     """The same string, then a held heavy, in every outline look, on the player's own screen."""
     for k in (os.environ.get('LOOKS') or 'glow ink flash smear').split():
@@ -289,7 +319,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads)}
+SCENES = {f.__name__: f for f in (chase, floored, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
