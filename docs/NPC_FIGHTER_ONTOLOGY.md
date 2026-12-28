@@ -85,6 +85,9 @@ It only starts an exchange on **initiative** or an **opening**:
 | `step-up` | jump 0.42 | A one-block rise ahead. |
 | `climb` | jump 0.62 | A two-block wall with room on top, when the way on is over it. |
 | `leap` | jump 0.42, run ×1.35 | A drop or gap ahead with ground beyond, while running. |
+| `dash` | 0.98 falling to 0.12 over 5 ticks | Going in from outside the pocket; now and then out of an exchange, back or to a side. Needs breath, then a second or two before the next. |
+| `wall-climb` | jump 0.42, catch, launch up to 1.1 | They're more than 2.4 above and a wall of 3 or more stands in the way: caught, held a beat, launched off upward, caught again, over the top. Never run straight up. |
+| `wall-down` | 0.3 building to 0.9 | They're more than 2.4 below and there's a drop of 4 or more ahead: run down its face, kicked off into a roll. |
 
 Its feet are its own: in combat it never uses vanilla pathfinding (that's only for `GONE`). Velocity
 is set as a player's input would set it (accelerating, not teleporting), and in the air it keeps its

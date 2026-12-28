@@ -643,6 +643,7 @@ public class Dummy extends PathAwareEntity {
         foughtAt = age;
         face(foe);
         if (age < reelUntil || Grapple.busy(this) || Fighting.juggled(this)) {
+            offWall();
             getNavigation().stop(); // reeling, caught in a hold, or knocked up in an air string: it goes where it's sent
             return;
         }
@@ -664,7 +665,9 @@ public class Dummy extends PathAwareEntity {
         Band b = band(rDist);
         if (swing != null) return; // mid-strike: the strike finishes first
         if (!isOnGround()) return;
-        if (b == Band.GONE || b == Band.OUTSIDE && phase != Phase.RECOVER) {
+        // (Up on something, or down off it: getting to them comes first, however near they look from above.)
+        boolean level = Math.abs(foe.getY() - getY()) < 2.4 || !foe.isOnGround();
+        if (b == Band.GONE || !level || b == Band.OUTSIDE && phase != Phase.RECOVER) {
             phase(Phase.CHASE);
             return;
         }
@@ -774,6 +777,24 @@ public class Dummy extends PathAwareEntity {
         Vec3d in = to.lengthSquared() > 1e-4 ? to.normalize() : Vec3d.fromPolar(0, getYaw());
         Vec3d side = new Vec3d(-in.z, 0, in.x).multiply(circle);
         if (cooldown > 0) cooldown--;
+        if (wall != 0) {
+            wallTick();
+            return;
+        }
+        if (rollOut && isOnGround()) { // down off a wall: into a roll, on its feet out of it
+            rollOut = false;
+            Fighting.dodgeOf(this, 80 + 9);
+            cooldown = Math.max(cooldown, 12);
+        }
+        if (dashTicks > 0 && isOnGround()) {
+            // The dash carries it (a player's: the same length, the same look).
+            double sp = DASHES[DASHES.length - dashTicks--];
+            if (dashDir.dotProduct(in) > 0.7) sp = Math.min(sp, Math.max(0, d - 1.5) * 0.7);
+            setVelocity(dashDir.x * sp, getVelocity().y, dashDir.z * sp);
+            velocityModified = true;
+            lastLegs = Vec3d.ZERO;
+            return;
+        }
         if (!isOnGround()) {
             if (swing == null && d < 2.6 && airCooldown <= 0) attack(foe, d, true);
             legs(Vec3d.ZERO, 0, false);
@@ -786,13 +807,19 @@ public class Dummy extends PathAwareEntity {
         getNavigation().stop();
         switch (phase) {
             case CHASE -> {
-                if (d > OUTSIDE_R || !canSee(foe)) {
+                double up = foe.getY() - getY();
+                if (Math.abs(up) >= 2.4 && age % 20 == 0) {
+                    // Making for a wall or an edge and getting nowhere (something's in the way): a way round, for a bit.
+                    if (getPos().subtract(lastSpot).horizontalLength() < 0.6) roundUntil = age + 60;
+                    lastSpot = getPos();
+                }
+                if (Math.abs(up) < 2.4 ? d > OUTSIDE_R || !canSee(foe) : age < roundUntil && !wallWay(in, up)) {
                     // Out of sight or far: a path to them, at a run.
                     if (age % 10 == 0) getNavigation().startMovingTo(foe, 2.1); // a run's pace along the path
                     setSprinting(true);
                     Vec3d pv = getVelocity();
                     runFacing = pv.horizontalLengthSquared() > 0.004 ? (float) Math.toDegrees(Math.atan2(-pv.x, pv.z)) : Float.NaN;
-                } else legs(in, d > FRINGE_R ? RUN : WALK + 0.05, true);
+                } else if (wall == 0 && !wallWay(in, up)) legs(in, d > FRINGE_R || Math.abs(up) > 2.4 ? RUN : WALK + 0.05, true);
             }
             case NEUTRAL, RECOVER -> {
                 // In and out of the edge of their reach, round them.
@@ -805,6 +832,7 @@ public class Dummy extends PathAwareEntity {
             }
             case ENTER -> {
                 // A committed step in: a burst, then walking on in.
+                if (inPhase() < 2 && d > 2.7 && dash(in, 0)) return;
                 legs(in, inPhase() < 2 ? DASH : WALK + 0.04, false);
                 if (d < 1.9) phase(Phase.EXCHANGE);
             }
@@ -822,7 +850,14 @@ public class Dummy extends PathAwareEntity {
                 else legs(Vec3d.ZERO, 0, false);
                 if (phase == Phase.EXCHANGE && age >= strikeReadyAt && cooldown <= 0 && d < 2.6) attack(foe, d, false);
             }
-            case EXIT -> legs(in.negate().add(side.multiply(0.7)), BACKSTEP, false);
+            case EXIT -> {
+                // Out of it: walked back at an angle, or now and then a dash clear, straight back or round to a side.
+                if (inPhase() == 1 && random.nextFloat() < 0.12f + 0.07f * skill) {
+                    int way = random.nextInt(3); // back, or either side of it
+                    if (dash(way == 0 ? in.negate() : in.negate().add(new Vec3d(in.z, 0, -in.x).multiply(way == 1 ? 1 : -1)).normalize(), way == 0 ? 4 : way == 1 ? 3 : 5)) return;
+                }
+                legs(in.negate().add(side.multiply(0.7)), BACKSTEP, false);
+            }
         }
     }
 
@@ -880,6 +915,163 @@ public class Dummy extends PathAwareEntity {
         // Running: the body turns the way it's going (a person runs facing where they run).
         if (speed >= RUN - 1e-3) runFacing = (float) Math.toDegrees(Math.atan2(-n.x, n.z));
     }
+
+    // ---- walls and the dash: a player's, seen the same way ----
+
+    private static final double[] DASHES = {0.98, 0.84, 0.54, 0.27, 0.12};
+    private int dashTicks, dashReadyAt;
+    private Vec3d dashDir = Vec3d.ZERO;
+    private Vec3d lastSpot = Vec3d.ZERO;
+    private int roundUntil, caughtAt, launches;
+    /** On a wall: 1 going up it (caught, launched off it upward, caught again), 2 running down it (0: not), since when, which way it faces, how fast. */
+    private int wall, wallAt;
+    private net.minecraft.util.math.Direction wallOut = net.minecraft.util.math.Direction.NORTH;
+    private double wallSpeed;
+    private boolean rollOut;
+
+    /** A dash this way (way: eighths round to its left from straight at them), if it has the breath for it. */
+    private boolean dash(Vec3d dir, int way) {
+        if (age < dashReadyAt || rOwnBreath < 0.3f) return false;
+        dashReadyAt = age + 24 + random.nextInt(30);
+        dashDir = dir;
+        dashTicks = DASHES.length;
+        Fighting.setPoise(this, Fighting.poise(this) - 0.06f);
+        Fighting.dodgeOf(this, 5 + way);
+        return true;
+    }
+
+    /** They're well above or below: a wall in the way is climbed, an edge is run off and down. True if it's taken it. */
+    private boolean wallWay(Vec3d in, double up) {
+        var d = net.minecraft.util.math.Direction.getFacing(in.x, 0, in.z);
+        BlockPos feet = getBlockPos();
+        if (up > 2.4) {
+            BlockPos w = BlockPos.ofFloored(getX() + d.getOffsetX() * 0.75, getY() + 0.1, getZ() + d.getOffsetZ() * 0.75);
+            int high = 0;
+            while (high < 80 && solid(w.up(high))) high++;
+            if (high < 3 || high > up + 6) return false; // (lower: a hop up; far past them: another way)
+            for (int k = 2; k <= 4; k++) if (solid(feet.up(k))) return false;
+            start(1, d.getOpposite(), 0);
+            return true;
+        }
+        if (up < -2.4) {
+            BlockPos out = BlockPos.ofFloored(getX() + d.getOffsetX() * 0.8, getY() - 0.5, getZ() + d.getOffsetZ() * 0.8);
+            if (solid(out) || solid(out.up())) return false;
+            int drop = 0;
+            while (drop < 24 && !solid(out.down(drop))) drop++;
+            if (drop < 4 || drop >= 24 || !solid(feet.down()) || !solid(feet.down(2))) return false; // (a hop down, or nothing to run on)
+            start(2, d, 0.3);
+            return true;
+        }
+        return false;
+    }
+
+    private void start(int how, net.minecraft.util.math.Direction out, double speed) {
+        wall = how;
+        wallAt = age;
+        wallOut = out;
+        wallSpeed = speed;
+        getNavigation().stop();
+        setSprinting(true);
+        if (how == 1) { // a jump at it, hands out for it
+            caughtAt = -1;
+            launches = 0;
+            setVelocity(-out.getOffsetX() * 0.12, 0.42, -out.getOffsetZ() * 0.12);
+            velocityModified = true;
+        }
+    }
+
+    private void wallShow() {
+        int idx = Math.floorMod((int) Math.round(Math.atan2(wallOut.getOffsetZ(), wallOut.getOffsetX()) / (Math.PI * 2) * 16), 16);
+        Fighting.dodgeOf(this, (wall == 1 ? 32 : 96) + idx);
+    }
+
+    private void offWall() {
+        if (wall == 0) return;
+        wall = 0;
+        shownDown = false;
+        Fighting.dodgeOf(this, KataNet.AIR_END);
+    }
+
+    private void wallTick() {
+        Vec3d n = new Vec3d(wallOut.getOffsetX(), 0, wallOut.getOffsetZ());
+        int t = age - wallAt;
+        fallDistance = 0;
+        velocityModified = true;
+        runFacing = (float) Math.toDegrees(Math.atan2(-n.x, n.z)) + (wall == 1 ? 180 : 0);
+        if (wall == 1) {
+            BlockPos w = BlockPos.ofFloored(getX() - n.x * 0.75, getY() + 0.05, getZ() - n.z * 0.75);
+            if (!solid(w) && !solid(w.up())) { // its feet are over the top: on over it
+                offWall();
+                setVelocity(-n.x * 0.3, MathHelper.clamp(getVelocity().y, 0.1, 0.3), -n.z * 0.3);
+                return;
+            }
+            Vec3d v = getVelocity();
+            if (caughtAt >= 0) { // holding on, gathering itself
+                setVelocity(0, 0.0784, 0); // (just what gravity takes: still)
+                if (age - caughtAt < 7 - skill) return;
+                caughtAt = -1;
+                int left = 0;
+                while (left < 7 && solid(w.up(left))) left++;
+                if (++launches > 16 || solid(getBlockPos().up(2)) || solid(getBlockPos().up(3))) { // no more up from here: let go
+                    offWall();
+                    roundUntil = age + 60;
+                    return;
+                }
+                // Launched straight up off it, as hard as what's left of it needs (a player's launch at most).
+                setVelocity(n.x * 0.05, Math.min(1.1, 0.44 * Math.sqrt(left + 0.8)), n.z * 0.05);
+                Fighting.setPoise(this, Fighting.poise(this) - 0.03f);
+                Fighting.dodgeOf(this, 64);
+                return;
+            }
+            if (t > 3 && v.y < 0.12) { // the top of the rise: caught again
+                caughtAt = age;
+                setVelocity(0, 0.0784, 0);
+                wallShow();
+                return;
+            }
+            if (isOnGround() && t > 6) {
+                offWall();
+                return;
+            }
+            setVelocity(-n.x * 0.05, v.y, -n.z * 0.05);
+            return;
+        }
+        // Down: out over the edge, back in onto the wall, faster and faster, and kicked off it as the ground comes up.
+        if (isOnGround()) {
+            if (t > 14) offWall();
+            else setVelocity(n.x * 0.3, getVelocity().y, n.z * 0.3);
+            return;
+        }
+        double gap = 9;
+        for (int k = 0; k < 2 && gap > 8; k++) {
+            BlockPos w = BlockPos.ofFloored(getX() - n.x * (0.35 + k), getY() - 0.6, getZ() - n.z * (0.35 + k));
+            if (solid(w)) gap = Math.max(0, n.x != 0 ? Math.abs(getX() - (w.getX() + 0.5)) - 0.5 : Math.abs(getZ() - (w.getZ() + 0.5)) - 0.5) - getWidth() / 2;
+        }
+        if (gap > 8 && t > 4) {
+            offWall();
+            return;
+        }
+        if (!shownDown) {
+            shownDown = true;
+            wallShow();
+        }
+        double floor = 0;
+        while (floor < 6 && !solid(BlockPos.ofFloored(getX(), getY() - floor - 0.05, getZ()))) floor += 0.5;
+        if (floor < 1.1 + wallSpeed * 2.4) {
+            wall = 0;
+            shownDown = false;
+            rollOut = true;
+            setYaw(runFacing);
+            setVelocity(n.x * 0.6, -0.22, n.z * 0.6);
+            Fighting.dodgeOf(this, 64 + 7);
+            return;
+        }
+        wallSpeed = Math.min(0.9, wallSpeed + 0.045);
+        double pull = gap > 8 ? 0.1 : MathHelper.clamp(gap, 0, 0.34);
+        setVelocity(-n.x * pull, -wallSpeed, -n.z * pull);
+    }
+
+    private boolean shownDown;
 
     private boolean solid(BlockPos p) {
         return !getWorld().getBlockState(p).getCollisionShape(getWorld(), p).isEmpty();
