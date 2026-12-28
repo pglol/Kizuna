@@ -163,18 +163,68 @@ public final class Aura {
         float solid = switch (style) { case SHROUD -> 0.34f; case NIGHT -> 0.92f; case STORM -> 0.55f; default -> 0.72f; };
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(SHEET));
         MatrixStack.Entry m = ms.peek();
-        Vec3d back = at.subtract(to.multiply(0.32 * big)).subtract(cam), front = at.add(to.multiply(0.36 * big)).subtract(cam);
-        sheet(vc, m, back, side, l.blow, style * 2, f, body, solid * l.level, tall * big, wide * big, 1, false);
-        sheet(vc, m, back.add(to.multiply(0.02)), side, l.blow, style * 2 + 1, f, edge, l.level, tall * big, wide * big, 1, false);
-        // In front of them: only what's low, thinner, a different moment of it (never across your own view of the fight).
-        double near = at.add(0, 1, 0).distanceTo(cam);
-        float over = l.level * (float) MathHelper.clamp((near - 1.2) / 1.5, 0, 1) * (me ? 0.55f : 0.8f);
-        if (over > 0.02f) {
-            float up = style == SHROUD ? 1 : 0.42f, sz = style == SHROUD ? 1.04f : 0.62f;
-            sheet(vc, m, front, side.multiply(-1), l.blow, style * 2, f + 7 & FRAMES - 1, body, solid * over * (style == SHROUD ? 0.45f : 0.5f), tall * big * sz, wide * big * (style == SHROUD ? 1 : 0.92f), up, true);
-            sheet(vc, m, front.add(to.multiply(0.02)), side.multiply(-1), l.blow, style * 2 + 1, f + 7 & FRAMES - 1, edge, over * 0.75f, tall * big * sz, wide * big * (style == SHROUD ? 1 : 0.92f), up, true);
+        // Round the body, not a card held up to the eye: the same flame wrapped as a ring of faces standing fixed
+        // round them (turning slowly of its own accord), so walking round someone shows it from round the side,
+        // the far faces seen dimmer through the near ones. Your own isn't drawn round the eye in first person.
+        boolean inside = me && MinecraftClient.getInstance().options.getPerspective().isFirstPerson();
+        double r = 0.54 * wide * big;
+        if (!inside && at.add(0, 1, 0).distanceTo(cam) > r + 0.35) {
+            double spin = s * 0.35 + e.getId() * 0.9;
+            Vec3d base = at.subtract(cam);
+            ring(vc, m, base, to, r, spin, l.blow, style * 2, f, body, solid * l.level, tall * big, 1);
+            ring(vc, m, base, to, r + 0.02, spin, l.blow, style * 2 + 1, f, edge, l.level, tall * big, 1);
         }
+        embers(vcp.getBuffer(RenderLayer.getDebugQuads()), m.getPositionMatrix(), cam, e, l, at, style, c, now, inside);
         ground(vcp.getBuffer(RenderLayer.getDebugQuads()), m.getPositionMatrix(), cam, e, l, at, style, c, s, now);
+    }
+
+    /** Faces round the body, the flame's frame wrapped round them (a slice of it on each), blown over the higher it goes. */
+    private static void ring(VertexConsumer vc, MatrixStack.Entry m, Vec3d at, Vec3d toEye, double r, double spin, Vec3d blow, int row, int f, int rgb, float a, double tall, float up) {
+        int faces = 8, n = 6;
+        for (int j = 0; j < faces; j++) {
+            double a0 = spin + Math.PI * 2 * j / faces, a1 = spin + Math.PI * 2 * (j + 1) / faces;
+            Vec3d o0 = new Vec3d(Math.cos(a0) * r, 0, Math.sin(a0) * r), o1 = new Vec3d(Math.cos(a1) * r, 0, Math.sin(a1) * r);
+            // The far side is seen through the near: dimmer, so it reads as behind.
+            Vec3d out = o0.add(o1).normalize();
+            float k = out.dotProduct(toEye) > 0 ? 1 : 0.55f;
+            float u0 = (f + (float) j / faces) / FRAMES, u1 = (f + (j + 1f) / faces) / FRAMES;
+            Vec3d was0 = null, was1 = null;
+            for (int i = 0; i <= n; i++) {
+                float u = up * i / n;
+                double lean = Math.pow(u, 1.5);
+                // (narrowing in a little as it rises: a flame, not a tube)
+                double pinch = 1 - 0.18 * u;
+                Vec3d lift = new Vec3d(blow.x * lean, u * CELL * tall + Math.max(-0.5, Math.min(0.5, blow.y)) * lean, blow.z * lean);
+                Vec3d p0 = at.add(o0.multiply(pinch)).add(lift), p1 = at.add(o1.multiply(pinch)).add(lift);
+                if (was0 != null) {
+                    float v0 = (row + 1 - up * (i - 1) / n) / 10, v1 = (row + 1 - u) / 10;
+                    put(vc, m, was0, u0, v0, rgb, a * k);
+                    put(vc, m, was1, u1, v0, rgb, a * k);
+                    put(vc, m, p1, u1, v1, rgb, a * k);
+                    put(vc, m, p0, u0, v1, rgb, a * k);
+                }
+                was0 = p0;
+                was1 = p1;
+            }
+        }
+    }
+
+    /** Pixel embers rising off the body through the flame and turning, gone small at the top (round them, so seen from anywhere). */
+    private static void embers(VertexConsumer vc, Matrix4f m, Vec3d cam, LivingEntity e, Lit l, Vec3d at, int style, int c, long now, boolean inside) {
+        int n = style == SHROUD ? 6 : style == STORM ? 16 : 11;
+        double big = e.getHeight() / 1.8;
+        for (int i = 0; i < n; i++) {
+            double rate = 0.55 + 0.12 * (i % 4);
+            double t = now / 1e9 * rate + i * 0.381 + e.getId() * 0.17;
+            float q = (float) (t % 1);
+            long lap = (long) Math.floor(t);
+            double a = i * 2.39 + lap * 1.3, r = (0.25 + 0.35 * ((i * 29 + lap * 7) % 10) / 10.0) * big;
+            Vec3d p = new Vec3d(at.x + Math.cos(a + q) * r + l.blow.x * q, at.y + 0.1 + q * 2.3 * big, at.z + Math.sin(a + q) * r + l.blow.z * q);
+            if (inside && p.squaredDistanceTo(cam) < 0.8) continue;
+            float z = 0.0293f * (2 - q * 1.6f) * Math.min(1, q * 6) * l.level;
+            int rgb = style == NIGHT ? 0x0D0B13 : mix(EDGE[c], BODY[c], q);
+            cube(vc, m, p.subtract(cam), z, rgb, EDGE[c], a + q * 4);
+        }
     }
 
     /** One sheet of it, standing up square to the eye, blown over the higher it goes. (up: how much of its height; fade: gone by the top of that) */
