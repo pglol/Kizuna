@@ -61,6 +61,18 @@ public final class Wind {
         for (int i = 0; i < 6; i++) stream(e, go.normalize(), i / 6f, r(0.14f, 0.24f), r(0.26f, 0.42f), i % 2 == 0 ? 0.05f : 0.032f, r(0.3f, 0.5f), 0.1f, r(1, 2.5f), 0);
     }
 
+    /** Thrown out of someone's hands: a sheaf of it torn after the body, more off the back of a slam. */
+    static void hurled(Entity e, Vec3d go, boolean hard) {
+        int n = hard ? 5 : 3; // (a few light ones: the body's what you watch)
+        for (int i = 0; i < n; i++) stream(e, go.normalize(), i / (float) n, r(0.4f, 0.8f), r(0.35f, 0.65f), i == 0 ? (hard ? 0.055f : 0.042f) : 0.026f, r(0.2f, 0.45f), r(0.2f, 0.5f), r(2, 5), r(0, 0.04f)).faint = hard ? 0.65f : 0.5f;
+    }
+
+    /** Where a body's wind comes off: its feet, or, limp, where the limp body really is. */
+    private static Vec3d body(Entity e, float td) {
+        Ragdoll r = e instanceof net.minecraft.entity.LivingEntity l ? Ragdoll.of(l) : null;
+        return r == null ? e.getLerpedPos(td) : r.pelvis().subtract(0, 0.9, 0);
+    }
+
     /** Off an edge at a run: a few long thin strands drawn out over the gap behind you. */
     static void leap(Entity e, Vec3d go) {
         for (int i = 0; i < 4; i++) stream(e, go.normalize(), i / 4f, r(0.32f, 0.5f), r(0.4f, 0.65f), i % 2 == 0 ? 0.045f : 0.028f, r(0.3f, 0.5f), 0.15f, r(1, 2.5f), r(0, 0.05f)).faint = 0.8f;
@@ -87,6 +99,11 @@ public final class Wind {
                 if (mc.world.isSpaceEmpty(p, new net.minecraft.util.math.Box(over.x - 0.1, over.y - 2.2, over.z - 0.1, over.x + 0.1, over.y + 0.4, over.z + 0.1))) leap(p, go);
             }
         }
+    }
+
+    /** Off a thrown body on its way: hardly there. */
+    static void wisp(Entity e, Vec3d go) {
+        stream(e, go.normalize(), R.nextFloat(), r(0.25f, 0.4f), r(0.25f, 0.4f), r(0.018f, 0.028f), r(0.3f, 0.5f), 0.15f, r(1, 2.5f), 0).faint = 0.4f;
     }
 
     /** Running down a wall: one more strand shed behind now and then. */
@@ -166,11 +183,11 @@ public final class Wind {
     private static void grow(MinecraftClient mc, Strand s, long now, float dt, float td) {
         if (s.entity < 0 || now > s.until || now - s.born < (long) (s.wait * 1e9)) return;
         Entity e = mc.world.getEntityById(s.entity);
-        if (e == null || e.isRemoved()) {
+        if (e == null || e.isRemoved() || e instanceof net.minecraft.entity.LivingEntity l && Ragdoll.of(l) != null && Ragdoll.of(l).stuck > 0) { // (gone, or stopped dead)
             s.until = now;
             return;
         }
-        Vec3d at = e.getLerpedPos(td);
+        Vec3d at = body(e, td);
         if (s.was != null && dt > 0) {
             Vec3d d = at.subtract(s.was);
             if (d.lengthSquared() > 9) { // (put somewhere else: not flown there)

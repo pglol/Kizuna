@@ -177,7 +177,7 @@ public final class KataCam {
         float cs = Cover.cameraSide(right);
         if (cs != 0) sideEff = cs * Math.signum(cfg.side == 0 ? 1 : cfg.side);
         sideNow += (sideEff - sideNow) * (1 - (float) Math.exp(-dt * (sideEff != sideWant || Math.abs(sideNow - sideWant) > 0.05f ? 4 : 10)));
-        Vec3d want = up.multiply(cfg.height).add(right.multiply(cfg.side * sideNow)).subtract(fwd.multiply(cfg.distance + zoomNow)).add(leanNow)
+        Vec3d want = up.multiply(cfg.height).add(right.multiply(cfg.side * sideNow)).add(up.multiply(0.22 * SlamCam.back())).subtract(fwd.multiply(cfg.distance + zoomNow + SlamCam.back())).add(leanNow)
             .add(Cover.cameraLean(right)); // peeking round an end: the view leans out with you
         // Trailing your speed (smoothed, so a knock or a boost doesn't jerk the view).
         Vec3d vel = p.getVelocity();

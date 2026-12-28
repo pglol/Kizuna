@@ -70,7 +70,7 @@ public final class ImpactFrames {
 
     /** The view punching in (a multiplier on the field of view). */
     public static float fovScale() {
-        return 1 - 0.06f * amp() - 0.035f * joltK() * joltS;
+        return (1 - 0.06f * amp() - 0.035f * joltK() * joltS) * SlamCam.open();
     }
 
     // ---- the jolt: every landed strike kicks the view the way the blow went (G-force), then it settles ----

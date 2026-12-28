@@ -71,12 +71,9 @@ public final class Ragdoll {
     boolean comeRound;
     /** Someone else's body: it only gets up when their game says theirs is (not on its own). */
     boolean followsOwner;
-    /** A death: once it first comes down on the ground it rolls on with what it carried (see roll). */
-    boolean rollsOnLanding;
     /** A dead body (see layOut): limbs go long and loose, and it moves as one heavy thing. */
     private boolean dead, frozen;
     private double[] spanFrom;
-    private boolean rolled;
     /** Got up on purpose (space): up quicker. */
     boolean quickUp;
     /** Knocked down in a fight (not a fall): air slows it across, and it's up again quickly. */
@@ -118,6 +115,65 @@ public final class Ragdoll {
         SIT.offset[1] = 11;
     }
 
+    /** The ways up, by how it lies and which way it means to face: never turned round on the ground, it picks the one that comes up nearest that way. */
+    static final int SIT_UP = 0, KIP_UP = 1, OVER_AND_UP = 2, PUSH_UP = 3, SPRING_UP = 4, BACK_AND_UP = 5;
+    private static final Pose TUCKED = new Pose(), SNAPPED = new Pose(), CROUCHED = new Pose(), HOPPED = new Pose();
+    /** Each one's shapes after lying there (then standing), and when it's in them. */
+    private static final Pose[][] UPS;
+    private static final float[][] UP_AT = {{0.34f, 0.68f}, {0.3f, 0.54f, 0.74f}, {0.38f, 0.7f}, {0.32f, 0.68f}, {0.28f, 0.54f, 0.72f}, {0.4f, 0.7f}};
+
+    static {
+        // Rolled back onto the shoulders, knees to the chest, hands by the ears...
+        TUCKED.set(Bone.ROOT, -128, 0, 0).set(Bone.CHEST, 28, 0, 0).set(Bone.HEAD, 25, 0, 0);
+        TUCKED.set(Bone.RIGHT_ARM, -160, 0, 14).set(Bone.RIGHT_FOREARM, 105, 0, 0).set(Bone.LEFT_ARM, -160, 0, -14).set(Bone.LEFT_FOREARM, 105, 0, 0);
+        TUCKED.set(Bone.RIGHT_LEG, -112, 0, 5).set(Bone.RIGHT_SHIN, 85, 0, 0).set(Bone.LEFT_LEG, -118, 0, -5).set(Bone.LEFT_SHIN, 95, 0, 0);
+        // ...the legs whipped over and down, off the ground, hips leading, the back arched...
+        SNAPPED.set(Bone.ROOT, -38, 0, 0).set(Bone.CHEST, -20, 0, 0).set(Bone.HEAD, 12, 0, 0);
+        SNAPPED.set(Bone.RIGHT_ARM, -135, 0, 26).set(Bone.RIGHT_FOREARM, 25, 0, 0).set(Bone.LEFT_ARM, -135, 0, -26).set(Bone.LEFT_FOREARM, 25, 0, 0);
+        SNAPPED.set(Bone.RIGHT_LEG, 14, 0, 8).set(Bone.RIGHT_SHIN, 62, 0, 0).set(Bone.LEFT_LEG, 4, 0, -8).set(Bone.LEFT_SHIN, 70, 0, 0);
+        // ...and down on both feet, low.
+        CROUCHED.set(Bone.ROOT, 22, 0, 0).set(Bone.CHEST, 14, 0, 0).set(Bone.HEAD, -20, 0, 0);
+        CROUCHED.set(Bone.RIGHT_ARM, -48, 0, 24).set(Bone.RIGHT_FOREARM, 50, 0, 0).set(Bone.LEFT_ARM, -34, 0, -28).set(Bone.LEFT_FOREARM, 45, 0, 0);
+        CROUCHED.set(Bone.RIGHT_LEG, -88, 0, 9).set(Bone.RIGHT_SHIN, 100, 0, 0).set(Bone.LEFT_LEG, -62, 0, -9).set(Bone.LEFT_SHIN, 96, 0, 0);
+        // Face down, off the hands: the feet hopped in under it.
+        HOPPED.set(Bone.ROOT, 52, 0, 0).set(Bone.CHEST, 16, 0, 0).set(Bone.HEAD, -34, 0, 0);
+        HOPPED.set(Bone.RIGHT_ARM, -78, 0, 10).set(Bone.RIGHT_FOREARM, 8, 0, 0).set(Bone.LEFT_ARM, -78, 0, -10).set(Bone.LEFT_FOREARM, 8, 0, 0);
+        HOPPED.set(Bone.RIGHT_LEG, -108, 0, 7).set(Bone.RIGHT_SHIN, 104, 0, 0).set(Bone.LEFT_LEG, -98, 0, -7).set(Bone.LEFT_SHIN, 108, 0, 0);
+        for (Pose p : new Pose[] {TUCKED, SNAPPED, CROUCHED, HOPPED}) stand(p, 0);
+        stand(SNAPPED, 5);
+        UPS = new Pose[][] {{SIT, Presets.KNEEL}, {TUCKED, SNAPPED, CROUCHED}, {PUSH, Presets.KNEEL}, {PUSH, Presets.KNEEL}, {PUSH, HOPPED, CROUCHED}, {SIT, Presets.KNEEL}};
+    }
+
+    /** Set down with its lowest point on the ground (or that many pixels off it). */
+    private static void stand(Pose p, float up) {
+        double low = Double.MAX_VALUE, was = Animator.size;
+        Animator.size = 1;
+        for (Vector3f m : joints(p)) low = Math.min(low, toWorld(m, Vec3d.ZERO, 0).y);
+        Animator.size = (float) was;
+        p.offset[1] += (float) ((low - RADIUS) * 16 / 0.9375) - up;
+    }
+
+    /** Which of them this is, the one another game says it is (-1: not said), and the way it means to face (degrees). */
+    private int way = PUSH_UP, told = -1;
+    float toward = Float.NaN;
+    /** What it comes up into (null: stood easy). */
+    Pose onto;
+
+    /** Getting up now, as its own game has it (what `pack` sent). */
+    void upAs(int sent) {
+        told = sent / 2000;
+        comeRound = true;
+    }
+
+    /** Getting up, as shown this frame: up the way it lies, turned to where it faces only on the last step, on its feet. */
+    Pose rise(LivingEntity p, Vec3d at, float bodyYaw, float td, float lookPitch, float lookYaw) {
+        float frame = lieYaw + MathHelper.wrapDegrees(bodyYaw - lieYaw) * turnShare();
+        Pose shown = getUpPose(pose(p, at, frame, td), getUp, lookPitch, MathHelper.wrapDegrees(lookYaw - frame));
+        turn(shown, MathHelper.wrapDegrees(frame - bodyYaw));
+        keepAbove(shown, at, bodyYaw, at.y);
+        return shown;
+    }
+
     /** Turns a whole pose about the vertical through the feet by deg (model space), offset and all. */
     static void turn(Pose p, float deg) {
         if (Math.abs(deg) < 0.01f) return;
@@ -131,25 +187,26 @@ public final class Ragdoll {
 
     /** How far through getting up the body has turned from the way it lay to the way you face. */
     float turnShare() {
-        float u = MathHelper.clamp((getUp - 0.3f) / 0.65f, 0, 1);
+        float from = UP_AT[way][UP_AT[way].length - 1] - 0.06f, u = MathHelper.clamp((getUp - from) / (1 - from), 0, 1);
         return u * u * (3 - 2 * u);
     }
 
     /** Getting up from limp at k (0..1): through the keyframes for how it lies, rotations blended as
      *  rotations (no spinning through odd angles), the head easing back to where the player looks. */
     Pose getUpPose(Pose limp, float k, float lookPitch, float lookYaw) {
-        Pose[] keys = {limp, faceUp ? SIT : PUSH, Presets.KNEEL, new Pose()};
-        float[] at = {0, 0.34f, 0.68f, 1};
-        int seg = k < at[1] ? 0 : k < at[2] ? 1 : 2;
-        float u = MathHelper.clamp((k - at[seg]) / (at[seg + 1] - at[seg]), 0, 1);
+        Pose[] mid = UPS[way];
+        float[] at = UP_AT[way];
+        int seg = 0;
+        while (seg < at.length && k >= at[seg]) seg++;
+        float t0 = seg == 0 ? 0 : at[seg - 1], t1 = seg == at.length ? 1 : at[seg], u = MathHelper.clamp((k - t0) / (t1 - t0), 0, 1);
         u = u * u * (3 - 2 * u);
-        Pose a = keys[seg], b = keys[seg + 1];
+        Pose a = seg == 0 ? limp : mid[seg - 1], b = seg == at.length ? onto != null ? onto : new Pose() : mid[seg];
         Pose out = Pose.lerp(a, b, u);
         Quaternionf qa = rot(a, Bone.ROOT), qb = rot(b, Bone.ROOT);
         setRot(out, Bone.ROOT, qa.slerp(qb, u));
         // Head: the whole head's turn, from the body's (limp) to the player's look.
         float hk = MathHelper.clamp(k / 0.5f, 0, 1);
-        Quaternionf limpHead = rot(limp, Bone.ROOT);
+        Quaternionf limpHead = rot(limp, Bone.ROOT).mul(rot(limp, Bone.CHEST)).mul(new Quaternionf().rotationZYX((float) Math.toRadians(tilt), 0, (float) Math.toRadians(nod)));
         Quaternionf look = new Quaternionf().rotationZYX(0, (float) Math.toRadians(lookYaw), (float) Math.toRadians(lookPitch));
         Vector3f he = new Matrix3f().set(limpHead.slerp(look, hk * hk * (3 - 2 * hk))).getEulerAnglesZYX(new Vector3f());
         out.set(Bone.HEAD, (float) Math.toDegrees(he.x) - lookPitch, (float) Math.toDegrees(he.y) - lookYaw, (float) Math.toDegrees(he.z));
@@ -205,7 +262,7 @@ public final class Ragdoll {
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);
         double topple = nextTopple;
         nextTopple = 0.5;
-        double spin = (p.getRandom().nextDouble() - 0.5) * 0.8;
+        double spin = (new java.util.Random(p.getId() * 31L + Math.round(v.x * 4) * 7 + Math.round(v.z * 4)).nextDouble() - 0.5) * 0.8; // (the same on every screen)
         for (int i = 0; i < N; i++) {
             double up = r.y[i] - pos.y;
             double vx = v.x + fx * up * topple + fz * up * spin * 0.4, vz = v.z + fz * up * topple - fx * up * spin * 0.4;
@@ -217,6 +274,16 @@ public final class Ragdoll {
         for (int k = 0; k < SPANS.length; k++) r.span[k] = r.full(SPANS[k]) * 0.62;
         r.combat = nextCombat;
         nextCombat = false;
+        r.flung = r.combat && v.length() > 12;
+        // Knocked off its feet it goes over the way it's sent, head first or feet first (the same for everyone
+        // watching), it doesn't sail off standing; and the guard it had falls open.
+        double go = Math.hypot(v.x, v.z);
+        if (r.combat && go > 2.5) {
+            r.measure();
+            double w = (2.6 + Math.min(2.2, go * 0.16)) / 240 * (spin > -0.12 ? 1 : -1);
+            r.solid(r.mvx, r.mvy, r.mvz, v.z / go * w, spin * 2 / 240, -v.x / go * w, 0.9);
+            r.loose = true;
+        }
         ACTIVE.put(p.getId(), r);
         if (ACTIVE.size() > 64) ACTIVE.clear();
     }
@@ -250,19 +317,28 @@ public final class Ragdoll {
 
     /** Stuck where it is, as it is, for this long (a wall it was thrown into). */
     void stick(float secs) {
-        stuck = secs;
+        stick(secs, Vec3d.ZERO);
     }
+
+    private static final int[] TRUNK = {PELVIS, NECK, RS, LS, RHIP, LHIP};
+    /** Where the trunk is held while it's stuck, and for how long it has been. */
+    private Vec3d[] trunk;
+    private float stuckFor;
 
     /** Stuck as it is, driven a little way into what it hit (push: how far, which way). */
     void stick(float secs, Vec3d push) {
         stuck = secs;
-        for (int i = 0; i < N; i++) {
-            x[i] += push.x;
-            y[i] += push.y;
-            z[i] += push.z;
-            px[i] = x[i];
-            py[i] = y[i];
-            pz[i] = z[i];
+        stuckFor = 0;
+        // Flat against it, along the way it went in: whatever's not there yet carries on to it.
+        Vec3d n = push.lengthSquared() < 1e-6 ? null : push.normalize();
+        double deep = -1e9;
+        if (n != null) for (int i : TRUNK) deep = Math.max(deep, x[i] * n.x + y[i] * n.y + z[i] * n.z);
+        trunk = new Vec3d[TRUNK.length];
+        for (int k = 0; k < TRUNK.length; k++) {
+            int i = TRUNK[k];
+            Vec3d at = new Vec3d(x[i], y[i], z[i]);
+            if (n != null) at = at.add(n.multiply((deep - at.dotProduct(n)) * 0.6)).add(push);
+            trunk[k] = at;
         }
     }
 
@@ -276,27 +352,25 @@ public final class Ragdoll {
         age += dt;
         if (frozen) return; // a dead body that's come to rest: it lies exactly as it lies, for good
         if (getUp >= 0) {
-            getUp = Math.min(1, getUp + dt / (quickUp ? 0.38f : combat ? 0.6f : GET_UP));
+            getUp = Math.min(1, getUp + dt / (quickUp ? 0.38f : combat ? 0.68f : GET_UP));
             return;
         }
         if (stuck > 0) {
-            // Slammed into a wall and stuck there, the way it hit: held still, sliding slowly down it (its
-            // own weight dragging it), until it comes off (or the floor stops it).
+            // Slammed into a wall and stuck there: the trunk held in the dent it made, the head and limbs
+            // thrown on by the blow and dropping, all of it sliding down, slowly and then faster, until it
+            // comes away (or the floor stops it).
             stuck -= dt;
-            double slide = 0.3 * dt;
-            boolean floor = false;
-            for (int i = 0; i < N; i++) {
+            stuckFor += dt;
+            double slide = (0.12 + 0.7 * stuckFor * stuckFor) * dt;
+            for (int i : TRUNK) {
                 net.minecraft.util.math.BlockPos b = net.minecraft.util.math.BlockPos.ofFloored(x[i], y[i] - slide - RADIUS, z[i]);
-                if (!w.getBlockState(b).getCollisionShape(w, b).isEmpty()) floor = true;
+                if (y[i] < y[PELVIS] + 0.05 && !w.getBlockState(b).getCollisionShape(w, b).isEmpty() && w.getBlockState(b.up()).getCollisionShape(w, b.up()).isEmpty()) slide = 0;
             }
-            for (int i = 0; i < N; i++) {
-                if (!floor) y[i] -= slide;
-                px[i] = x[i];
-                py[i] = y[i];
-                pz[i] = z[i];
+            if (trunk != null) for (int k = 0; k < TRUNK.length; k++) trunk[k] = trunk[k].add(0, -slide, 0);
+            if (stuck <= 0) {
+                stuck = 0;
+                trunk = null;
             }
-            if (stuck <= 0) stuck = 0;
-            return;
         }
         // Fixed steps (Verlet keeps speed as distance per step, so the step can't change size).
         acc = Math.min(acc + dt, 0.1f);
@@ -308,7 +382,7 @@ public final class Ragdoll {
         // The same air drag a falling player has (0.98 a tick), so the body and the camera fall as one.
         double drag = Math.pow(0.98, 20 * h);
         // Knocked down: it doesn't sail. Across, the air slows it hard (a couple of body lengths at most).
-        double across = combat ? drag * Math.exp(-1.4 * h) : drag;
+        double across = combat ? drag * Math.exp(-(flung ? 0.35 : 1.4) * h) : drag; // (thrown, it keeps what it was thrown with)
         if (dead && spanFrom != null) {
             // the limbs fall out long: arms nearly straight, legs straight, over about half a second
             float f = Math.min(1, age / 0.5f);
@@ -319,7 +393,10 @@ public final class Ragdoll {
         }
         for (int s = 0; s < steps; s++) {
             // Dead: one body, one weight (until it's lying still, when the parts settle where they lie).
-            if (dead && still < 0.25f) together(0.12);
+            // Living, there's still some hold in it: it flies as one body, limbs trailing, not each on its own.
+            body(still < 0.25f && pinHead == null && pinR == null && trunk == null ? dead ? 0.12 : 0.022 : 0);
+            touched = 0;
+            tx = ty = tz = tnx = tny = tnz = 0;
             for (int i = 0; i < N; i++) {
                 double vx = (x[i] - px[i]) * across, vy = (y[i] - py[i]) * drag, vz = (z[i] - pz[i]) * across;
                 double sp = Math.sqrt(vx * vx + vy * vy + vz * vz), cap = 45 * h; // (never so fast a step goes through a wall)
@@ -347,6 +424,9 @@ public final class Ragdoll {
                 hinges();
             }
             for (int i = 0; i < N; i++) collide(w, i);
+            if (trunk != null) for (int k = 0; k < TRUNK.length; k++) hold(TRUNK[k], trunk[k]);
+            else if (pinHead == null && pinR == null) land(h);
+            if (pinHips != null) hold(PELVIS, pinHips);
             if (pinR != null) hold(RH, pinR);
             if (pinL != null) hold(LH, pinL);
             if (pinHead != null) {
@@ -355,7 +435,7 @@ public final class Ragdoll {
             }
         }
         crash(w);
-        if (rollsOnLanding && !rolled && age > 0.08f && supported(w)) roll(h);
+        flex(dt);
         double speed = moved / N / (steps * h);
         still = speed < 0.35 ? still + dt : 0;
         // In water the body floats up and lies there a while (about 3 s) before it comes round.
@@ -364,6 +444,8 @@ public final class Ragdoll {
         // on) counts as still, and the time limits only run once it's down on something (or after a long
         // while, whatever happened).
         boolean lying = afloat || supported(w);
+        if (lying && still > 0) lain += dt;
+        else lain = 0;
         if (!lying) still = 0;
         if (dead && lying && still > 0.35f && age > 0.6f) {
             frozen = true;
@@ -373,8 +455,8 @@ public final class Ragdoll {
                 pz[i] = z[i];
             }
         }
-        boolean settled = age > (combat ? 0.3f : MIN_TIME) && still > (combat ? 0.06 : 0.12);
-        boolean longDown = age > (combat ? 1.4f : MAX_TIME);
+        boolean settled = age > (combat ? 0.3f : MIN_TIME) && still > (combat ? stayDown : 0.12);
+        boolean longDown = age > MAX_TIME && lain > 0; // (never up out of a roll that's still going)
         boolean ready = afloat ? wake && age > 1.0f : (lying && (settled || longDown)) || age > 12;
         if (comeRound || (!followsOwner && ready)) {
             getUp = 0;
@@ -384,21 +466,18 @@ public final class Ragdoll {
             // Front = up x right (world, y up): pointing up means lying on the back.
             double fy = uz * rx - ux * rz;
             faceUp = fy > 0.25 * Math.sqrt(ux * ux + uy * uy + uz * uz) * Math.sqrt(rx * rx + ry * ry + rz * rz);
-            // The way it gets up facing: face down it pushes up and stands facing where its head was;
-            // on its back it sits up and faces down its legs.
-            double dx, dz;
-            if (faceUp) {
-                dx = (x[RF] + x[LF]) / 2 - x[PELVIS];
-                dz = (z[RF] + z[LF]) / 2 - z[PELVIS];
-            } else {
-                dx = ux;
-                dz = uz;
-            }
-            if (dx * dx + dz * dz < 1e-4) {
-                dx = rz; // fall back to square to the shoulders
-                dz = -rx;
-            }
-            lieYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            // Two ways it can come up facing: down its legs (sitting up) or where its head was (pushing up). It takes the
+            // one nearer where it means to face, rolling over onto its front or its back for it if need be.
+            double lx = faceUp ? (x[RF] + x[LF]) / 2 - x[PELVIS] : -ux, lz = faceUp ? (z[RF] + z[LF]) / 2 - z[PELVIS] : -uz;
+            if (lx * lx + lz * lz < 0.04) { lx = -ux; lz = -uz; }
+            if (lx * lx + lz * lz < 1e-4) { lx = rz; lz = -rx; } // (folded up: square to the shoulders)
+            float legs = (float) Math.toDegrees(Math.atan2(-lx, lz)), head = ux * ux + uz * uz < 1e-4 ? legs + 180 : (float) Math.toDegrees(Math.atan2(-ux, uz));
+            float offLegs = Float.isNaN(toward) ? 0 : Math.abs(MathHelper.wrapDegrees(toward - legs)), offHead = Float.isNaN(toward) ? 0 : Math.abs(MathHelper.wrapDegrees(toward - head));
+            boolean springy = combat && !afloat && Math.random() < 0.45;
+            if (told >= 0 && told < UPS.length) way = told;
+            else if (faceUp) way = offHead + 40 < offLegs ? OVER_AND_UP : springy ? KIP_UP : SIT_UP;
+            else way = offLegs + 40 < offHead ? BACK_AND_UP : springy ? SPRING_UP : PUSH_UP;
+            lieYaw = way == SIT_UP || way == KIP_UP || way == BACK_AND_UP ? legs : head;
         }
     }
 
@@ -444,37 +523,6 @@ public final class Ragdoll {
     void layOut() {
         dead = true;
         spanFrom = span.clone();
-    }
-
-    /** Pulls every point's speed part way to the speed it'd have if the body were one rigid thing (its
-     *  centre's speed plus its spin): limbs ride with the body instead of flailing on their own. */
-    private void together(double k) {
-        double cx = 0, cy = 0, cz = 0, vx = 0, vy = 0, vz = 0;
-        for (int i = 0; i < N; i++) {
-            cx += x[i]; cy += y[i]; cz += z[i];
-            vx += x[i] - px[i]; vy += y[i] - py[i]; vz += z[i] - pz[i];
-        }
-        cx /= N; cy /= N; cz /= N; vx /= N; vy /= N; vz /= N;
-        double lx = 0, ly = 0, lz = 0, in = 0;
-        for (int i = 0; i < N; i++) {
-            double rx = x[i] - cx, ry = y[i] - cy, rz = z[i] - cz;
-            double ux = x[i] - px[i] - vx, uy = y[i] - py[i] - vy, uz = z[i] - pz[i] - vz;
-            lx += ry * uz - rz * uy;
-            ly += rz * ux - rx * uz;
-            lz += rx * uy - ry * ux;
-            in += rx * rx + ry * ry + rz * rz;
-        }
-        if (in < 1e-6) return;
-        double wx = lx / in, wy = ly / in, wz = lz / in;
-        for (int i = 0; i < N; i++) {
-            double rx = x[i] - cx, ry = y[i] - cy, rz = z[i] - cz;
-            double tx = vx + wy * rz - wz * ry, ty = vy + wz * rx - wx * rz, tz = vz + wx * ry - wy * rx;
-            double ux = x[i] - px[i], uy = y[i] - py[i], uz = z[i] - pz[i];
-            ux += (tx - ux) * k; uy += (ty - uy) * k; uz += (tz - uz) * k;
-            px[i] = x[i] - ux;
-            py[i] = y[i] - uy;
-            pz[i] = z[i] - uz;
-        }
     }
 
     // ---- the body has volume ----
@@ -569,40 +617,291 @@ public final class Ragdoll {
         shove(d, -qx * k * wd, -qy * k * wd, -qz * k * wd);
     }
 
+    // ---- landing: the whole body bounces, tumbles and rolls out ----
+
+    /** Thrown (not just knocked over): it keeps its speed through the air. */
+    private boolean flung;
+    /** How long it stays lying once it's come to rest in a fight (s): longer after a slam. */
+    float stayDown = 0.12f;
+    private float lain;
+    /** What it's touching this step: how many points, the middle of them and which way out of the surface (summed). */
+    private int touched, bounces;
+    private double tx, ty, tz, tnx, tny, tnz;
+    /** Since it last came down on something, and since it last sprang off it (s of its own time). */
+    private float sinceTouch = 9, sinceBounce = 9;
+    /** The body as one thing, as of this step's start: its middle, how that's going, how it turns (all a step), its inertia. */
+    private double mx, my, mz, mvx, mvy, mvz, wx, wy, wz, inert;
+
+    private void measure() {
+        mx = my = mz = mvx = mvy = mvz = 0;
+        for (int i = 0; i < N; i++) {
+            mx += x[i]; my += y[i]; mz += z[i];
+            mvx += x[i] - px[i]; mvy += y[i] - py[i]; mvz += z[i] - pz[i];
+        }
+        mx /= N; my /= N; mz /= N; mvx /= N; mvy /= N; mvz /= N;
+        double lx = 0, ly = 0, lz = 0, in = 0;
+        for (int i = 0; i < N; i++) {
+            double rx = x[i] - mx, ry = y[i] - my, rz = z[i] - mz;
+            double ux = x[i] - px[i] - mvx, uy = y[i] - py[i] - mvy, uz = z[i] - pz[i] - mvz;
+            lx += ry * uz - rz * uy;
+            ly += rz * ux - rx * uz;
+            lz += rx * uy - ry * ux;
+            in += rx * rx + ry * ry + rz * rz;
+        }
+        inert = Math.max(1e-4, in / N);
+        wx = lx / N / inert; wy = ly / N / inert; wz = lz / N / inert;
+    }
+
+    /** Every point's speed drawn k of the way to what it'd be if the body were one solid thing going (v) and turning (w). */
+    private void solid(double vx, double vy, double vz, double ox, double oy, double oz, double k) {
+        solid(vx, vy, vz, ox, oy, oz, k, false);
+    }
+
+    /** How much of what the trunk's told each part is told with it: the further out, the more it's left to be thrown about. */
+    private static final double[] GIVE = new double[N];
+
+    static {
+        java.util.Arrays.fill(GIVE, 1);
+        GIVE[HEAD] = 0.7;
+        GIVE[RE] = GIVE[LE] = 0.4;
+        GIVE[RH] = GIVE[LH] = 0.15;
+        GIVE[RK] = GIVE[LK] = 0.5;
+        GIVE[RF] = GIVE[LF] = 0.22;
+    }
+
+    /** As that; slack: the trunk's told, the limbs only part of it (they follow late, by what they hang from). */
+    private void solid(double vx, double vy, double vz, double ox, double oy, double oz, double all, boolean slack) {
+        for (int i = 0; i < N; i++) {
+            double k = slack && !dead ? all * GIVE[i] : all;
+            double rx = x[i] - mx, ry = y[i] - my, rz = z[i] - mz;
+            double ux = x[i] - px[i], uy = y[i] - py[i], uz = z[i] - pz[i];
+            ux += (vx + oy * rz - oz * ry - ux) * k;
+            uy += (vy + oz * rx - ox * rz - uy) * k;
+            uz += (vz + ox * ry - oy * rx - uz) * k;
+            px[i] = x[i] - ux;
+            py[i] = y[i] - uy;
+            pz[i] = z[i] - uz;
+        }
+    }
+
+    /** The step's start: measured, held together (k), limbs streaming out behind it when it flies fast. */
+    private void body(double k) {
+        measure();
+        if (k <= 0) return;
+        solid(mvx, mvy, mvz, wx, wy, wz, k, true);
+        if (loose && age < 0.45f) sprawl(0.03);
+        double sp = Math.sqrt(mvx * mvx + mvy * mvy + mvz * mvz) * 240;
+        if (sinceTouch > 0.1f && sp > 3 && !dead) {
+            double pull = Math.min(1, (sp - 3) / 9) * 2.6 / 240 / (sp / 240);
+            for (int i : new int[] {RE, LE, RK, LK}) nudge(i, -mvx * pull * 0.5, -mvy * pull * 0.5, -mvz * pull * 0.5);
+            for (int i : new int[] {RH, LH, RF, LF}) nudge(i, -mvx * pull, -mvy * pull, -mvz * pull);
+        }
+    }
+
+    /** Knocked down out of a stance: for the first moments the arms and legs come open. */
+    private boolean loose;
+
+    /** Moved without any speed given to it. */
+    private void nudge(int i, double dx, double dy, double dz) {
+        x[i] += dx; y[i] += dy; z[i] += dz;
+        px[i] += dx; py[i] += dy; pz[i] += dz;
+    }
+
     /**
-     * A body that dies on its feet and goes down moving doesn't stop dead where it lands: it rolls over with
-     * what it carried, once (the ground's grip turns its slide into a tumble), then lies.
+     * Coming down on something: one blow on the whole body where it hit, so it springs back up off it (less each
+     * time) and turns over the way that corner of it was stopped; then, down for good with speed left, it rolls it
+     * off along the ground, tucked in, like a body does; and the last of it settles without a shiver.
      */
-    private void roll(double h) {
-        rolled = true;
-        double cx = 0, cy = 0, cz = 0, vx = 0, vz = 0;
+    private void land(double h) {
+        sinceTouch += h;
+        sinceBounce += h;
+        if (touched > 0) {
+            double cx = tx / touched - mx, cy = ty / touched - my, cz = tz / touched - mz;
+            double nl = Math.sqrt(tnx * tnx + tny * tny + tnz * tnz);
+            if (nl > 1e-6) {
+                double nx = tnx / nl, ny = tny / nl, nz = tnz / nl;
+                double vx = mvx + wy * cz - wz * cy, vy = mvy + wz * cx - wx * cz, vz = mvz + wx * cy - wy * cx;
+                double vn = vx * nx + vy * ny + vz * nz, hard = -vn / h;
+                double whole = -(mvx * nx + mvy * ny + mvz * nz) / h; // (how hard the body itself is coming in)
+                if (hard > 2.4 && whole > 1.6 && sinceBounce > 0.09f && bounces < 5) {
+                    // Feet first the legs take it (they fold); on the back, a shoulder, the hips, it bounces.
+                    double ux = x[NECK] - x[PELVIS], uy = y[NECK] - y[PELVIS], uz = z[NECK] - z[PELVIS], ul = Math.sqrt(ux * ux + uy * uy + uz * uz) + 1e-6;
+                    boolean legs = ny > 0.7 && uy / ul > 0.6;
+                    double e = Math.min(0.46, 0.22 + (hard - 2.4) * 0.024) * (legs ? 0.25 : 1) * Math.pow(0.82, bounces);
+                    double[] a = {cy * nz - cz * ny, cz * nx - cx * nz, cx * ny - cy * nx};
+                    double in = inert * 0.67, j = -(1 + e) * vn / (1 + (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) / in);
+                    double sx = vx - vn * nx, sy = vy - vn * ny, sz = vz - vn * nz, sl = Math.sqrt(sx * sx + sy * sy + sz * sz);
+                    double jx = nx * j, jy = ny * j, jz = nz * j;
+                    if (sl > 1e-9) {
+                        double[] b = {(cy * sz - cz * sy) / sl, (cz * sx - cx * sz) / sl, (cx * sy - cy * sx) / sl};
+                        double f = Math.min(0.32 * j, sl / (1 + (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]) / in));
+                        jx -= sx / sl * f; jy -= sy / sl * f; jz -= sz / sl * f;
+                    }
+                    double ox = wx + (cy * jz - cz * jy) / in, oy = wy + (cz * jx - cx * jz) / in, oz = wz + (cx * jy - cy * jx) / in;
+                    double ol = Math.sqrt(ox * ox + oy * oy + oz * oz), most = 8.5 * h;
+                    if (ol > most) { ox *= most / ol; oy *= most / ol; oz *= most / ol; }
+                    double gx = mvx + jx, gy = mvy + jy, gz = mvz + jz, go = Math.sqrt(gx * gx + gz * gz), fast = go / h;
+                    if (!legs && ny > 0.7 && whole > 2 && fast > 4) {
+                        // Going fast it skips up off the ground (lower each time), turning over the way it's going, and swung
+                        // round on the way so it comes down across it, ready to roll.
+                        gy = Math.max(gy, Math.min(4.4, 1.4 + 0.2 * fast) * Math.pow(0.6, bounces) * h);
+                        double dx = gx / go, dz = gz / go, lie = Math.min(1, Math.abs((ux * dz - uz * dx) / ul));
+                        double over = Math.min(8, fast * 0.6) * (0.45 + 0.55 * lie) * h - (ox * dz - oz * dx);
+                        if (over > 0) { ox += dz * over; oz -= dx * over; }
+                        oy += (ux * dx + uz * dz) / ul * (ux * dz - uz * dx >= 0 ? 1 : -1) * 4 * h * (1 - lie * lie);
+                    }
+                    solid(gx, gy, gz, ox, oy, oz, legs ? 0.35 : 0.85, true);
+                    sinceBounce = 0;
+                    if (!legs) bounces++;
+                }
+            }
+            if (tny > 0.3 * nl) sinceTouch = 0;
+        }
+        if (sinceTouch > 0.16f || sinceBounce < 0.05f) return;
+        // On the ground. Rolling: turning over as fast as it's going along, no faster.
+        measure();
+        double sp = Math.sqrt(mvx * mvx + mvz * mvz), ms = sp / h;
+        if (ms > 1.5) {
+            double dx = mvx / sp, dz = mvz / sp;
+            double ux = x[NECK] - x[PELVIS], uy = y[NECK] - y[PELVIS], uz = z[NECK] - z[PELVIS], ul = Math.sqrt(ux * ux + uy * uy + uz * uz) + 1e-6;
+            ux /= ul; uy /= ul; uz /= ul;
+            // Lying across the way it goes it rolls over its side; lying along it, it's swung round to (or, fast, goes over its shoulders).
+            double across = ux * dz - uz * dx, side = Math.min(1, Math.abs(across));
+            double radius = MathHelper.lerp(side, 0.95, 0.33), turn = Math.min(sp / radius, 10.5 * h) * (side > 0.55 || ms > 7 ? 1 : 0.25);
+            double flat = 1 - Math.min(1, Math.abs(uy) * 1.4);
+            double yaw = (ux * dx + uz * dz) * (across >= 0 ? 1 : -1) * 4.5 * h * flat * (1 - side * side);
+            double ease = 1 - 5.5 * h * h / sp; // (what the ground takes off it, rolling)
+            double fresh = 1 - sinceTouch / 0.16;
+            solid(mvx * ease, mvy, mvz * ease, dz * turn, yaw, -dx * turn, 0.05 * fresh * Math.min(1, (ms - 1.5) / 1.5 + 0.3), true);
+            tuck(0.009); // (drawn in, loosely: they still flop over with it)
+        } else if (still < 0.25f) {
+            // The last of it: whatever's still swinging about dies down together, it doesn't wobble.
+            // Left sitting up (or on its feet) it goes over, the way it's leaning.
+            double ux = x[NECK] - x[PELVIS], uy = y[NECK] - y[PELVIS], uz = z[NECK] - z[PELVIS], ul = Math.sqrt(ux * ux + uy * uy + uz * uz) + 1e-6, ll = Math.sqrt(ux * ux + uz * uz);
+            double tip = uy / ul > 0.35 && ll > 1e-3 ? 3.2 * h : 0, tipX = tip == 0 ? 0 : uz / ll * tip, tipZ = tip == 0 ? 0 : -ux / ll * tip;
+            solid(mvx * 0.985, mvy, mvz * 0.985, tip > 0 ? tipX : wx * 0.985, wy * 0.985, tip > 0 ? tipZ : wz * 0.985, 0.08);
+        }
+    }
+
+    /** The back and neck give: how far the chest's bent forward and leant to its left off the hips, and the head off that (degrees), and how fast. */
+    private double bow, lean, nod, tilt, bowV, leanV, nodV, tiltV;
+    private Vec3d hipsAt, hipsV;
+
+    /** The hips are stopped or thrown and what's above them carries on, whips over and comes back; rolling, the back rounds. */
+    private void flex(float dt) {
+        Vec3d at = pelvis();
+        if (dt < 1e-4f) return;
+        Vec3d was = hipsV, v = hipsAt == null || at.squaredDistanceTo(hipsAt) > 4 ? null : at.subtract(hipsAt).multiply(1 / dt);
+        hipsAt = at;
+        if (v != null && was != null) v = was.lerp(v, 1 - Math.exp(-dt / 0.025)); // (frames don't fall evenly)
+        hipsV = v;
+        Vec3d a = v == null || was == null ? Vec3d.ZERO : v.subtract(was);
+        if (sinceTouch > 0.1f && a != Vec3d.ZERO) a = a.add(0, GRAVITY * dt, 0); // (falling, all of it falls alike)
+        if (a.length() > 9) a = a.normalize().multiply(9);
+        Vec3d up = new Vec3d(x[NECK] - x[PELVIS], y[NECK] - y[PELVIS], z[NECK] - z[PELVIS]).normalize();
+        Vec3d right = new Vec3d(x[RS] - x[LS], y[RS] - y[LS], z[RS] - z[LS]).normalize(), front = up.crossProduct(right);
+        double f = a.dotProduct(front), s = a.dotProduct(right);
+        boolean rolling = sinceTouch < 0.16f && Math.hypot(mvx, mvz) * 240 > 1.5;
+        double round = stuck > 0 ? 16 : rolling ? 24 : 0;
+        bowV -= f * 85; leanV += s * 70; nodV -= f * 130; tiltV += s * 100;
+        for (int n = Math.max(1, (int) Math.ceil(dt * 240)), i = 0; i < n; i++) {
+            double h = dt / n;
+            bowV += ((round - bow) * 150 - bowV * 11) * h;
+            leanV += (-lean * 170 - leanV * 12) * h;
+            nodV += ((round * 0.7 - nod) * 120 - nodV * 9) * h;
+            tiltV += (-tilt * 130 - tiltV * 10) * h;
+            bow = bent(bow + bowV * h, -22, 42); lean = bent(lean + leanV * h, -24, 24);
+            nod = bent(nod + nodV * h, -35, 40); tilt = bent(tilt + tiltV * h, -28, 28);
+            if (bow == -22 || bow == 42) bowV = 0;
+            if (Math.abs(lean) == 24) leanV = 0;
+            if (nod == -35 || nod == 40) nodV = 0;
+            if (Math.abs(tilt) == 28) tiltV = 0;
+        }
+    }
+
+    private static double bent(double v, double low, double high) {
+        return Double.isFinite(v) ? MathHelper.clamp(v, low, high) : 0;
+    }
+
+    /** Rolling, it's drawn in: elbows by the ribs, hands to the chest, legs nearly together. */
+    private void tuck(double k) {
+        double ux = x[NECK] - x[PELVIS], uy = y[NECK] - y[PELVIS], uz = z[NECK] - z[PELVIS], ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        double rx = x[RS] - x[LS], ry = y[RS] - y[LS], rz = z[RS] - z[LS], rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
+        if (ul < 1e-4 || rl < 1e-4) return;
+        ux /= ul; uy /= ul; uz /= ul; rx /= rl; ry /= rl; rz /= rl;
+        double fx = uy * rz - uz * ry, fy = uz * rx - ux * rz, fz = ux * ry - uy * rx;
+        for (int q = 0; q < 2; q++) {
+            double o = q == 0 ? 1 : -1;
+            int sh = q == 0 ? RS : LS, el = q == 0 ? RE : LE, ha = q == 0 ? RH : LH, hi = q == 0 ? RHIP : LHIP, kn = q == 0 ? RK : LK, fo = q == 0 ? RF : LF;
+            toward(el, sh, -0.22, 0.05 * o, 0.04, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+            toward(ha, sh, -0.24, -0.1 * o, 0.26, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+            toward(kn, hi, -0.33, 0.01 * o, 0.1, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+            toward(fo, hi, -0.62, 0.01 * o, -0.04, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+        }
+    }
+
+    /** Thrown open: arms out and up off the shoulders, elbows and knees loosely bent, legs apart. */
+    private void sprawl(double k) {
+        double ux = x[NECK] - x[PELVIS], uy = y[NECK] - y[PELVIS], uz = z[NECK] - z[PELVIS], ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+        double rx = x[RS] - x[LS], ry = y[RS] - y[LS], rz = z[RS] - z[LS], rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
+        if (ul < 1e-4 || rl < 1e-4) return;
+        ux /= ul; uy /= ul; uz /= ul; rx /= rl; ry /= rl; rz /= rl;
+        double fx = uy * rz - uz * ry, fy = uz * rx - ux * rz, fz = ux * ry - uy * rx;
+        toward(RE, RS, 0.04, 0.22, 0.05, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+        toward(RH, RS, 0.16, 0.46, 0.2, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+        toward(LE, LS, -0.08, -0.21, 0.08, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+        toward(LH, LS, -0.12, -0.42, 0.26, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+        toward(RK, RHIP, -0.28, 0.08, 0.2, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+        toward(RF, RHIP, -0.55, 0.12, 0.06, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+        toward(LK, LHIP, -0.33, -0.05, 0.08, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+        toward(LF, LHIP, -0.62, -0.1, -0.1, ux, uy, uz, rx, ry, rz, fx, fy, fz, k);
+    }
+
+    private void toward(int i, int from, double up, double right, double front, double ux, double uy, double uz, double rx, double ry, double rz, double fx, double fy, double fz, double k) {
+        nudge(i, (x[from] + ux * up + rx * right + fx * front - x[i]) * k, (y[from] + uy * up + ry * right + fy * front - y[i]) * k, (z[from] + uz * up + rz * right + fz * front - z[i]) * k);
+    }
+
+    /** Held by the hips as well as the head (lifted and swung over in a slam), or null. */
+    Vec3d pinHips;
+
+    /** Driven down out of a slam: let go of, all of it going this way (blocks a second). */
+    void drive(Vec3d v) {
+        pinHead = pinHips = null;
         for (int i = 0; i < N; i++) {
-            cx += x[i]; cy += y[i]; cz += z[i];
-            vx += (x[i] - px[i]) / h;
-            vz += (z[i] - pz[i]) / h;
+            px[i] = x[i] - v.x / 240;
+            py[i] = y[i] - v.y / 240;
+            pz[i] = z[i] - v.z / 240;
         }
-        cx /= N; cy /= N; cz /= N; vx /= N; vz /= N;
-        double sp = Math.sqrt(vx * vx + vz * vz);
-        double dx, dz;
-        if (sp > 0.4) { dx = vx / sp; dz = vz / sp; }
-        else { // barely moving: it rolls off its own side (the way the shoulders are lower)
-            double sx = x[LS] - x[RS], sz = z[LS] - z[RS], sl = Math.sqrt(sx * sx + sz * sz);
-            if (sl < 1e-4) return;
-            double side = y[LS] < y[RS] ? 1 : -1;
-            dx = sx / sl * side; dz = sz / sl * side;
-        }
-        // Spin about the axis lying across the way it goes (up x dir), faster the faster it came in.
-        double w = MathHelper.clamp(2.2 + sp * 0.9, 2.2, 6.5);
-        double axx = dz, axz = -dx; // up x dir = (dz, 0, -dx)
-        for (int i = 0; i < N; i++) {
-            double ox = x[i] - cx, oy = y[i] - cy, oz = z[i] - cz;
-            // w * (axis x r), axis = (axx, 0, axz)
-            double rvx = (0 * oz - axz * oy), rvy = (axz * ox - axx * oz), rvz = (axx * oy - 0 * ox);
-            double lift = 0.9; // a little up, so it goes over rather than ploughing in
-            px[i] -= (rvx * w) * h;
-            py[i] -= (rvy * w + lift) * h;
-            pz[i] -= (rvz * w) * h;
-        }
+        fresh();
+        stayDown = 0.5f;
+    }
+
+    /** Run into something in the air: on from there at this speed (blocks a tick), turning as it was. */
+    void redirect(Vec3d v) {
+        if (stuck > 0 || pinHead != null) return;
+        measure();
+        solid(v.x / 12, v.y / 12, v.z / 12, wx * 1.4, wy, wz * 1.4, 0.9);
+        fresh();
+    }
+
+    /** A new flight: its bounces and its lying there start over. */
+    private void fresh() {
+        still = lain = 0;
+        bounces = 0;
+        sinceTouch = sinceBounce = 9;
+        age = Math.min(age, 0.3f);
+        getUp = told = -1;
+    }
+
+    /** How it's going as a whole (blocks a second). */
+    Vec3d speed() {
+        measure();
+        return new Vec3d(mvx * 240, mvy * 240, mvz * 240);
+    }
+
+    /** The head's place now. */
+    Vec3d head() {
+        return new Vec3d(x[HEAD], y[HEAD], z[HEAD]);
     }
 
     private void hinge(int a, int m, int b, double fx, double fy, double fz, double sign) {
@@ -709,16 +1008,22 @@ public final class Ragdoll {
             py[i] -= v.y * k * s;
             pz[i] -= v.z * k * s;
         }
-        still = 0;
-        age = Math.min(age, 0.3f);
-        getUp = -1;
+        flung = v.length() > 0.6;
+        fresh();
         pinR = pinL = null;
+        pinHead = pinHips = null;
+        // Thrown, it turns over slowly as it goes (headlong), not left hanging in the air the way it was held.
+        if (flung) {
+            measure();
+            double hl = Math.hypot(v.x, v.z), w = 3.4 / 240;
+            if (hl > 0.05) solid(mvx, mvy, mvz, v.z / hl * w, 0, -v.x / hl * w, 0.9);
+        }
     }
 
     /** This body's points relative to pos, as shorts in 1/256 blocks (to send). */
     short[] pack(Vec3d pos) {
         short[] s = new short[N * 3 + 1];
-        s[N * 3] = (short) (getUp < 0 ? -1 : Math.round(getUp * 1000)); // getting up yet (and how far)
+        s[N * 3] = (short) (getUp < 0 ? -1 : way * 2000 + Math.round(getUp * 1000)); // getting up yet (which way, and how far)
         for (int i = 0; i < N; i++) {
             s[i * 3] = (short) Math.max(-32000, Math.min(32000, Math.round((x[i] - pos.x) * 256)));
             s[i * 3 + 1] = (short) Math.max(-32000, Math.min(32000, Math.round((y[i] - pos.y) * 256)));
@@ -743,6 +1048,18 @@ public final class Ragdoll {
             py[i] += dy;
             z[i] += dz;
             pz[i] += dz;
+        }
+    }
+
+    /** Shown just as another game has it at this moment: the points (x, y, z in the world) and how fast each is going (m/s). */
+    void playAs(double[] at, double[] v, float k) {
+        for (int i = 0; i < N; i++) {
+            x[i] += (at[i * 3] - x[i]) * k;
+            y[i] += (at[i * 3 + 1] - y[i]) * k;
+            z[i] += (at[i * 3 + 2] - z[i]) * k;
+            px[i] = x[i] - v[i * 3] / 240;
+            py[i] = y[i] - v[i * 3 + 1] / 240;
+            pz[i] = z[i] - v[i * 3 + 2] / 240;
         }
     }
 
@@ -792,6 +1109,7 @@ public final class Ragdoll {
     void backDown() {
         getUp = -1;
         comeRound = quickUp = false;
+        told = -1;
         still = 0;
         age = Math.min(age, 0.3f);
     }
@@ -839,6 +1157,7 @@ public final class Ragdoll {
     /** Held by the head at this point (null: let go). While held it stays down, however still it lies. */
     public void headAt(Vec3d at) {
         pinHead = at;
+        if (at == null) pinHips = null;
         if (at != null) {
             still = 0;
             age = Math.min(age, 0.3f);
@@ -904,16 +1223,12 @@ public final class Ragdoll {
     private BlockState hitState, bumpState;
     private float lastCrash = -1;
 
-    /** Crashing into a wall or the floor hard: it's felt (dust off the surface, the thud of the body). */
+    /** Crashing into a wall or the floor hard: it's heard (the thud of the body on it). */
     private void crash(World w) {
         // (a dead body's settling never thuds: only the real impacts of its fall)
         if (bump > 6.5 && bumpAt != null && bumpState != null && age - lastCrash > 0.22f && !(dead && age > 2.5f)) {
             lastCrash = age;
             float k = (float) Math.min(1, (bump - 6.5) / 8);
-            var fx = new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, bumpState);
-            for (int n = 0; n < 8 + (int) (14 * k); n++)
-                w.addParticle(fx, bumpAt.x + (Math.random() - 0.5) * 0.5, bumpAt.y + (Math.random() - 0.5) * 0.5, bumpAt.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.3, Math.random() * 0.25, (Math.random() - 0.5) * 0.3);
-            for (int n = 0; n < 3 + (int) (4 * k); n++)
             if (w instanceof net.minecraft.client.world.ClientWorld cw) {
                 cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, bumpState.getSoundGroup().getHitSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.8f + 0.4f * k, 0.7f, false);
                 cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f + 0.5f * k, 0.55f, false);
@@ -953,13 +1268,21 @@ public final class Ragdoll {
             bumpAt = new Vec3d(x[i], y[i], z[i]);
             bumpState = hitState;
         }
+        if (inward) {
+            touched++;
+            tx += x[i]; ty += y[i]; tz += z[i];
+            double o = best % 2 == 0 ? -1 : 1;
+            if (axis == 0) tnx += o;
+            else if (axis == 1) tny += o;
+            else tnz += o;
+        }
         pos[axis] = face;
         int a1 = (axis + 1) % 3, a2 = (axis + 2) % 3;
         double vt = Math.sqrt(v[a1] * v[a1] + v[a2] * v[a2]);
-        double keepT = vt > 1e-9 ? Math.max(0, 1 - MU * into / vt) : 0;
+        double keepT = vt > 1e-9 ? Math.max(0, 1 - (sinceTouch < 0.3f && vt * 240 > 1.2 ? MU * 0.35 : MU) * into / vt) : 0;
         v[a1] *= keepT;
         v[a2] *= keepT;
-        v[axis] = inward ? -(dead ? deadBounce(vn) : rebound(vn)) : v[axis];
+        if (inward) v[axis] = 0; // (what springs back is the whole body: see land)
         x[i] = pos[0];
         y[i] = pos[1];
         z[i] = pos[2];
@@ -967,25 +1290,6 @@ public final class Ragdoll {
         py[i] = pos[1] - v[1];
         pz[i] = pos[2] - v[2];
         return true;
-    }
-
-    /**
-     * What comes back out of a hit going in at v (distance a step): above about 4 m/s, a third of it
-     * (a little more the harder the hit, up to 45 %); below that nothing. Returned as the
-     * speed into the surface times the share that comes back out.
-     */
-    /** A dead weight hitting the floor: it comes back up off it (less each time), the whole body with it. */
-    private static double deadBounce(double v) {
-        double s = Math.abs(v) * 240;
-        if (s < 2.2) return 0;
-        return v * Math.min(0.42, 0.22 + (s - 2.2) * 0.03);
-    }
-
-    private static double rebound(double v) {
-        double s = Math.abs(v) * 240; // m/s
-        if (s < 4) return 0;
-        double e = Math.min(0.45, 0.3 + (s - 4) * 0.012);
-        return v * e;
     }
 
     private void settleOut(World w) {
@@ -1068,7 +1372,10 @@ public final class Ragdoll {
         // The head turns with the body (Minecraft's own look is taken back out).
         float look = MathHelper.lerp(td, p.prevPitch, p.getPitch());
         float headYaw = MathHelper.wrapDegrees(MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw) - bodyYaw);
-        out.set(Bone.HEAD, (float) Math.toDegrees(e.x) - look, (float) Math.toDegrees(e.y) - headYaw, (float) Math.toDegrees(e.z));
+        out.set(Bone.CHEST, (float) bow, 0, (float) lean);
+        Quaternionf hq = new Quaternionf(q).mul(rot(out, Bone.CHEST)).mul(new Quaternionf().rotationZYX((float) Math.toRadians(tilt), 0, (float) Math.toRadians(nod)));
+        Vector3f he = new Matrix3f().set(hq).getEulerAnglesZYX(new Vector3f());
+        out.set(Bone.HEAD, (float) Math.toDegrees(he.x) - look, (float) Math.toDegrees(he.y) - headYaw, (float) Math.toDegrees(he.z));
         // Limbs reach for their hands and feet.
         Matrix4f inv = Animator.armFrame(out).invert();
         Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, new Vector3f(-5, 2, 0), m[RH], inv, 1);

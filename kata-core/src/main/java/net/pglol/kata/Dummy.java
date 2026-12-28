@@ -48,6 +48,8 @@ public class Dummy extends PathAwareEntity {
     /** Who it's fighting (entity id, -1 for no one): every screen aims its strikes at them. */
     private static final TrackedData<Integer> FOE = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
     /** Counts every time it's knocked about while down (the client puts each one into its ragdoll). */
+    /** The player (entity id) whose game works out its fall; every other screen shows that one. */
+    private static final TrackedData<Integer> FALL = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> KNOCKS = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
     /** The last knock's velocity (packed), sent with the knock itself so its body flies with it. */
     private static final TrackedData<Integer> KNOCK_V = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
@@ -243,6 +245,7 @@ public class Dummy extends PathAwareEntity {
         b.add(REACT_AT, -999);
         b.add(REACT, 0);
         b.add(KNOCKS, 0);
+        b.add(FALL, 0);
         b.add(KNOCK_V, Fighting.packVelocity(Vec3d.ZERO));
         b.add(BLOCK, 0);
         b.add(FOE, -1);
@@ -301,25 +304,18 @@ public class Dummy extends PathAwareEntity {
         return dataTracker.get(SPLAT);
     }
 
-    public boolean splatDown() {
-        return dataTracker.get(SPLAT_DIR) == 4;
-    }
-
     public net.minecraft.util.math.Direction splatWall() {
         return net.minecraft.util.math.Direction.fromHorizontal(dataTracker.get(SPLAT_DIR));
     }
 
-    private int knockedAt = -999, splatAt;
+    private int knockedAt = -999, splatAt, splatOf = -1;
     /** Its body (as a player's screen sees it) has come to rest since it went down. */
     private boolean bodyRested = true;
 
-    /** Slammed into the ground and left stuck in it: down, stunned, a while before it can get up. */
+    /** Slammed into the ground for good: down, stunned, a while before it can get up. */
     void embed() {
         knockedAt = age;
-        dataTracker.set(DOWN, Math.max(down(), 140));
-        dataTracker.set(SPLAT, 40);
-        dataTracker.set(SPLAT_DIR, 4); // (4: down into the ground)
-        splatAt = age;
+        dataTracker.set(DOWN, Math.max(down(), 50));
     }
 
     /**
@@ -327,7 +323,8 @@ public class Dummy extends PathAwareEntity {
      * can be hit there (lights keep it there a beat longer; a knockdown sends it flying again) or grabbed off.
      */
     void splat(net.minecraft.util.math.Direction wall, double speed) {
-        if (down() <= 0 || splatted() > 0 || age - knockedAt > 60 || Grapple.busy(this)) return;
+        if (down() <= 0 || splatted() > 0 || age - knockedAt > 60 || splatOf == knockedAt || Grapple.busy(this)) return;
+        splatOf = knockedAt; // (once a flight: every screen that sees it says so, some of them late)
         // Still down (its body stays limp, stuck there as it hit; then it drops off and gets up).
         dataTracker.set(DOWN, Math.max(down(), 120));
         dataTracker.set(SPLAT, 30);
@@ -337,7 +334,7 @@ public class Dummy extends PathAwareEntity {
         setVelocity(Vec3d.ZERO);
         velocityModified = true;
         getNavigation().stop();
-        Walls.slam(this, Math.max(0.3, speed));
+        Walls.slam(this, Math.max(0.3, speed), wall);
         if (speed > 0.25) damage(getDamageSources().flyIntoWall(), (float) Math.min(6, speed * 6));
     }
 
@@ -377,6 +374,7 @@ public class Dummy extends PathAwareEntity {
 
     @Override
     public void onDeath(DamageSource source) {
+        if (!getWorld().isClient) giveFall();
         super.onDeath(source);
         if (!getWorld().isClient && respawn && home != null && getWorld() instanceof net.minecraft.server.world.ServerWorld sw)
             COMING_BACK.add(new Object[] {sw, home, getCustomName(), sw.getServer().getTicks() + 600, look(), getScale(), side, together, skill});
@@ -404,6 +402,21 @@ public class Dummy extends PathAwareEntity {
             d.skill = (int) c[8];
             sw.spawnEntity(d);
         }
+    }
+
+    public int fallOf() {
+        return dataTracker.get(FALL);
+    }
+
+    /** Whether that player's word on where its body is counts (anyone's, if the one it's with has gone). */
+    boolean fallWith(net.minecraft.server.network.ServerPlayerEntity p) {
+        return p.getId() == fallOf() || !(getWorld().getEntityById(fallOf()) instanceof PlayerEntity o) || o.squaredDistanceTo(this) > 48 * 48;
+    }
+
+    /** Whose fall it is: the player who sent it, else the nearest one. */
+    private void giveFall() {
+        PlayerEntity o = getAttacker() instanceof PlayerEntity a && a.squaredDistanceTo(this) < 32 * 32 ? a : getWorld().getClosestPlayer(this, 64);
+        dataTracker.set(FALL, o == null ? 0 : o.getId());
     }
 
     public int knocks() {
@@ -627,6 +640,7 @@ public class Dummy extends PathAwareEntity {
     }
 
     void knockdown(Vec3d v) {
+        giveFall();
         knockedAt = age;
         bodyRested = false;
         if (splatted() > 0) setNoGravity(false);

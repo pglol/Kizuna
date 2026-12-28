@@ -2656,9 +2656,6 @@ public final class Fight {
         w.playSound(at.x, at.y, at.z, group.getBreakSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.8f + 0.4f * k, 0.55f + w.random.nextFloat() * 0.1f, false);
         w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.55f, false);
         if (cur.heavy()) w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, net.minecraft.sound.SoundCategory.PLAYERS, 0.35f + 0.4f * curPower, 0.5f + 0.2f * curPower, false);
-        for (int i = 0; i < 6 + (cur.heavy() ? 10 : 0); i++)
-            w.addParticle(new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, st), at.x, at.y, at.z,
-                (w.random.nextDouble() - 0.5) * 0.3, w.random.nextDouble() * 0.2, (w.random.nextDouble() - 0.5) * 0.3);
         return true;
     }
 
@@ -3466,6 +3463,12 @@ public final class Fight {
         if (kind == KataNet.EMBED) {
             var me = MinecraftClient.getInstance().player;
             if (me != null && entity == me.getId()) Parkour.embed();
+            return;
+        }
+        if (kind == KataNet.REDIRECT) {
+            var rw = MinecraftClient.getInstance().world;
+            Ragdoll rr = rw != null && rw.getEntityById(entity) instanceof LivingEntity re ? Ragdoll.of(re) : null;
+            if (rr != null) rr.redirect(Fighting.unpackVelocity(a));
             return;
         }
         if (kind == KataNet.GRAB) {
@@ -5052,7 +5055,6 @@ public final class Fight {
         if (BLOCK_PUSHES.size() > 64) BLOCK_PUSHES.clear();
         boolean up = e instanceof PlayerEntity gp ? guardUp(gp) : e instanceof net.pglol.kata.Dummy gd && gd.guarding();
         if (e.isOnGround() && !holding && !dodging(e)) DefenceForm.guard(e.getId(), out, up, met, hard);
-        if (met < 1.2f) dust(e, slideBack(e));
         React r = HITS.get(e.getId());
         if (r == null) return;
         if (!holding) skid(e, out, r);
@@ -5143,7 +5145,6 @@ public final class Fight {
     }
 
     /** The tick each skidding body last threw up dust. */
-    private static final Map<Integer, Integer> DUSTED = new java.util.HashMap<>();
 
     /**
      * Carried back along the ground by a blow: braced low and wide against it, the front foot dragging, the weight
@@ -5161,29 +5162,12 @@ public final class Fight {
         toward(out, Bone.RIGHT_LEG, w, 24, 0, 8);
         toward(out, Bone.RIGHT_SHIN, w, 48, 0, 0);
         out.gait = false;
-        dust(e, w);
     }
 
     /** How hard a body's being carried back against the way it faces (0..1). */
     private static float slideBack(LivingEntity e) {
         double a = Math.toRadians(e.bodyYaw), back = (e.getX() - e.prevX) * Math.sin(a) - (e.getZ() - e.prevZ) * Math.cos(a);
         return ease(MathHelper.clamp((float) (back - 0.05) / 0.15f, 0, 1));
-    }
-
-    /** The ground torn up under a body sliding on it. */
-    private static void dust(LivingEntity e, float w) {
-        if (w <= 0 || !e.isOnGround()) return;
-        double vx = e.getX() - e.prevX, vz = e.getZ() - e.prevZ;
-        Integer last = DUSTED.get(e.getId());
-        if (last != null && last == e.age) return;
-        if (DUSTED.size() > 128) DUSTED.clear();
-        DUSTED.put(e.getId(), e.age);
-        var ground = e.getWorld().getBlockState(net.minecraft.util.math.BlockPos.ofFloored(e.getX(), e.getY() - 0.2, e.getZ()));
-        if (ground.isAir()) return;
-        var rnd = e.getWorld().random;
-        for (int i = 0; i < 2 + Math.round(4 * w); i++)
-            e.getWorld().addParticle(new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, ground),
-                e.getX() + (rnd.nextDouble() - 0.5) * 0.7, e.getY() + 0.08, e.getZ() + (rnd.nextDouble() - 0.5) * 0.7, -vx * 2, 0.12, -vz * 2);
     }
 
     /**

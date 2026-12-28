@@ -6,7 +6,7 @@
   "client": [
     "ModelPartMixin",
     "ModelPartAccessor",
-    "CuboidAccessor",
+    "CuboidAccessor", "SpriteContentsAccessor",
     "BipedModelMixin",
     "PlayerModelMixin",
     "PlayerRendererMixin",

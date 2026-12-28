@@ -1366,16 +1366,10 @@ public final class Parkour {
                 // Knocked flying by a fight into a wall: stuck there stunned (it can be hit, or grabbed off it).
                 // (The limp body flies on its own: it's the body that's watched, stopping dead with a wall
                 // right there the way it was going.)
-                // Driven into the ground (a slam): stuck in it the moment the body's down on it.
+                // Driven into the ground (a slam): it's lying there a good while.
                 if (embedT > 0) {
-                    embedT--;
-                    if (r != null) {
-                        Vec3d pel = r.pelvis();
-                        if (!p.getWorld().isSpaceEmpty(new Box(pel.x - 0.4, pel.y - 0.45, pel.z - 0.4, pel.x + 0.4, pel.y, pel.z + 0.4))) {
-                            r.stick(2.0f, new Vec3d(0, -0.14, 0)); // pressed down into the broken ground
-                            embedT = 0;
-                        }
-                    }
+                    embedT = 0;
+                    if (r != null) r.stayDown = 0.9f;
                 }
                 // Stuck to a wall: a blow keeps it pinned there a beat longer.
                 if (r != null && r.stuck > 0 && p.hurtTime == p.maxHurtTime && p.hurtTime > 0) r.stuck = Math.max(r.stuck, 0.6f);
@@ -2574,7 +2568,7 @@ public final class Parkour {
         // The limp body stays stuck to the wall exactly as it hit it (the force of it in how it landed),
         // sliding slowly down it, then drops off it and gets up as from any knockdown.
         Ragdoll r = Ragdoll.of(p);
-        if (r != null) r.stick(SPLAT_TICKS / 20f, new Vec3d(v.x, 0, v.z).normalize().multiply(0.2)); // dented into it
+        if (r != null) r.stick(SPLAT_TICKS / 20f, new Vec3d(v.x, 0, v.z).normalize().multiply(0.1)); // dented into it
         p.setVelocity(Vec3d.ZERO);
         p.fallDistance = 0;
         Afterimages.stun(p.getId());

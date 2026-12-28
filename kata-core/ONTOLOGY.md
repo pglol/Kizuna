@@ -108,7 +108,7 @@ moves the body somewhere the physics wouldn't.
 
 ### 2.4 Cause and effect
 - **Impact** *causes* damage (server), *may cause* **Ragdoll**, and *seeds* the ragdoll's velocity.
-- The **Ragdoll** *collides with* the world. It *settles*, then *gets up*: it rises facing the way it lay and turns to where the player looks.
+- The **Ragdoll** *collides with* the world. It *settles*, then *gets up* the way it lay (see Getting up).
 - Body motion *drives* secondary motion. The chest *lags* the body, the arms *lag* the chest, and in the air the legs *lag* the body. While hanging, the body *swings from* the hands and the legs *swing from* the body.
 
 ---
@@ -138,7 +138,8 @@ moves the body somewhere the physics wouldn't.
     - flung through the air at more than 0.9 blocks/tick for 2 ticks
     - stopping flight in mid-air while moving faster than 0.6 blocks/tick
 10b. **Real friction.** Sliding along a surface loses speed in proportion to how hard the part presses into it (μ = 0.6). A hand brushing a wall slides freely; a body lying on the ground stops.
-10a. **Bodies bounce.** A ragdoll part hitting a surface faster than about 4 m/s rebounds 30–45 % of that speed; slower contacts stop dead so the body settles. Only the parts that hit are pushed back, so striking an edge or a fence flips the body over it.
+10a. **Bodies bounce whole.** A limp body that comes down on something takes one blow on all of it where it hit (`Ragdoll.land`): it springs back 22–46 % of that speed (less each time), turned over by the corner that was stopped. Landing feet first the legs fold and take most of it. No part ever rebounds by itself.
+10b. **Bodies roll out.** On the ground with more than 1.5 m/s left it rolls no faster than it's going along: over its side when it lies across the way it goes, swung round to that when it doesn't, over its shoulders only above 7 m/s. Elbows, hands and knees are drawn in for it. Below that it lies down without a shiver, and it never gets up out of a roll that's still going.
 10d. **Floating limp.** A limp body in water (a part with water above it counts as fully under) floats up and lies there for as long as you leave it. A fresh press of a movement or jump key brings you round (after at least two seconds; keys still held from before don't count): you stand if there's ground under you, otherwise you start swimming.
 10c. **Limp in water.** A limp body hitting water fast smacks the surface: most of its speed is lost on impact and it splashes. Under the surface the water drags it and holds it up (torso and head float, limbs about neutral), so it floats. Coming round, it stands if there's ground within reach, otherwise it swims.
 11. **Limp means no will.** No hands either: no strikes, guard, swings, block breaking or item use.
@@ -492,6 +493,27 @@ moves the body somewhere the physics wouldn't.
 ## Stuns show
 - Staggered, guard broken or concussed: grey ghosts pulse out of the body three times over a second (dummies too).
 
+## Loose, not a plank
+- The trunk is told what the whole body does; the limbs only part of it, less the further out (`Ragdoll.GIVE`), so they follow late.
+- The back and neck give (`flex`): the hips stop, the chest and head carry on, whip over and come back; rolling, the back rounds. Worked out on each screen from the hips' own movement, not sent.
+- A watcher who looked away sees the fall as it is now, never from where it was left.
+- Two dents never overlap: a blow by another's crater breaks both into one bigger one (`Dents.add`), and cracks stop at a crater's edge.
+
+## Getting up
+- Never turned round on the ground. It comes up facing down its legs (sitting up) or where its head was (pushing up), whichever is nearer the way it means to face, and only turns the rest on the last step, on its feet (`Ragdoll.rise`).
+- On its back: sits up onto a knee; or kips up off the shoulders; or, facing the other way, rolls over onto its front and pushes up.
+- Face down: pushes up onto a knee; or hops its feet in under it off the hands; or, facing the other way, rolls onto its back and sits up.
+- The game that works out the fall picks (kips and hops nearly half the time, after a fight's knockdown); the others are told which (the points' last value: which × 2000 + how far × 1000).
+- A body only sticks to a wall that's there at the hips and well above them, never to a kerb.
+
+## A fighter's fall is one game's to work out
+- `Dummy.fallOf`: the player who sent it flying (else the nearest) works out the fall; only their word on where it is, where it hit and where it lies counts, unless they've gone.
+- They tell the server, and through it everyone near, where the body is and where every point of it is, every tick, always as places in the world, never as a distance from
+  where the dummy was thought to be (`KataNet.Corpse` with the knock's number and how far into the flight it is). The other screens play that back
+  a twentieth of a second behind (`DummyAnim.playBack`), running their own start of the fall a little slow until the first word of it gets there. Their own physics never decides.
+- It goes on while the one it's with looks away (`DummyAnim.tick`).
+- No pieces of block fly off anything: impacts are the dent, the cracks, the wind and the sound.
+
 ## Ragdolls lie the same for everyone
 - Your game sends your limp body's points ten times a second; everyone else's copy is pulled onto them (on your back for you is on your back for them), and it gets up when yours does.
 
@@ -599,6 +621,16 @@ moves the body somewhere the physics wouldn't.
   Grip 1: they break out and the holder staggers. Right click: throw away (no harm).
 - Under 40% grip, G takes them into a DRAG: held by the head (posed limp), left click slams (twice), right click throws
   where you look (ragdoll + flight); the drag's hold drains (faster per slam), then they drop.
+- A slam (`Grip.SLAMS`, 1.16 s): the held body's hips are taken round from under the hand, behind, over the top and down in front
+  (`Ragdoll.pinHips`), let go into the ground at 0.55 s (`drive`, 10.5 m/s; the second 13), bounce, and are caught by the head again at 0.92 s.
+  The second leaves it lying there. The holder's own swing plays out even though the hold is over.
+- Whoever stands within 2.0 (second slam 2.6) blocks is thrown up and out by it, harder the nearer. Nobody is held in a freeze frame.
+- A throw keeps its speed in the air (`flung`), limbs streaming behind. Into someone (anyone on the way it's come, checked every tick along its path): they're knocked off
+  their feet, carried a little the same way (6–11 m/s) and roll out; the thrown body goes on over them with 40 % (`KataNet.REDIRECT`). Into a wall: the trunk is held in the dent, head and limbs swing and drop, it slides faster and faster down.
+- The view (`SlamCam`): 1.7 blocks back for a slam, 3.6 for a second within four seconds, 3.0 and a much wider lens for a throw off the back of a slam. Thrown bodies drag wind.
+- Surfaces cave in (`Dents`, sent as `KataNet.Dent`): a bowl of flat faces in the block's own colour, laid on the wall's face where the eye would see them through it
+  (so it's deep from every side and nothing in front is drawn over), ink cracks racing out, slabs heaved up at the edge. Minecraft's own breaking picture is never shown.
+  The first big impact in a place dents it; a second goes through (and it grows back).
 - KataNet: CLINCH, CLINCH_HIT, CLINCH_THROW, STRUGGLE (C2S); HOLD, GRIP, CLINCH_HIT (S2C).
 
 ## Styles as bases

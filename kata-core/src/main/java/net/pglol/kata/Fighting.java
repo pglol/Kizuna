@@ -1221,6 +1221,14 @@ public final class Fighting {
         }
     }
 
+    /** A body already in the air, sent on at this speed instead of the one it had (it's run into something). */
+    static void redirect(Entity e, Vec3d v) {
+        if (e instanceof ServerPlayerEntity p) tell(p, KataNet.REDIRECT, packVelocity(v));
+        else if (e instanceof Dummy d) relayAround(d, KataNet.REDIRECT, packVelocity(v));
+        e.setVelocity(v);
+        e.velocityModified = true;
+    }
+
     /** Staggered: whatever they were throwing is gone and they can't act for a moment (ticks). */
     public static void stagger(Entity e, int ticks) {
         if (e instanceof ServerPlayerEntity p) tell(p, KataNet.STAGGER, ticks);
@@ -1381,22 +1389,6 @@ public final class Fighting {
         if (!(t instanceof ServerPlayerEntity p)) return false;
         Integer u = ARMOUR_UNTIL.get(p.getUuid());
         return u != null && p.getServer().getTicks() <= u;
-    }
-
-    /**
-     * A player's game saw a knocked-down dummy's body come to rest here (packed offset from where the
-     * dummy is): it gets up there, not back where it was hit.
-     */
-    static void dummyRest(ServerPlayerEntity p, int entity, int packed, boolean resting) {
-        if (!(p.getWorld().getEntityById(entity) instanceof Dummy d) || d.squaredDistanceTo(p) > 32 * 32) return;
-        double dx = ((packed >> 20) << 20 >> 20) / 100.0, dz = (((packed >> 8) & 0xFFF) << 20 >> 20) / 100.0, dy = ((byte) (packed & 0xFF)) / 20.0;
-        d.settleAt(d.getPos().add(dx, dy, dz), resting);
-    }
-
-    public static int packOffset(double dx, double dy, double dz) {
-        int x = MathHelper.clamp((int) Math.round(dx * 100), -2047, 2047) & 0xFFF, z = MathHelper.clamp((int) Math.round(dz * 100), -2047, 2047) & 0xFFF;
-        int y = MathHelper.clamp((int) Math.round(dy * 20), -127, 127) & 0xFF;
-        return x << 20 | z << 8 | y;
     }
 
     /**

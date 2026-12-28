@@ -174,7 +174,7 @@ public final class Grapple {
     public static void hit(LivingEntity p, int part) {
         Hold h = holding(p);
         int now = p.getServer().getTicks();
-        if (h == null || now - h.lastHit < (h.phase == DRAG ? 20 : 10) || h.slamAt >= 0) return;
+        if (h == null || now - h.lastHit < (h.phase == DRAG ? 23 : 10) || h.slamAt >= 0) return;
         h.lastHit = now;
         if (h.phase == CHOKE) {
             h.grip = Math.max(0, h.grip - 0.13f);
@@ -195,7 +195,7 @@ public final class Grapple {
     }
 
     /** Ticks from the slam's start to the body hitting the ground (the client's arc lands then too). */
-    static final int SLAM_LAND = 11;
+    static final int SLAM_LAND = 13;
 
     private static void slamLands(Hold h) {
         LivingEntity by = h.by, t = h.held;
@@ -209,8 +209,8 @@ public final class Grapple {
             Fighting.relayAround(t, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.OVERHAND.ordinal() << 2 | 1 << 8 | 2 << 9);
             why = 5;
             release(h, true);
-            Fighting.knockdown(t, new Vec3d(0, -0.6, 0));
-            bowl(by, t, t.getPos(), null, 1.9);
+            Fighting.knockdown(t, new Vec3d(0, 0.01, 0)); // (each game drives its body down with the arm that has it)
+            bowl(by, t, t.getPos(), null, 2.6);
             if (t instanceof Dummy d) d.embed();
             Fighting.tell(t, KataNet.EMBED, 0);
             if (t.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
@@ -228,13 +228,12 @@ public final class Grapple {
         Fighting.relayAround(t, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.OVERHAND.ordinal() << 2 | 1 << 8 | 2 << 9);
         Vec3d at = by.getPos().add(Vec3d.fromPolar(0, by.getYaw()).multiply(1.1));
         if (t.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
-            var below = net.minecraft.util.math.BlockPos.ofFloored(at.x, by.getY() - 0.5, at.z);
-            sw.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(net.pglol.kata.KataFx.CHUNK, sw.getBlockState(below)), at.x, by.getY() + 0.1, at.z, 30, 0.5, 0.05, 0.5, 0.15);
+            Walls.dent(sw, new Vec3d(at.x, by.getY(), at.z), net.minecraft.util.math.Direction.UP, 0.66f, false);
         }
         sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.6f);
         sound(t, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.8f);
         // Whoever was standing where it came down goes over with it.
-        bowl(by, t, at, null, 1.7);
+        bowl(by, t, at, null, 2.0);
         send(h);
         if (h.drag <= 0) {
             why = 3;
@@ -256,7 +255,7 @@ public final class Grapple {
         release(h, true);
         if (drag) {
             // Limp and flying, as far as it was wound up: into a wall, it hits the wall.
-            Vec3d v = look.multiply(0.85 + 1.1 * k).add(0, 0.25 + 0.3 * k, 0);
+            Vec3d v = look.multiply(0.72 + 0.68 * k).add(0, 0.16 + 0.16 * k, 0);
             Fighting.knockdown(t, v, 1.95, 0.85);
             THROWN.put(t.getId(), new Thrown(p, t, p.getServer() == null ? 0 : p.getServer().getTicks() + 30));
             t.timeUntilRegen = 0;
@@ -416,6 +415,8 @@ public final class Grapple {
     private record Thrown(LivingEntity by, LivingEntity body, int until) { }
 
     private static final Map<Integer, Thrown> THROWN = new HashMap<>();
+    /** Where each was last seen to have got to, and when (body id -> {place, tick}). */
+    private static final Map<Integer, Object[]> FLOWN = new HashMap<>();
     /** When each body was last sent flying in a pile-up (server ticks): not bowled again by the same one. */
     private static final Map<Integer, Integer> BOWLED = new HashMap<>();
     /** Bodies just sent flying by a pile-up, joining the flights next tick (not while they're being gone through). */
@@ -426,13 +427,13 @@ public final class Grapple {
      * feet away from it (or along `along`, the way a thrown body was going), a little hurt, and the whole
      * tangle held a beat in a freeze frame.
      */
-    private static void bowl(LivingEntity by, LivingEntity body, Vec3d at, Vec3d along, double reach) {
-        if (!(by.getWorld() instanceof net.minecraft.server.world.ServerWorld sw)) return;
+    private static boolean bowl(LivingEntity by, LivingEntity body, Vec3d at, Vec3d along, double reach) {
+        if (!(by.getWorld() instanceof net.minecraft.server.world.ServerWorld sw)) return false;
         int now = sw.getServer().getTicks();
         BOWLED.put(body.getId(), now);
         if (BOWLED.size() > 512) BOWLED.clear();
         boolean any = false;
-        for (LivingEntity o : sw.getEntitiesByClass(LivingEntity.class, body.getBoundingBox().expand(reach), e -> e.isAlive() && e != by && e != body)) {
+        for (LivingEntity o : sw.getEntitiesByClass(LivingEntity.class, new net.minecraft.util.math.Box(at, at.add(0, 1, 0)).expand(reach), e -> e.isAlive() && e != by && e != body)) {
             if (!(o instanceof ServerPlayerEntity || o instanceof Dummy)) continue;
             if (o instanceof ServerPlayerEntity sp && (sp.isCreative() || sp.isSpectator())) continue;
             if (o.squaredDistanceTo(at) > reach * reach) continue;
@@ -440,20 +441,23 @@ public final class Grapple {
             Vec3d away = o.getPos().subtract(at).multiply(1, 0, 1);
             away = away.lengthSquared() > 1e-4 ? away.normalize() : Vec3d.fromPolar(0, by.getYaw());
             Vec3d dir = along != null ? new Vec3d(along.x, 0, along.z).normalize().multiply(0.6).add(away.multiply(0.4)) : away;
-            Fighting.knockdown(o, dir.multiply(0.75).add(0, 0.32, 0), 1.3, 0.5);
+            // Off a slam: thrown up and out by the ground jumping under them, the nearer the harder. Out of a
+            // flying body's way: off their feet and carried a little the way it was going, to roll on the ground.
+            double near = 1 - Math.min(1, Math.sqrt(o.squaredDistanceTo(at)) / reach) * 0.45;
+            Vec3d go = along != null ? dir.multiply(MathHelper.clamp(along.horizontalLength() * 0.55, 0.3, 0.55)).add(0, 0.2, 0) : dir.multiply(0.42 * near).add(0, 0.42 * near, 0);
+            Fighting.knockdown(o, go, 0.95, 0.5);
             o.timeUntilRegen = 0;
             o.damage(by instanceof ServerPlayerEntity bp ? by.getDamageSources().playerAttack(bp) : by.getDamageSources().mobAttack(by), 1.5f);
-            Fighting.relayAround(o, KataNet.FREEZE, 5);
             // Sent flying that way too: whoever's next in its path goes down with it (the pile-up carries on).
             BOWLED.put(o.getId(), now);
             if (along != null) NEXT_THROWN.put(o.getId(), new Thrown(by, o, now + 20)); // (joins the flights next tick)
             any = true;
         }
         if (any) {
-            Fighting.relayAround(body, KataNet.FREEZE, 5 | 256);
-            Fighting.relayAround(by, KataNet.FREEZE, 5);
+            Fighting.relayAround(body, KataNet.FREEZE, 1 | 256); // (time catches for everyone near; nobody's body stops)
             sound(body, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.5f);
         }
+        return any;
     }
 
     /** Thrown bodies in flight: whoever they hit on the way goes down with them. */
@@ -462,7 +466,10 @@ public final class Grapple {
             THROWN.putAll(NEXT_THROWN);
             NEXT_THROWN.clear();
         }
-        if (THROWN.isEmpty()) return;
+        if (THROWN.isEmpty()) {
+            FLOWN.clear();
+            return;
+        }
         int now = server.getTicks();
         for (var it = THROWN.values().iterator(); it.hasNext(); ) {
             Thrown th = it.next();
@@ -470,15 +477,26 @@ public final class Grapple {
                 it.remove();
                 continue;
             }
-            Vec3d v = th.body().getPos().subtract(th.body().prevX, th.body().prevY, th.body().prevZ);
+            // How far it's come since it last moved (a limp body is put where its fall has it, so it has no speed of its own to go by).
+            Vec3d here = th.body().getPos();
+            Object[] was = FLOWN.put(th.body().getId(), new Object[] {here, now});
+            if (was == null || now - (int) was[1] > 20) continue;
+            Vec3d from = (Vec3d) was[0], path = here.subtract(from);
+            if (path.lengthSquared() < 1e-6) {
+                FLOWN.put(th.body().getId(), was);
+                continue;
+            }
+            Vec3d v = path.multiply(1.0 / Math.max(1, now - (int) was[1]));
             if (v.horizontalLength() < 0.12) continue; // (come to rest)
             if (!(th.body().getWorld() instanceof net.minecraft.server.world.ServerWorld sw)) continue;
-            boolean hit = !sw.getEntitiesByClass(LivingEntity.class, th.body().getBoundingBox().expand(0.35),
-                e -> e.isAlive() && e != th.by() && e != th.body() && (e instanceof ServerPlayerEntity || e instanceof Dummy) && now - BOWLED.getOrDefault(e.getId(), -100) >= 10).isEmpty();
-            if (!hit) continue;
-            bowl(th.by(), th.body(), th.body().getPos(), v, 1.3);
-            th.body().setVelocity(th.body().getVelocity().multiply(0.45, 1, 0.45)); // it loses most of its flight in them
-            th.body().velocityModified = true;
+            // Anyone on the way it's come, not just where it is now: the first of them is where it hits.
+            var met = sw.getEntitiesByClass(LivingEntity.class, th.body().getBoundingBox().offset(path.multiply(-1)).stretch(path).expand(0.45),
+                e -> e.isAlive() && e != th.by() && e != th.body() && (e instanceof ServerPlayerEntity || e instanceof Dummy) && now - BOWLED.getOrDefault(e.getId(), -100) >= 10);
+            if (met.isEmpty()) continue;
+            met.sort(java.util.Comparator.comparingDouble(e -> e.squaredDistanceTo(from)));
+            Vec3d first = met.get(0).getPos(), at = from.add(path.multiply(MathHelper.clamp(first.subtract(from).dotProduct(path) / path.lengthSquared(), 0, 1)));
+            // It loses most of its flight in them, and goes over them.
+            if (bowl(th.by(), th.body(), at, v, 1.7)) Fighting.redirect(th.body(), new Vec3d(v.x * 0.4, 0.16, v.z * 0.4));
             it.remove();
         }
     }

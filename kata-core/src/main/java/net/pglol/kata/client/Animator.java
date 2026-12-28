@@ -211,6 +211,7 @@ public final class Animator {
             }
             Ragdoll r = Ragdoll.of(p);
             if (r != null && !r.finished()) {
+                r.toward = MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw);
                 r.step(p.getWorld(), dt);
                 if (!local) {
                     Vec3d at = p.getLerpedPos(td);
@@ -223,22 +224,14 @@ public final class Animator {
                     r.followsOwner = true;
                     if (theirs != null && !draggedNow) {
                         r.match(theirs, at, Math.min(1, dt * 12));
-                        if (theirs.length > Ragdoll.N * 3 && theirs[Ragdoll.N * 3] >= 0) r.comeRound = true; // theirs is getting up
+                        if (theirs.length > Ragdoll.N * 3 && theirs[Ragdoll.N * 3] >= 0) r.upAs(theirs[Ragdoll.N * 3]); // theirs is getting up
                     } else if (s.ragdollSince != 0 && System.nanoTime() - s.ragdollSince > 3_000_000_000L) r.followsOwner = false; // nothing heard: its own way
                 }
                 Pose shown;
                 if (!r.resting()) shown = r.pose(p, p.getLerpedPos(td), by, td);
                 else {
-                    // Getting up from however it landed (pushing up, or sitting up), onto a knee, then up.
-                    // It rises the way it lay and turns to where you face as it stands, in one smooth turn.
-                    float frame = r.lieYaw + MathHelper.wrapDegrees(by - r.lieYaw) * r.turnShare();
-                    Pose limp = r.pose(p, p.getLerpedPos(td), frame, td);
-                    float lookP = MathHelper.lerp(td, p.prevPitch, p.getPitch());
-                    float lookY = MathHelper.wrapDegrees(MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw) - frame);
-                    shown = r.getUpPose(limp, r.getUp, lookP, lookY);
-                    Ragdoll.turn(shown, MathHelper.wrapDegrees(frame - by));
-                    Vec3d at = p.getLerpedPos(td);
-                    Ragdoll.keepAbove(shown, at, by, at.y);
+                    // Up the way it landed (see Ragdoll.UPS), and round to where you face only as it steps up.
+                    shown = r.rise(p, p.getLerpedPos(td), by, td, MathHelper.lerp(td, p.prevPitch, p.getPitch()), MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw));
                 }
                 s.out = shown;
                 s.first = true; // the springs pick up from wherever this leaves the body

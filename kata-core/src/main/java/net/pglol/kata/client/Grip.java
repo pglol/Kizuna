@@ -40,6 +40,8 @@ public final class Grip {
     /** When each holder last struck, slammed or threw (for the swing), and which (1 strike, 2 slam, 3 throw). */
     private static final Map<Integer, Long> HITS = new HashMap<>();
     private static final Map<Integer, Integer> HIT_KIND = new HashMap<>();
+    /** Whose last throw was out of a drag. */
+    private static final Map<Integer, Boolean> THREW = new HashMap<>();
     /** Holders winding up a throw (since when). */
     private static final Map<Integer, Long> AIMS = new HashMap<>();
     private static float grip = 0.6f, drag = 1, gripShown = 0.6f;
@@ -79,6 +81,18 @@ public final class Grip {
             HITS.put(holder, System.nanoTime());
             HIT_KIND.put(holder, a);
             if (a == 3) AIMS.remove(holder);
+            Hold hd = HOLDS.get(holder);
+            THREW.put(holder, a == 3 && hd != null && hd.phase == Grapple.DRAG);
+            Slam was = SLAMS.get(holder);
+            boolean again = was != null && System.nanoTime() - was.at < 4_000_000_000L;
+            if (a == Grapple.DRAG && hd != null) SLAMS.put(holder, new Slam(hd.held, again));
+            if (SLAMS.size() > 64) SLAMS.clear();
+            // The view takes the size of it in: back for a slam, further for the next one, and a throw off the back of one.
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc.player != null && (mc.player.getId() == holder || hd != null && hd.held == mc.player.getId())) {
+                if (a == Grapple.DRAG) SlamCam.slam(again);
+                else if (a == 3 && hd != null && hd.phase == Grapple.DRAG) SlamCam.hurl(hd.held, again);
+            } else if (a == 3 && hd != null && hd.phase == Grapple.DRAG) SlamCam.trail(hd.held, again);
             if (HITS.size() > 128) {
                 HITS.clear();
                 HIT_KIND.clear();
@@ -107,6 +121,13 @@ public final class Grip {
     public static boolean held() {
         MinecraftClient mc = MinecraftClient.getInstance();
         return mc.player != null && heldBy(mc.player.getId()) >= 0;
+    }
+
+    /** Being slammed, or just driven into the ground by one: it's going down, whatever wall it's beside (never stuck to that). */
+    static boolean slammed(int id) {
+        long now = System.nanoTime();
+        for (Slam s : SLAMS.values()) if (s.body == id && (now - s.at) / 1e9f < (s.second ? 2.5f : SLAM_END)) return true;
+        return false;
     }
 
     /** Someone (by entity id) is being dragged. */
@@ -290,7 +311,23 @@ public final class Grip {
     }
 
     /** The slam's arc, from its start (seconds): lifted overhead, brought down hard in front, the arm back. */
-    static final float SLAM_UP = 0.4f, SLAM_DOWN = 0.55f, SLAM_END = 0.8f;
+    static final float SLAM_UP = 0.4f, SLAM_DOWN = 0.55f, SLAM_REACH = 0.74f, SLAM_TAKE = 0.92f, SLAM_END = 1.16f;
+
+    /** A slam under way: whose body, when it began, whether it's been let go into the ground yet; where its hips were as it was lifted. */
+    private static final class Slam {
+        final int body;
+        final long at = System.nanoTime();
+        final boolean second;
+        boolean down;
+        Vec3d hips, head;
+
+        Slam(int body, boolean second) {
+            this.body = body;
+            this.second = second;
+        }
+    }
+
+    private static final Map<Integer, Slam> SLAMS = new HashMap<>();
 
     /** Where the holder's dragging hand is (world): low at the side and behind; overhead and down in a slam; back and up winding a throw. */
     private static Vec3d hand(LivingEntity holder, float td) {
@@ -304,7 +341,11 @@ public final class Grip {
                 double th = (s - SLAM_UP) / (SLAM_DOWN - SLAM_UP) * Math.PI / 2;
                 return by(holder, td, 0.15, 0.22 + 2.23 * Math.cos(th), -0.1 + 1.35 * Math.sin(th));
             }
-            return mix(ground, rest, smooth((s - SLAM_DOWN) / (SLAM_END - SLAM_DOWN)));
+            // Down there with it as it comes back up off the ground, then to its head again and up with it.
+            Slam sl = SLAMS.get(id);
+            Vec3d on = sl != null && sl.head != null && !sl.second ? sl.head.add(0, 0.12, 0) : ground;
+            if (s < SLAM_TAKE) return mix(ground, on, smooth((s - SLAM_REACH) / (SLAM_TAKE - SLAM_REACH)));
+            return mix(on, rest, smooth((s - SLAM_TAKE) / (SLAM_END - SLAM_TAKE)));
         }
         if (AIMS.containsKey(id)) {
             float a = smooth(since(AIMS, id) / 0.3f);
@@ -324,7 +365,43 @@ public final class Grip {
             Entity by = mc.world.getEntityById(en.getKey()), t = mc.world.getEntityById(en.getValue().held);
             if (!(by instanceof LivingEntity lb) || !(t instanceof LivingEntity lt)) continue;
             Ragdoll r = Ragdoll.of(lt);
-            if (r != null) r.headAt(hand(lb, td).add(0, -0.12, 0));
+            Slam sl = SLAMS.get(en.getKey());
+            float s = sl == null ? 99 : (System.nanoTime() - sl.at) / 1e9f;
+            if (r != null && (s < SLAM_DOWN || s >= SLAM_TAKE)) r.headAt(hand(lb, td).add(0, -0.12, 0));
+        }
+        // Slams: swung right up over the holder, feet over the top, and whipped down flat in front; there it's let
+        // go of, to hit the ground with all of its own weight and spring back up off it.
+        for (var it = SLAMS.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            Slam sl = en.getValue();
+            float s = (System.nanoTime() - sl.at) / 1e9f;
+            if (s > 4) {
+                it.remove();
+                continue;
+            }
+            Entity by = mc.world.getEntityById(en.getKey()), t = mc.world.getEntityById(sl.body);
+            if (!(by instanceof LivingEntity lb) || !(t instanceof LivingEntity lt)) continue;
+            Ragdoll r = Ragdoll.of(lt);
+            if (r == null || sl.down && s > SLAM_END) continue;
+            if (s < SLAM_DOWN) {
+                Vec3d head = hand(lb, td).add(0, -0.12, 0);
+                r.headAt(head);
+                if (sl.hips == null) sl.hips = r.pelvis().subtract(head);
+                // The hips' way round from hanging under the hand: out behind, over the top, down in front.
+                float k = s < SLAM_UP ? 0.62f * smooth(s / SLAM_UP) : 0.62f + 0.38f * (s - SLAM_UP) / (SLAM_DOWN - SLAM_UP);
+                double a = -Math.PI / 2 - k * 1.5 * Math.PI, len = Math.max(0.5, sl.hips.length());
+                Vec3d f = Vec3d.fromPolar(0, face(lb, td)), round = f.multiply(Math.cos(a) * len).add(0, Math.sin(a) * len, 0);
+                Vec3d from = mix(sl.hips, round, smooth(s / 0.16f));
+                Vec3d to = head.add(from.normalize().multiply(len));
+                boolean free = mc.world.raycast(new net.minecraft.world.RaycastContext(head, to, net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, lb)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+                r.pinHips = free ? to : null;
+            } else if (!sl.down) {
+                sl.down = true;
+                r.drive(Vec3d.fromPolar(0, face(lb, td)).multiply(sl.second ? 2.6 : 1.2).add(0, sl.second ? -13 : -10.5, 0));
+                r.stayDown = sl.second ? 0.9f : 0.3f;
+                SlamCam.landed(lb.getId(), lt.getId(), r.pelvis(), sl.second);
+            }
+            sl.head = r.head();
         }
         // Let go (or thrown): no longer pinned.
         for (Entity e : mc.world.getEntities()) {
@@ -357,6 +434,9 @@ public final class Grip {
         MinecraftClient mc = MinecraftClient.getInstance();
         float td = mc.getRenderTickCounter().getTickDelta(false);
         float t = (System.nanoTime() % 62_831_853_000L) / 1e9f;
+        // A second slam, a throw: the hold's over the moment it lands or leaves the hand, the swing of it isn't.
+        int last = HIT_KIND.getOrDefault(id, 0);
+        if (mine == null && byId < 0 && (last == 2 && since(HITS, id) < SLAM_END || last == 3 && THREW.getOrDefault(id, false) && since(HITS, id) < 0.5f)) mine = new Hold(-1, Grapple.DRAG);
         if (mine == null && byId < 0) {
             Long tr = TRIES.get(id);
             if (tr == null) return;
@@ -400,23 +480,29 @@ public final class Grip {
                 // whole body brought down after them, knees bending into it. A throw wound up: turned
                 // away, the arm back; let go, it whips through.
                 float lift = kind == 2 && hs < SLAM_UP ? smooth(hs / SLAM_UP) : 0;
-                float down = kind == 2 && hs >= SLAM_UP && hs < SLAM_END ? (hs < SLAM_DOWN ? smooth((hs - SLAM_UP) / (SLAM_DOWN - SLAM_UP)) : 1 - smooth((hs - SLAM_DOWN) / (SLAM_END - SLAM_DOWN))) : 0;
+                float down = kind == 2 && hs >= SLAM_UP && hs < SLAM_END ? (hs < SLAM_DOWN ? smooth((hs - SLAM_UP) / (SLAM_DOWN - SLAM_UP)) : 1 - smooth((hs - SLAM_TAKE) / (SLAM_END - SLAM_TAKE))) : 0; // (stays down over them till it's got them again)
                 boolean aim = AIMS.containsKey(id);
-                float thrown = kind == 3 && hs < 0.4f ? 1 - hs / 0.4f : 0;
+                float thrown = kind == 3 && hs < 0.5f ? 1 - smooth((hs - 0.12f) / 0.38f) : 0, whip = smooth(hs / 0.13f);
                 // Running with them, the legs and the free arm keep the run; only a slam, a throw's wind-up or its
                 // follow-through takes the body over.
                 float busy = Math.max(Math.max(lift, down), Math.max(aim ? 1 : 0, thrown));
-                out.set(Bone.CHEST, out.get(Bone.CHEST, Pose.PITCH) * (1 - busy) + (10 - 18 * lift + 42 * down) * busy,
-                    out.get(Bone.CHEST, Pose.YAW) * (1 - busy) + ((aim ? 22 : 0) - 30 * thrown) * busy, out.get(Bone.CHEST, Pose.ROLL) - 6);
-                if (down > 0) {
-                    out.offset[1] += 3.5f * down;
-                    out.set(Bone.RIGHT_LEG, MathHelper.lerp(down, out.get(Bone.RIGHT_LEG, Pose.PITCH), -26), 0, 3).set(Bone.RIGHT_SHIN, MathHelper.lerp(down, out.get(Bone.RIGHT_SHIN, Pose.PITCH), 50), 0, 0);
-                    out.set(Bone.LEFT_LEG, MathHelper.lerp(down, out.get(Bone.LEFT_LEG, Pose.PITCH), -36), 0, -3).set(Bone.LEFT_SHIN, MathHelper.lerp(down, out.get(Bone.LEFT_SHIN, Pose.PITCH), 58), 0, 0);
+                out.set(Bone.CHEST, out.get(Bone.CHEST, Pose.PITCH) * (1 - busy) + (10 - 26 * lift + 48 * down + (thrown > 0 ? -10 + 34 * whip : 0)) * busy,
+                    out.get(Bone.CHEST, Pose.YAW) * (1 - busy) + ((aim ? 22 : 0) + (thrown > 0 ? 40 - 82 * whip : 0)) * busy, out.get(Bone.CHEST, Pose.ROLL) - 6);
+                if (lift > 0) { // under the weight, legs driving it up
+                    out.set(Bone.RIGHT_LEG, MathHelper.lerp(lift, out.get(Bone.RIGHT_LEG, Pose.PITCH), 14), 0, 5).set(Bone.LEFT_LEG, MathHelper.lerp(lift, out.get(Bone.LEFT_LEG, Pose.PITCH), -16), 0, -5);
+                }
+                if (down > 0 || thrown > 0) {
+                    // Stepped right into it: the front leg bent deep under the chest, the back one long behind.
+                    float in = Math.max(down, 0.75f * thrown * whip);
+                    out.offset[1] += 5f * in;
+                    out.set(Bone.RIGHT_LEG, MathHelper.lerp(in, out.get(Bone.RIGHT_LEG, Pose.PITCH), 34), 0, 4).set(Bone.RIGHT_SHIN, MathHelper.lerp(in, out.get(Bone.RIGHT_SHIN, Pose.PITCH), 34), 0, 0);
+                    out.set(Bone.LEFT_LEG, MathHelper.lerp(in, out.get(Bone.LEFT_LEG, Pose.PITCH), -66), 0, -4).set(Bone.LEFT_SHIN, MathHelper.lerp(in, out.get(Bone.LEFT_SHIN, Pose.PITCH), 72), 0, 0);
                 }
                 out.set(Bone.RIGHT_ARM, 10, 0, 20).set(Bone.RIGHT_FOREARM, 20, 0, 0);
                 if (thrown > 0) {
                     // The throw's follow-through: the arm whipped round and out in front.
-                    out.set(Bone.RIGHT_ARM, -70 - 40 * thrown, -30 * thrown, 10).set(Bone.RIGHT_FOREARM, 10, 0, 0);
+                    out.set(Bone.RIGHT_ARM, MathHelper.lerp(thrown, 10, -165 + 95 * whip), -28 * whip * thrown, 10).set(Bone.RIGHT_FOREARM, 34 - 26 * whip, 0, 0);
+                    out.set(Bone.LEFT_ARM, 38 * thrown * whip, 0, -28 * thrown).set(Bone.LEFT_FOREARM, 40 * thrown, 0, 0);
                 } else {
                     Vector3f grip = model(e, td, hand(e, td));
                     handTo(out, true, grip, new Vector3f(-1, 0.4f, 0.5f));

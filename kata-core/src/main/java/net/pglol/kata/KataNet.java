@@ -170,6 +170,21 @@ public final class KataNet {
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Server -> everyone near: a surface struck hard enough to mark (see Dents): where, which face, how big, and whether a block came out of it. */
+    public record Dent(double x, double y, double z, int face, float size, int seed, boolean hole) implements CustomPayload {
+        public static final Id<Dent> ID = new Id<>(Identifier.of(KataCore.ID, "dent"));
+        public static final PacketCodec<RegistryByteBuf, Dent> CODEC = PacketCodec.of((v, b) -> {
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeByte(v.face);
+            b.writeFloat(v.size);
+            b.writeVarInt(v.seed);
+            b.writeBoolean(v.hole);
+        }, b -> new Dent(b.readDouble(), b.readDouble(), b.readDouble(), b.readByte(), b.readFloat(), b.readVarInt(), b.readBoolean()));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Server -> everyone near: a finisher begins (see Finisher): who, on whom, which, from where and which way. */
     public record FinishOf(int by, int on, int which, double x, double y, double z, float yaw) implements CustomPayload {
         public static final Id<FinishOf> ID = new Id<>(Identifier.of(KataCore.ID, "finish_of"));
@@ -185,7 +200,7 @@ public final class KataNet {
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
-    public static final int GUARD = 0, STRIKE = 1, STANCE = 2, GUARD_HIT = 3, GUARD_BROKEN = 4, WINDUP = 5, STAGGER = 6, PARRY = 7, KNOCKDOWN = 8, DUMMY_REST = 9, DUMMY_AT = 10, HIT = 11, BLOCKED = 12, DODGE = 13, POISE = 14, FLINCH = 15, PARRIED = 16, EVADED = 17, CHARGE = 18, AIR_HIT = 19, CONCUSS = 20, DEBUG = 21, TETHER = 22, WHIFFED = 23, SMASH_LAND = 24, INJURY = 25, AWARE = 26, DUMMY_SPLAT = 27, EMBED = 28;
+    public static final int GUARD = 0, STRIKE = 1, STANCE = 2, GUARD_HIT = 3, GUARD_BROKEN = 4, WINDUP = 5, STAGGER = 6, PARRY = 7, KNOCKDOWN = 8, DUMMY_REST = 9, DUMMY_AT = 10, HIT = 11, BLOCKED = 12, DODGE = 13, POISE = 14, FLINCH = 15, PARRIED = 16, EVADED = 17, CHARGE = 18, AIR_HIT = 19, CONCUSS = 20, DEBUG = 21, TETHER = 22, WHIFFED = 23, SMASH_LAND = 24, INJURY = 25, AWARE = 26, DUMMY_SPLAT = 27, EMBED = 28, REDIRECT = 29;
     /** The meditation menu (MEDITATE: 0 off, 1 settling, 2 untouchable), F pickups, kit actions (see Kit), a grab shown. */
     public static final int MEDITATE = 40, PICKUP = 41, KIT = 42, GRAB = 43, STYLE = 44;
     /** Grappling (see Grapple): CLINCH asks to grab (and, holding, to drag or let go); CLINCH_HIT a strike to the side or leg,
@@ -289,6 +304,7 @@ public final class KataNet {
                 if (other != p && ServerPlayNetworking.canSend(other, SwingOf.ID)) ServerPlayNetworking.send(other, new SwingOf(p.getId(), payload.top(), payload.held()));
         });
         PayloadTypeRegistry.playS2C().register(FinishOf.ID, FinishOf.CODEC);
+        PayloadTypeRegistry.playS2C().register(Dent.ID, Dent.CODEC);
         PayloadTypeRegistry.playC2S().register(Rag.ID, Rag.CODEC);
         PayloadTypeRegistry.playS2C().register(RagOf.ID, RagOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Corpse.ID, Corpse.CODEC);
@@ -298,8 +314,11 @@ public final class KataNet {
             // Only your own body, or a fighter's close by (the one you killed).
             if (payload.dead() != p.getId()) {
                 net.minecraft.entity.Entity d = p.getWorld().getEntityById(payload.dead());
-                if (d != null && (!(d instanceof Dummy) || d.squaredDistanceTo(p) > 48 * 48)) return;
+                if (d != null && (!(d instanceof Dummy f) || d.squaredDistanceTo(p) > 48 * 48 || !f.fallWith(p))) return;
             }
+            // A fighter who's down goes where its body is, and gets up where that has come to rest.
+            if (p.getWorld().getEntityById(payload.dead()) instanceof Dummy down && down.isAlive() && payload.points().length > 46 && !Grapple.busy(down))
+                down.settleAt(new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points()[45] >= 0);
             if (Math.abs(payload.ax() - p.getX()) > 96 || Math.abs(payload.az() - p.getZ()) > 96) return;
             for (ServerPlayerEntity other : p.getServerWorld().getPlayers()) {
                 if (other != p && other.squaredDistanceTo(p) < 96 * 96 && ServerPlayNetworking.canSend(other, Corpse.ID)) ServerPlayNetworking.send(other, payload);
@@ -312,7 +331,7 @@ public final class KataNet {
             ServerPlayerEntity p = ctx.player();
             // Lying there limp (not already getting up): grabbable by the collar.
             short[] pts = payload.points();
-            if (pts.length < 46 || pts[45] < 0 || pts[45] < 150) Fighting.ragged(p);
+            if (pts.length < 46 || pts[45] < 0 || pts[45] % 2000 < 150) Fighting.ragged(p);
             for (ServerPlayerEntity other : PlayerLookup.tracking(p)) {
                 if (other != p && ServerPlayNetworking.canSend(other, RagOf.ID)) ServerPlayNetworking.send(other, new RagOf(p.getId(), payload.points()));
             }
@@ -330,10 +349,8 @@ public final class KataNet {
                 case STRIKE -> Fighting.strike(p, payload.a(), payload.b());
                 case STANCE -> Fighting.stance(p, payload.a());
                 case WINDUP -> Fighting.windup(p, payload.a(), payload.b());
-                case DUMMY_REST -> Fighting.dummyRest(p, payload.a(), payload.b(), true);
-                case DUMMY_AT -> Fighting.dummyRest(p, payload.a(), payload.b(), false);
                 case DUMMY_SPLAT -> {
-                    if (p.getWorld().getEntityById(payload.a()) instanceof Dummy d && d.squaredDistanceTo(p) < 32 * 32)
+                    if (p.getWorld().getEntityById(payload.a()) instanceof Dummy d && d.squaredDistanceTo(p) < 48 * 48 && d.fallWith(p))
                         d.splat(net.minecraft.util.math.Direction.fromHorizontal(payload.b() & 3), ((payload.b() >> 2) & 0xFF) / 20.0);
                 }
                 case MEDITATE -> Meditation.request(p, payload.a() != 0);

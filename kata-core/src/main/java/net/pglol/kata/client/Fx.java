@@ -103,7 +103,6 @@ public final class Fx {
         if (t == ParticleTypes.EXPLOSION) return KataFx.STAR;
         if (t == ParticleTypes.CLOUD) return KataFx.LINE;
         if (t == ParticleTypes.POOF) return KataFx.PUFF; // (something dying)
-        if (t == ParticleTypes.BLOCK && was instanceof BlockStateParticleEffect b) return new BlockStateParticleEffect(KataFx.CHUNK, b.getBlockState());
         return was;
     }
 

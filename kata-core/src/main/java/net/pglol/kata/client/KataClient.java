@@ -94,7 +94,10 @@ public final class KataClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.RagOf.ID,
             (payload, ctx) -> Ragdoll.heard(payload.entity(), payload.points()));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Corpse.ID,
-            (payload, ctx) -> Corpses.heard(payload.dead(), new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points()));
+            (payload, ctx) -> {
+                if (payload.points().length > Ragdoll.N * 3 + 1) DummyAnim.told(payload);
+                else Corpses.heard(payload.dead(), new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points());
+            });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.FightOf.ID,
             (payload, ctx) -> Fight.remote(payload.entity(), payload.kind(), payload.a()));
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(ctx -> {
@@ -123,6 +126,7 @@ public final class KataClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(Span::tick);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.SwingOf.ID, (payload, ctx) -> Swing.heard(payload));
         ClientTickEvents.END_CLIENT_TICK.register(Corpses::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(DummyAnim::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Dissolve::tick);
         ClientTickEvents.END_CLIENT_TICK.register(LastStand::tick);
         HudRenderCallback.EVENT.register((c, tick) -> LastStand.hud(c));
@@ -143,6 +147,9 @@ public final class KataClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((c, tick) -> Bow.hud(c));
         HudRenderCallback.EVENT.register((c, tick) -> Finish.hud(c));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.FinishOf.ID, (payload, ctx) -> Finish.heard(payload));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Dent.ID,
+            (d, ctx) -> Dents.add(d.x(), d.y(), d.z(), d.face(), d.size(), d.seed(), d.hole()));
+        ClientTickEvents.END_CLIENT_TICK.register(SlamCam::tick);
         HudRenderCallback.EVENT.register((c, tick) -> Sense.hud(c));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> mc.execute(() -> {
             Deck.sendStyle();
@@ -150,6 +157,7 @@ public final class KataClient implements ClientModInitializer {
         }));
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             if (ctx.consumers() != null) {
+                Dents.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Swing.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));

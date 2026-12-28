@@ -31,8 +31,7 @@ public final class DummyAnim {
     private static final class State {
         final float[][] ang = new float[Bone.values().length][3], vel = new float[Bone.values().length][3];
         long last;
-        boolean ragdoll, wasDown, reported;
-        long lastReport;
+        boolean ragdoll, wasDown;
         Pose prev;
         int knocks;
         Pose shown = new Pose();
@@ -44,6 +43,117 @@ public final class DummyAnim {
         long splatSince;
         float sit;
         boolean stuckDone;
+        // How far into this flight it is (s); the last of it told; since when it's been shown as told.
+        float flight, shownAs;
+        long toldAt;
+    }
+
+    /** What the one game that works out a fall says of the body: how far into which flight, where every point is, and how far up it's got. */
+    private record Told(long at, int knock, float flight, int up, double[] pts) { }
+    private static final Map<Integer, java.util.ArrayDeque<Told>> TOLD = new HashMap<>();
+    /** Shown this far behind what's told (s), so there's always a next moment to move towards. */
+    private static final float BEHIND = 0.055f;
+
+    static void told(net.pglol.kata.KataNet.Corpse c) {
+        short[] p = c.points();
+        int n = Ragdoll.N * 3;
+        if (p.length < n + 3) return;
+        double[] at = new double[n];
+        for (int i = 0; i < n; i++) at[i] = p[i] / 256.0 + (i % 3 == 0 ? c.ax() : i % 3 == 1 ? c.ay() : c.az());
+        if (TOLD.size() > 128) TOLD.clear();
+        var q = TOLD.computeIfAbsent(c.dead(), k -> new java.util.ArrayDeque<>());
+        q.addLast(new Told(System.nanoTime(), p[n + 1], p[n + 2] / 1000f, p[n], at));
+        while (q.size() > 24) q.removeFirst();
+    }
+
+    /** This game works out its fall (the one who sent it flying does; anyone, if they've gone). */
+    static boolean mine(Dummy d) {
+        var me = net.minecraft.client.MinecraftClient.getInstance().player;
+        return me != null && (d.fallOf() == me.getId() || d.getWorld().getEntityById(d.fallOf()) == null);
+    }
+
+    /** The newest word on this flight, or null. */
+    private static Told newest(Dummy d, State s) {
+        var q = TOLD.get(d.getId());
+        Told t = q == null ? null : q.peekLast();
+        return t != null && t.knock == (short) s.knocks ? t : null;
+    }
+
+    /** How fast to run someone else's fall here: a touch slow at first, until there's word of it to go by, then level with that. */
+    private static float pace(State s, Told t, long now) {
+        if (t == null) return s.flight < 0.4f ? 0.75f : 1;
+        float there = t.flight + Math.min(0.25f, (now - t.at) / 1e9f) - BEHIND;
+        return MathHelper.clamp(1 + (there - s.flight) * 8, 0.4f, 2);
+    }
+
+    /** The body as it was told to be at this moment of the flight. */
+    private static void playBack(Dummy d, State s, Ragdoll r, Told last, float dt, long now) {
+        r.followsOwner = now - last.at < 1_500_000_000L; // (not a word in a while: it finishes its own way)
+        if (!r.followsOwner) return;
+        Told a = null, b = null;
+        for (Told t : TOLD.get(d.getId())) {
+            if (t.knock != last.knock) continue;
+            if (t.flight <= s.flight) a = t;
+            else {
+                b = t;
+                break;
+            }
+        }
+        if (a == null) return; // (nothing that early: its own few frames, the same start and the same push)
+        double[] at = a.pts, v = new double[a.pts.length];
+        if (b != null) {
+            double span = Math.max(1e-3, b.flight - a.flight), k = (s.flight - a.flight) / span;
+            at = new double[v.length];
+            for (int i = 0; i < v.length; i++) {
+                at[i] = a.pts[i] + (b.pts[i] - a.pts[i]) * k;
+                v[i] = (b.pts[i] - a.pts[i]) / span;
+            }
+        }
+        // In someone's hand (or swung by it in a slam): the same body, hung from where the hand is on this screen.
+        Vec3d pin = r.pinHead != null ? r.pinHead : r.pinHips;
+        if (pin != null) {
+            int i = (r.pinHead != null ? Ragdoll.HEAD : Ragdoll.PELVIS) * 3;
+            double dx = pin.x - at[i], dy = pin.y - at[i + 1], dz = pin.z - at[i + 2];
+            at = at.clone();
+            for (int n = 0; n < at.length; n += 3) {
+                at[n] += dx;
+                at[n + 1] += dy;
+                at[n + 2] += dz;
+            }
+        }
+        s.shownAs += dt;
+        r.playAs(at, v, s.shownAs > 0.15f ? 1 : Math.min(1, dt * 25));
+        if (a.up >= 0) r.upAs(a.up); // up it gets, the way it does there
+    }
+
+    /** Every tick: a body whose fall is worked out here goes on falling while this player looks away, and everyone's told how it lies. */
+    static void tick(net.minecraft.client.MinecraftClient mc) {
+        if (mc.world == null || mc.player == null) {
+            TOLD.clear();
+            return;
+        }
+        if (mc.isPaused()) return;
+        long now = System.nanoTime();
+        for (net.minecraft.entity.Entity e : mc.world.getEntities()) {
+            if (!(e instanceof Dummy d) || !d.isAlive() || d.down() <= 0 || !mine(d)) continue;
+            State s = STATES.get(d.getId());
+            if (s == null || now - s.last > 60_000_000L) {
+                pose(d, 1);
+                s = STATES.get(d.getId());
+            }
+            Ragdoll r = Ragdoll.of(d);
+            if (s != null && s.ragdoll && r != null && !r.finished()) tell(d, s, r);
+        }
+    }
+
+    /** Where the body is (the spot it would stand on) and how every point of it lies: for the server, and through it for everyone near. */
+    private static void tell(Dummy d, State s, Ragdoll r) {
+        if (!net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(net.pglol.kata.KataNet.Corpse.ID)) return;
+        Vec3d at = r.pelvis().add(0, -0.7, 0);
+        short[] p = java.util.Arrays.copyOf(r.pack(at), Ragdoll.N * 3 + 3);
+        p[Ragdoll.N * 3 + 1] = (short) s.knocks;
+        p[Ragdoll.N * 3 + 2] = (short) Math.min(32000, Math.round(s.flight * 1000));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.pglol.kata.KataNet.Corpse(d.getId(), at.x, at.y, at.z, p));
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
@@ -114,7 +224,15 @@ public final class DummyAnim {
         if (STATES.size() > 128) STATES.clear();
         long now = System.nanoTime();
         float dt = s.last == 0 ? 0 : MathHelper.clamp((now - s.last) / 1e9f, 0, 0.1f);
+        // Out of this player's sight for a while: what's shown now is how it is now, never the fall from where it was left.
+        boolean away = now - s.last > 250_000_000L && !mine(d);
         s.last = now;
+        if (away && s.ragdoll && d.down() <= 0) {
+            Ragdoll.stop(d);
+            s.ragdoll = false;
+            s.shown = s.prev = null;
+            for (float[] v : s.vel) java.util.Arrays.fill(v, 0);
+        }
         if (s.shown != null && !s.ragdoll && s.prev != null && Fight.frozen(d)) return s.shown; // the hit-stop
         float by = MathHelper.lerpAngleDegrees(td, d.prevBodyYaw, d.bodyYaw);
 
@@ -133,7 +251,8 @@ public final class DummyAnim {
                 boolean against = r0.stuck > 0 || !d.getWorld().isSpaceEmpty(new net.minecraft.util.math.Box(pel.x - 0.45, pel.y - 0.45, pel.z - 0.45, pel.x + 0.45, pel.y + 0.3, pel.z + 0.45));
                 if (against) {
                     var wall = d.splatWall();
-                    r0.stick(d.splatted() / 20f, d.splatDown() ? new Vec3d(0, -0.14, 0) : new Vec3d(wall.getOffsetX() * 0.2, 0, wall.getOffsetZ() * 0.2));
+                    if (r0.stuck > 0) r0.stuck = Math.max(r0.stuck, d.splatted() / 20f); // (already in the dent it made: no deeper)
+                    else r0.stick(d.splatted() / 20f, new Vec3d(wall.getOffsetX() * 0.1, 0, wall.getOffsetZ() * 0.1));
                     s.stuckDone = true;
                 }
             }
@@ -159,7 +278,8 @@ public final class DummyAnim {
             s.knocks = d.knocks();
             s.ragSince = now;
             s.lastPel = null;
-            s.reported = false;
+            s.flight = s.shownAs = 0;
+            TOLD.remove(d.getId());
         }
         if (s.ragdoll) {
             Ragdoll r = Ragdoll.of(d);
@@ -167,56 +287,60 @@ public final class DummyAnim {
                 r.impulse(d.knockVelocity()); // hit again while down (or thrown out of a hold)
                 s.ragSince = now; // a new flight: it can be stuck to a wall by this one
                 s.lastPel = null;
-            }
+                s.flight = s.shownAs = 0;
+                }
             s.knocks = d.knocks();
             if (r != null && !r.finished()) {
-                r.step(d.getWorld(), dt);
+                boolean mine = mine(d), held = Grip.isDragged(d.getId());
+                Told word = mine ? null : newest(d, s);
+                if (away && word != null) {
+                    s.flight = Math.max(0, word.flight + Math.min(0.25f, (now - word.at) / 1e9f) - BEHIND);
+                    s.shownAs = 1;
+                }
+                float step = mine ? dt : dt * pace(s, word, now);
+                s.flight += step;
+                r.toward = by;
+                r.step(d.getWorld(), step);
+                if (mine) r.followsOwner = false;
+                else if (word != null) playBack(d, s, r, word, dt, now);
                 // Flung into a wall (in the first couple of seconds of the flight): stopped dead against it,
                 // a wall right there the way it was going. The server's told; it sticks it there.
                 Vec3d pel = r.pelvis();
-                if (s.lastPel != null && dt > 0) {
+                if (mine && s.lastPel != null && dt > 0) {
                     Vec3d v = pel.subtract(s.lastPel).multiply(1 / dt);
                     double is = Math.hypot(v.x, v.z), was = Math.hypot(s.pelV.x, s.pelV.z);
                     // Thrown (or knocked) this way: a wall right there at the body that way, and the body
                     // no longer flying on at the speed it was sent (however close it was thrown from).
                     Vec3d kv = d.knockVelocity();
                     double kh = Math.hypot(kv.x, kv.z);
-                    if (s.splatSent != s.ragSince && r.stuck <= 0 && !Grip.isDragged(d.getId()) && kh > 0.1 && now - s.ragSince < 2_000_000_000L
+                    if (s.splatSent != s.ragSince && r.stuck <= 0 && !Grip.isDragged(d.getId()) && !Grip.slammed(d.getId()) && kh > 0.1 && now - s.ragSince < 2_000_000_000L
                         && is < Math.max(0.8, kh * 20 * 0.4)) {
                         Vec3d way = new Vec3d(kv.x, 0, kv.z).normalize();
                         boolean wall = false;
                         for (double reach = 0.2; reach <= 0.55 && !wall; reach += 0.175) {
                             Vec3d probe = pel.add(way.multiply(reach));
-                            wall = !d.getWorld().isSpaceEmpty(new net.minecraft.util.math.Box(probe.x - 0.08, pel.y - 0.1, probe.z - 0.08, probe.x + 0.08, pel.y + 0.6, probe.z + 0.08));
+                            // (a wall, not a kerb or a step it's rolled up against: there at the hips and well above them)
+                            wall = !d.getWorld().isSpaceEmpty(new net.minecraft.util.math.Box(probe.x - 0.08, pel.y - 0.1, probe.z - 0.08, probe.x + 0.08, pel.y + 0.2, probe.z + 0.08))
+                                && !d.getWorld().isSpaceEmpty(new net.minecraft.util.math.Box(probe.x - 0.08, pel.y + 0.7, probe.z - 0.08, probe.x + 0.08, pel.y + 0.9, probe.z + 0.08));
                         }
                         if (wall) {
                             s.splatSent = s.ragSince;
-                            r.stick(1.5f, way.multiply(0.2)); // stuck there now, as it hit, dented into it (the server's word follows)
+                            r.stick(1.5f, way.multiply(0.1)); // stuck there now, as it hit, dented into it (the server's word follows)
                             int dir = net.minecraft.util.math.Direction.getFacing(way.x, 0, way.z).getHorizontal();
                             int speed = MathHelper.clamp((int) Math.round(Math.max(was, kh * 20)), 0, 255);
                             if (net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(net.pglol.kata.KataNet.Fight.ID))
+                            {
+                                tell(d, s, r); // (where it really is first: at this speed the last word on it is a good way back)
                                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.pglol.kata.KataNet.Fight(net.pglol.kata.KataNet.DUMMY_SPLAT, d.getId(), dir | speed << 2));
+                            }
                         }
                     }
                     s.pelV = v;
                 }
                 s.lastPel = pel;
                 Pose limp = r.pose(d, d.getLerpedPos(td), by, td);
-                // Tell the server where the body is: as it flies (so the dummy really is there, to be hit
-                // again where it lies), and once more when it comes to rest (then it gets up there).
-                boolean rest = r.resting() && !s.reported;
-                if (!Grip.isDragged(d.getId()) && (rest || now - s.lastReport > 150_000_000L)) {
-                    s.lastReport = now;
-                    if (rest) s.reported = true;
-                    Vec3d off = r.pelvis().subtract(d.getPos()).add(0, -0.7, 0);
-                    if (off.lengthSquared() > 0.04 || rest) {
-                        if (net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(net.pglol.kata.KataNet.Fight.ID))
-                            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.pglol.kata.KataNet.Fight(
-                                rest ? net.pglol.kata.KataNet.DUMMY_REST : net.pglol.kata.KataNet.DUMMY_AT, d.getId(),
-                                Fighting.packOffset(off.x, Math.max(-0.5, off.y), off.z)));
-                    }
-                }
-                s.shown = r.resting() ? r.getUpPose(limp, r.getUp, 0, 0) : limp;
+                r.onto = r.resting() ? target(d, td) : null; // (straight up into its guard)
+                s.shown = r.resting() ? r.rise(d, d.getLerpedPos(td), by, td, 0, by) : limp;
                 s.prev = s.shown.copy(); // getting up carries on from where the body lies
                 return s.shown;
             }

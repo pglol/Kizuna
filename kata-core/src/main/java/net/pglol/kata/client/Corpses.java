@@ -190,7 +190,7 @@ public final class Corpses {
         nb.dead = dead.getId();
         nb.anchor = dead.getPos();
         MinecraftClient mc = MinecraftClient.getInstance();
-        nb.owner = dead == mc.player || Fight.killedByMe(dead.getId());
+        nb.owner = dead == mc.player || (dead instanceof Dummy f && f.fallOf() != 0 ? mc.player != null && f.fallOf() == mc.player.getId() : Fight.killedByMe(dead.getId()));
         Object[] early = EARLY.remove(dead.getId());
         if (early != null && !nb.owner) {
             nb.heardAnchor = (Vec3d) early[0];
@@ -209,7 +209,6 @@ public final class Corpses {
         Ragdoll r = Ragdoll.of(body);
         if (r != null) {
             r.followsOwner = true; // never gets up: only its own physics, until it fades
-            r.rollsOnLanding = true;
             r.layOut();
         }
         Ragdoll.stop(dead);
