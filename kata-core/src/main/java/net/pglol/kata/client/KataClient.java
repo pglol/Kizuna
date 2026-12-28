@@ -43,6 +43,14 @@ public final class KataClient implements ClientModInitializer {
         })));
         ClientTickEvents.END_CLIENT_TICK.register(Telemetry::tick);
         // Live tracking of every body's animation, every frame (see Telemetry).
+        // To try the looks of a blow on: /kfx line glow|ink|flash|smear, /kfx frames none|ink|negative|lines|duo.
+        ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("kfx")
+            .then(ClientCommandManager.literal("line").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Edge.LINES, b))
+                .executes(c -> pick(c.getSource(), "Line", Edge.LINES, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), i -> Edge.line = i))))
+            .then(ClientCommandManager.literal("frames").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Frames.LOOKS, b))
+                .executes(c -> pick(c.getSource(), "Frames", Frames.LOOKS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), i -> Frames.look = i))))));
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("ktrace")
             .executes(c -> {
                 c.getSource().sendFeedback(net.minecraft.text.Text.literal(Telemetry.on ? Telemetry.stop() : Telemetry.start(false)));
@@ -122,6 +130,7 @@ public final class KataClient implements ClientModInitializer {
         KitClient.init();
         Grip.init();
         Bow.init();
+        Frames.init();
         HudRenderCallback.EVENT.register((c, tick) -> Grip.hud(c));
         HudRenderCallback.EVENT.register((c, tick) -> Bow.hud(c));
         HudRenderCallback.EVENT.register((c, tick) -> Sense.hud(c));
@@ -133,6 +142,7 @@ public final class KataClient implements ClientModInitializer {
             if (ctx.consumers() != null) {
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
+                Bow.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
                 Wind.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(true));
                 Fx.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 HitFx.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
@@ -142,6 +152,20 @@ public final class KataClient implements ClientModInitializer {
                 AwarenessFx.render(ctx.matrixStack(), ctx.consumers(), ctx.camera());
             }
         });
+    }
+
+    public static void frames() {
+        Frames.render(MinecraftClient.getInstance());
+    }
+
+    private static int pick(net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource s, String what, String[] of, String name, java.util.function.IntConsumer set) {
+        for (int i = 0; i < of.length; i++) if (of[i].equals(name)) {
+            set.accept(i);
+            s.sendFeedback(net.minecraft.text.Text.literal(what + ": " + name));
+            return 1;
+        }
+        s.sendError(net.minecraft.text.Text.literal("One of: " + String.join(", ", of)));
+        return 0;
     }
 
     /** The number keys don't pick hotbar slots any more (no hotbar; they're for moves later). */

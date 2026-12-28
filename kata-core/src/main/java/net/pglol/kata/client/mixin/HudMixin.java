@@ -9,6 +9,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** No vanilla hotbar, hearts, armour, hunger, air or XP: Kata draws its own bars (see Hud). */
 @Mixin(InGameHud.class)
 public abstract class HudMixin {
+    /** The impact frames redraw the picture before anything of the HUD is on it. */
+    @Inject(method = "render", at = @At("HEAD"))
+    private void kata$frames(net.minecraft.client.gui.DrawContext c, net.minecraft.client.render.RenderTickCounter t, CallbackInfo ci) {
+        net.pglol.kata.client.KataClient.frames();
+    }
+
     @Inject(method = "renderHotbar", at = @At("HEAD"), cancellable = true)
     private void kata$hotbar(CallbackInfo ci) {
         // (Building in creative with Minecraft's controls: its hotbar is back.)

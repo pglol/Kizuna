@@ -1,0 +1,10 @@
+{
+  "vertex": "kata_core:impact",
+  "fragment": "kata_core:impact",
+  "samplers": [ { "name": "Sampler0" } ],
+  "uniforms": [
+    { "name": "Look", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+    { "name": "Spot", "type": "float", "count": 4, "values": [ 0.5, 0.5, 1.0, 1.0 ] },
+    { "name": "Hot", "type": "float", "count": 3, "values": [ 1.0, 0.5, 0.2 ] }
+  ]
+}

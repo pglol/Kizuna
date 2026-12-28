@@ -50,6 +50,7 @@ public final class ImpactFrames {
             return;
         }
         if (now - at < 300 && s <= strength) return;
+        if (who != NEARBY) Frames.hit(pos, s, who == ATTACKER);
         at = now;
         seed = now;
         strength = s;
@@ -123,7 +124,7 @@ public final class ImpactFrames {
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
         Matrix4f m = c.getMatrices().peek().getPositionMatrix();
         float a = amp();
-        if (a > 0.01f) {
+        if (a > 0.01f && (Frames.look == Frames.NONE || role == NEARBY)) { // (else the frames themselves: see Frames)
             int rgb = role == ATTACKER ? 0xFFD49A : 0xDCE6F2; // a cold white shock, not a red flash
             // The wash over everything, then the tint pressing in from the edges.
             fill(m, w, h, argb(a * (role == ATTACKER ? 0.08f : 0.1f), rgb));

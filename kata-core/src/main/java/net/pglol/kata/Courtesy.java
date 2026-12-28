@@ -39,6 +39,11 @@ public final class Courtesy {
         for (Bowed b : BOWED) b.bowed(e);
     }
 
+    /** Honour shown (everyone it was asked of has bowed): everyone near sees it on them. */
+    public static void honoured(LivingEntity e) {
+        Fighting.relayAround(e, KataNet.BOW, 1);
+    }
+
     /** Ask a player for a bow (the prompt shows until it's taken back), or take the ask back. */
     public static void ask(ServerPlayerEntity p, boolean on) {
         if (ServerPlayNetworking.canSend(p, KataNet.FightOf.ID)) ServerPlayNetworking.send(p, new KataNet.FightOf(p.getId(), KataNet.BOW_ASK, on ? 1 : 0));

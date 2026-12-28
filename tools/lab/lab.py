@@ -91,7 +91,7 @@ def client(name, fps=120, w=1280, h=720):
     mods(INST / 'mods', g / 'mods', CLIENT_MODS)
     if not (g / 'config').exists(): shutil.copytree(INST / 'config', g / 'config')
     # The owner's own keys and options, but windowed, and running on when it isn't in front.
-    put = {'fullscreen': 'false', 'pauseOnLostFocus': 'false', 'renderDistance': '8', 'maxFps': str(fps), 'guiScale': '2', 'chatVisibility': '2', 'enableVsync': 'false', 'graphicsMode': '1', 'renderClouds': '"false"', 'biomeBlendRadius': '0', 'mipmapLevels': '4', 'simulationDistance': '6', 'soundCategory_master': '0.0'}
+    put = {'fullscreen': 'false', 'pauseOnLostFocus': 'false', 'renderDistance': '8', 'maxFps': str(fps), 'guiScale': '2', 'chatVisibility': '1', 'enableVsync': 'false', 'graphicsMode': '1', 'renderClouds': '"false"', 'biomeBlendRadius': '0', 'mipmapLevels': '4', 'simulationDistance': '6', 'soundCategory_master': '0.0'}
     out = [l for l in (INST / 'options.txt').read_text().splitlines() if l.split(':')[0] not in put]
     (g / 'options.txt').write_text('\n'.join(out + [f'{k}:{v}' for k, v in put.items()]) + '\n')
     (g / 'natives').mkdir(exist_ok=True)

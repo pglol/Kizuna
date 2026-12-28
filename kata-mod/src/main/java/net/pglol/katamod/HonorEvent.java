@@ -1,8 +1,6 @@
 package net.pglol.katamod;
 
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
@@ -15,7 +13,7 @@ import java.util.Set;
 
 /**
  * A moment that asks for courtesy (a bout's start, a story scene): everyone in it is asked to bow (the
- * prompt shows), and if they all do, honour is shown: each of them glows briefly and gains honour (a mark
+ * prompt shows), and if they all do, honour is shown: a line of gold climbs each of them and they gain honour (a mark
  * of character, no advantage). Tagged by what it's for. The bow itself is Kata Core's (anyone can bow
  * any time); asking for it and what it's worth are the server's.
  */
@@ -62,7 +60,7 @@ public final class HonorEvent {
         if (bowed.size() < who.size()) return;
         // All of them: honour shown.
         for (LivingEntity l : who) {
-            l.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 50, 0, false, false));
+            Courtesy.honoured(l);
             if (l instanceof ServerPlayerEntity sp) Shop.honor(sp, 1);
         }
         LivingEntity a = who.get(0);

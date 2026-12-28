@@ -8,7 +8,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -429,7 +428,6 @@ public final class Tournament {
                 m.out = true;
                 e.setHealth(e.getMaxHealth());
                 if (m.bot) {
-                    world.spawnParticles(ParticleTypes.CLOUD, e.getX(), e.getY() + 0.9, e.getZ(), 14, 0.3, 0.5, 0.3, 0.02);
                     e.discard();
                 } else {
                     int i = 0;
@@ -490,7 +488,6 @@ public final class Tournament {
             cSide = side;
             cMinor = minor;
             if (ref != null && !minor) {
-                w.spawnParticles(ParticleTypes.NOTE, ref.getX(), ref.getY() + 2.3, ref.getZ(), 1, 0, 0, 0, 0);
                 ref.swingHand(net.minecraft.util.Hand.MAIN_HAND);
             }
             if (!minor) w.playSound(null, cx, y, cz, SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), SoundCategory.PLAYERS, 0.9f, romaji.startsWith("YAME") ? 0.8f : 1.2f);
@@ -1195,9 +1192,7 @@ public final class Tournament {
                 LivingEntity e = (LivingEntity) g[0];
                 if (e.isRemoved()) continue;
                 Vec3d to = (Vec3d) g[1];
-                world.spawnParticles(ParticleTypes.CLOUD, e.getX(), e.getY() + 0.9, e.getZ(), 10, 0.25, 0.45, 0.25, 0.01);
                 snap(e, to, (float) g[2]);
-                world.spawnParticles(ParticleTypes.CLOUD, to.x, to.y + 0.9, to.z, 10, 0.25, 0.45, 0.25, 0.01);
             }
             glides.clear();
         }

@@ -92,11 +92,32 @@ def bout(a):
     """On foot onto the Budokan's mat, a bot picked on the card, and a round fought."""
     def on(fx, fy):
         x, y, w, h = a.rect(); play.u.SetCursorPos(int(x + w * fx), int(y + h * fy)); a.wait(0.15); a.tap('left', then=0.35)
-    camera(-6, 4.5, 6); go(-49.5, 64, 63.5, 180, 8); a.wait(1.0); a.down('w'); a.wait(1.5); a.up('w'); a.wait(1.2)
-    on(0.558, 0.667); on(0.5, 0.915); a.wait(4.5)
+    camera(-6, 4.5, 6); go(-49.5, 64, 63.5, 180, 8); a.wait(1.0); a.down('w'); a.wait(1.5); a.up('w'); a.wait(0.8); a.tap('v'); a.wait(1.6)
+    on(0.558, 0.667); on(0.5, 0.915); a.wait(2.6); a.tap('v'); a.wait(3.2)
     t = time.time()
-    while time.time() - t < 14:
+    while time.time() - t < 30:
         a.down('w'); a.wait(0.12); a.up('w'); click(a, then=0.22)
+    a.release(); a.wait(5); a.tap('v'); a.wait(4)
+MARKS = []
+def fresh(a):
+    """A new dummy in front (one that's been hit fights back), out of its smoke."""
+    a.release(); say('kata dummies clear'); go(-43.4, 64, 0.5, -90, 6); a.wait(0.15); say('execute as LabA at LabA run kata dummy'); a.wait(2.5)
+def held(a): a.down('left'); a.wait(1.05); a.up('left'); a.wait(1.1)
+def lines(a):
+    """The same string, then a held heavy, in every outline look, on the player's own screen."""
+    for k in ('glow', 'ink', 'flash', 'smear'):
+        a.type('/kfx line ' + k); fresh(a); MARKS.append((k, time.time()))
+        for _ in range(3): click(a, then=0.34)
+        a.wait(0.4); fresh(a); MARKS.append((k + '+', time.time())); held(a)
+    a.type('/kfx line ink')
+def frames(a):
+    """A held heavy in every impact-frame look."""
+    for k in ('none', 'ink', 'negative', 'lines', 'duo'):
+        a.type('/kfx frames ' + k); fresh(a); MARKS.append((k, time.time())); held(a)
+    a.type('/kfx frames ink')
+def bow(a):
+    """A bow, seen from the front."""
+    go(-43.5, 64, 0.5, 180, 5); a.wait(1.0); a.tap('v'); a.wait(2.6)
 OTHER = []
 def air(a):
     """Jumping in at one of them, striking on the way: from near, from too far, and at nobody."""
@@ -104,7 +125,7 @@ def air(a):
     for n in range(6):
         a.down('w'); a.wait(0.12); a.tap('space', s=0.08, then=0.12); a.tap('left', s=0.04, then=0.25); a.tap('left', s=0.04, then=0.2); a.up('w'); a.wait(0.8)
     clean(); a.wait(0.5)
-SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout)}
+SCENES = {f.__name__: f for f in (jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, lines, frames, bow)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
@@ -120,15 +141,16 @@ def main(run, names):
     out = lab.LAB / 'runs' / run; out.mkdir(parents=True, exist_ok=True)
     P = [play.Player(int((lab.LAB / n / 'pid').read_text())) for n in ('LabA', 'LabB')]; a, b = P; OTHER[:] = [b]
     play.place(a, 0, 360); play.place(b, 1280, 360); camera(); clean(); go(*STREET)
-    say(D + 'gamerule doDaylightCycle false', D + 'time set 6000', 'gamerule doDaylightCycle false', 'time set 6000', 'weather clear 1000000', 'gamemode adventure LabA', 'gamemode spectator LabB', D + 'kill @e[tag=cam]', D + f'summon item_display {STREET[0]} 66 {STREET[2] - 3} {{teleport_duration:3,Tags:["cam"]}}', D + f'tp LabB {STREET[0]} 66 {STREET[2] - 3}')
+    say(D + 'gamerule doDaylightCycle false', D + 'time set 6000', 'gamerule doDaylightCycle false', 'time set 6000', 'weather clear 1000000', 'gamerule sendCommandFeedback false', 'gamemode adventure LabA', 'gamemode spectator LabB', D + 'kill @e[tag=cam]', D + f'summon item_display {STREET[0]} 66 {STREET[2] - 3} {{teleport_duration:3,Tags:["cam"]}}', D + f'tp LabB {STREET[0]} 66 {STREET[2] - 3}')
     time.sleep(1.5); say(D + 'spectate @e[tag=cam,limit=1] LabB'); session.clear_menu(b); a.enter(); session.clear_menu(a); say(D + 'fill -50 64 3 -38 68 3 air'); marks, why = [], None
     try:
         with play.Recorder(P, out / 'raw.mp4') as r:
             session.trace('start'); a.wait(0.3)
+            t0 = time.time() - r.now()
             for n in names: clean(); t = r.now(); SCENES[n](a); marks.append([n, round(t, 2), round(r.now(), 2)])
     except play.Stopped as e: why = str(e)
     finally: a.release(); b.release(); session.trace('stop'); play.unplace(a); play.unplace(b)
-    (out / 'marks.json').write_text(json.dumps({'marks': marks, 'stopped': why})); print(marks, why or '')
+    (out / 'marks.json').write_text(json.dumps({'marks': marks, 'stopped': why})); print(marks, why or ''); print('looks:', *[f'{k} {t - t0:.1f}' for k, t in MARKS])
     time.sleep(1); f = max((lab.LAB / 'LabB/kata_trace').glob('*anomal*'), key=lambda x: x.stat().st_mtime, default=None)
     if f: print('flow:', *[f'{int(l[1][:-2]) / 1000:.1f}s #{l[2]} {l[4].strip()}' for l in (x.split('\t') for x in f.read_text(errors='ignore').splitlines()) if len(l) > 4 and l[4].split()[0] in ('FLOW', 'TURN', 'BREAK', 'COVER')], sep=' | ')
     t = max((lab.LAB / 'LabA/kata_trace').glob('trace*'), key=lambda x: x.stat().st_mtime); was = None; jumps = []

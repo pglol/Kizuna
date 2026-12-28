@@ -24,7 +24,7 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
     public static final int RIGHT_ARM = 0, LEFT_ARM = 1, RIGHT_LEG = 2, LEFT_LEG = 3;
     private static final Identifier WHITE = Identifier.ofVanilla("textures/misc/white.png");
 
-    private record Glow(int limb, float alpha, int rgb) { }
+    private record Glow(int limb, float alpha, int rgb, boolean heavy, boolean out) { }
 
     private static final Map<Integer, Glow> GLOWS = new HashMap<>();
 
@@ -48,22 +48,113 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
         }
         float charge = wind > 0 ? wind : power;
         int rgb = !heavy ? 0x6FD2FF : charge >= 0.98f ? 0xFFD54A : 0xFF6A26;
-        GLOWS.put(id, new Glow(limb, MathHelper.clamp(a, 0, 0.85f), rgb));
+        GLOWS.put(id, new Glow(limb, MathHelper.clamp(a, 0, 0.85f), rgb, heavy, wind <= 0 && k > 0));
         if (GLOWS.size() > 256) GLOWS.clear();
+    }
+
+    /** Where the striking limb's middle was a frame ago (as drawn, from the eye), and when; and the drag it's left with. */
+    private static final Map<Integer, Object[]> WAS = new HashMap<>();
+    private static final int INK = 0x100E14;
+
+    /** The strike's drawn line: a light's round the limb, a heavy's round all of them; boldest as it lands. */
+    private void line(int id, Glow g, PlayerEntityModel<T> model, ModelPart part, MatrixStack ms, VertexConsumerProvider vcp) {
+        float k = MathHelper.clamp(g.alpha / 0.8f, 0, 1), big = g.heavy ? 1.7f : 1;
+        java.util.function.Consumer<VertexConsumer> limb = Edge.limb(part, ms),
+            all = vc -> model.render(ms, vc, 0xF000F0, OverlayTexture.DEFAULT_UV, -1), what = g.heavy ? all : limb;
+        switch (Edge.line) {
+            case Edge.INK -> { // a brush line, black, a thread of colour outside it on the limb
+                Edge.round(vcp, 0.03f * big * (0.4f + 0.6f * k), 0xFF000000 | INK, 0.55f, null, what);
+                Edge.round(vcp, 0.055f * big * k, (int) (255 * k) << 24 | g.rgb, 0.4f, null, limb);
+            }
+            case Edge.FLASH -> { // nothing much till it goes; then white hot, and its colour round that
+                float f = (g.out ? k : 0.25f * k) * (g.heavy ? 0.75f : 1);
+                Edge.round(vcp, 0.022f * big * f, 0xFFFFFFFF, 0, null, what);
+                Edge.round(vcp, 0.06f * big * f, (int) (230 * f) << 24 | g.rgb, 0, null, what);
+            }
+            default -> { // the line dragged out behind the limb, in torn points
+                org.joml.Vector3f[] tip = {null};
+                float[] n = {0};
+                org.joml.Vector3f sum = new org.joml.Vector3f();
+                limb.accept(new Middle(sum, n));
+                tip[0] = sum.div(Math.max(1, n[0]));
+                Object[] w = WAS.get(id);
+                long now = System.nanoTime();
+                org.joml.Vector3f drag = new org.joml.Vector3f();
+                if (w != null) {
+                    float dt = Math.max(0.002f, (now - (long) w[1]) / 1e9f);
+                    if (dt < 0.1f) {
+                        drag.set(tip[0]).sub((org.joml.Vector3f) w[0]).div(dt).mul(0.055f);
+                        drag.lerp((org.joml.Vector3f) w[2], 0.6f);
+                    }
+                }
+                if (drag.length() > 0.55f * big) drag.normalize(0.55f * big);
+                WAS.put(id, new Object[] {tip[0], now, drag});
+                Edge.round(vcp, 0.02f * big, 0xFF000000 | INK, 0.3f, null, what);
+                Edge.round(vcp, 0.035f * big, (int) (235 * k) << 24 | g.rgb, 0.3f, drag, limb);
+            }
+        }
+        if (WAS.size() > 128) WAS.clear();
+    }
+
+    /** Only finds the middle of what's drawn into it. */
+    private record Middle(org.joml.Vector3f sum, float[] n) implements VertexConsumer {
+        @Override
+        public void vertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+            sum.add(x, y, z);
+            n[0]++;
+        }
+
+        @Override
+        public VertexConsumer vertex(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer texture(float u, float v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlay(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer light(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            return this;
+        }
     }
 
     @Override
     public void render(MatrixStack ms, VertexConsumerProvider vcp, int light, T e, float limbAngle, float limbDistance,
                        float tickDelta, float animationProgress, float headYaw, float headPitch) {
         Glow g = GLOWS.get(e.getId());
-        if (g == null || e.isInvisible()) return;
         PlayerEntityModel<T> model = getContextModel();
+        if (!e.isInvisible()) Bow.line(e, model, ms, vcp);
+        if (g == null || e.isInvisible()) {
+            WAS.remove(e.getId());
+            return;
+        }
         ModelPart part = switch (g.limb) {
             case RIGHT_ARM -> model.rightArm;
             case LEFT_ARM -> model.leftArm;
             case RIGHT_LEG -> model.rightLeg;
             default -> model.leftLeg;
         };
+        if (Edge.line != Edge.GLOW) {
+            line(e.getId(), g, model, part, ms, vcp);
+            return;
+        }
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(WHITE));
         int color = ((int) (g.alpha * 255) << 24) | g.rgb;
         // A shell a touch bigger than the limb, scaled about its joint.
