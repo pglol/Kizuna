@@ -555,7 +555,8 @@ public final class Fighting {
             // their screen shows it: braced, sliding back).
             boolean heavyIn = striking != null && striking.heavy();
             Vec3d back = striking != null && by != null ? drive(striking, new Vec3d(-to.x / len, 0, -to.z / len), strikeRight == null || strikeRight) : new Vec3d(-to.x / len, 0, -to.z / len);
-            shove(victim, back, (heavyIn ? 0.42 : 0.1) + amount * 0.012);
+            // (blocks: a light, half a step; a heavy, a couple of metres on their heels)
+            slide(victim, back.lengthSquared() > 1e-4 ? back.normalize() : Vec3d.ZERO, (heavyIn ? 1.5 : 0.4) + amount * 0.04);
             if (heavyIn) relayAround(victim, KataNet.BLOCK_PUSH, Math.round(MathHelper.clamp(amount / 10f, 0.3f, 1f) * 100));
             refusal = 10;
             if (halfIn) {

@@ -375,7 +375,6 @@ public final class Contact {
             EVADES.remove(e.getId());
             return;
         }
-        float w = t < 0.06f ? smooth(t / 0.06f) : t < 0.2f ? 1 : 1 - smooth((t - 0.2f) / 0.25f);
         Vec3d pos = e.getLerpedPos(td);
         float yaw = MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw);
         Vec3d fwd = Vec3d.fromPolar(0, yaw), rightV = new Vec3d(-fwd.z, 0, fwd.x);
@@ -394,40 +393,11 @@ public final class Contact {
         }
         double lateral = tip == null ? 0.3 : tip.subtract(chest).dotProduct(rightV);
         double height = tip == null ? 1.5 : tip.y - pos.y;
-        if (leg && height < e.getHeight() * 0.8) {
-            // A sway back from the kick: hips back, chest up and back, hands up.
-            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) - 16 * w);
-            out.set(Bone.HEAD, Pose.PITCH, out.get(Bone.HEAD, Pose.PITCH) - 8 * w);
-            out.offset[2] += 2.6f * w;
-            out.offset[1] += 0.8f * w;
-        } else if (height > e.getHeight() * 0.72 && Math.abs(lateral) < 0.22) {
-            // A duck under it.
-            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 30 * w);
-            out.set(Bone.HEAD, Pose.PITCH, out.get(Bone.HEAD, Pose.PITCH) - 14 * w);
-            out.offset[1] += 3.4f * w;
-            out.set(Bone.RIGHT_SHIN, Pose.PITCH, out.get(Bone.RIGHT_SHIN, Pose.PITCH) + 40 * w);
-            out.set(Bone.LEFT_SHIN, Pose.PITCH, out.get(Bone.LEFT_SHIN, Pose.PITCH) + 40 * w);
-            out.set(Bone.RIGHT_LEG, Pose.PITCH, out.get(Bone.RIGHT_LEG, Pose.PITCH) - 20 * w);
-            out.set(Bone.LEFT_LEG, Pose.PITCH, out.get(Bone.LEFT_LEG, Pose.PITCH) - 20 * w);
-        } else {
-            // A slip to the side away from it (left is +x in the model).
-            // The weight goes over onto the far leg (that knee bends, the near one straightens), the hips
-            // shift, the torso bends off the line and turns with it, the head furthest of all; the guard
-            // stays up by the face on the side it went past.
-            float sd = lateral > 0 ? 1 : -1;
-            out.set(Bone.ROOT, Pose.ROLL, out.get(Bone.ROOT, Pose.ROLL) + 6 * sd * w);
-            out.set(Bone.CHEST, Pose.ROLL, out.get(Bone.CHEST, Pose.ROLL) + 24 * sd * w);
-            out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + 14 * sd * w);
-            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 8 * w);
-            out.set(Bone.HEAD, Pose.ROLL, out.get(Bone.HEAD, Pose.ROLL) + 14 * sd * w);
-            out.offset[0] += 3.2f * sd * w;
-            out.offset[1] += 1.4f * w;
-            Bone far = sd > 0 ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN, farLeg = sd > 0 ? Bone.LEFT_LEG : Bone.RIGHT_LEG;
-            out.set(far, Pose.PITCH, out.get(far, Pose.PITCH) + 34 * w);
-            out.set(farLeg, Pose.PITCH, out.get(farLeg, Pose.PITCH) - 18 * w);
-            Bone nearArm = sd > 0 ? Bone.RIGHT_ARM : Bone.LEFT_ARM;
-            out.set(nearArm, Pose.PITCH, out.get(nearArm, Pose.PITCH) - 14 * w);
-        }
+        // (Dodging it already: that's the body's way out of it.)
+        if (Fight.dodging(e) || !e.isOnGround()) return;
+        DefenceForm.dodge(out, leg && height < e.getHeight() * 0.8 ? DefenceForm.BACK
+            : height > e.getHeight() * 0.72 && Math.abs(lateral) < 0.22 ? DefenceForm.DUCK
+            : lateral > 0 ? DefenceForm.LEFT : DefenceForm.RIGHT, t);
     }
 
     /** Who's struck a block in the last moment (for the attacker's hit-stop). */

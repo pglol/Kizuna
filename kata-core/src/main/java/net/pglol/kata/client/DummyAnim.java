@@ -238,7 +238,6 @@ public final class DummyAnim {
         Pose before = out.copy();
         StrikeGlow.clear(d.getId());
         strike(d, td, by, out);
-        Fight.dodgeShape(d, out); // a dodge or a flip, the same as a player's
         heal(out, before); // a solve that went wrong in one place: only that place falls back (the strike still shows)
         // Never a jump between frames: each angle (and the body's offset) moves the short way round, fast
         // but continuously, from what was shown last frame.

@@ -3126,6 +3126,7 @@ public final class Fight {
                 if (mc.player != null && by == mc.player.getId()) Physique.bounced(by, lastRight, lastLeg);
                 else Physique.bounced(by, true, false);
             }
+            blockBurst(mc, entity, by);
             if (BLOCKS.size() > 256) BLOCKS.clear();
             return;
         }
@@ -4568,36 +4569,40 @@ public final class Fight {
         return r != null && secs(r.at) < 1.5f;
     }
 
+    /** Where a strike meets the arms: a ring of air off them and sparks thrown out sideways from between the two. */
+    private static void blockBurst(MinecraftClient mc, int defender, int by) {
+        if (mc.world == null || !(mc.world.getEntityById(defender) instanceof LivingEntity d)) return;
+        Entity a = by > 0 ? mc.world.getEntityById(by) : null;
+        Vec3d in = a == null ? Vec3d.fromPolar(0, d.getYaw()).multiply(-1) : d.getPos().subtract(a.getPos()).multiply(1, 0, 1);
+        in = in.lengthSquared() < 1e-4 ? Vec3d.fromPolar(0, d.getYaw()).multiply(-1) : in.normalize();
+        Vec3d at = d.getPos().add(0, d.getHeight() * 0.68, 0).subtract(in.multiply(0.45));
+        HitFx.add(at, in, false, 0.5f);
+        var rnd = mc.world.random;
+        for (int i = 0; i < 9; i++) {
+            double ang = rnd.nextDouble() * Math.PI * 2, sp = 0.15 + rnd.nextDouble() * 0.3;
+            Vec3d out = new Vec3d(-in.z, 0, in.x).multiply(Math.cos(ang) * sp).add(0, Math.sin(ang) * sp, 0).subtract(in.multiply(0.08));
+            mc.world.addParticle(i % 3 == 0 ? net.minecraft.particle.ParticleTypes.CRIT : net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, out.x, out.y, out.z);
+        }
+    }
+
     /** Heavies met on the guard: who, when, how hard (percent). */
     private static final Map<Integer, long[]> BLOCK_PUSHES = new HashMap<>();
 
     public static void react(LivingEntity e, Pose out) {
-        // A heavy met on the guard: the whole body driven back behind the arms (braced, the back foot sliding,
-        // the chest knocked back), then back into the stance.
-        long[] bp = BLOCK_PUSHES.get(e.getId());
-        if (bp != null) {
-            float s = secs(bp[0]), dur = 0.5f;
-            if (s > dur) BLOCK_PUSHES.remove(e.getId());
-            else {
-                float w = (s < 0.06f ? s / 0.06f : 1 - ease((s - 0.06f) / (dur - 0.06f))) * (bp[1] / 100f);
-                add(out, Bone.CHEST, Pose.PITCH, -14 * w);
-                add(out, Bone.HEAD, Pose.PITCH, -8 * w);
-                add(out, Bone.ROOT, Pose.PITCH, -6 * w);
-                out.offset[2] += 2.2f * w;
-                out.offset[1] += 1.0f * w;
-                add(out, Bone.RIGHT_LEG, Pose.PITCH, 14 * w);
-                add(out, Bone.LEFT_LEG, Pose.PITCH, -10 * w);
-                add(out, Bone.RIGHT_SHIN, Pose.PITCH, 16 * w);
-                add(out, Bone.LEFT_SHIN, Pose.PITCH, 14 * w);
-            }
-            if (BLOCK_PUSHES.size() > 64) BLOCK_PUSHES.clear();
-        }
         // On a chain, bars or a rope: that's the body's pose; a flip or a dodge from before the catch isn't.
         boolean holding = e instanceof PlayerEntity pl && Rigging.of(pl) != Rigging.Mode.NONE;
         if (holding) DODGES.remove(e.getId());
         else dodgePose(e, out);
         if (!holding) suspendedPose(e, out);
         dazedPose(e, out);
+        // Behind the arms, and what a blow landing on them does to the whole body.
+        React bl = BLOCKS.get(e.getId());
+        long[] bp = BLOCK_PUSHES.get(e.getId());
+        float met = bl == null ? 9 : secs(bl.at), hard = bp != null && secs(bp[0]) < 0.7f ? bp[1] / 100f : 0;
+        if (BLOCK_PUSHES.size() > 64) BLOCK_PUSHES.clear();
+        boolean up = e instanceof PlayerEntity gp ? guardUp(gp) : e instanceof net.pglol.kata.Dummy gd && gd.guarding();
+        if (e.isOnGround() && !holding && !dodging(e)) DefenceForm.guard(e.getId(), out, up, met, hard);
+        if (met < 1.2f) dust(e, slideBack(e));
         React r = HITS.get(e.getId());
         if (r == null) return;
         if (!holding) skid(e, out, r);
@@ -4696,11 +4701,8 @@ public final class Fight {
      */
     private static void skid(LivingEntity e, Pose out, React r) {
         if (secs(r.at) > 1.2f || !e.isOnGround()) return;
-        double vx = e.getX() - e.prevX, vz = e.getZ() - e.prevZ, a = Math.toRadians(e.bodyYaw);
-        double back = vx * Math.sin(a) - vz * Math.cos(a); // against the way it faces, blocks a tick
-        float w = MathHelper.clamp((float) (back - 0.05) / 0.15f, 0, 1);
+        float w = slideBack(e);
         if (w <= 0) return;
-        w = ease(w);
         out.offset[1] += 2.4f * w;
         add(out, Bone.CHEST, Pose.PITCH, 18 * w);
         add(out, Bone.HEAD, Pose.PITCH, -10 * w);
@@ -4709,6 +4711,19 @@ public final class Fight {
         toward(out, Bone.RIGHT_LEG, w, 24, 0, 8);
         toward(out, Bone.RIGHT_SHIN, w, 48, 0, 0);
         out.gait = false;
+        dust(e, w);
+    }
+
+    /** How hard a body's being carried back against the way it faces (0..1). */
+    private static float slideBack(LivingEntity e) {
+        double a = Math.toRadians(e.bodyYaw), back = (e.getX() - e.prevX) * Math.sin(a) - (e.getZ() - e.prevZ) * Math.cos(a);
+        return ease(MathHelper.clamp((float) (back - 0.05) / 0.15f, 0, 1));
+    }
+
+    /** The ground torn up under a body sliding on it. */
+    private static void dust(LivingEntity e, float w) {
+        if (w <= 0 || !e.isOnGround()) return;
+        double vx = e.getX() - e.prevX, vz = e.getZ() - e.prevZ;
         Integer last = DUSTED.get(e.getId());
         if (last != null && last == e.age) return;
         if (DUSTED.size() > 128) DUSTED.clear();
@@ -4942,46 +4957,24 @@ public final class Fight {
             out.set(Bone.ROOT, (float) Math.toDegrees(eul.x), (float) Math.toDegrees(eul.y), (float) Math.toDegrees(eul.z));
             return;
         }
-        // What's seen outlasts what's played (the recovery's short): eased into over 90 ms, held a beat,
-        // and eased back out over a third of a second, so a slip reads as a body moving, not a pop.
-        float dur = 0.46f;
-        if (s > dur) return;
-        float w = s < 0.09f ? ease(s / 0.09f) : s < 0.14f ? 1 : 1 - ease((s - 0.14f) / (dur - 0.14f));
-        float knees = 1;
-        switch (d.packed) {
-            case 1 -> { // duck: down and folded under it
-                add(out, Bone.CHEST, Pose.PITCH, 34 * w);
-                add(out, Bone.HEAD, Pose.PITCH, -16 * w);
-                knees = 2.1f;
-            }
-            case 2, 3 -> { // slip: head and shoulders out of the line, feet nearly still
-                float sd = d.packed == 2 ? 1 : -1;
-                add(out, Bone.CHEST, Pose.ROLL, 20 * sd * w);
-                add(out, Bone.CHEST, Pose.YAW, 12 * sd * w);
-                add(out, Bone.HEAD, Pose.ROLL, 10 * sd * w);
-                add(out, Bone.ROOT, Pose.ROLL, 5 * sd * w);
-                out.offset[0] += 1.6f * sd * w;
-                knees = 0.8f;
-            }
-            case 4 -> { // hop: knees tucked up under it
-                add(out, Bone.RIGHT_LEG, Pose.PITCH, -40 * w);
-                add(out, Bone.LEFT_LEG, Pose.PITCH, -40 * w);
-                add(out, Bone.RIGHT_SHIN, Pose.PITCH, 70 * w);
-                add(out, Bone.LEFT_SHIN, Pose.PITCH, 70 * w);
-                knees = 0;
-            }
-            default -> { // step back: leaning away from it
-                add(out, Bone.CHEST, Pose.PITCH, -14 * w);
-                add(out, Bone.HEAD, Pose.PITCH, 8 * w);
-            }
+        // What's seen outlasts what's played (the recovery's short), so a slip reads as a body moving, not a pop.
+        if (d.packed != 4 && e.isOnGround()) {
+            DefenceForm.dodge(out, d.packed, s);
+            return;
         }
-        if (knees > 0) {
-            add(out, Bone.RIGHT_LEG, Pose.PITCH, -12 * w * knees);
-            add(out, Bone.LEFT_LEG, Pose.PITCH, -12 * w * knees);
-            add(out, Bone.RIGHT_SHIN, Pose.PITCH, 26 * w * knees);
-            add(out, Bone.LEFT_SHIN, Pose.PITCH, 26 * w * knees);
-            out.offset[1] += 1.8f * w * knees;
-        }
+        if (s > 0.46f || d.packed != 4) return;
+        float w = DefenceForm.weight(s); // a hop: the knees tucked up under it
+        add(out, Bone.CHEST, Pose.PITCH, 22 * w);
+        toward(out, Bone.RIGHT_LEG, w, -88, 0, 6);
+        toward(out, Bone.LEFT_LEG, w, -78, 0, -6);
+        toward(out, Bone.RIGHT_SHIN, w, 118, 0, 0);
+        toward(out, Bone.LEFT_SHIN, w, 112, 0, 0);
+    }
+
+    /** In the middle of a dodge on the ground right now. */
+    static boolean dodging(LivingEntity e) {
+        React d = DODGES.get(e.getId());
+        return d != null && d.packed < 5 && secs(d.at) < DefenceForm.OUT;
     }
 
     /** Juggled: hanging in the air from the hits, limbs thrown loose, the body tipped back and turning slowly. */
