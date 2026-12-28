@@ -372,6 +372,13 @@ public final class Animator {
             Fluid.toward(out, Bone.LEFT_SHIN, reachK, 35, 0, 0);
             Fluid.toward(out, Bone.CHEST, reachK, -10, 0, 0);
         }
+        // The flip vault's turn over, round the waist, off the step and round by the landing (put on here: the springs,
+        // angle by angle, cut a whole turn short).
+        if (Parkour.view(p).mode() == Parkour.Mode.VAULT && Parkour.view(p).side() == Parkour.VAULT_FLIP) {
+            // (Someone else's body comes along its path a moment behind the word that it's vaulting.)
+            float u = MathHelper.clamp((Parkour.view(p).progress() - (p == MinecraftClient.getInstance().player ? 0.2f : 0.36f)) / 0.62f, 0, 1), over = u * u * (3 - 2 * u) * 0.6f + u * 0.4f;
+            if (over > 0 && over < 1) Fight.tipAboutWaist(out, new Vector3f(1, 0, 0), 360 * over);
+        }
         // Vaulting: the hand goes down on top of it and stays there as the body passes over, then lifts off.
         Vec3d[] vh = Parkour.vaultHands(p);
         if (vh != null && vh[0] != null && vh[1] != null && Parkour.view(p).side() < Parkour.VAULT_FLIP) {
@@ -1219,13 +1226,14 @@ public final class Animator {
                         // A dive over on both hands: arms out ahead, hands down on the top, knees tucked
                         // through between them, then opened out to land running.
                         Pose dive = new Pose();
-                        dive.set(Bone.ROOT, 18, 0, 0).set(Bone.CHEST, 22, 0, 0).set(Bone.HEAD, -18, 0, 0);
+                        dive.set(Bone.ROOT, 50, 0, 0).set(Bone.CHEST, 14, 0, 0).set(Bone.HEAD, -40, 0, 0);
+                        dive.offset[2] = 5;
                         dive.set(Bone.RIGHT_ARM, -150, 0, 8).set(Bone.LEFT_ARM, -150, 0, -8);
                         dive.set(Bone.RIGHT_FOREARM, 8, 0, 0).set(Bone.LEFT_FOREARM, 8, 0, 0);
-                        dive.set(Bone.RIGHT_LEG, 24, 0, 4).set(Bone.LEFT_LEG, 30, 0, -4);
-                        dive.set(Bone.RIGHT_SHIN, 30, 0, 0).set(Bone.LEFT_SHIN, 40, 0, 0);
+                        dive.set(Bone.RIGHT_LEG, 22, 0, 4).set(Bone.LEFT_LEG, 34, 0, -4);
+                        dive.set(Bone.RIGHT_SHIN, 10, 0, 0).set(Bone.LEFT_SHIN, 26, 0, 0);
                         Pose tuck = new Pose();
-                        tuck.set(Bone.ROOT, 24, 0, 0).set(Bone.CHEST, 30, 0, 0).set(Bone.HEAD, -12, 0, 0);
+                        tuck.set(Bone.ROOT, 30, 0, 0).set(Bone.CHEST, 30, 0, 0).set(Bone.HEAD, -12, 0, 0);
                         tuck.set(Bone.RIGHT_ARM, -70, 0, 10).set(Bone.LEFT_ARM, -70, 0, -10);
                         tuck.set(Bone.RIGHT_LEG, -110, 0, 6).set(Bone.LEFT_LEG, -104, 0, -6);
                         tuck.set(Bone.RIGHT_SHIN, 120, 0, 0).set(Bone.LEFT_SHIN, 126, 0, 0);
@@ -1402,10 +1410,7 @@ public final class Animator {
         else if (k < 0.34f) want = Pose.lerp(step, air, ease((k - 0.18f) / 0.16f));
         else if (k < 0.78f) want = air.copy();
         else want = Pose.lerp(air, vaultOpen(), ease(Math.min(1, (k - 0.78f) / 0.2f)));
-        // Over forwards round the waist, starting off the step, all the way round by the landing.
-        float turn = ease(MathHelper.clamp((k - 0.14f) / 0.68f, 0, 1));
-        if (turn > 0 && turn < 1) Fight.tipAboutWaist(want, new Vector3f(1, 0, 0), 360 * turn);
-        return want;
+        return want; // (the turn over itself goes on after the springs: see flipTurn)
     }
 
     /**

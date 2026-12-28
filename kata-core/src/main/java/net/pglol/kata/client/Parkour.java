@@ -1596,6 +1596,8 @@ public final class Parkour {
             boolean roomOver = boxFar > 0 && empty(p, column(midTop.x, low + 0.05, midTop.z, 2.1));
             boolean landing = boxFar > 0 && !empty(p, column(ahead(at, boxFar + 1.0).x, feet - 3.2, ahead(at, boxFar + 1.0).z, 3.15));
             kind = boxFar > 0 && boxFar <= 4.1 && h <= 1.35 && speed > 0.42 && roomOver && landing && Move.mode == Move.Mode.RUN ? VAULT_FLIP : VAULT_STEP;
+            // Two deep: dived over on both hands, long and flat (a flip hasn't the length to go round in).
+            if (kind == VAULT_FLIP && boxFar <= 3.0) kind = VAULT_KONG;
         }
         else if (speed > 0.52 && h > 0.8) kind = VAULT_KONG;
         else kind = (vaultAlt = !vaultAlt) ? VAULT_RIGHT : VAULT_LEFT;
@@ -1603,6 +1605,10 @@ public final class Parkour {
         if (kind == VAULT_FLIP) vaultSpeed = MathHelper.clamp((boxFar + 0.85) / (FLIP_TICKS - 1), 0.3, 0.5); // (the turn over takes its time: the path paced to it)
         // Another low one just past this one (a wall, a gap, a wall): the vault carries over both.
         double reachOn = 0;
+        if (!thin && kind == VAULT_KONG) {
+            reachOn = boxFar;
+            vaultSpeed = Math.max(vaultSpeed, (boxFar + 0.75) / 9.5);
+        }
         if (thin && kind != VAULT_FLIP) {
             double next = -1, nextFar = -1;
             for (double d = 1.3; d <= 3.0; d += 0.1) {
@@ -2871,7 +2877,7 @@ public final class Parkour {
                     double sNow = Math.min(end, ticks * vaultSpeed);
                     double top = flipH + 0.06, y;
                     if (sNow < up) y = top * ease((float) (sNow / up));
-                    else if (sNow < flipFar) y = top + 0.35 * MathHelper.sin((float) (Math.PI * (sNow - up) / Math.max(0.3, flipFar - up)));
+                    else if (sNow < flipFar) y = top + 0.8 * MathHelper.sin((float) (Math.PI * (sNow - up) / Math.max(0.3, flipFar - up)));
                     else y = top * (1 - Math.pow((sNow - flipFar) / (end - flipFar), 2));
                     Vec3d target = railFrom.add(f.multiply(sNow)).add(0, railFeet + y - railFrom.y, 0);
                     Vec3d was = p.getPos();
