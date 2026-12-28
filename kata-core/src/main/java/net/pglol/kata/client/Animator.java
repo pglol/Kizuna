@@ -81,6 +81,8 @@ public final class Animator {
         float splatSit, splatFace = Float.NaN;
         double fallSpeed;
         float land, run, fast, crouch, air, gaitW;
+        /** Squared up to someone (0..1), and how far the hips are turned to walk off to a side (degrees). */
+        float square, hips;
         // Hanging: the body as a pendulum under the hands (radians, radians per second).
         float dp, dr, vp, vr, hvR, accR;
         // ...and the legs swinging from the hips a beat behind it (relative to the body).
@@ -971,6 +973,15 @@ public final class Animator {
         float mv = (float) Math.sqrt(s.fwd * s.fwd + s.side * s.side);
         float sideK = mv > 0.3f ? MathHelper.clamp(Math.abs(s.side) / mv, 0, 1) * Math.signum(s.side) : 0;
         float backK = mv > 0.3f ? MathHelper.clamp(-s.fwd / mv, 0, 1) : 0;
+        // Walking off to a side: free, the hips turn that way and it's an ordinary stride (the chest half back, the eyes where
+        // they were); going back at an angle they turn the other way. Squared up to someone, a shuffle: the feet never cross.
+        s.square = approach(s.square, Fight.engagedOf(p) || p.isInSneakingPose() ? 1 : 0, dt * 6);
+        float way = (float) Math.toDegrees(Math.atan2(s.side, s.fwd)); // (left positive)
+        if (Math.abs(way) > 112) way -= 180 * Math.signum(way);
+        float wantHips = mv > 0.3f ? -MathHelper.clamp(way, -90, 90) * 0.86f * (1 - s.square) * (1 - run) : 0;
+        s.hips += (wantHips - s.hips) * (1 - (float) Math.exp(-dt * 9));
+        float turned = sideK;
+        sideK *= s.square;
 
         boolean free = !special && !p.isTouchingWater() && Parkour.view(p).mode() == Parkour.Mode.NONE;
         if (s.dig.show < 0.05f && s.dig.slam <= 0) s.dig.right = MathHelper.cos(limb * 0.6662f) < 0; // (whichever foot's in front digs in)
@@ -998,28 +1009,28 @@ public final class Animator {
         // in. A planted foot slides back under the hip (the body moving over it), a lifted one swings
         // ahead. The feet stay a little apart and never cross.
         float sideAbs = Math.abs(sideK) * w, dir = Math.signum(sideK);
-        float cyc = (float) (phase / (Math.PI * 2)) % 1f;
+        float cyc = (float) (phase * 1.8 / (Math.PI * 2)) % 1f; // (short quick steps: a long one would have to cross)
         if (cyc < 0) cyc += 1;
-        boolean rightLeads = sideK > 0;
+        boolean rightLeads = sideK < 0; // (sideK: to its left)
         float uLead = cyc, uTrail = (cyc + 0.5f) % 1f;
-        float reach = 11 * sideAbs;
+        float reach = 13 * sideAbs;
         float[] lead = sideStep(uLead, reach), trail = sideStep(uTrail, reach);
-        float spread = 5 * sideAbs; // a fighter's base, feet apart
-        float rRoll = dir * (rightLeads ? lead[0] : trail[0]) + spread;
-        float lRoll = dir * (rightLeads ? trail[0] : lead[0]) - spread;
+        float spread = 9 * sideAbs; // a fighter's base, feet apart
+        float rRoll = -dir * (rightLeads ? lead[0] : trail[0]) + spread;
+        float lRoll = -dir * (rightLeads ? trail[0] : lead[0]) - spread;
         o.set(Bone.RIGHT_LEG, Pose.ROLL, rRoll);
         o.set(Bone.LEFT_LEG, Pose.ROLL, lRoll);
         float rLift = rightLeads ? lead[1] : trail[1], lLift = rightLeads ? trail[1] : lead[1];
         // The lifting leg comes up a little in front (knee forward), as a foot picked up does.
-        o.set(Bone.RIGHT_LEG, Pose.PITCH, o.get(Bone.RIGHT_LEG, Pose.PITCH) - 14 * rLift * sideAbs);
-        o.set(Bone.LEFT_LEG, Pose.PITCH, o.get(Bone.LEFT_LEG, Pose.PITCH) - 14 * lLift * sideAbs);
+        o.set(Bone.RIGHT_LEG, Pose.PITCH, o.get(Bone.RIGHT_LEG, Pose.PITCH) - (9 + 20 * rLift) * sideAbs);
+        o.set(Bone.LEFT_LEG, Pose.PITCH, o.get(Bone.LEFT_LEG, Pose.PITCH) - (9 + 20 * lLift) * sideAbs);
         // Knees: fold through the swing (more running), give a little on contact.
         float swingFold = 32 + 26 * fast + 64 * run;
         float rKnee = w * (Math.max(0, sn) * swingFold + (1 - Math.abs(sn)) * 9);
         float lKnee = w * (Math.max(0, -sn) * swingFold + (1 - Math.abs(sn)) * 9);
         // Side-stepping: knees soft in the fighting base, and the stepping one folds to pick the foot up.
-        rKnee = MathHelper.lerp(sideAbs, rKnee, 12 + 30 * rLift);
-        lKnee = MathHelper.lerp(sideAbs, lKnee, 12 + 30 * lLift);
+        rKnee = MathHelper.lerp(sideAbs, rKnee, 20 + 34 * rLift);
+        lKnee = MathHelper.lerp(sideAbs, lKnee, 20 + 34 * lLift);
         // Arms. Walking and fast walking: a free swing opposite the legs, loose and wide when pushing it,
         // shoulders thrown into it. Running: the anime run, both arms swept straight back behind, loose
         // at the elbow, bouncing with each stride, a bit out from the body (delinquent, not textbook).
@@ -1068,7 +1079,7 @@ public final class Animator {
         if (sideAbs > 0.01f) {
             float sc = MathHelper.sin(cyc * MathHelper.PI * 2);
             o.offset[0] += dir * sideAbs * (1.1f + 1.3f * sc);
-            o.offset[1] += sideAbs * (1.2f + 1.0f * Math.abs(MathHelper.cos(cyc * MathHelper.PI * 2)));
+            o.offset[1] += sideAbs * (1.0f + 0.8f * Math.abs(MathHelper.cos(cyc * MathHelper.PI * 2)));
             add(o, Bone.ROOT, Pose.ROLL, dir * sideAbs * (3 + 2.5f * sc));
             add(o, Bone.CHEST, Pose.ROLL, -dir * sideAbs * (2 + 1.5f * sc));
             add(o, Bone.CHEST, Pose.YAW, -dir * sideAbs * 11);
@@ -1081,9 +1092,11 @@ public final class Animator {
         float lean = w * (1.5f + 5 * fast + 17 * run) - backK * w * 5 + MathHelper.clamp(s.accFwd * 0.7f, -5, 5 + 6 * run);
         o.set(Bone.ROOT, Pose.PITCH, lean);
         // Strafing leans into the way they're going (more as they set off), turning banks into the turn.
-        float bank = MathHelper.clamp(s.yawRate * 0.012f * w, -6, 6) + sideK * w * 5 + MathHelper.clamp(s.accSide * 0.4f, -3, 3);
+        float bank = MathHelper.clamp(s.yawRate * 0.012f * w, -6, 6) + turned * w * 5 + MathHelper.clamp(s.accSide * 0.4f, -3, 3);
         add(o, Bone.ROOT, Pose.ROLL, bank);
 
+        add(o, Bone.ROOT, Pose.YAW, s.hips * w);
+        add(o, Bone.CHEST, Pose.YAW, -s.hips * 0.62f * w);
         // The sprint's own stride, and digging in to stop or turn round.
         float[] knees = {rKnee, lKnee};
         MoveForm.run(o, phase, run * w * (1 - sideAbs) * (1 - backK) * (1 - s.crouch), knees);
