@@ -984,6 +984,8 @@ public final class Fighting {
         if (at == null) return false;
         int age = p.getServer().getTicks() - at, kind = DODGE_KIND.getOrDefault(p.getUuid(), 0);
         if (kind >= 32) return false; // clinging to a wall: no dodge in that
+        // A dash isn't a dodge: out or round, its first moments get you clear; in at them, nothing does.
+        if (kind >= 5 && kind <= 12) return kind >= 7 && kind <= 11 && age <= 3 + (p instanceof ServerPlayerEntity sp ? Math.min(5, Math.round(sp.networkHandler.getLatency() / 50f)) : 0);
         // The dodge reached the server late by the player's ping (and they saw the strike coming late by
         // it too): the window is given back to them, up to five ticks of it.
         int lag = p instanceof ServerPlayerEntity sp ? Math.min(5, Math.round(sp.networkHandler.getLatency() / 50f)) : 0;
@@ -1029,6 +1031,7 @@ public final class Fighting {
     static void dodge(ServerPlayerEntity p, int dir) {
         if (dir == KataNet.AIR_END) { // an air move over early: only shown, no evasion in it
             relay(p, KataNet.DODGE, KataNet.AIR_END);
+            if (DODGE_KIND.getOrDefault(p.getUuid(), 0) >= 32) DODGE_KIND.put(p.getUuid(), 0);
             return;
         }
         if (juggled(p)) return;
@@ -1037,6 +1040,15 @@ public final class Fighting {
         DODGE_KIND.put(p.getUuid(), MathHelper.clamp(dir, 0, 127));
         if (DODGE_KIND.size() > 1024) DODGE_KIND.clear();
         relay(p, KataNet.DODGE, MathHelper.clamp(dir, 0, 127));
+    }
+
+    /** Running along a wall or down one (their game says so, and there is one by them): not falling. */
+    static boolean onWall(ServerPlayerEntity p) {
+        int kind = DODGE_KIND.getOrDefault(p.getUuid(), 0);
+        Integer at = DODGE_AT.get(p.getUuid());
+        boolean down = kind >= 96 && kind < 112;
+        return at != null && (down || kind >= 48 && kind < 64) && p.getServer().getTicks() - at < (down ? 160 : 40)
+            && !p.getWorld().isSpaceEmpty(p, p.getBoundingBox().expand(1, 1, 1));
     }
 
     private static void breakGuard(Entity e) {

@@ -133,6 +133,7 @@ public final class KataClient implements ClientModInitializer {
             if (ctx.consumers() != null) {
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
+                Wind.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(true));
                 Fx.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 HitFx.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Dissolve.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());

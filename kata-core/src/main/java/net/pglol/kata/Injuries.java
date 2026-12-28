@@ -200,7 +200,7 @@ public final class Injuries {
         p.fallDistance = 0; // Minecraft's own fall damage is replaced by this
         boolean exempt = p.isCreative() || p.isSpectator() || p.getAbilities().flying || p.isFallFlying() || p.hasVehicle()
             || p.isTouchingWater() || p.isClimbing() || p.hasStatusEffect(StatusEffects.SLOW_FALLING) || p.hasStatusEffect(StatusEffects.LEVITATION)
-            || Math.abs(y - f[1]) > 12 || clinging(p) || Fighting.airHeld(p.getUuid());
+            || Math.abs(y - f[1]) > 12 || clinging(p) || Fighting.airHeld(p.getUuid()) || Fighting.onWall(p);
         f[1] = y;
         if (exempt) {
             f[0] = p.isOnGround() ? Double.NaN : y;

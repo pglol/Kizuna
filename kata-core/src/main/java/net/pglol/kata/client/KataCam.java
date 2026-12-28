@@ -111,7 +111,7 @@ public final class KataCam {
         var pm = Parkour.view(p).mode();
         float rollWant = 0;
         if (Fight.wallRunning()) {
-            zoomWant = 0.7f;
+            zoomWant = Fight.runningDown() ? 1.3f : 0.7f;
             leanWant = Fight.runWall().multiply(0.3);
             // The view tilts away from the wall you run along (which side it's on, as you face).
             float yr = p.getYaw() * MathHelper.RADIANS_PER_DEGREE;

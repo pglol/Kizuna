@@ -35,6 +35,11 @@ final class MoveForm {
         return (2 * x3 - 3 * x2 + 1) * v[i] + (x3 - 2 * x2 + x) * h * d0 + (3 * x2 - 2 * x3) * v[i + 1] + (x3 - x2) * h * d1;
     }
 
+    /** One leg of the sprint's stride (u: how far through it, a whole number each time its foot comes down): thigh and knee. */
+    static float[] stride(float u) {
+        return new float[] {along(THIGH, u), Math.max(2, along(KNEE, u))};
+    }
+
     /** How far under the hips a foot is (pixels), its leg hanging thigh and knee degrees from upright. */
     private static float under(float thigh, float knee) {
         return 6 * MathHelper.cos((float) Math.toRadians(thigh)) + 6 * MathHelper.cos((float) Math.toRadians(thigh + knee));

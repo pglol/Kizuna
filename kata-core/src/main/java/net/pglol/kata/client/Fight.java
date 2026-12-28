@@ -670,6 +670,7 @@ public final class Fight {
                 double rel = Math.atan2(-(out.x * Math.cos(Math.toRadians(p.getYaw())) + out.z * Math.sin(Math.toRadians(p.getYaw()))),
                     -out.x * Math.sin(Math.toRadians(p.getYaw())) + out.z * Math.cos(Math.toRadians(p.getYaw())));
                 int idx = Math.floorMod((int) Math.round(-rel / (Math.PI * 2) * 16), 16);
+                air(p, 16 + idx);
                 DODGES.put(p.getId(), new React(16 + idx, clock()));
                 send(KataNet.DODGE, 16 + idx, 0);
                 flipUsed = true;
@@ -696,6 +697,7 @@ public final class Fight {
         rollBraced = false;
         double pitch = Math.toDegrees(-Math.asin(MathHelper.clamp(dir.y, -1, 1)));
         int code = 64 + MathHelper.clamp((int) Math.round((pitch + 90) / 15), 0, 12);
+        air(p, code);
         DODGES.put(p.getId(), new React(code, clock()));
         send(KataNet.DODGE, code, 0);
         flipUsed = true;
@@ -729,7 +731,7 @@ public final class Fight {
             thrustUntil = 0;
             runUntil = 0;
             React d = DODGES.get(p.getId());
-            if (d != null && d.packed >= 48 && d.packed < 80) DODGES.remove(p.getId());
+            if (d != null && WallForm.held(d.packed) && d.packed >= 48) DODGES.remove(p.getId());
         }
         if (!noLedge()) return;
         dashTicks++;
@@ -804,10 +806,11 @@ public final class Fight {
         Vec3d along = flat.subtract(n.multiply(flat.dotProduct(n)));
         if (along.lengthSquared() < 1e-4) return;
         runDir = along.normalize();
+        runDown = false;
         runSpeed = Math.max(0.3, flat.length() * 1.05);
         runNormal = n;
         runAt = clock();
-        runUntil = clock() + 1_400_000_000L;
+        runUntil = clock() + 1_700_000_000L;
         ranThisJump = true;
         lastCling = n;
         clungThisJump = true;
@@ -816,7 +819,203 @@ public final class Fight {
         send(KataNet.DODGE, 48 + idx, 0);
     }
 
+    private static boolean runDown;
+    private static double downSp;
+
+    /** Running straight down a wall right now. */
+    static boolean runningDown() {
+        return wallRunning() && runDown;
+    }
+
+    /** How far off a wall's face you are, this far below your feet (two blocks down it, up to two blocks away), or 9: none. */
+    private static double gapTo(ClientPlayerEntity p, net.minecraft.util.math.Direction d, double low) {
+        double f = switch (d) {
+            case EAST -> Math.floor(p.getX()) + 1 - p.getX();
+            case WEST -> p.getX() - Math.floor(p.getX());
+            case SOUTH -> Math.floor(p.getZ()) + 1 - p.getZ();
+            default -> p.getZ() - Math.floor(p.getZ());
+        } - p.getWidth() / 2;
+        var b = net.minecraft.util.math.BlockPos.ofFloored(p.getX(), p.getY() - low, p.getZ());
+        for (int k = 1; k <= 2; k++) if (wallAt(p.getWorld(), b.offset(d, k)) && wallAt(p.getWorld(), b.down().offset(d, k))) return f + k - 1;
+        return 9;
+    }
+
+    /** The wall you've just come off the top of (off an edge at a run you're a block or so out before you're falling), or null. */
+    private static Vec3d wallUnder(ClientPlayerEntity p, double low, double near) {
+        Vec3d best = null, v = p.getVelocity();
+        double most = -1e9;
+        for (net.minecraft.util.math.Direction d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            double gap = gapTo(p, d, low), score = -d.getOffsetX() * v.x - d.getOffsetZ() * v.z - gap * 0.1;
+            if (gap > near || score <= most) continue;
+            most = score;
+            best = new Vec3d(-d.getOffsetX(), 0, -d.getOffsetZ());
+        }
+        return best;
+    }
+
+    /** How far under your feet the ground is (up to so far). */
+    private static double under(ClientPlayerEntity p, double far) {
+        Vec3d a = p.getPos();
+        var hit = p.getWorld().raycast(new net.minecraft.world.RaycastContext(a, a.add(0, -far, 0), net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+            net.minecraft.world.RaycastContext.FluidHandling.ANY, p));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS ? far : a.y - hit.getPos().y;
+    }
+
+    /** Over the edge at a run, or off a cling, looking down it: straight down the wall on your feet. */
+    private static boolean startDown(MinecraftClient mc, ClientPlayerEntity p, boolean fromCling, boolean aloft) {
+        if (!aloft || !fromCling && clinging() || Rigging.active() || locked() || p.input.movementForward < 0.3f || p.getPitch() < 35 || p.getVelocity().y > 0.1 || clock() < thrustGrace) return false;
+        if (!fromCling && !net.pglol.kata.client.Move.sprintHeld(mc)) return false;
+        Vec3d n = fromCling ? clingNormal : wallUnder(p, 0.6, 1.6);
+        if (n == null || under(p, 5) < 4) return false;
+        clingUntil = 0;
+        runDown = true;
+        runNormal = n;
+        runDir = new Vec3d(0, -1, 0);
+        downSp = Math.max(0.28, -p.getVelocity().y);
+        runSpeed = 0.9;
+        runAt = clock();
+        runUntil = clock() + 8_000_000_000L;
+        lastCling = n;
+        clungThisJump = true;
+        flipUsed = false;
+        int idx = Math.floorMod((int) Math.round(Math.atan2(n.z, n.x) / (Math.PI * 2) * 16), 16);
+        DODGES.put(p.getId(), new React(WallForm.DOWN + idx, clock()));
+        send(KataNet.DODGE, WallForm.DOWN + idx, 0);
+        return true;
+    }
+
+    private static void downTick(ClientPlayerEntity p, boolean fresh) {
+        Vec3d n = runNormal;
+        controlledUntil = clock() + 400_000_000L;
+        p.fallDistance = 0;
+        if (p.isOnGround()) {
+            runUntil = 0;
+            return;
+        }
+        double floor = under(p, 7), gap = gapTo(p, net.minecraft.util.math.Direction.getFacing(-n.x, 0, -n.z), 0.2);
+        if (fresh || floor < 1.1 + downSp * 2.4) {
+            // Kicked off it: the way you look if you jumped; by itself as the ground comes up, out along it into a roll.
+            Vec3d look = p.getRotationVec(1);
+            double into = look.dotProduct(n);
+            Vec3d d = fresh ? (into < 0 ? look.subtract(n.multiply(into)) : look).add(n.multiply(0.45)).add(0, 0.35, 0) : n.multiply(1).add(0, -0.3, 0);
+            thrust(p, d.normalize(), fresh ? Math.max(0.9, downSp) : MathHelper.clamp(downSp * 0.95, 0.55, 0.82));
+            return;
+        }
+        if (p.input.movementForward < 0.2f || gap > 1.8) {
+            // Let go of, or the wall ran out: off it, with a moment to throw yourself.
+            runUntil = 0;
+            runEndAt = clock();
+            Vec3d v = p.getVelocity();
+            p.setVelocity(n.x * 0.16, v.y, n.z * 0.16);
+            return;
+        }
+        downSp = Math.min(0.95, downSp + 0.045);
+        // Held to it, and the side keys drift you across it.
+        double in = MathHelper.clamp(gap, 0, 0.34), across = p.input.movementSideways * 0.16;
+        Vec3d fw = Vec3d.fromPolar(0, p.getYaw()), left = new Vec3d(fw.z, 0, -fw.x), t = new Vec3d(-n.z, 0, n.x);
+        double way = Math.signum(left.dotProduct(t)) * across;
+        p.setVelocity(-n.x * in + t.x * way, -downSp, -n.z * in + t.z * way);
+    }
+
+    /** What the air does as someone leaves a wall, or dashes: before their new move is noted (the last one says where from). */
+    private static void air(Entity e, int code) {
+        if (DashForm.is(code)) {
+            double a = Math.toRadians(e.getYaw()) - (code - DashForm.CODE) * Math.PI / 4;
+            Wind.dash(e, new Vec3d(-Math.sin(a), 0, Math.cos(a)));
+            return;
+        }
+        if (code < 16 || code >= 80 || WallForm.on(code)) return;
+        React was = DODGES.get(e.getId());
+        Vec3d n = null;
+        if (was != null && WallForm.on(was.packed) && secs(was.at) < 8) {
+            double a = (was.packed & 15) * Math.PI / 8;
+            n = new Vec3d(Math.cos(a), 0, Math.sin(a));
+        }
+        if (n == null && code < 64) return; // (a flip in the open air)
+        Vec3d go = code >= 64 ? Vec3d.fromPolar((code - 64) * 15 - 90, e.getYaw()) : n.multiply(0.7).add(0, 0.6, 0);
+        if (n != null && go.dotProduct(n) < 0) go = go.subtract(n.multiply(go.dotProduct(n) * 1.3));
+        Wind.launch(e, n, go);
+    }
+
+    /** Anyone running down a wall sheds air as they go. */
+    private static void shedding(MinecraftClient mc) {
+        for (var en : DODGES.entrySet()) {
+            if (!WallForm.down(en.getValue().packed) || secs(en.getValue().at) > 8 || secs(en.getValue().at) < 0.15f) continue;
+            Entity e = mc.world.getEntityById(en.getKey());
+            if (e != null && !e.isOnGround() && e.age % 2 == 0) Wind.shed(e, new Vec3d(0, -1, 0));
+        }
+    }
+
+    // ---- The dash: a way tapped twice, locked on. ----
+
+    private static final double[] DASH = {0.98, 0.84, 0.54, 0.27, 0.12};
+    private static final float DASH_COST = 0.07f, DASH_AGAIN = 0.4f;
+    private static final long[] TAPS = new long[4];
+    private static final boolean[] DOWNS = new boolean[4];
+    private static int dashStep = 99, dashWay;
+    private static long dashAt;
+
+    /** Forward, left, back or right tapped twice (any two together: between them): a dash that way, about whoever you're locked on to. */
+    private static void dashKeys(MinecraftClient mc, ClientPlayerEntity p) {
+        var o = mc.options;
+        boolean[] k = {o.forwardKey.isPressed(), o.leftKey.isPressed(), o.backKey.isPressed(), o.rightKey.isPressed()};
+        for (int i = 0; i < 4; i++) {
+            boolean pressed = k[i] && !DOWNS[i] && mc.currentScreen == null;
+            DOWNS[i] = k[i];
+            if (!pressed) continue;
+            boolean twice = TAPS[i] != 0 && secs(TAPS[i]) < 0.28f;
+            TAPS[i] = twice ? 0 : clock();
+            if (twice && locked()) dash(p, Math.atan2((k[1] ? 1 : 0) - (k[3] ? 1 : 0), (k[0] ? 1 : 0) - (k[2] ? 1 : 0)));
+        }
+        if (dashStep >= DASH.length) return;
+        if (cur != null || !p.isOnGround() || limp(p) || staggered() || flinching()) { // a strike out of it takes over; so does a hit
+            dashStep = 99;
+            return;
+        }
+        double sp = DASH[dashStep++], a = dashWay * Math.PI / 4;
+        Entity t = targetEntity(mc);
+        Vec3d to = t == null ? Vec3d.fromPolar(0, p.getYaw()) : new Vec3d(t.getX() - p.getX(), 0, t.getZ() - p.getZ());
+        double far = to.length();
+        if (far < 1e-3) return;
+        to = to.multiply(1 / far);
+        // Round them, not past them: sideways bends with the circle, and going in stops in front of them.
+        Vec3d d = to.multiply(Math.cos(a)).add(new Vec3d(to.z, 0, -to.x).multiply(Math.sin(a)));
+        if (t != null && Math.cos(a) > 0.9) sp = Math.min(sp, Math.max(0, far - 1.5) * 0.7);
+        p.setVelocity(d.x * sp, p.getVelocity().y, d.z * sp);
+    }
+
+    private static void dash(ClientPlayerEntity p, double angle) {
+        if (!p.isOnGround() || limp(p) || staggered() || flinching() || juggled() || Parkour.splatted() || p.getAbilities().flying || charging || guard
+            || Grip.held() || Parkour.view(p).mode() != Parkour.Mode.NONE || secs(dashAt) < DASH_AGAIN && dashAt != 0 || recovering()) return;
+        if (cur != null) {
+            if (nextHit < cur.hits() || secs(curStart) < cur.contactOf(cur.hits() - 1) + 0.06f) return; // (its work done: out of its recovery)
+            cur = null;
+            lungeTicks = 0;
+        }
+        float cost = DASH_COST / Fighting.base(Deck.style()).agility();
+        if (net.pglol.kata.client.Move.stamina < cost) {
+            p.sendMessage(net.minecraft.text.Text.literal("Out of breath"), true);
+            return;
+        }
+        net.pglol.kata.client.Move.stamina -= cost;
+        net.pglol.kata.client.Move.exert();
+        dashWay = Math.floorMod((int) Math.round(angle / (Math.PI / 4)), DashForm.WAYS);
+        dashAt = clock();
+        dashStep = 0;
+        dodgeTick = 99;
+        int code = DashForm.CODE + dashWay;
+        air(p, code);
+        Afterimages.dodge(p.getId());
+        DODGES.put(p.getId(), new React(code, dashAt));
+        send(KataNet.DODGE, code, 0);
+        p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.25f, 1.5f, false);
+    }
+
     private static void runTick(ClientPlayerEntity p, boolean fresh) {
+        if (runDown) {
+            downTick(p, fresh);
+            return;
+        }
         float t = secs(runAt);
         Vec3d n = wallNormal(p);
         if (p.isOnGround() || p.input.movementForward < 0.2f) {
@@ -834,14 +1033,15 @@ public final class Fight {
             thrust(p, d, Math.max(0.95, runSpeed));
             return;
         }
-        if (n == null || n.dotProduct(runNormal) < 0.7 || t > 1.4f) {
+        if (n == null || n.dotProduct(runNormal) < 0.7 || t > 1.7f) {
             // The wall ran out (or the run did): a moment to throw yourself off the end of it.
             runUntil = 0;
             runEndAt = clock();
             return;
         }
-        double sp = Math.max(0.24, runSpeed * (1 - t * 0.12));
-        double vy = 0.11 - t * 0.17;
+        // Picks up over the first steps, then tires; looking up holds the line higher, looking down lets it drop.
+        double sp = Math.max(0.24, runSpeed * (1 + 0.16 * Math.min(1, t / 0.45) - 0.14 * Math.max(0, t - 0.6)));
+        double vy = 0.13 - t * 0.17 + 0.05 * MathHelper.clamp(-p.getPitch() / 40, -1, 1);
         p.setVelocity(runDir.x * sp - n.x * 0.03, vy, runDir.z * sp - n.z * 0.03);
         p.fallDistance = 0;
         controlledUntil = clock() + 400_000_000L;
@@ -1018,7 +1218,10 @@ public final class Fight {
             p.setVelocity(v.x * 0.1, v.y, v.z * 0.1);
         }
         boolean aloft = !p.isOnGround() && !p.isTouchingWater() && !p.getAbilities().flying && Parkour.view(p).mode() == Parkour.Mode.NONE;
+        dashKeys(mc, p);
+        shedding(mc);
         if (wallRunning()) runTick(p, fresh);
+        else if (startDown(mc, p, false, aloft)) { }
         else if (clinging()) {
             // On the wall: jump off it (looking up the wall: a dash up it), or drop when time's up or you touch down.
             p.fallDistance = 0;
@@ -1027,6 +1230,7 @@ public final class Fight {
             if (fresh) {
                 if (p.getPitch() < -50 && !upDashed) upDash(p);
                 else wallJump(mc, p);
+            } else if (p.getPitch() > 50 && startDown(mc, p, true, true)) {
             } else if (p.isOnGround() || clock() > clingUntil) clingUntil = 0;
         } else if (fresh && aloft && runEndAt != 0 && secs(runEndAt) < 0.45f) {
             // Just off the end of a wall run: the needle, the way you look.
@@ -1046,7 +1250,7 @@ public final class Fight {
                 boolean forward = p.input.movementForward > 0.3f;
                 // A run can start the moment you're off the ground (already alongside the wall as you jump);
                 // a cling waits a few ticks (you jumped at it, not up beside it).
-                if (forward && hs > 0.2 && Math.abs(v.x * wall.x + v.z * wall.z) / hs < 0.55 && !ranThisJump) {
+                if (forward && hs > 0.2 && Math.abs(v.x * wall.x + v.z * wall.z) / hs < 0.55 && (!ranThisJump || lastCling != null && wall.dotProduct(lastCling) < 0.3)) { // (another wall: another run)
                     startRun(p, wall);
                     took = true;
                 } else if (airTicks > 3 && ((earned && v.y < 0.08) || (facing < -0.35 && (fresh || (doubled && forward && v.y < 0.08))))) {
@@ -2918,7 +3122,7 @@ public final class Fight {
 
     /** A strike is moving you right now (its lunge, a hop, an air strike's steer): ground movement leaves you to it. */
     static boolean drivesMovement() {
-        return lungeTicks > 0 || hopping || airPullTicks > 0 || cur != null && cur == Fighting.RUN_THRUST;
+        return lungeTicks > 0 || dashStep < DASH.length || hopping || airPullTicks > 0 || cur != null && cur == Fighting.RUN_THRUST;
     }
 
     /** A launch you meant from something else (off a chain's swing, say): no speed ragdoll for it for this long. */
@@ -3009,7 +3213,7 @@ public final class Fight {
         boolean air = clinging() || wallRunning() || needling();
         if (airWas && !air) {
             React d = DODGES.get(p.getId());
-            if (d != null && d.packed >= 32 && d.packed < 80) {
+            if (d != null && WallForm.held(d.packed)) {
                 DODGES.remove(p.getId());
                 send(KataNet.DODGE, KataNet.AIR_END, 0);
             }
@@ -3406,8 +3610,12 @@ public final class Fight {
                 if (a == KataNet.AIR_END) {
                     // Off the wall, out of the run or the needle early: drop it now, not when its time runs out.
                     React d = DODGES.get(entity);
-                    if (d != null && d.packed >= 32 && d.packed < 80) DODGES.remove(entity);
-                } else DODGES.put(entity, new React(a, clock()));
+                    if (d != null && WallForm.held(d.packed)) DODGES.remove(entity);
+                } else {
+                    Entity who = mc.world == null ? null : mc.world.getEntityById(entity);
+                    if (who != null) air(who, a);
+                    DODGES.put(entity, new React(a, clock()));
+                }
             }
             case KataNet.COVER -> Cover.heard(entity, a);
             case KataNet.AIM_AT -> {
@@ -4920,33 +5128,6 @@ public final class Fight {
         tipAboutWaist(out, new Vector3f(1, 0, 0), lean * w);
     }
 
-    /** Running along a wall: leaning off it, legs pumping, arms driving. */
-    private static void wallRun(LivingEntity e, int idx, float s, Pose out) {
-        if (s > 1.6f || (e.isOnGround() && s > 0.1f)) return;
-        if (e instanceof PlayerEntity pe && Parkour.view(pe).mode() != Parkour.Mode.NONE) return;
-        double ang = idx * Math.PI / 8;
-        float nx = (float) Math.cos(ang), nz = (float) Math.sin(ang);
-        double yaw = Math.toRadians(e.bodyYaw);
-        float fx = (float) -Math.sin(yaw), fz = (float) Math.cos(yaw), lx = (float) Math.cos(yaw), lz = (float) Math.sin(yaw);
-        float wx = -(nx * lx + nz * lz), wz = (nx * fx + nz * fz);
-        float w = Math.min(1, s / 0.1f);
-        float cyc = MathHelper.sin(s * 15);
-        out.set(Bone.RIGHT_LEG, Pose.PITCH, -55 * cyc * w - 15 * w);
-        out.set(Bone.LEFT_LEG, Pose.PITCH, 55 * cyc * w - 15 * w);
-        out.set(Bone.RIGHT_SHIN, Pose.PITCH, (40 + 50 * Math.max(0, cyc)) * w);
-        out.set(Bone.LEFT_SHIN, Pose.PITCH, (40 + 50 * Math.max(0, -cyc)) * w);
-        out.set(Bone.RIGHT_ARM, Pose.PITCH, 50 * cyc * w);
-        out.set(Bone.LEFT_ARM, Pose.PITCH, -50 * cyc * w);
-        out.set(Bone.RIGHT_FOREARM, Pose.PITCH, 70 * w);
-        out.set(Bone.LEFT_FOREARM, Pose.PITCH, 70 * w);
-        // The hand nearest the wall trails along it.
-        Bone near = wx > 0 ? Bone.LEFT_ARM : Bone.RIGHT_ARM;
-        add(out, near, Pose.ROLL, (wx > 0 ? -1 : 1) * 40 * w);
-        add(out, Bone.CHEST, Pose.PITCH, 14 * w);
-        // Leaning off the wall, feet on it.
-        tipAboutWaist(out, new Vector3f(wz, 0, -wx), 30 * w);
-    }
-
     /** The roll out of a landing: a forward roll carried on from the angle the body came down at, tucked tight, lifted over the ground. */
     private static void roll(LivingEntity e, float s, float from, Pose out) {
         float dur = 0.5f + 0.15f * (1 - from / 180f);
@@ -4969,7 +5150,7 @@ public final class Fight {
     /** Mid flip, cling, wall run, needle or roll (anyone): the body belongs to that move, not a limp. */
     static boolean wallBound(LivingEntity e) {
         React d = DODGES.get(e.getId());
-        return d != null && d.packed >= 16 && secs(d.at) < 1.4f;
+        return d != null && d.packed >= 16 && secs(d.at) < (WallForm.down(d.packed) ? 8 : 1.8f);
     }
 
     /** A dodge or flip shown on anyone's body (dummies and NPCs use this too). */
@@ -4981,6 +5162,14 @@ public final class Fight {
         React d = DODGES.get(e.getId());
         if (d == null) return;
         float s = secs(d.at);
+        if (DashForm.is(d.packed)) {
+            if (strikeOf(e) == null) DashForm.pose(out, d.packed - DashForm.CODE, s);
+            return;
+        }
+        if (WallForm.down(d.packed)) {
+            WallForm.pose(e, d.packed - WallForm.DOWN, true, s, out);
+            return;
+        }
         if (d.packed >= 80) {
             roll(e, s, (d.packed - 80) * 15, out);
             return;
@@ -4990,7 +5179,7 @@ public final class Fight {
             return;
         }
         if (d.packed >= 48) {
-            wallRun(e, d.packed - 48, s, out);
+            WallForm.pose(e, d.packed - 48, false, s, out);
             return;
         }
         if (d.packed >= 32) {
