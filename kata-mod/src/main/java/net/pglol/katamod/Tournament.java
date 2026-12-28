@@ -102,6 +102,7 @@ public final class Tournament {
             Bout b = boutOf(victim);
             return b == null || b.mode != BoutNet.BRAWL || !(src.getAttacker() instanceof LivingEntity a) || !b.sameTeam(a, victim);
         });
+        BoutCommand.register();
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("tapout").executes(c -> {
             ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
             Bout b = boutOf(p);
@@ -113,6 +114,49 @@ public final class Tournament {
             b.finish(b.other(f), "Kiken", f.name() + " taps out.");
             return 1;
         })));
+    }
+
+    // ---- a bout put on by something else: a story scene, a tournament's bracket
+
+    /** How a bout is fought: the kind (BoutNet's one against one kinds), best of 1, 3 or 5, minutes. */
+    public record Rules(int mode, int bestOf, int minutes) { }
+
+    /** How it came out: who won (null: a draw), who lost, how, the last round's score and how long it was fought. */
+    public record Result(LivingEntity winner, LivingEntity loser, String how, int akaScore, int aoScore, int akaRounds, int aoRounds, int seconds) { }
+
+    static Bout mat(String area) {
+        for (Bout b : BOUTS) if (b.area.name().equals(area)) return b;
+        return null;
+    }
+
+    /**
+     * These two, on that mat (any area, see Arenas), by those rules: walked to their marks, the bow, the fight; done hears
+     * how it came out once the mat's clear again (so it can put the next one straight on). Players or NPCs, either side:
+     * an NPC brought here is left standing after, not cleared away. False: no such mat, or it's busy.
+     */
+    public static boolean stage(String area, LivingEntity aka, LivingEntity ao, Rules r, java.util.function.Consumer<Result> done) {
+        Bout b = mat(area);
+        if (b == null || b.world == null || aka == ao || aka.getWorld() != b.world || ao.getWorld() != b.world
+            || r.mode() == BoutNet.KOTH || r.mode() == BoutNet.GAUNTLET || r.mode() == BoutNet.BRAWL) return false;
+        if (b.phase == Phase.SETUP || b.phase == Phase.WAITING) b.cleanup();
+        if (b.phase != Phase.IDLE) return false;
+        b.mode = r.mode();
+        b.bestOf = r.bestOf() >= 5 ? 5 : r.bestOf() >= 3 ? 3 : 1;
+        b.boutTicks = MathHelper.clamp(r.minutes(), 1, 5) * 60 * 20;
+        b.whenDone = done;
+        b.guests.add(aka);
+        b.guests.add(ao);
+        b.begin(b.world, aka, ao);
+        return true;
+    }
+
+    /** Keep a mat for something (a scene, a lesson, a tournament between bouts): nobody can start one of their own on it. */
+    public static boolean hold(String area, boolean kept) {
+        Bout b = mat(area);
+        if (b == null) return false;
+        b.kept = kept;
+        if (kept && (b.phase == Phase.SETUP || b.phase == Phase.WAITING)) b.cleanup();
+        return true;
     }
 
     static Bout boutOf(LivingEntity e) {
@@ -184,6 +228,11 @@ public final class Tournament {
         }
 
         Phase phase = Phase.IDLE;
+        /** Put on by something else (see stage): who's told how it came out, and who isn't ours to clear away. */
+        private java.util.function.Consumer<Result> whenDone;
+        private final Set<LivingEntity> guests = new HashSet<>();
+        private Result result;
+        private boolean kept;
         private int until, started, setupAt, waitStart, kothStart, lineAt, botBowAt, gauntletWins;
         private Fighter aka, ao;
         private VillagerEntity ref;
@@ -561,13 +610,29 @@ public final class Tournament {
             // Points bouts: it can't be put down; everything else, a real fighter with your health.
             boolean fighter = mode != BoutNet.OFFICIAL && mode != BoutNet.SUDDEN;
             bot.mortal = fighter;
-            if (fighter) {
+            if (fighter && like != null) {
                 var hp = bot.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH);
                 if (hp != null) hp.setBaseValue(like.getMaxHealth());
                 bot.setHealth(like.getMaxHealth());
             }
             w.spawnEntity(bot);
             return bot;
+        }
+
+        /** Two bots, to watch. */
+        boolean exhibition(int levelA, int levelB, Rules r) {
+            if (phase != Phase.IDLE || world == null) return false;
+            mode = r.mode();
+            Dummy a = spawnBot(world, akaMark, null, levelA), b = spawnBot(world, aoMark, null, levelB);
+            b.setCustomName(Text.literal(b.getCustomName().getString() + " II"));
+            boolean on = stage(area.name(), a, b, r, null);
+            guests.clear(); // (ours: gone with the bout)
+            if (!on) {
+                a.discard();
+                b.discard();
+                mode = BoutNet.OFFICIAL;
+            }
+            return on;
         }
 
         /** Where the line stands: along one side of the mat, just off it. */
@@ -864,7 +929,7 @@ public final class Tournament {
         }
 
         private void lookForFighters(ServerWorld w, int now) {
-            if (now % 5 != 0) return;
+            if (now % 5 != 0 || kept) return;
             List<ServerPlayerEntity> on = w.getPlayers(p -> onMat(p) && p.isAlive() && !p.isSpectator() && !resting.contains(p.getUuid()));
             if (phase == Phase.IDLE) {
                 if (!on.isEmpty()) setup(on.get(0), now);
@@ -886,7 +951,7 @@ public final class Tournament {
 
         private void clearMat(ServerWorld w, LivingEntity keep) {
             var box = new net.minecraft.util.math.Box(area.x0() - 2, y - 2, area.z0() - 2, area.x1() + 3, y + 5, area.z1() + 3);
-            for (Dummy d : w.getEntitiesByClass(Dummy.class, box, d -> d != keep && !points.containsKey(d) && !d.respawn)) d.discard();
+            for (Dummy d : w.getEntitiesByClass(Dummy.class, box, d -> d != keep && !guests.contains(d) && !points.containsKey(d) && !d.respawn)) d.discard();
         }
 
         private void begin(ServerWorld w, LivingEntity a, LivingEntity b) {
@@ -1197,6 +1262,7 @@ public final class Tournament {
             }
             String tail = mode == BoutNet.GAUNTLET ? " Through " + gauntletWins + (gauntletWins == 1 ? " bot." : " bots.") : bestOf > 1 ? " Match " + aka.rounds + " - " + ao.rounds + "." : "";
             call(w, "勝負あり", "SHOBU ARI · " + (win == aka ? "AKA" : "AO") + " NO KACHI", how + ": " + why + tail, win == aka ? 1 : 2, false);
+            settle(win, how);
             for (Fighter f : new Fighter[] {aka, ao}) if (f.e instanceof ServerPlayerEntity sp) {
                 int base = mode == BoutNet.GAUNTLET ? 15 * gauntletWins : (f == win ? 40 : 10) * (bestOf > 1 ? 2 : 1);
                 Shop.add(sp, area.credits(base));
@@ -1205,9 +1271,17 @@ public final class Tournament {
             w.playSound(null, cx, y, cz, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 0.8f, 1f);
         }
 
+        private void settle(Fighter win, String how) {
+            result = new Result(win == null ? null : win.e, win == null ? null : other(win).e, how, aka.score, ao.score, aka.rounds, ao.rounds,
+                (world.getServer().getTicks() - started) / 20);
+            net.pglol.kata.KataCore.LOG.info("Bout on {}: kind {}, {} {}-{} {}, {} to {}, {} s", area.name(), mode, aka.name(), aka.score, ao.score, ao.name(),
+                how, win == null ? "nobody" : win.side, result.seconds());
+        }
+
         private void draw(ServerWorld w) {
             phase = Phase.DONE;
             matchOver = true;
+            settle(null, "Draw");
             until = w.getServer().getTicks() + 80;
             hold();
             call(w, "引き分け", "HIKIWAKE", "Time, and level: a draw", 0, false);
@@ -1248,8 +1322,11 @@ public final class Tournament {
             ServerWorld w = world;
             for (Fighter f : new Fighter[] {aka, ao}) {
                 if (f == null) continue;
-                if (f.bot) f.e.discard();
-                else {
+                if (f.bot && !guests.contains(f.e)) f.e.discard();
+                else if (f.bot) {
+                    f.e.setHealth(f.e.getMaxHealth());
+                    ((Dummy) f.e).calm();
+                } else {
                     f.e.setHealth(f.e.getMaxHealth());
                     resting.add(f.e.getUuid());
                     focus(f.e, -1);
@@ -1258,8 +1335,14 @@ public final class Tournament {
             if (ref != null) ref.discard();
             ref = null;
             aka = ao = null;
+            guests.clear();
             phase = Phase.IDLE;
             if (w != null) scoreboard(w);
+            var tell = whenDone;
+            Result was = result;
+            whenDone = null;
+            result = null;
+            if (tell != null && was != null) tell.accept(was);
         }
     }
 }
