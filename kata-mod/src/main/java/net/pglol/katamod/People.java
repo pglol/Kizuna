@@ -107,6 +107,15 @@ final class People {
             d.together = 2; // (a crew doesn't wait its turn)
         }
         d.setHome(BlockPos.ofFloored(at));
+        // Whoever runs a crew: a step above the best of it, harder to put down, and there's more in them than they keep in.
+        if (who.crew() != null) for (Person l : who.crew().leaders()) if (l.name().equals(who.name())) {
+            d.skill = 4;
+            var hp = d.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH);
+            if (hp != null) hp.setBaseValue(hp.getBaseValue() * 1.5);
+            d.setHealth(d.getMaxHealth());
+            int[] own = who.crew() == TETSU ? new int[] {3, 6} : who.crew() == SABI ? new int[] {0, 2} : who.crew() == LILIES ? new int[] {8, 5} : new int[] {4, 8};
+            Auras.leaks(d, own[0], own[1]);
+        }
         return d;
     }
 
@@ -134,10 +143,10 @@ final class People {
     static int jump(LivingEntity p, Crew c, int count, int skill) {
         ServerWorld w = (ServerWorld) p.getWorld();
         Random r = p.getRandom();
-        double a0 = r.nextDouble() * Math.PI * 2;
+        double a0 = r.nextDouble() * Math.PI * 2, wide = Math.min(Math.PI * 1.1, Math.PI / 4 * (count - 1)); // (down on them from one side, and round the ends of it)
         List<Dummy> all = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            Vec3d at = beside(p, a0 + Math.PI * 2 * i / count, 7);
+            Vec3d at = beside(p, a0 + (count < 2 ? 0 : wide * (i / (count - 1.0) - 0.5)), 7);
             Person who = i < c.leaders().length && count > 2 ? in(c.leaders()[i], c) : member(r, c, skill);
             Dummy d = make(w, at, facing(at, p.getPos()), who);
             d.spar = true;

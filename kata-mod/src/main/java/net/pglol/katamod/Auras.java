@@ -61,7 +61,7 @@ public final class Auras {
         }
     }
 
-    /** From a player: put away (0), let out (1), or out and bursting (2); in which style. */
+    /** From a player: put away (0), let out (1), held out, wilder for a while (3), or out and bursting (2); in which style. */
     public record Let(int on, int style) implements CustomPayload {
         public static final Id<Let> ID = new Id<>(Identifier.of(KataMod.ID, "aura_let"));
         public static final PacketCodec<RegistryByteBuf, Let> CODEC = PacketCodec.of((v, b) -> {
@@ -76,13 +76,15 @@ public final class Auras {
     }
 
     /** Someone's, to everyone who can see them (and them). */
-    public record Of(int entity, int on, int style) implements CustomPayload {
+    public record Of(int entity, int on, int style, int tint, float power) implements CustomPayload {
         public static final Id<Of> ID = new Id<>(Identifier.of(KataMod.ID, "aura_of"));
         public static final PacketCodec<RegistryByteBuf, Of> CODEC = PacketCodec.of((v, b) -> {
             b.writeVarInt(v.entity);
             b.writeVarInt(v.on);
             b.writeVarInt(v.style);
-        }, b -> new Of(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+            b.writeVarInt(v.tint + 1);
+            b.writeFloat(v.power);
+        }, b -> new Of(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt() - 1, b.readFloat()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -94,6 +96,28 @@ public final class Auras {
     private static final Map<UUID, Let> OUT = new HashMap<>();
     /** Those who've let go of a burst: no more of it till it's been put away and let out again. */
     private static final java.util.Set<UUID> SPENT = new java.util.HashSet<>();
+
+    /** What gets away from someone with more of it than they can keep in: in which style and colour, and whether they're roused. */
+    private static final class Leak {
+        final int style, tint;
+        boolean roused;
+
+        Leak(int style, int tint) {
+            this.style = style;
+            this.tint = tint;
+        }
+
+        Of of(net.minecraft.entity.Entity e) {
+            return new Of(e.getId(), roused ? 5 : 4, style, tint, power(e));
+        }
+    }
+
+    private static final Map<net.pglol.kata.Dummy, Leak> LEAKS = new java.util.WeakHashMap<>();
+
+    /** This one can't keep all of it in: a lick of it off them where they stand, and more of it in a fight. (Before they're put in the world.) */
+    static void leaks(net.pglol.kata.Dummy d, int style, int tint) {
+        LEAKS.put(d, new Leak(style, tint));
+    }
 
     /** How far off a burst is felt (blocks). */
     public static final double FEEL = 16;
@@ -107,6 +131,16 @@ public final class Auras {
     public static final Event<Felt> FELT = EventFactory.createArrayBacked(Felt.class, on -> (from, by, strength) -> {
         for (Felt f : on) f.felt(from, by, strength);
     });
+
+    /**
+     * How strong someone's aura is: 1, as strong as anyone who's only trained hard has it, and that's everyone here. A mod
+     * whose people go beyond that puts its own in: it's how hard a burst floods a Focus, and how far off it's felt.
+     */
+    public static java.util.function.ToDoubleFunction<net.minecraft.entity.Entity> strength = e -> 1;
+
+    private static float power(net.minecraft.entity.Entity e) {
+        return (float) Math.max(0, Math.min(10, strength.applyAsDouble(e)));
+    }
 
     /** Whether they're bursting now. */
     public static boolean bursting(ServerPlayerEntity p) {
@@ -131,6 +165,13 @@ public final class Auras {
         });
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             if (s.getTicks() % 5 != 0) return;
+            for (var en : LEAKS.entrySet()) {
+                boolean on = en.getKey().inFight();
+                if (on == en.getValue().roused) continue;
+                en.getValue().roused = on;
+                Of of = en.getValue().of(en.getKey());
+                for (ServerPlayerEntity o : PlayerLookup.tracking(en.getKey())) if (ServerPlayNetworking.canSend(o, Of.ID)) ServerPlayNetworking.send(o, of);
+            }
             for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) if (bursting(p))
                 for (LivingEntity e : p.getWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(FEEL), e -> e != p && e.isAlive() && !e.isSpectator())) {
                     double far = e.distanceTo(p);
@@ -139,16 +180,18 @@ public final class Auras {
         });
         EntityTrackingEvents.START_TRACKING.register((e, p) -> {
             Let l = OUT.get(e.getUuid());
-            if (l != null && ServerPlayNetworking.canSend(p, Of.ID)) ServerPlayNetworking.send(p, new Of(e.getId(), l.on, l.style));
+            if (l != null && ServerPlayNetworking.canSend(p, Of.ID)) ServerPlayNetworking.send(p, new Of(e.getId(), l.on, l.style, -1, power(e)));
+            Leak k = e instanceof net.pglol.kata.Dummy d ? LEAKS.get(d) : null;
+            if (k != null && ServerPlayNetworking.canSend(p, Of.ID)) ServerPlayNetworking.send(p, k.of(e));
         });
         ServerPlayNetworking.registerGlobalReceiver(Let.ID, (l, ctx) -> {
             ServerPlayerEntity p = ctx.player();
             boolean ok = may(p.getUuid(), l.style) && !p.isSpectator();
-            int on = ok ? Math.max(0, Math.min(2, l.on)) : 0;
+            int on = ok ? Math.max(0, Math.min(3, l.on)) : 0;
             Let was = OUT.get(p.getUuid());
             if (on == 0) SPENT.remove(p.getUuid());
-            else if (on == 1 && was != null && was.on == 2) SPENT.add(p.getUuid());
-            else if (on == 2 && (was == null || was.on == 0 || SPENT.contains(p.getUuid()))) on = 1; // (only straight on from letting it out, and once)
+            else if (on != 2 && was != null && was.on == 2) SPENT.add(p.getUuid());
+            else if (on == 2 && (was == null || was.on == 0 || SPENT.contains(p.getUuid()))) on = 1; // (only once it's out, and once each time)
             show(p, new Let(on, Math.max(0, Math.min(STYLES.length - 1, l.style))));
         });
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("aura")
@@ -204,7 +247,7 @@ public final class Auras {
 
     private static void show(ServerPlayerEntity p, Let l) {
         OUT.put(p.getUuid(), l);
-        Of of = new Of(p.getId(), l.on, l.style);
+        Of of = new Of(p.getId(), l.on, l.style, -1, power(p));
         for (ServerPlayerEntity o : PlayerLookup.tracking(p)) if (o != p && ServerPlayNetworking.canSend(o, Of.ID)) ServerPlayNetworking.send(o, of);
         if (ServerPlayNetworking.canSend(p, Of.ID)) ServerPlayNetworking.send(p, of);
     }

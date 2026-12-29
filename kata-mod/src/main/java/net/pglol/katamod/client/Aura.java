@@ -74,8 +74,12 @@ public final class Aura extends Spirit {
         int kicks;
         boolean floor;
         /** Still being pushed out, for how long, how hard it's going (0..1), and each breath of it that's gone out of the chest since. */
-        boolean pushing, broke;
+        boolean pushing, holding, broke;
         double pushed, push, flow, hold;
+        /** Held out (not a burst): for how long. How bright it is with it just now (0..1: the rupture, dying down), and how near to going (0..1). */
+        double wild, flash, boil;
+        /** Not let out: only what gets away from somebody with too much of it (below 1: how much). */
+        double leak = 1, leaks = 1;
         /** Bursting: it's being forced out of them (0..1, eased), and for how long it has been. */
         double burst, gale;
         /** Their own model as it was last drawn (in the world), a face at a time, and its parts as boxes. */
@@ -113,6 +117,10 @@ public final class Aura extends Spirit {
     /** Which styles this server's ops have given you (a bit each), and who's wearing which. */
     private static int mayUse;
     private static final Map<Integer, Integer> WEARS = new HashMap<>();
+    /** How strong the server says each one's is (1: as strong as anyone strong). */
+    private static final Map<Integer, Float> POWER = new HashMap<>();
+    /** The colours of those who never picked one: the server says. */
+    private static final Map<Integer, Integer> TINTS = new HashMap<>();
 
     static void init() {
         it = new Aura();
@@ -120,6 +128,10 @@ public final class Aura extends Spirit {
         ClientPlayNetworking.registerGlobalReceiver(Auras.Of.ID, (p, ctx) -> {
             if (WEARS.size() > 512) WEARS.clear();
             WEARS.put(p.entity(), p.style());
+            if (POWER.size() > 512) POWER.clear();
+            POWER.put(p.entity(), p.power());
+            if (p.tint() < 0) TINTS.remove(p.entity());
+            else TINTS.put(p.entity(), p.tint());
             // (your own, you've already seen; unless it was refused, or taken off you)
             MinecraftClient mc = ctx.client();
             if (mc.player == null || mc.player.getId() != p.entity() || p.on() == 0) heard(p.entity(), p.on());
@@ -127,6 +139,8 @@ public final class Aura extends Spirit {
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> {
             mayUse = 0;
             WEARS.clear();
+            POWER.clear();
+            TINTS.clear();
         });
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("aura").requires(c -> mayUse != 0)
             .then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
@@ -159,7 +173,7 @@ public final class Aura extends Spirit {
         pushes(mc);
         if (mine && mayUse != 0 && told != mine()) { // (another picked while it's out)
             told = mine();
-            tell(pushing && pushed == 0 ? 2 : 1);
+            tell(held != null && doing > 1 ? doing : 1);
         }
         if (mine && (!mc.player.isAlive() || mayUse == 0)) { // (it goes out with them)
             heard(mc.player.getId(), 0);
@@ -201,30 +215,56 @@ public final class Aura extends Spirit {
     }
 
     private static int told;
-    private static boolean pushing;
-    private static long pushed;
+    /** The key it's being held out with (null: none), what that's doing (0 nothing yet, 3 held: wilder, 2 bursting, 1 done), and whether this one's burst is spent. */
     private static KeyBinding held;
+    private static int doing;
+    private static boolean spent;
 
-    /** Held on after it's out: it's forced out of them (a burst) till the key's let go. That's the once: not again till it's been put away and let out anew. */
+    /** How long the way out takes: a burst asked for before that waits for it (s). */
+    private static final double OUT = 0.95;
+
+    /**
+     * The key kept down after it's out: it stays wild a while, then calms by itself. The run key with it, then or any time
+     * later: it boils up and ruptures, for as long as both are held. Once for each time it's let out.
+     */
     private static void pushes(MinecraftClient mc) {
-        if (!pushing) return;
-        boolean down = held != null && held.isPressed();
-        if (pushed != 0 && System.nanoTime() - pushed > 220_000_000L && down && on(mc.player.getId())) {
-            pushed = 0;
-            push(mc, 2);
+        if (held == null) return;
+        int me = mc.player.getId();
+        boolean out = on(me), run = mc.options.sprintKey.isPressed();
+        if (!held.isPressed() || !out) {
+            if (out && doing > 1) push(mc, 1);
+            if (doing == 2) spent = true;
+            held = null;
+            doing = 0;
+            return;
         }
-        if (!down) {
-            pushing = false;
-            if (pushed == 0 && on(mc.player.getId())) push(mc, 1);
+        double s = (System.nanoTime() - LIT.get(me).since) / 1e9;
+        if (doing == 2 && !run) {
+            spent = true;
+            doing = 1;
+            push(mc, 1);
+        } else if (doing != 2 && run && !spent && s > OUT) {
+            doing = 2;
+            push(mc, 2);
+        } else if (doing == 0 && s > 0.22) {
+            doing = 3;
+            push(mc, 3);
         }
     }
 
-    /** The aura's key, whichever it is, has been held long enough: out, or away; and if it's out, perhaps there's more. */
+    /** The aura's key, whichever it is, has been held long enough: out, or away; or, with the run key and it out already, let go of all at once. */
     private static boolean begin(MinecraftClient mc, KeyBinding with) {
-        pushing = toggle(mc);
-        pushed = System.nanoTime();
+        held = null;
+        if (on(mc.player.getId()) && mc.options.sprintKey.isPressed()) {
+            held = with;
+            doing = 1; // (pushes sees to it; spent already, nothing: but it isn't put away for the asking)
+            return true;
+        }
+        if (!toggle(mc)) return false;
+        spent = false;
+        doing = 0;
         held = with;
-        return pushing;
+        return true;
     }
 
     private static void push(MinecraftClient mc, int a) {
@@ -252,6 +292,8 @@ public final class Aura extends Spirit {
         if (LIT.size() > 256) LIT.clear();
         Lit l = LIT.computeIfAbsent(entity, k -> new Lit());
         l.pushing = a == 2;
+        l.holding = a == 3;
+        l.leak = a == 4 ? 0.22 : a == 5 ? 0.42 : 1;
         if (l.on == (a != 0)) return;
         l.on = a != 0;
         l.since = System.nanoTime();
@@ -273,20 +315,20 @@ public final class Aura extends Spirit {
     @Override
     public int[] tint(int id, int[] rgb) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!on(id) || mc.world == null || !(mc.world.getEntityById(id) instanceof LivingEntity e)) return rgb;
+        if (!on(id) || LIT.get(id).leak < 1 || mc.world == null || !(mc.world.getEntityById(id) instanceof LivingEntity e)) return rgb;
         int c = BODY[colour(e)];
         return new int[] {c >> 16 & 255, c >> 8 & 255, c & 255};
     }
 
     private static int colour(LivingEntity e) {
-        return MathHelper.clamp(Look.of(e, Look.TINT), 0, BODY.length - 1);
+        return MathHelper.clamp(TINTS.containsKey(e.getId()) ? TINTS.get(e.getId()) : Look.of(e, Look.TINT), 0, BODY.length - 1);
     }
 
     /** One face of the model: its corners, each pushed out to clear the outer layer of the skin, which part it's on, and which face of it. */
     private record Face(Vec3d[] p, Vec3d n, int part, int which) { }
 
     /** Takes the faces a part draws. */
-    private static final class Take implements VertexConsumer {
+    private static class Take implements VertexConsumer {
         final java.util.List<Vec3d[]> quads = new java.util.ArrayList<>();
         final java.util.List<Vec3d> normals = new java.util.ArrayList<>();
         private Vec3d[] four = new Vec3d[4];
@@ -410,12 +452,13 @@ public final class Aura extends Spirit {
             l.frame = now;
             boolean here = l.on && e.isAlive() && !e.isInvisible() && !e.isSpectator() && !Fx.vanished(e) && !Dissolve.hiding(e.getId());
             // (first it's all drawn in; then it goes)
+            l.leaks += (l.leak - l.leaks) * (1 - Math.exp(-dt * 2));
             boolean shows = here && (now - l.since) / 1e9 > GATHER;
             if (shows && l.jolted != l.since) {
                 // (it's felt as it goes, by them and by anyone stood close)
                 l.jolted = l.since;
                 double near = e == mc.player ? 1 : 1 - e.distanceTo(mc.player) / 9;
-                if (now - l.since < 1_000_000_000L && near > 0) ImpactFrames.jolt(0.3f, -1, (float) (2.1 * near));
+                if (l.leak == 1 && now - l.since < 1_000_000_000L && near > 0) ImpactFrames.jolt(0.3f, -1, (float) (2.1 * near));
             }
             l.level += ((shows ? 1 : 0) - l.level) * (1 - (float) Math.exp(-dt * (shows ? 11 : 3.2)));
             l.open = MathHelper.clamp(l.open + (shows ? 1.7 : -1.6) * dt, 0, 1);
@@ -473,6 +516,26 @@ public final class Aura extends Spirit {
                 }
             }
             boolean bursting = p > breaks;
+            // Only held: a couple of seconds of it wilder than it'll be, each kind in its own way; then it calms, held or not.
+            l.wild = l.on && l.holding ? l.wild + dt : 0;
+            if (l.wild > 0 && p <= 0) {
+                double w = l.wild, up = Math.min(1, w / 0.45), down = MathHelper.clamp((w - 1.9) / 1.7, 0, 1), much = up * (1 - down * down * (3 - 2 * down));
+                hard = much * switch (kind) {
+                    case BLAZE -> 0.6 + 0.08 * Math.sin(w * 21) + 0.1 * Math.sin(w * 6);
+                    case SHROUD -> 0.48 + 0.24 * Math.sin(w * 4.2);
+                    case NIGHT -> 0.35 + 0.3 * thump(w % 0.9);
+                    case CINDER -> 0.5 + 0.12 * Math.sin(w * 2.1);
+                    case STORM -> hash((long) (w * 7) * 31 + l.since / 1000) < 0.6 ? 0.72 : 0.25;
+                    default -> 0.6 + 0.1 * Math.sin(w * 2.6);
+                };
+                quick = kind == STORM ? 22 : 6;
+            }
+            l.boil = p > 0 && !bursting ? Math.min(1, p / breaks) : l.boil * Math.exp(-dt * 9);
+            l.flash += ((bursting ? 0.42 : 0) - l.flash) * (1 - Math.exp(-dt * (bursting ? 2.4 : 3.5)));
+            if (l.boil > 0.05 && !bursting && mc.player != null) {
+                double close = e == mc.player ? 1 : 1 - e.distanceTo(mc.player) / FELT;
+                if (close > 0) ImpactFrames.tremble((float) (0.5 * close * l.boil * l.boil));
+            }
             l.burst += ((bursting ? 1 : 0) - l.burst) * (1 - Math.exp(-dt * (bursting ? 12 : 6)));
             l.gale = l.burst > 0.03 ? l.gale + dt : 0;
             // It presses on whoever's near: the air shivers, and there's an unease to it, for as long as it goes on.
@@ -488,11 +551,12 @@ public final class Aura extends Spirit {
             }
             l.push += (hard - l.push) * (1 - Math.exp(-dt * (p > 0 ? quick : 3.2)));
             l.hold += (breath - l.hold) * (1 - Math.exp(-dt * (breath > 0 ? 3 : 16)));
-            l.flow = l.push > 0.02 || p > 0 ? l.flow + dt : 0;
+            l.flow = l.push > 0.02 || p > 0 || l.wild > 0 ? l.flow + dt : 0;
             if (p > breaks && !l.broke) {
                 l.broke = true;
+                l.flash = 1;
                 double near = e == mc.player ? 1 : 1 - e.distanceTo(mc.player) / 9;
-                if (near > 0) ImpactFrames.jolt(kind == NIGHT ? 0.8f : -0.4f, -0.9f, (float) (2.6 * near));
+                if (near > 0) ImpactFrames.jolt(kind == NIGHT ? 0.8f : -0.4f, -0.9f, (float) (3.4 * near));
             }
             l.floor = e.isOnGround();
             if (!here || l.level < 0.9f || p > 0 && p < breaks && breaks < 99) l.nextKick = Math.max(l.nextKick, now + 500_000_000L);
@@ -528,10 +592,14 @@ public final class Aura extends Spirit {
         float s = (now - l.since) / 1e9f;
         // Let out: it goes up tall and wide in a frame or two, sinks past where it'll be, and settles there.
         float o = s - (float) GATHER, burst = l.on && o > 0 ? (float) (1.5 * Math.exp(-o * 4) * Math.cos(o * 8)) : 0;
-        float tall = l.level * (1 + 0.5f * burst + 0.28f * l.swell + 0.6f * (float) l.push) * (1 - 0.85f * (float) l.hold), wide = (0.35f + 0.65f * l.level) * (1 + 0.38f * burst + 0.12f * l.swell + 0.2f * (float) l.push);
+        float tall = l.level * (1 + 0.5f * burst + 0.28f * l.swell + 0.6f * (float) l.push + 0.3f * (float) (l.boil * (0.6 + 0.4 * Math.sin(now / 1e9 * 47)))) * (1 - 0.85f * (float) l.hold), wide = (0.35f + 0.65f * l.level) * (1 + 0.38f * burst + 0.12f * l.swell + 0.2f * (float) l.push);
         double big = e.getHeight() / 1.8;
         // Standing fixed round the body, a solid thing: walked round, it's seen from round there. Not drawn round your own eye.
         boolean inside = me && MinecraftClient.getInstance().options.getPerspective().isFirstPerson();
+        if (l.leak < 1) { // (nothing anyone's own eyes would see: it's there for Focus, see again)
+            flame(NOWHERE, ms.peek().getPositionMatrix(), cam, e, l, at, style, c, now, tall, wide * big, big, me);
+            return;
+        }
         if (!inside && vcp instanceof VertexConsumerProvider.Immediate drawn) drawn.draw(); // (the body itself first: it hides whatever's drawn behind it later)
         if (!inside) it.skin(vcp.getBuffer(FLOW), ms.peek().getPositionMatrix(), cam, e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false));
         if (!inside) flame(vcp.getBuffer(FLOW), ms.peek().getPositionMatrix(), cam, e, l, at, style, c, now, tall, wide * big, big, me);
@@ -539,7 +607,7 @@ public final class Aura extends Spirit {
         AuraReach.draw(vcp.getBuffer(FLOW), m.getPositionMatrix(), cam, e, l, at, Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)), style, c, now);
         if (l.show == null) l.show = new Pixels(Pixels.FINE * 1.4);
         l.show.clear();
-        if (l.on && s < 1.4f || l.flow > 0 || l.burst > 0.03) {
+        if (l.leak == 1 && (l.on && s < 1.4f || l.flow > 0 || l.burst > 0.03)) {
             Vec3d heart = Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at);
             if (l.on && s < 1.4f) arrive(l.show, e, l.since, heart, style, c, s, big, inside);
             if (l.flow > 0) pour(l.show, e.getId() * 7919L + l.since / 1000, l, heart, style, c, big, inside);
@@ -555,8 +623,22 @@ public final class Aura extends Spirit {
                 }
                 if (inside) l.show.thin((x, y, z) -> x * x + z * z < 1.2 && y < 2.3 * big ? 0 : 1);
             }
-            l.show.draw(vcp.getBuffer(FLOW), m.getPositionMatrix(), at.subtract(cam), -1, 1, 0.35f);
+            l.show.draw(vcp.getBuffer(FLOW), m.getPositionMatrix(), at.subtract(cam), -1, 1, 0.35f, (style == STORM ? 0.7f : 0.35f) * (1 - (float) l.flash), EDGE[c], style == STORM ? 0.55f * (float) l.flash : 0.12f + 0.6f * (float) l.flash);
         }
+        if (!inside) glow(ms, vcp, cam, l, at, style, c);
+    }
+
+    /** The light round the outside of it: behind it, so it's only ever seen past its edge; more of it the wilder it is. */
+    private static void glow(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam, Lit l, Vec3d at, int style, int c) {
+        double eye = at.add(0, 1, 0).distanceTo(cam);
+        if (eye > 30 || l.px == null) return;
+        boolean storm = style == STORM; // (lightning's a light of its own: it's the only one that's added on, and as strong as this)
+        int rgb = style == NIGHT || style == VOID ? mix(BODY[c], EDGE[c], 0.25f) : mix(BODY[c], EDGE[c], storm ? 0.4f : 0.3f);
+        double much = storm ? 0.36 + 0.3 * l.push + 0.25 * l.swell + 0.2 * l.boil + 0.5 * l.flash : 0.17 + 0.08 * l.push + 0.07 * l.swell + 0.08 * l.boil + 0.14 * l.flash;
+        float k = l.level * (float) l.leaks * (float) MathHelper.clamp((30 - eye) / 10, 0, 1) * (float) Math.min(1, much);
+        VertexConsumer vc = vcp.getBuffer(storm ? BRIGHT : GLOW);
+        l.px.glow(vc, ms.peek().getPositionMatrix(), at.subtract(cam), rgb, k, !storm);
+        if (l.burst > 0.03 && l.show != null) l.show.glow(vc, ms.peek().getPositionMatrix(), at.subtract(cam), rgb, k * (float) l.burst * (storm ? 1 : 0.8f), !storm);
     }
 
     /** How long since it last let go (s), and how hard that's still felt (0..1; Night's comes as two beats of a heart, then goes). */
@@ -613,7 +695,7 @@ public final class Aura extends Spirit {
         Lit l = LIT.get(e.getId());
         if (l == null || l.open <= 0 || l.at == null) return;
         int style = Math.min(STYLES.length - 1, Spirit.it.form(e)), c = colour(e);
-        int hot = style == NIGHT ? mix(BODY[c], EDGE[c], 0.34f) : mix(EDGE[c], 0xFFFFFF, 0.5f), light = mix(BODY[c], EDGE[c], style == NIGHT ? 0.18f : 0.6f), full = style == NIGHT ? mix(BODY[c], 0x100810, 0.62f) : BODY[c], low = style == NIGHT ? 0x0E080E : mix(BODY[c], 0x200A10, 0.25f);
+        int hot = style == NIGHT ? mix(BODY[c], EDGE[c], 0.34f) : mix(EDGE[c], 0xFFFFFF, 0.2f + 0.4f * (float) l.flash), light = mix(BODY[c], EDGE[c], style == NIGHT ? 0.18f : 0.45f), full = style == NIGHT ? mix(BODY[c], 0x100810, 0.62f) : BODY[c], low = style == NIGHT ? 0x0E080E : mix(BODY[c], 0x200A10, 0.25f);
         double t = System.nanoTime() / 1e9 + e.getId() * 0.37, big = e.getHeight() / 1.8, px = Hitbox.PX * big;
         double felt = style == STORM ? 0 : felt(l, style);
         Vec3d heart = Focus.chest(e, td);
@@ -660,7 +742,7 @@ public final class Aura extends Spirit {
                     if (a < 0.24 && style != VOID) continue;
                     // In steps, as everything here is.
                     int rgb = a > 0.98 ? hot : a > 0.68 ? style == NIGHT ? BODY[c] : light : a > 0.4 ? full : low;
-                    int alpha = (int) (Math.min(0.72, 0.06 + Math.ceil(a * 5) / 5 * 0.5) * 255 * Math.min(1, l.open * 6));
+                    int alpha = (int) (Math.min(0.72, 0.06 + Math.ceil(a * 5) / 5 * 0.5) * (0.78 + 0.22 * l.flash) * (0.25 + 0.75 * l.leaks) * 255 * Math.min(1, l.open * 6));
                     if (style == STORM) { // (never white: that's the lightning's)
                         rgb = a > 0.8 ? light : full;
                         alpha = (int) (alpha * 0.6);
@@ -696,6 +778,36 @@ public final class Aura extends Spirit {
         com.mojang.blaze3d.systems.RenderSystem.depthFunc(515); // (nearer or level)
         com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
     }, () -> {
+        com.mojang.blaze3d.systems.RenderSystem.enableCull();
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }) { };
+
+    /** Light, hiding nothing: in its own colour; and Storm's, added to what's behind it. */
+    private static final RenderLayer GLOW = new RenderLayer("kata_core_aura_glow", net.minecraft.client.render.VertexFormats.POSITION_COLOR, net.minecraft.client.render.VertexFormat.DrawMode.QUADS, 65536, false, false, () -> {
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.render.GameRenderer::getPositionColorProgram);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.disableCull();
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.depthFunc(515);
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
+    }, () -> {
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.enableCull();
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }) { };
+    private static final RenderLayer BRIGHT = new RenderLayer("kata_core_aura_bright", net.minecraft.client.render.VertexFormats.POSITION_COLOR, net.minecraft.client.render.VertexFormat.DrawMode.QUADS, 65536, false, false, () -> {
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.render.GameRenderer::getPositionColorProgram);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.blendFuncSeparate(770, 1, 0, 1);
+        com.mojang.blaze3d.systems.RenderSystem.disableCull();
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.depthFunc(515);
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
+    }, () -> {
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         com.mojang.blaze3d.systems.RenderSystem.enableCull();
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }) { };
@@ -1028,6 +1140,10 @@ public final class Aura extends Spirit {
         if (style == SHROUD && l.floor) wave(px, let, gone - 0.12, SURGE, 0.36, c, big);
         if (style == CINDER) sparks(px, Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at), let, gone, 26, 1.5, c, big);
         clear(px, at, body);
+        if (l.leaks < 0.97) { // (licks of it, getting away up off them and gone, never the whole)
+            double n = l.leaks, k0 = 1.75 - 2.3 * n;
+            px.thin((x, y, z) -> y > (1.2 + 1.3 * n) * big ? 0 : Math.sin(x * 5.2 + t * 1.1) + Math.sin(y * 3.6 - t * 3.1 + 1.3 * Math.sin(x * 3 + z * 4)) + Math.sin(z * 5.6 - t * 0.9) > k0 ? 1 : 0);
+        }
         if (l.open < 1) {
             // Not all of it's there yet: each kind comes out of the chest its own way, and goes back in the same.
             if (l.out == null || l.out.g != px.g) l.out = new Pixels(px.g);
@@ -1043,15 +1159,36 @@ public final class Aura extends Spirit {
         l.mid = at;
         l.crest = crest;
         // (Blaze and Cinder light themselves: their sides are hardly shaded)
-        px.draw(vc, m, at.subtract(cam), crest, l.level * (style == SHROUD ? 0.85f : 1), style == BLAZE ? 0.35f : style == CINDER ? 0.6f : 1);
+        px.draw(vc, m, at.subtract(cam), crest, l.level * (style == SHROUD ? 0.85f : 1), style == BLAZE ? 0.35f : style == CINDER ? 0.6f : 1, RIM, EDGE[c], 0.4f * (float) l.flash);
+    }
+
+    @Override
+    public int[] leak(int id) {
+        Lit l = LIT.get(id);
+        return l == null || !l.on || l.leak >= 1 ? null : new int[] {WEARS.getOrDefault(id, 0), TINTS.getOrDefault(id, 0)};
+    }
+
+    /** Worked out, and drawn nowhere. */
+    private static final VertexConsumer NOWHERE = new Take() {
+        @Override
+        public void vertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) { }
+    };
+
+    @Override
+    public double shine(int id) {
+        Lit l = LIT.get(id);
+        return l == null ? 0 : (l.burst * (0.72 + 0.28 * l.push) + 0.35 * l.flash) * POWER.getOrDefault(id, 1f);
     }
 
     /** Someone's, let out, drawn once more as it stands (false: they've none out). */
     @Override
     public double open(int id) {
         Lit l = LIT.get(id);
-        return l == null || l.px == null || System.nanoTime() - l.drawn > 100_000_000L ? 0 : l.open;
+        return l == null || l.leak < 1 || l.px == null || System.nanoTime() - l.drawn > 100_000_000L ? 0 : l.open;
     }
+
+    /** How much darker the middle of it is than its edge. */
+    private static final float RIM = 0.8f;
 
     /** How long it swells in the chest before it goes (s). */
     private static final double GATHER = 0.3;
