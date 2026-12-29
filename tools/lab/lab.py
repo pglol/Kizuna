@@ -56,7 +56,7 @@ def setup():
     (s / 'server.properties').write_text('\n'.join([
         f'server-port={PORT}', 'server-ip=127.0.0.1', 'online-mode=false', 'enforce-secure-profile=false', 'level-type=minecraft\\:flat',
         'generator-settings=' + json.dumps(flat, separators=(',', ':')).replace(':', '\\:'), 'generate-structures=false', 'spawn-monsters=false',
-        'spawn-animals=false', 'allow-flight=true', 'view-distance=8', 'simulation-distance=6', 'spawn-protection=0', 'max-players=8', 'max-tick-time=-1', 'motd=Kata lab', 'sync-chunk-writes=false']) + '\n')
+        'spawn-animals=' + ('true' if os.environ.get('KATA_TOWN') else 'false'), 'allow-flight=true', 'view-distance=8', 'simulation-distance=6', 'spawn-protection=0', 'max-players=8', 'max-tick-time=-1', 'motd=Kata lab', 'sync-chunk-writes=false']) + '\n')
     print('lab ready in', LAB)
 
 def offline(name):

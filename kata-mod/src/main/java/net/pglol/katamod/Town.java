@@ -105,8 +105,14 @@ public final class Town {
             if (ready && n.getWorld().getRegistryKey() != WORLD) bring(n);
         });
         // No monsters in town (only fighters).
+        // And it's a city: no animals either, those already wandering about in it included. One that's named, tamed or
+        // tagged "kata_keep" was put there on purpose (a farm, if there's ever one) and stays.
         ServerEntityEvents.ENTITY_LOAD.register((e, world) -> {
-            if (e instanceof HostileEntity && world.getRegistryKey() == WORLD) e.discard();
+            if (world.getRegistryKey() != WORLD) return;
+            boolean wild = e instanceof net.minecraft.entity.passive.AnimalEntity || e instanceof net.minecraft.entity.mob.WaterCreatureEntity || e instanceof net.minecraft.entity.mob.AmbientEntity;
+            boolean kept = e.hasCustomName() || e.getCommandTags().contains("kata_keep") || e instanceof net.minecraft.entity.passive.TameableEntity t && t.isTamed()
+                || e instanceof net.minecraft.entity.passive.AbstractHorseEntity h && h.isTame();
+            if (e instanceof HostileEntity || wild && !kept) e.discard();
         });
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata")
             .requires(s -> s.hasPermissionLevel(2))
