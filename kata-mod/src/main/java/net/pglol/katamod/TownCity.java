@@ -182,7 +182,7 @@ final class TownCity {
             }
         if (r.nextInt(2) == 0) for (int y = G; y <= top; y++) ls(W, y, D - 2, axis(Blocks.CHAIN, Direction.Axis.Y));
         rim(W, D, top, k, run, r);
-        if (!run) roof(W, D, top, house, home, r);
+        if (!run) roof(W, D, top, house, home, (row + col) % 2 == 0, r);
     }
 
     /** The stairs up the back corner, and (house) the little house they come out of on the roof. */
@@ -396,7 +396,7 @@ final class TownCity {
         if (!run && r.nextInt(3) == 0) lbox(1, top + 1, 0, W - 2, top + 1, 0, s(Blocks.IRON_BARS));
     }
 
-    private static void roof(int W, int D, int top, boolean house, boolean home, Random r) {
+    private static void roof(int W, int D, int top, boolean house, boolean home, boolean open, Random r) {
         int y = top + 1, V = house ? D - 9 : D - 3;
         if (home) {
             // Washing out, a crate to sit on, a bag to hit.
@@ -404,6 +404,8 @@ final class TownCity {
             ls(W - 3, y, 5, s(Blocks.BARREL));
             return;
         }
+        // Every other roof's left open, the width of it, to fight on or just to stand and look; the rest have one thing on them, two at the most.
+        if (open) return;
         for (int n = 0, v = 2; n < 2 && v < V; n++, v += 5) {
             switch (r.nextInt(7)) {
                 case 0 -> { // a bank of air conditioners: over it
@@ -485,8 +487,8 @@ final class TownCity {
         Random r = new Random(77 + b);
         for (int x = x0 + 9; x < x1 - 6; x += 13) {
             TownWorks.vending(x, za, Direction.SOUTH, r);
-            TownWorks.bench(x + 5, z(42), Direction.NORTH);
-            set(x + 5, G, z(43), leaves(Blocks.AZALEA_LEAVES));
+            // (against the shops, never down the middle: the whole width of it's for running, or for a fight)
+            TownWorks.bench(x + 5, zb, Direction.NORTH);
         }
     }
 

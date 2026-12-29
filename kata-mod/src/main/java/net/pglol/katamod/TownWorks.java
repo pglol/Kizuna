@@ -50,6 +50,7 @@ final class TownWorks {
         neighbourhood(lx(1), lz(3), Direction.NORTH, "Kumo", 4104L, false);
         neighbourhood(lx(2), lz(3), Direction.NORTH, "Ryu", 4105L, false);
         neighbourhood(lx(3), lz(3), Direction.WEST, "Hana", 4106L, true);
+        TownWays.plan();
         terrain();
     }
 
@@ -484,6 +485,7 @@ final class TownWorks {
         if (i == 0) {
             kind[4] = GARAGE;
             kind[6] = SQUARE;
+            kind[8] = SITE; // the Kaze Runners' (see TownWays)
         } else if (i == 1) {
             cell[4][4] = 120; // Kizuna Tower, the tallest roof in town, with a helipad
             cell[4][5] = 1;
@@ -501,7 +503,7 @@ final class TownWorks {
             int rk = roofKind[k];
             switch (kind[k]) {
                 case GARAGE -> JOBS.add(() -> garage(c[0], c[1], c[2], c[3], 5, sd));
-                case SITE -> JOBS.add(() -> construction(c[0], c[1], c[2], c[3], 52, sd));
+                case SITE -> JOBS.add(() -> TownWays.site());
                 case SQUARE -> { }
                 default -> JOBS.add(() -> tower(c[0], c[1], c[2], c[3], c[4], STYLES[c[5]], sd, rk));
             }
@@ -585,21 +587,18 @@ final class TownWorks {
             if (kind[k] != SQUARE) continue;
             int[] c = cell[k];
             int cx = c[0] + c[2] / 2, cz = c[1] + c[3] / 2;
-            // A small square: lawn, a fountain, trees and benches.
-            box(c[0] + 2, G - 1, c[1] + 2, c[0] + c[2] - 3, G - 1, c[1] + c[3] - 3, s(Blocks.GRASS_BLOCK));
-            ring(cx, cz, G - 1, -1, 5, s(Blocks.SMOOTH_STONE));
-            ring(cx, cz, G, 3, 4, s(Blocks.STONE_BRICK_WALL));
-            ring(cx, cz, G - 1, -1, 3, s(Blocks.STONE_BRICKS));
-            ring(cx, cz, G, -1, 3, s(Blocks.WATER));
-            set(cx, G, cz, s(Blocks.QUARTZ_PILLAR));
-            set(cx, G + 1, cz, s(Blocks.QUARTZ_PILLAR));
-            set(cx, G + 2, cz, s(Blocks.SEA_LANTERN));
-            tree(c[0] + 4, c[1] + 4, 2, r);
-            tree(c[0] + c[2] - 5, c[1] + 4, 0, r);
-            tree(c[0] + 4, c[1] + c[3] - 5, 0, r);
-            tree(c[0] + c[2] - 5, c[1] + c[3] - 5, 2, r);
-            bench(cx - 1, cz + 7, Direction.NORTH);
-            bench(cx - 1, cz - 7, Direction.SOUTH);
+            // A round court, twenty across and nothing standing in it: downtown's fighting ground. A tree in each corner, seats round the edge.
+            box(c[0] + 1, G - 1, c[1] + 1, c[0] + c[2] - 2, G - 1, c[1] + c[3] - 2, s(Blocks.GRASS_BLOCK));
+            ring(cx, cz, G - 1, -1, 11, s(Blocks.SMOOTH_STONE));
+            ring(cx, cz, G - 1, -1, 9, s(Blocks.POLISHED_GRANITE));
+            ring(cx, cz, G - 1, -1, 8, s(Blocks.SMOOTH_SANDSTONE));
+            ring(cx, cz, G - 1, -1, 2, s(Blocks.POLISHED_GRANITE));
+            tree(c[0] + 1, c[1] + 1, 2, r);
+            tree(c[0] + c[2] - 2, c[1] + 1, 0, r);
+            tree(c[0] + 1, c[1] + c[3] - 2, 0, r);
+            tree(c[0] + c[2] - 2, c[1] + c[3] - 2, 2, r);
+            bench(cx - 1, c[1] + c[3] - 1, Direction.NORTH);
+            bench(cx - 1, c[1], Direction.SOUTH);
         }
     }
 

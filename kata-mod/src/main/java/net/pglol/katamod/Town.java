@@ -75,7 +75,7 @@ public final class Town {
     /** The tree belt round the outside. */
     static final int BELT = 24;
     /** Bump to rebuild the town on every server that has an older one. */
-    private static final int VERSION = 6;
+    private static final int VERSION = 7;
 
     static int lx(int i) { return MIN + R + i * P; }
     static int lz(int j) { return MIN + R + j * P; }
@@ -155,7 +155,7 @@ public final class Town {
         } catch (Exception e) {
             KataCore.LOG.warn("Could not read town.txt", e);
         }
-        TownEdits.recentred = v > 0 && v < 6;
+        TownEdits.was = v > 0 ? v : VERSION;
         if (v == VERSION && intact()) {
             ready = true;
             KataCore.LOG.info("Town ready");

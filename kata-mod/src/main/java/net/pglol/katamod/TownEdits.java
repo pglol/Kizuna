@@ -149,9 +149,9 @@ public final class TownEdits {
                 }
             }
             Path own = dir == null ? null : dir.resolve("town_edits.txt");
-            if (recentred) {
+            if (was < 7) {
                 // Kept in a file of their own (never thrown away), just not laid over the new streets.
-                Path old = dir == null ? null : dir.resolve("town_edits_before_6.txt");
+                Path old = dir == null ? null : dir.resolve("town_edits_before_" + (was < 6 ? 6 : 7) + ".txt");
                 if (own != null && Files.exists(own) && !Files.exists(old)) Files.copy(own, old);
                 TOUCHED.removeIf((long l) -> gone(BlockPos.unpackLongX(l), BlockPos.unpackLongZ(l)));
                 dirty = true;
@@ -165,11 +165,16 @@ public final class TownEdits {
         if (n > 0) KataCore.LOG.info("Laid {} hand-built blocks back over the town", n);
     }
 
-    /** This town was last built before the old centre was (version 6): what was changed there by hand was on towers that are gone. */
-    static boolean recentred;
+    /**
+     * The version this town was last built as. What was changed by hand on something that's since been built over isn't laid back: before 6,
+     * the towers where the old centre is now; before 7, downtown's fountain (now an open court) and the tower where the building site is.
+     */
+    static int was = 99;
 
     private static boolean gone(int x, int z) {
-        return x >= Town.lx(1) && x < Town.lx(2) + Town.LOT && z >= Town.lz(0) && z < Town.lz(0) + Town.LOT;
+        if (was < 6 && x >= Town.lx(1) && x < Town.lx(2) + Town.LOT && z >= Town.lz(0) && z < Town.lz(0) + Town.LOT) return true;
+        int dx = x - Town.lx(0), dz = z - Town.lz(0);
+        return was < 7 && dz >= 58 && dz < Town.LOT && (dx >= 0 && dx <= 28 || dx >= 56 && dx < Town.LOT);
     }
 
     private static int apply(ServerWorld w, String text) {
@@ -196,7 +201,7 @@ public final class TownEdits {
                     String[] p = line.split(" ");
                     int x = Integer.parseInt(p[1]), y = Integer.parseInt(p[2]), z = Integer.parseInt(p[3]);
                     BlockState st = palette.get(Integer.parseInt(p[4]));
-                    if (st == null || recentred && gone(x, z)) continue;
+                    if (st == null || gone(x, z) || !st.getFluidState().isEmpty() && !st.getFluidState().isStill()) continue; // (nor water that only ran there by itself)
                     Town.setExact(x, y, z, st);
                     n++;
                     if (nbt != null) {
