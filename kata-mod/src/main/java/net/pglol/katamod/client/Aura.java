@@ -39,7 +39,7 @@ import java.util.Map;
 
 /**
  * Aura: the soul in a chest let out over the whole body. Nobody has one by default: an op gives a player the styles they
- * may use (see Auras), and until then the key does nothing here and says nothing. Five styles and eight colours, a player's
+ * may use (see Auras), and until then the key does nothing here and says nothing. Nine styles and twelve colours, a player's
  * own pick among what they've been given (see Look). Built of pixels the size of a skin's (see Pixels), and one with the body: the skin itself
  * lights from the chest outward, on the model exactly as it's drawn, and the rest rises out of that. Each style is another way the same
  * energy might look to someone who could see it: flame off every part, water held close, black reaching growth, embers under the skin, lightning
@@ -54,7 +54,7 @@ public final class Aura extends Spirit {
     private static final int FRAMES = 16;
     private static final float CELL = 3.75f, FPS = 14;
 
-    private static final class Lit {
+    static final class Lit {
         boolean on;
         long since;
         /** How much of it shows, eased; how loaded a heavy is; which way it's blown (blocks). */
@@ -76,12 +76,14 @@ public final class Aura extends Spirit {
         /** Still being pushed out, for how long, how hard it's going (0..1), and each breath of it that's gone out of the chest since. */
         boolean pushing, broke;
         double pushed, push, flow, hold;
+        /** Bursting: it's being forced out of them (0..1, eased), and for how long it has been. */
+        double burst, gale;
         /** Their own model as it was last drawn (in the world), a face at a time, and its parts as boxes. */
         final java.util.List<Face> faces = new java.util.ArrayList<>();
         java.util.List<Hitbox.Box> boxes;
         long seen;
         /** The aura on its way out of the chest, and what goes on round them as it comes (see arrive). */
-        Pixels out, show;
+        Pixels out, show, parted;
         final java.util.ArrayList<Bolt> bolts = new java.util.ArrayList<>();
         final long[] beats = new long[6];
         /** How far it has come out of the flame in the chest (0..1): what Focus shows of it opening and closing. */
@@ -95,9 +97,14 @@ public final class Aura extends Spirit {
         Pixels px;
         Vec3d mid;
         int crest;
+        /** What's come loose of it, and what that's done where it landed. */
+        final AuraReach.Loose loose = new AuraReach.Loose();
     }
 
     private static final Map<Integer, Lit> LIT = new HashMap<>();
+    /** Your Look's own: what it's drawn into, and nobody in particular wearing it. */
+    private static final Pixels SHOWN = new Pixels(Pixels.FINE);
+    private static final Lit MODEL = new Lit();
     /** Its own key for whoever wants one (none to begin with); otherwise the bow's, held. */
     private static KeyBinding key;
     private static long holding;
@@ -148,10 +155,11 @@ public final class Aura extends Spirit {
             return;
         }
         boolean mine = on(mc.player.getId());
-        while (key.wasPressed()) if (mc.currentScreen == null) mine = toggle(mc);
+        while (key.wasPressed()) if (mc.currentScreen == null) mine = begin(mc, key);
+        pushes(mc);
         if (mine && mayUse != 0 && told != mine()) { // (another picked while it's out)
             told = mine();
-            tell(1);
+            tell(pushing && pushed == 0 ? 2 : 1);
         }
         if (mine && (!mc.player.isAlive() || mayUse == 0)) { // (it goes out with them)
             heard(mc.player.getId(), 0);
@@ -195,6 +203,29 @@ public final class Aura extends Spirit {
     private static int told;
     private static boolean pushing;
     private static long pushed;
+    private static KeyBinding held;
+
+    /** Held on after it's out: it's forced out of them (a burst) till the key's let go. That's the once: not again till it's been put away and let out anew. */
+    private static void pushes(MinecraftClient mc) {
+        if (!pushing) return;
+        boolean down = held != null && held.isPressed();
+        if (pushed != 0 && System.nanoTime() - pushed > 220_000_000L && down && on(mc.player.getId())) {
+            pushed = 0;
+            push(mc, 2);
+        }
+        if (!down) {
+            pushing = false;
+            if (pushed == 0 && on(mc.player.getId())) push(mc, 1);
+        }
+    }
+
+    /** The aura's key, whichever it is, has been held long enough: out, or away; and if it's out, perhaps there's more. */
+    private static boolean begin(MinecraftClient mc, KeyBinding with) {
+        pushing = toggle(mc);
+        pushed = System.nanoTime();
+        held = with;
+        return pushing;
+    }
 
     private static void push(MinecraftClient mc, int a) {
         heard(mc.player.getId(), a);
@@ -209,17 +240,7 @@ public final class Aura extends Spirit {
         long held = holding < 0 ? 0 : System.nanoTime() - holding;
         if (holding > 0 && bow.isPressed() && held > 280_000_000L) {
             holding = -1; // (done; nothing more till it's let go)
-            pushing = toggle(mc);
-            pushed = System.nanoTime();
-        }
-        // Held on after it's out: they keep pushing, and it pours out of them till the key's let go.
-        if (pushing && pushed != 0 && System.nanoTime() - pushed > 260_000_000L && bow.isPressed() && on(mc.player.getId())) {
-            pushed = 0;
-            push(mc, 2);
-        }
-        if (pushing && !bow.isPressed()) {
-            pushing = false;
-            if (pushed == 0 && on(mc.player.getId())) push(mc, 1);
+            begin(mc, bow);
         }
         if (bow.isPressed()) return false;
         boolean tap = holding > 0 && mc.currentScreen == null;
@@ -372,7 +393,7 @@ public final class Aura extends Spirit {
         see(e, l, model, ms);
         if (l.level < 0.05f) return;
         int style = it.form(e), c = colour(e);
-        float wide = (style == SHROUD ? 0.015f : 0.01f) * l.level * (1 + 0.6f * l.swell);
+        float wide = (style == SHROUD || style == VOID ? 0.015f : 0.01f) * l.level * (1 + 0.6f * l.swell);
         Edge.round(vcp, wide, 0xFF000000 | (style == NIGHT ? mix(EDGE[c], BODY[c], 0.5f) : EDGE[c]), style == STORM ? 0.7f : 0.3f, null, vc -> model.render(ms, vc, 0xF000F0, OverlayTexture.DEFAULT_UV, -1));
     }
 
@@ -405,30 +426,64 @@ public final class Aura extends Spirit {
             if (l.pushed <= 0) l.broke = false;
             int kind = Math.min(STYLES.length - 1, Spirit.it.form(e));
             double p = l.pushed, hard = 0, quick = 3, breath = 0, breaks = 99;
+            // It gathers, each kind its own way; it breaks loose; and from then on it's forced out of them, and doesn't tire.
             if (p > 0) switch (kind) {
-                // (climbs and climbs, roaring; then burns steady)
-                case BLAZE -> hard = p < 2.3 ? 0.35 + 0.65 * p / 2.3 + 0.07 * Math.sin(p * 23) : 0.5 + 0.05 * Math.sin(p * 9);
-                // (a tide: in, and higher in, and rocking)
-                case SHROUD -> hard = (p < 2.9 ? 0.3 + 0.24 * p : 0.4) + (p < 2.9 ? 0.2 : 0.13) * Math.sin(p * 2.6 - 1);
-                // (creeps, nearly nothing; then all at once)
-                case NIGHT -> {
-                    breaks = 1.35;
-                    hard = p < breaks ? 0.1 + 0.2 * p : p < 2.5 ? 1 : 0.42;
-                    quick = p > breaks && p < 2.5 ? 30 : 2.2;
+                case BLAZE -> { // (climbs, and roars)
+                    breaks = 0.45;
+                    hard = p < breaks ? 0.35 + p : 0.82 + 0.07 * Math.sin(p * 23) + 0.08 * Math.sin(p * 5);
+                    quick = 7;
                 }
-                // (a long breath in, down to the chest; out, it flares, and glows down slowly)
-                case CINDER -> {
-                    breaks = 1.0;
+                case SHROUD -> { // (draws back, and comes in; and in again)
+                    breaks = 0.6;
+                    hard = p < breaks ? 0.15 : 0.7 + 0.28 * Math.sin(p * 4.2);
+                    quick = 6;
+                }
+                case NIGHT -> { // (nearly nothing; then all at once)
+                    breaks = 0.85;
+                    hard = p < breaks ? 0.1 + 0.2 * p : 1;
+                    quick = p > breaks ? 30 : 3;
+                }
+                case CINDER -> { // (a long breath in, down to the chest; and out, and out)
+                    breaks = 0.8;
                     breath = p < breaks ? 1 : 0;
-                    hard = p < breaks ? 0 : 0.36 + 0.64 * Math.exp(-(p - breaks) * 0.9) + 0.05 * Math.sin(p * 1.7);
+                    hard = p < breaks ? 0 : 0.85 + 0.1 * Math.sin(p * 1.7);
                     quick = 9;
                 }
-                // (stutters, longer and longer, till it breaks loose; and never quite lies down)
-                default -> {
-                    breaks = 1.9;
+                case VOID -> { // (everything stops; it all goes in; it opens)
+                    breaks = 0.75;
+                    breath = p < breaks ? 1 : 0;
+                    hard = p < breaks ? 0 : 0.9 + 0.1 * Math.sin(p * 2.2);
+                    quick = 20;
+                }
+                case INFINITY -> { // (a step at a time)
+                    breaks = 0.5;
+                    hard = p < breaks ? 0.5 * Math.floor(p * 6) / 3 : 1 - 0.18 * (p * 1.7 - Math.floor(p * 1.7));
+                    quick = 14;
+                }
+                case DRAGON, BLOOM -> {
+                    breaks = 0.5;
+                    hard = p < breaks ? 0.3 + p : 0.86 + 0.12 * Math.sin(p * (kind == DRAGON ? 3.1 : 1.9));
+                    quick = 8;
+                }
+                default -> { // (stutters, longer and longer, till it breaks loose; and never quite lies down)
+                    breaks = 0.8;
                     double beat = hash((long) (p * 6.5) * 31 + l.since / 1000);
-                    hard = p < breaks ? (beat < 0.3 + 0.3 * p ? 0.3 + 0.3 * p : 0.08) : p < 2.7 ? 1 : beat < 0.25 ? 0.65 : 0.3;
+                    hard = p < breaks ? (beat < 0.3 + 0.6 * p ? 0.3 + 0.4 * p : 0.08) : beat < 0.75 ? 1 : 0.7;
                     quick = 24;
+                }
+            }
+            boolean bursting = p > breaks;
+            l.burst += ((bursting ? 1 : 0) - l.burst) * (1 - Math.exp(-dt * (bursting ? 12 : 6)));
+            l.gale = l.burst > 0.03 ? l.gale + dt : 0;
+            // It presses on whoever's near: the air shivers, and there's an unease to it, for as long as it goes on.
+            if (l.burst > 0.03 && mc.player != null) {
+                double close = e == mc.player ? 0.75 : MathHelper.clamp(1.15 - e.distanceTo(mc.player) / FELT, 0, 1);
+                if (close > 0) {
+                    ImpactFrames.tremble((float) (close * l.burst * (0.75 + 0.25 * l.push)));
+                    if (close * l.burst > unease) {
+                        unease = (float) (close * l.burst);
+                        uneasy = BODY[colour(e)];
+                    }
                 }
             }
             l.push += (hard - l.push) * (1 - Math.exp(-dt * (p > 0 ? quick : 3.2)));
@@ -437,7 +492,7 @@ public final class Aura extends Spirit {
             if (p > breaks && !l.broke) {
                 l.broke = true;
                 double near = e == mc.player ? 1 : 1 - e.distanceTo(mc.player) / 9;
-                if (near > 0) ImpactFrames.jolt(kind == NIGHT ? 0.8f : -0.4f, -0.9f, (float) (2 * near));
+                if (near > 0) ImpactFrames.jolt(kind == NIGHT ? 0.8f : -0.4f, -0.9f, (float) (2.6 * near));
             }
             l.floor = e.isOnGround();
             if (!here || l.level < 0.9f || p > 0 && p < breaks && breaks < 99) l.nextKick = Math.max(l.nextKick, now + 500_000_000L);
@@ -481,13 +536,25 @@ public final class Aura extends Spirit {
         if (!inside) it.skin(vcp.getBuffer(FLOW), ms.peek().getPositionMatrix(), cam, e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false));
         if (!inside) flame(vcp.getBuffer(FLOW), ms.peek().getPositionMatrix(), cam, e, l, at, style, c, now, tall, wide * big, big, me);
         MatrixStack.Entry m = ms.peek();
+        AuraReach.draw(vcp.getBuffer(FLOW), m.getPositionMatrix(), cam, e, l, at, Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)), style, c, now);
         if (l.show == null) l.show = new Pixels(Pixels.FINE * 1.4);
         l.show.clear();
-        if (l.on && s < 1.4f || l.flow > 0) {
+        if (l.on && s < 1.4f || l.flow > 0 || l.burst > 0.03) {
             Vec3d heart = Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at);
             if (l.on && s < 1.4f) arrive(l.show, e, l.since, heart, style, c, s, big, inside);
             if (l.flow > 0) pour(l.show, e.getId() * 7919L + l.since / 1000, l, heart, style, c, big, inside);
             l.mid = at;
+            if (l.burst > 0.03) {
+                AuraForms.expel(l.show, style, e.getId() * 7919L + l.since / 1000, heart, c, l.gale, l.burst, big, l.floor);
+                if (style != STORM && style != DRAGON && !l.loose.near.isEmpty()) {
+                    if (l.parted == null) l.parted = new Pixels(l.show.g);
+                    AuraReach.part(l.show, l.parted, l, e, at, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false));
+                    Pixels was = l.show;
+                    l.show = l.parted;
+                    l.parted = was;
+                }
+                if (inside) l.show.thin((x, y, z) -> x * x + z * z < 1.2 && y < 2.3 * big ? 0 : 1);
+            }
             l.show.draw(vcp.getBuffer(FLOW), m.getPositionMatrix(), at.subtract(cam), -1, 1, 0.35f);
         }
     }
@@ -497,10 +564,38 @@ public final class Aura extends Spirit {
         return l.kickAt == 0 ? 99 : (System.nanoTime() - l.kickAt) / 1e9;
     }
 
-    private static double felt(Lit l, int style) {
+    static double felt(Lit l, int style) {
         double s = since(l);
         if (style == NIGHT) return s > 1 ? 0 : thump(s) + (s < HEART ? 0 : Math.exp(-(s - HEART) * 7));
         return Math.min(1, s / 0.05) * Math.exp(-s * 5);
+    }
+
+    /** How far off a burst is felt (blocks), and what's felt of it just now, in whose colour: a shade drawn in from the edges of the view. */
+    private static final double FELT = Auras.FEEL;
+    private static float unease, shade;
+    private static int uneasy = 0xFFFFFF;
+    private static long shadeAt;
+
+    static void hud(net.minecraft.client.gui.DrawContext c) {
+        long now = System.nanoTime();
+        float dt = Math.min(0.1f, (now - shadeAt) / 1e9f);
+        shadeAt = now;
+        shade += (unease - shade) * (1 - (float) Math.exp(-dt * (unease > shade ? 5 : 2.2)));
+        unease = 0;
+        if (shade < 0.01f || MinecraftClient.getInstance().options.hudHidden) return;
+        double t = now / 1e9;
+        // (breathing, never on the beat)
+        float a = shade * (0.8f + 0.12f * (float) Math.sin(t * 5.3) + 0.08f * (float) Math.sin(t * 8.9));
+        int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight(), deep = mix(uneasy, 0x08060C, 0.55f);
+        int in = (int) (a * 0.42f * 255) << 24 | deep, none = deep, high = (int) (h * (0.16f + 0.06f * a)), wide = (int) (w * 0.11f);
+        c.fillGradient(0, 0, w, high, in, none);
+        c.fillGradient(0, h - high, w, h, none, in);
+        for (int k = 0; k < 14; k++) {
+            float u = 1 - k / 14f;
+            int col = (int) (a * 0.36f * u * u * 255) << 24 | deep, x0 = wide * k / 14, x1 = wide * (k + 1) / 14;
+            c.fill(x0, 0, x1, h, col);
+            c.fill(w - x1, 0, w - x0, h, col);
+        }
     }
 
     /** Two beats, the second the harder, and then what they were for. */
@@ -549,6 +644,11 @@ public final class Aura extends Spirit {
                         case SHROUD -> 0.3 * Math.sin(y * 13 + 1.7 * Math.sin(u * 0.9 + t * 1.6 + n) - t * 2.6);
                         case NIGHT -> 0.12 + 0.3 * Math.sin(u * 0.9 + n + t * 0.7) * Math.sin(y * 8 - t * 1.3);
                         case CINDER -> 0.26 * Math.sin(t * (0.8 + 1.4 * grain) + grain * 40) + 0.12 * Math.sin(y * 4 - t * 1.4);
+                        // (somewhere else; bands of it, each half as wide as the last; scales; petals coming up through it)
+                        case VOID -> 0.1;
+                        case INFINITY -> { double band = Math.log(far + 0.06) / Math.log(2) - t * 0.55; yield 0.42 * Math.pow(1 - (band - Math.floor(band)), 3) - 0.05; }
+                        case DRAGON -> ((u / 2 + (v / 2) % 2 * 1 + v / 2) % 2 == 0 ? 0.24 : -0.12) + 0.14 * Math.sin(y * 7 - t * 3);
+                        case BLOOM -> { double h = hash(n * 613L + u / 3 * 31L + v / 3 * 1009L); yield 0.5 * Math.max(0, Math.sin(t * (0.7 + h) + h * 40)) - 0.12; }
                         // (charged: one even glow, shivering; the lightning's what's bright)
                         default -> 0.1 * Math.sin(t * 19) * Math.sin(t * 7.3) + 0.08 * Math.sin(y * 5 - t * 2);
                     };
@@ -557,13 +657,19 @@ public final class Aura extends Spirit {
                     a += l.hold * (0.9 - 2.6 * far);
                     a += (style == NIGHT ? 0.75 * Math.exp(-far * 1.4) : 0.45) * felt;
                     if (head) a = a * 0.7 - 0.05;
-                    if (a < 0.24) continue;
+                    if (a < 0.24 && style != VOID) continue;
                     // In steps, as everything here is.
                     int rgb = a > 0.98 ? hot : a > 0.68 ? style == NIGHT ? BODY[c] : light : a > 0.4 ? full : low;
                     int alpha = (int) (Math.min(0.72, 0.06 + Math.ceil(a * 5) / 5 * 0.5) * 255 * Math.min(1, l.open * 6));
                     if (style == STORM) { // (never white: that's the lightning's)
                         rgb = a > 0.8 ? light : full;
                         alpha = (int) (alpha * 0.6);
+                    }
+                    if (style == VOID) { // (dark right through, a drift of its colour in it, and stars: small, few, coming and going)
+                        double drift = 0.5 + 0.5 * Math.sin(u * 0.7 + n * 1.3 + 1.7 * Math.sin(v * 0.45 + t * 0.35)) * Math.sin(v * 0.6 - t * 0.5);
+                        boolean star = grain > 0.955 && Math.sin(t * (1 + 2 * grain) + grain * 900) > -0.3;
+                        rgb = front < 0.2 ? hot : star ? light : drift > 0.72 ? mix(BODY[c], 0x07050E, 0.35f) : drift > 0.5 ? mix(BODY[c], 0x07050E, 0.68f) : 0x07050E;
+                        alpha = (int) (Math.min(1, l.open * 6) * (star ? 235 : 215));
                     }
                     int col = Math.min(255, alpha) << 24 | rgb;
                     for (Vec3d x : new Vec3d[] {was[v], row[v], row[v + 1], was[v + 1]}) vc.vertex(m, (float) (x.x - cam.x), (float) (x.y - cam.y), (float) (x.z - cam.z)).color(col);
@@ -594,16 +700,16 @@ public final class Aura extends Spirit {
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }) { };
 
-    private static double hash(long n) {
+    static double hash(long n) {
         return Pixels.hash(n);
     }
 
-    private static double clamp(double v) {
+    static double clamp(double v) {
         return MathHelper.clamp(v, 0, 1);
     }
 
     /** A place on the outside of a part of them: how far round it, how far along it (-1..1), how far off it. */
-    private static Vec3d off(Hitbox.Box o, double a, double y, double gap) {
+    static Vec3d off(Hitbox.Box o, double a, double y, double gap) {
         return o.c().add(o.ax().multiply(Math.cos(a) * (o.hx() + gap))).add(o.ay().multiply(y * o.hy())).add(o.az().multiply(Math.sin(a) * (o.hz() + gap)));
     }
 
@@ -611,7 +717,7 @@ public final class Aura extends Spirit {
     // of it beats, twice; and on the second it's thrown off them in blades.
 
     /** A blade: part of a ring about there, facing `yaw` and tipped over by `tilt`, thin at both ends; its outer edge bright, black behind it. */
-    private static void blade(Pixels px, double cx, double cy, double cz, double yaw, double tilt, double r, double span, double w, int c, double g) {
+    static void blade(Pixels px, double cx, double cy, double cz, double yaw, double tilt, double r, double span, double w, int c, double g) {
         if (w < g * 0.6 || r < 0.05) return;
         double fx = Math.cos(yaw), fz = Math.sin(yaw), sx = -fz * Math.cos(tilt), sy = Math.sin(tilt), sz = fx * Math.cos(tilt);
         int n = (int) Math.ceil(r * span / g * 1.4), hot = mix(BODY[c], EDGE[c], 0.45f);
@@ -627,7 +733,7 @@ public final class Aura extends Spirit {
     }
 
     /** One thrown off them: out hard, and thinner and thinner as it slows (`s` seconds since, `far` how far it gets). */
-    private static void thrown(Pixels px, Vec3d heart, long seed, double s, double far, double size, int c, double big) {
+    static void thrown(Pixels px, Vec3d heart, long seed, double s, double far, double size, int c, double big) {
         if (s < 0 || s > 0.42) return;
         double go = 1 - Math.pow(1 - Math.min(1, s / 0.3), 3), left = 1 - clamp((s - 0.12) / 0.3);
         double yaw = Math.PI * 2 * hash(seed), tilt = (hash(seed + 1) < 0.5 ? -1 : 1) * (0.25 + 1.0 * hash(seed + 2));
@@ -688,7 +794,10 @@ public final class Aura extends Spirit {
     }
 
     /** Water thrown down round them: a wall of it going out over the floor, curling over at the top, lower as it goes (`s` seconds since). */
-    private static void wave(Pixels px, long seed, double s, double far, double high, int c, double big) {
+    /** How far Shroud's wave gets over the floor (blocks). */
+    static final double SURGE = 2.3;
+
+    static void wave(Pixels px, long seed, double s, double far, double high, int c, double big) {
         if (s < 0 || s > 0.6) return;
         double g = px.g, u = s / 0.6, r = (0.4 + far * (1 - Math.pow(1 - u, 2.2))) * big, h = high * Math.sin(Math.PI * Math.min(1, 0.25 + u * 0.75)) * big;
         int hot = mix(EDGE[c], 0xFFFFFF, 0.6f), light = mix(BODY[c], EDGE[c], 0.5f), n = (int) (Math.PI * 2 * r / g / 0.85);
@@ -704,7 +813,7 @@ public final class Aura extends Spirit {
     }
 
     /** Sparks shot out of them, hard, slowing, each with its own streak behind it (`s` seconds since). */
-    private static void sparks(Pixels px, Vec3d from, long seed, double s, int many, double far, int c, double big) {
+    static void sparks(Pixels px, Vec3d from, long seed, double s, int many, double far, int c, double big) {
         if (s < 0 || s > 0.7) return;
         int hot = mix(EDGE[c], 0xFFFFFF, 0.6f), light = mix(BODY[c], EDGE[c], 0.6f);
         for (int k = 0; k < many; k++) {
@@ -768,7 +877,8 @@ public final class Aura extends Spirit {
             if (l.limb != null) for (int q = 0; q < 2; q++) arm = Math.max(arm, l.hit * (1 - MathHelper.clamp((o.c().distanceTo(l.limb[q].lerp(l.limb[q + 1], 0.5)) - 0.12) * 8, 0, 1)));
             double held = l.limb == null ? 0 : l.hit * (1 - arm);
             // (struck with, it's drawn back up that limb from the end that hits)
-            Vec3d lean = lag.multiply(1.5);
+            // (flat out, a limb's own swing hardly shows in it: it all goes one way, or it's spikes)
+            Vec3d lean = lag.multiply(1.5 * (1 - 0.9 * l.run)).add(l.heading.multiply(-1.05 * l.run));
             if (l.limb != null) lean = lean.add(l.limb[0].subtract(l.limb[2]).multiply(0.55 * arm));
             // Licks of it, each rooted in its own place on them: out off the skin first, then up, and the end hooks over one way or the other.
             int many = trunk ? 16 : head ? 6 : 7;
@@ -779,16 +889,17 @@ public final class Aura extends Spirit {
                 out = out.subtract(o.ay().multiply(out.dotProduct(o.ay()))).normalize();
                 if (head && out.dotProduct(o.az()) > 0.3) continue; // (not over their face)
                 double breathe = 0.62 + 0.26 * Math.sin(t * (1.6 + 1.2 * hash(id + 3)) + phase) + 0.5 * Math.pow(Math.max(0, Math.sin(t * (3.1 + 1.7 * hash(id + 8)) + phase * 3)), 6);
+                breathe = MathHelper.lerp(l.run, breathe, 0.72 + 0.1 * Math.sin(t * 5 + i));
                 double len = (trunk ? 0.4 + 0.36 * hash(id + 4) : head ? 0.28 : 0.27 + 0.24 * hash(id + 4)) * breathe * tall * big * (1 + 0.6 * arm - 0.6 * held + 0.2 * l.run);
                 if (len < g * 2) continue;
-                double hook = hash(id + 5) < 0.5 ? -1 : 1, lay = 0.45 + 0.5 * hash(id + 6), broad = (trunk ? 0.135 : 0.1) * (0.8 + 0.4 * hash(id + 7)) * Math.min(1.25, 0.6 + len) * big;
+                double hook = hash(id + 5) < 0.5 ? -1 : 1, lay = 0.45 + 0.5 * hash(id + 6), broad = (trunk ? 0.135 : 0.1) * (0.8 + 0.4 * hash(id + 7)) * Math.min(1.25, 0.6 + len) * big * (1 + 0.75 * l.run);
                 Vec3d side = new Vec3d(-out.z, 0, out.x), p = root.subtract(at);
                 side = side.lengthSquared() < 0.01 ? o.ax() : side.normalize();
                 double step = g * 0.8;
                 for (double x = 0; x < len; x += step) {
-                    double u = x / len, sway = Math.sin(t * 2.3 + phase - u * 3.2);
-                    Vec3d way = out.multiply(lay * (1 - 1.3 * u)).add(0, 0.35 + 0.9 * u, 0).add(side.multiply(hook * (1.5 * u * u - 0.35) + 0.35 * u * sway)).add(lean.multiply(1.5 * u));
-                    double w = broad * Math.pow(1 - u, 0.75) * Math.min(1, 0.55 + u * 2.5);
+                    double u = x / len, sway = MathHelper.lerp(l.run, Math.sin(t * 2.3 + phase - u * 3.2), Math.sin(t * 11 - u * 4.2 + (p.y) * 5));
+                    Vec3d way = out.multiply(lay * (1 - 1.3 * u) * (1 - 0.6 * l.run)).add(0, (0.35 + 0.9 * u) * (1 - 0.72 * l.run) + 0.3 * l.run * u * sway, 0).add(side.multiply((hook * (1.5 * u * u - 0.35) + 0.35 * u * sway) * (1 - 0.8 * l.run))).add(lean.multiply(1.5 * u));
+                    double w = broad * Math.pow(1 - Math.pow(u, 1 + 1.4 * l.run), 0.75 - 0.2 * l.run) * Math.min(1, 0.55 + u * 2.5);
                     for (double d = -w; d <= w; d += g * 0.8) {
                         // (cupped to the body at the root)
                         double q = Math.abs(d) / Math.max(w, g), heat = u + 0.45 * q;
@@ -899,6 +1010,14 @@ public final class Aura extends Spirit {
             case STORM -> gale(px, e, body, c, l, Math.toRadians(e.bodyYaw + 90), t, tall, wide, big, l.swell + (float) l.push);
             case BLAZE -> blaze(px, l, body, at, c, t, dt, tall, big);
             case CINDER -> cinder(px, l, body, at, c, t, tall, big);
+            case VOID, INFINITY, DRAGON, BLOOM -> {
+                Vec3d heart = Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at);
+                long id = e.getId() * 7919L;
+                if (style == VOID) AuraForms.hole(px, l, at, heart, c, t, tall, big, id);
+                else if (style == INFINITY) AuraForms.endless(px, l, at, heart, c, t, tall, big, id);
+                else if (style == DRAGON) AuraForms.coil(px, l, at, heart, c, t, tall, big, id);
+                else AuraForms.bloom(px, l, at, heart, c, t, tall, big, id);
+            }
             default -> {
                 night(px, l, body, at, Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at), c, t, tall, big, e.getId());
             }
@@ -906,7 +1025,7 @@ public final class Aura extends Spirit {
         long let = e.getId() * 131L + l.kicks * 7919L;
         double gone = since(l);
         if (style == BLAZE) for (int k = 0; k < 2; k++) lash(px, let + k * 17L, gone - k * 0.09, 1.25 + 0.3 * hash(let + k), c, big);
-        if (style == SHROUD && l.floor) wave(px, let, gone - 0.12, 1.5, 0.34, c, big);
+        if (style == SHROUD && l.floor) wave(px, let, gone - 0.12, SURGE, 0.36, c, big);
         if (style == CINDER) sparks(px, Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at), let, gone, 26, 1.5, c, big);
         clear(px, at, body);
         if (l.open < 1) {
@@ -1027,6 +1146,7 @@ public final class Aura extends Spirit {
                     for (int i = 0; i < 6; i++) px.ball(cx + Math.cos(a - i * 0.05) * d, y - i * g * 0.8, cz + Math.sin(a - i * 0.05) * d, size * (i / 6.0), u < 0.35 ? hot : u < 0.7 ? light : full);
                 }
             }
+            case VOID, INFINITY, DRAGON, BLOOM -> AuraForms.arrive(px, style, heart, c, t, big, id);
             default -> {
                 // It cracks open: lightning out of the chest, one great bolt up into the sky, the rest every way to the floor and the air.
                 if (t < 0.16 || t > 0.22 && t < 0.32) {
@@ -1122,6 +1242,7 @@ public final class Aura extends Spirit {
                     for (int i = 0; i < 4; i++) if (y - i * g > 0.02) px.ball(cx + Math.cos(a - i * 0.06) * d, y - i * g * 0.8, cz + Math.sin(a - i * 0.06) * d, size * (1 - i / 5.0), u < 0.25 ? hot : u < 0.6 ? light : full);
                 }
             }
+            case VOID, INFINITY, DRAGON, BLOOM -> { } // (all in the burst: see AuraForms)
             default -> {
                 // Each arc keeps its own time: some hang on, some are gone in a blink. And when it breaks loose, they're thick, and it's all of them.
                 boolean loose = k > 0.8;
@@ -1148,7 +1269,7 @@ public final class Aura extends Spirit {
     @Override
     public Pixels show(int id, Vec3d[] mid) {
         Lit l = LIT.get(id);
-        if (l == null || l.show == null || l.mid == null || l.flow <= 0 && (!l.on || System.nanoTime() - l.since > 1_400_000_000L)) return null;
+        if (l == null || l.show == null || l.mid == null || l.flow <= 0 && l.burst <= 0.03 && (!l.on || System.nanoTime() - l.since > 1_400_000_000L)) return null;
         mid[0] = l.mid;
         return l.show;
     }
@@ -1455,6 +1576,25 @@ public final class Aura extends Spirit {
     @Override
     public void preview(net.minecraft.client.gui.DrawContext c, float x, float y, float size, float a) {
         int style = Math.max(0, mine()), t = Look.mine(Look.TINT), f = (int) (System.nanoTime() / 1e9 * FPS) & FRAMES - 1;
+        if (style > STORM) {
+            // (the rarer ones as they're worn, seen from straight in front: the furthest first)
+            double t2 = System.nanoTime() / 1e9 % 10000;
+            Vec3d heart = new Vec3d(0, 1.25, 0);
+            SHOWN.clear();
+            if (style == VOID) AuraForms.hole(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+            else if (style == INFINITY) AuraForms.endless(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+            else if (style == DRAGON) AuraForms.coil(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+            else AuraForms.bloom(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+            java.util.List<double[]> all = new java.util.ArrayList<>();
+            SHOWN.each((ax, ay, az, rgb) -> all.add(new double[] {ax, ay, az, rgb}));
+            all.sort(java.util.Comparator.comparingDouble(p -> p[2]));
+            float block = size * 1.2f, half = (float) (SHOWN.g * block / 2);
+            for (double[] p : all) {
+                int cx = Math.round(x + (float) p[0] * block - half), cy = Math.round(y - (float) p[1] * block - half), wide = Math.max(1, Math.round(half * 2));
+                c.fill(cx, cy, cx + wide, cy + wide, (int) (a * 255) << 24 | (int) p[3]);
+            }
+            return;
+        }
         int w = (int) (CELL * size), px = (int) (x - w / 2f), py = (int) (y - w);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         for (int lay = 0; lay < 2; lay++) {
@@ -1465,7 +1605,7 @@ public final class Aura extends Spirit {
         c.setShaderColor(1, 1, 1, 1);
     }
 
-    private static int mix(int a, int b, float k) {
+    static int mix(int a, int b, float k) {
         return (int) MathHelper.lerp(k, a >> 16 & 255, b >> 16 & 255) << 16 | (int) MathHelper.lerp(k, a >> 8 & 255, b >> 8 & 255) << 8 | (int) MathHelper.lerp(k, a & 255, b & 255);
     }
 }

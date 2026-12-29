@@ -60,6 +60,9 @@ final class Townsfolk {
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             if (Town.w != null && Town.ready() && s.getTicks() % 10 == 0) keep(Town.w, s.getTicks());
         });
+        Auras.FELT.register((from, by, strength) -> {
+            if (by instanceof Dummy d && d.life instanceof Folk f && !d.inFight()) f.feel(d, from, strength);
+        });
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
             POSTS.clear();
             WALKERS.clear();
@@ -176,6 +179,10 @@ final class Townsfolk {
         int i, j, k;
         private final ArrayDeque<Vec3d> way = new ArrayDeque<>();
         private int waitUntil, runUntil, stuck, askedAt;
+        /** Something in the air: whose it is, how strong it is here (0..1), and till when it holds them. */
+        LivingEntity unease;
+        double dread;
+        private int uneasyUntil, noticed;
         private LivingEntity from, watching;
         private ServerPlayerEntity with;
         Dummy self;
@@ -197,6 +204,14 @@ final class Townsfolk {
             from = by;
             runUntil = d.age + 160;
             return false;
+        }
+
+        /** They couldn't say what it is. They stop, a moment later than it starts, and look; close to, they back away from it. */
+        void feel(Dummy d, LivingEntity of, double strength) {
+            if (d.age >= uneasyUntil) noticed = d.age + 2 + Math.floorMod(seed, 9);
+            unease = of;
+            dread = strength;
+            uneasyUntil = d.age + 50 + Math.floorMod(seed >> 3, 30); // (and it stays with them a little after)
         }
 
         @Override
@@ -230,6 +245,14 @@ final class Townsfolk {
                         if (d.walking()) break;
                     }
                 }
+                way.clear();
+                return;
+            }
+            if (d.age < uneasyUntil && d.age >= noticed && unease != null) {
+                boolean close = dread > (fights ? 0.85 : 0.5);
+                if (close && d.age % 10 == 0) d.walkTo(d.getPos().add(d.getPos().subtract(unease.getPos()).multiply(1, 0, 1).normalize().multiply(3.5)), false);
+                else if (!close) d.stand();
+                face(d, unease);
                 way.clear();
                 return;
             }

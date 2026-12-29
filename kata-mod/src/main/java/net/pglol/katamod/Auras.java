@@ -8,13 +8,17 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.command.argument.GameProfileArgumentType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
@@ -43,7 +47,7 @@ import java.util.UUID;
 public final class Auras {
     private Auras() {}
 
-    private static final String[] STYLES = {"blaze", "shroud", "night", "cinder", "storm"};
+    private static final String[] STYLES = {"blaze", "shroud", "night", "cinder", "storm", "void", "infinity", "dragon", "bloom"};
     private static final int ALL = (1 << STYLES.length) - 1;
 
     /** To a player: the styles they've been given, a bit each. */
@@ -57,7 +61,7 @@ public final class Auras {
         }
     }
 
-    /** From a player: put away (0), let out (1), or out and still pushing (2); in which style. */
+    /** From a player: put away (0), let out (1), or out and bursting (2); in which style. */
     public record Let(int on, int style) implements CustomPayload {
         public static final Id<Let> ID = new Id<>(Identifier.of(KataMod.ID, "aura_let"));
         public static final PacketCodec<RegistryByteBuf, Let> CODEC = PacketCodec.of((v, b) -> {
@@ -88,8 +92,29 @@ public final class Auras {
 
     private static final Map<UUID, Integer> GIVEN = new HashMap<>();
     private static final Map<UUID, Let> OUT = new HashMap<>();
+    /** Those who've let go of a burst: no more of it till it's been put away and let out again. */
+    private static final java.util.Set<UUID> SPENT = new java.util.HashSet<>();
 
-    /** Whether they've been given that style (0 blaze, 1 shroud, 2 night, 3 cinder, 4 storm). */
+    /** How far off a burst is felt (blocks). */
+    public static final double FEEL = 16;
+
+    /** Someone's forcing their aura out, and someone's near enough to feel it. */
+    public interface Felt {
+        /** Four times a second for as long as it lasts: `strength` 1 beside them, 0 as far off as it's felt. */
+        void felt(ServerPlayerEntity from, LivingEntity by, double strength);
+    }
+
+    public static final Event<Felt> FELT = EventFactory.createArrayBacked(Felt.class, on -> (from, by, strength) -> {
+        for (Felt f : on) f.felt(from, by, strength);
+    });
+
+    /** Whether they're bursting now. */
+    public static boolean bursting(ServerPlayerEntity p) {
+        Let l = OUT.get(p.getUuid());
+        return l != null && l.on == 2 && p.isAlive();
+    }
+
+    /** Whether they've been given that style (0 blaze, 1 shroud, 2 night, 3 cinder, 4 storm, 5 void, 6 infinity, 7 dragon, 8 bloom). */
     public static boolean may(UUID who, int style) {
         return style >= 0 && style < STYLES.length && (GIVEN.getOrDefault(who, 0) >> style & 1) != 0;
     }
@@ -100,7 +125,18 @@ public final class Auras {
         PayloadTypeRegistry.playC2S().register(Let.ID, Let.CODEC);
         ServerLifecycleEvents.SERVER_STARTED.register(Auras::load);
         ServerPlayConnectionEvents.JOIN.register((h, to, s) -> tell(h.player));
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> OUT.remove(h.player.getUuid()));
+        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
+            OUT.remove(h.player.getUuid());
+            SPENT.remove(h.player.getUuid());
+        });
+        ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (s.getTicks() % 5 != 0) return;
+            for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) if (bursting(p))
+                for (LivingEntity e : p.getWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(FEEL), e -> e != p && e.isAlive() && !e.isSpectator())) {
+                    double far = e.distanceTo(p);
+                    if (far < FEEL) FELT.invoker().felt(p, e, 1 - far / FEEL);
+                }
+        });
         EntityTrackingEvents.START_TRACKING.register((e, p) -> {
             Let l = OUT.get(e.getUuid());
             if (l != null && ServerPlayNetworking.canSend(p, Of.ID)) ServerPlayNetworking.send(p, new Of(e.getId(), l.on, l.style));
@@ -108,7 +144,12 @@ public final class Auras {
         ServerPlayNetworking.registerGlobalReceiver(Let.ID, (l, ctx) -> {
             ServerPlayerEntity p = ctx.player();
             boolean ok = may(p.getUuid(), l.style) && !p.isSpectator();
-            show(p, new Let(ok ? Math.max(0, Math.min(2, l.on)) : 0, Math.max(0, Math.min(STYLES.length - 1, l.style))));
+            int on = ok ? Math.max(0, Math.min(2, l.on)) : 0;
+            Let was = OUT.get(p.getUuid());
+            if (on == 0) SPENT.remove(p.getUuid());
+            else if (on == 1 && was != null && was.on == 2) SPENT.add(p.getUuid());
+            else if (on == 2 && (was == null || was.on == 0 || SPENT.contains(p.getUuid()))) on = 1; // (only straight on from letting it out, and once)
+            show(p, new Let(on, Math.max(0, Math.min(STYLES.length - 1, l.style))));
         });
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("aura")
             .requires(src -> src.hasPermissionLevel(2))
