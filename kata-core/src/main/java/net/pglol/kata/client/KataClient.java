@@ -166,7 +166,6 @@ public final class KataClient implements ClientModInitializer {
                 Dents.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Spirit.it.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
-                Focus.ripples(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Swing.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
                 Span.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));

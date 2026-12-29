@@ -300,7 +300,7 @@ public final class KataNet {
     public static final int PUMMEL = 82;
     /** S2C: caught off balance, their feet are going out from under them (the knockdown that follows turns them right over). */
     public static final int SWEPT = 83;
-    /** Client -> server: I've sent out a pulse (see Focus); server -> the others: they have. */
+    /** Client -> server: I've sent out a pulse (see Focus): tell me what there is to find. Nobody else is told: it's theirs alone. */
     public static final int FOCUS = 85;
 
     /** Tell them what there is for them to find, as it stands. */
@@ -406,10 +406,7 @@ public final class KataNet {
                 case MEDITATE -> Meditation.request(p, payload.a() != 0);
                 case STYLE -> Fighting.styleChosen(p, payload.a());
                 case LOOK -> Fighting.lookChosen(p, payload.a());
-                case FOCUS -> {
-                    Fighting.relay(p, FOCUS, 0);
-                    sense(p);
-                }
+                case FOCUS -> sense(p);
                 case CLINCH -> Grapple.clinch(p, payload.a());
                 case PUMMEL -> Pummel.ask(p, payload.a());
                 case CLINCH_HIT -> Grapple.hit(p, payload.a());

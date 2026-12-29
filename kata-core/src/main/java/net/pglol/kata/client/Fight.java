@@ -99,6 +99,11 @@ public final class Fight {
     private static boolean lastRight, lastLeg;
     private static long predictedAt;
     private static long lastStruckAt;
+
+    /** Whoever you hit last, while they may still be flying from it (-1: nobody). */
+    static int sent() {
+        return lastStruck >= 0 && secs(lastStruckAt) < 3 ? lastStruck : -1;
+    }
     /** /kdebug: show the striking limb and report every strike's fate. */
     static boolean debug;
     /** The deck's move preview: what to show on your body while the deck draws it, from which stance, since when. */
@@ -3921,7 +3926,6 @@ public final class Fight {
                 STYLE_OF.put(entity, a);
             }
             case KataNet.LOOK -> Look.heard(entity, a);
-            case KataNet.FOCUS -> Focus.heard(entity);
             case KataNet.FLY -> { if (a != 0) FLYING.add(entity); else FLYING.remove(entity); }
             case KataNet.CONCUSS -> CONCUSSED.put(entity, clock() + a * 50_000_000L);
             case KataNet.STANCE -> {
