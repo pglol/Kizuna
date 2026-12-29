@@ -200,7 +200,9 @@ public final class DummyAnim {
     public static Pose pose(Dummy d, float td) {
         float before = Animator.sized(d);
         try {
-            return posed(d, td);
+            Pose out = posed(d, td);
+            Contact.record(d, out, td); // (limp ones too: see Animator)
+            return out;
         } finally {
             Animator.size = before;
         }

@@ -192,6 +192,8 @@ public final class Animator {
     private static Pose soundly(PlayerEntity p, float td) {
         Pose out = poseInner(p, td);
         if (DummyAnim.broken(out)) sound(p.getId(), out);
+        // (However it came to it: limp, held, stopped mid-blow. A body that isn't noted is taken to be stood where it is.)
+        if (!(Fight.previewing && p == MinecraftClient.getInstance().player)) Contact.record(p, out, td);
         return out;
     }
 

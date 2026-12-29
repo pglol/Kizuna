@@ -305,6 +305,14 @@ def seats(a):
     go(-43.5, 64, 0.5, -90, 4); camera(); say('kata dummies clear'); a.wait(0.5)
     for i, (yaw, skill, big) in enumerate(((90, 3, 1), (0, 1, 1), (-90, 2, 1.25), (45, 0, 1))): say(D + f'summon kata_core:dummy {-39.8 + 0.3 * abs(i - 1.5)} 64 {-1.6 + 1.4 * i} {{Skill:{skill},Rotation:[{yaw}f,0f],attributes:[{{id:"minecraft:generic.scale",base:{big}}}]}}')
     a.wait(0.6); MARKS.append(('seats', time.time())); a.tap('side', then=0.3); a.wait(7.6); say('kata dummies clear')
+def soulfall(a):
+    """In Focus: LabA sent flying by the other one's heavy, down and up again, twice; then a dummy put on its back. Is each soul still in its chest?"""
+    b = OTHER[0]; say('kata dummies clear', 'gamemode adventure LabB'); camera(-1.6, 1.0, 3)
+    for n in range(2):
+        say(D + 'tp LabA -44 64 0.9 180 5', D + 'tp LabB -44 64 -1.0 0 5', 'effect give LabA minecraft:instant_health 1 10 true'); a.wait(0.8); a.tap('side', then=0.2); a.release()
+        b.enter(); b.down('left'); b.wait(0.95); b.up('left'); MARKS.append((f'sent {n}', time.time())); b.wait(3.6); b.release(); a.enter(); a.wait(1.2)
+    say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); go(-49, 64, 0.5, 90, 4); say(D + 'summon kata_core:dummy -50.9 64 0.5'); a.wait(1.2); a.tap('side', then=0.2); say('execute as LabA at LabA run kata stumble')
+    MARKS.append(('floored', time.time())); a.tap('left', then=4); camera(); clean()
 def duel(a):
     """Two bots on the Budokan's mat, a master and a beginner: whose fight is it? Then an even pair."""
     x, y = (os.environ.get('LEVELS') or '3 1').split(); say('gamemode spectator LabA'); go(-50, 70, 57, 180, 28); a.wait(1.5)
@@ -541,7 +549,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, duel, ranks, guards, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
