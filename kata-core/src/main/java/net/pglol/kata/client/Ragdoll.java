@@ -1291,7 +1291,7 @@ public final class Ragdoll {
 
     /** The hardest the body went into anything this frame (m/s), where, and what it hit. */
     private double bump;
-    private Vec3d bumpAt;
+    private Vec3d bumpAt, bumpWay = new Vec3d(0, -1, 0);
     private BlockState hitState, bumpState;
     private float lastCrash = -1;
 
@@ -1300,6 +1300,11 @@ public final class Ragdoll {
         // (a dead body's settling never thuds: only the real impacts of its fall)
         if (bump > 6.5 && bumpAt != null && bumpState != null && age - lastCrash > 0.22f && !(dead && age > 2.5f)) {
             lastCrash = age;
+            // It's drawn, too, for whoever it happened to, and for whoever sent them (Frames.crash).
+            var me = net.minecraft.client.MinecraftClient.getInstance().player;
+            boolean own = me != null && ACTIVE.get(me.getId()) == this;
+            boolean loose = trunk == null && pinHead == null && pinR == null && pinL == null && pinHips == null; // (getting up, or held: not a crash)
+            if (loose && (own && bump > 8 || !own && bump > 10 && Fight.sent() >= 0 && ACTIVE.get(Fight.sent()) == this)) Frames.crash(pelvis(), bumpWay, (float) MathHelper.clamp(bump / 12, 0.75, 1.4), !own);
             float k = (float) Math.min(1, (bump - 6.5) / 8);
             if (w instanceof net.minecraft.client.world.ClientWorld cw) {
                 cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, bumpState.getSoundGroup().getHitSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.8f + 0.4f * k, 0.7f, false);
@@ -1338,6 +1343,8 @@ public final class Ragdoll {
         if (into * 240 > bump) {
             bump = into * 240;
             bumpAt = new Vec3d(x[i], y[i], z[i]);
+            double to = best % 2 == 0 ? 1 : -1;
+            bumpWay = new Vec3d(axis == 0 ? to : 0, axis == 1 ? to : 0, axis == 2 ? to : 0);
             bumpState = hitState;
         }
         if (inward) {

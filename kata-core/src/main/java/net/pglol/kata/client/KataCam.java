@@ -287,6 +287,8 @@ public final class KataCam {
     private static int wallSide = 1;
     private static double wallLen = Double.NaN;
     private static Vec3d wallMid;
+    /** Where you hit it, till that's been drawn. */
+    static Vec3d wallHit;
     private static boolean wallLost;
     private static long wallAt;
     private static float wallTilt;
@@ -317,8 +319,7 @@ public final class KataCam {
             wallAt = System.nanoTime();
             wallMid = mid = real;
             Fight.slowDown();
-            Frames.from(wallOut.multiply(-1));
-            ImpactFrames.hit(real, 1.5f, ImpactFrames.VICTIM);
+            wallHit = real;
             ImpactFrames.jolt(wallSide * 5, -4, 1.6f);
         }
         // Gone on through it (or somewhere there's no seeing them from out there): the usual view has them again.
@@ -334,7 +335,13 @@ public final class KataCam {
             on = false;
         }
         wallNow = MathHelper.clamp(wallNow + (on ? dt / 0.07f : -dt / 0.45f), 0, 1);
+        if (wallHit != null && wallNow > 0.85f) { // (drawn once the view's round to it)
+            Frames.next = null; // (the wall, before the floor under it)
+            Frames.crash(wallHit, wallOut.multiply(-1), 1.4f, false);
+            wallHit = null;
+        }
         if (wallNow <= 0) {
+            wallHit = null;
             wallTilt = 0;
             return c;
         }

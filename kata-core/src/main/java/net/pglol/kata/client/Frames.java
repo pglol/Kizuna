@@ -22,7 +22,8 @@ import net.minecraft.util.math.Vec3d;
  * itself is redrawn, in ink, in negative, torn by speed lines, or in two colours, with the lines closing on where the
  * blow landed. Three of them (manga, star, void) draw the two fighters themselves: white paper and pencil, a cross of
  * light with the shade scribbled in, black scratched out round a white line. In every one the blow is seen coming: the
- * fist or the foot, big, on the way it really took, its streaks behind it, and every line on the page running its way. Only for the two in it, and only for heavies (see ImpactFrames.hit).
+ * fist or the foot, big, on the way it really took, its streaks behind it, and every line on the page running its way. A body going
+ * into the ground or a wall has its own (`crash`): the face of it cracked where they hit, spikes of it thrown up, them a black shape in the middle. Only for the two in it, and only for heavies (see ImpactFrames.hit).
  */
 final class Frames {
     private Frames() {}
@@ -51,6 +52,47 @@ final class Frames {
         hot = mine ? 0xFF7A2E : 0x5AA9FF;
         path(pos, mine);
         hint = null;
+        if (head == 3) {
+            crashed = now;
+            beats = 5;
+            force = MathHelper.clamp(strength, 0.7f, 1.4f);
+        }
+    }
+
+    /** A body's gone into the ground or a wall, going this way: what's hit is found from there. (Not again for every bounce.) */
+    static void crash(Vec3d body, Vec3d going, float strength, boolean mine) {
+        long now = Util.getMeasuringTimeMs();
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (now - crashed < 1800 || KataCam.wallHit != null && Math.abs(going.y) > 0.7 || mc.world == null || going.lengthSquared() < 1e-6) return;
+        if (now - at < 170) { // (the blow that sent them has its beat first, then this is the next picture)
+            hold(body, going, strength, mine, now);
+            return;
+        }
+        // (nowhere on the screen, and not your own eyes that went into it: nothing to draw)
+        Vec3d r = body.subtract(mc.gameRenderer.getCamera().getPos());
+        if (!mc.options.getPerspective().isFirstPerson() && turned.transformPosition(new org.joml.Vector3f((float) r.x, (float) r.y, (float) r.z)).z > -0.6f) {
+            hold(body, going, strength, mine, now); // (the view may still be on its way round to it)
+            return;
+        }
+        next = null;
+        at = -10_000;
+        from(going);
+        ImpactFrames.crash(body, strength, mine ? ImpactFrames.ATTACKER : ImpactFrames.VICTIM);
+    }
+
+    private static void hold(Vec3d body, Vec3d going, float strength, boolean mine, long now) {
+        if (next != null) return;
+        asked = now;
+        next = () -> crash(body, going, strength, mine);
+    }
+
+    /** The face they went into, from the middle of them and on the way they were going. */
+    private static void face(MinecraftClient mc, Vec3d body, Vec3d going) {
+        var hit = mc.world.raycast(new net.minecraft.world.RaycastContext(body.subtract(going.multiply(0.4)), body.add(going.multiply(2)),
+            net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, mc.player));
+        boolean found = hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS;
+        into = found ? hit.getPos() : body.add(going.multiply(0.3));
+        out = found ? Vec3d.of(hit.getSide().getVector()) : going.multiply(-1);
     }
 
     // ---- the blow itself: where it came from, so it can be seen coming
@@ -62,8 +104,14 @@ final class Frames {
     private static final int POINTS = 8;
     private static final Vec3d[] way = new Vec3d[POINTS];
     private static Vec3d along = new Vec3d(0, 0, 1), hint;
-    /** 0 nothing to draw at the head of it (a body thrown), 1 a fist, 2 a foot. */
+    /** 0 nothing to draw at the head of it, 1 a fist, 2 a foot, 3 a whole body (gone into what faces `out`, at `into`). */
     private static int head;
+    private static Vec3d into = Vec3d.ZERO, out = new Vec3d(0, 1, 0);
+    private static float force;
+    private static long crashed = -10_000;
+    /** One waiting to be drawn, and since when. */
+    static Runnable next;
+    private static long asked;
 
     /** Every frame of a strike going out: where its fist or foot is. */
     static void strike(int id, Vec3d tip, boolean leg) {
@@ -90,9 +138,11 @@ final class Frames {
         java.util.List<Vec3d> back = new java.util.ArrayList<>();
         head = 0;
         MinecraftClient mc = MinecraftClient.getInstance();
-        // (hit straight into a wall: it's the fist that's seen, not the wall)
-        if (hint != null && STRIKES.values().stream().anyMatch(q -> !q.isEmpty() && now - q.peekLast().time < 260 && q.peekLast().at.squaredDistanceTo(pos) < 5)) hint = null;
-        if (hint == null) {
+        if (hint != null) {
+            head = 3;
+            face(mc, pos, hint);
+            back.add(into);
+        } else {
             Integer who = null;
             double best = 9;
             for (var s : STRIKES.entrySet()) {
@@ -185,6 +235,24 @@ final class Frames {
         block("Fist", tip, side.multiply(leg ? 0.19 : 0.26), up.multiply(leg ? 0.35 : 0.25), go.multiply(leg ? 0.12 : 0.25));
         block("Arm", tip.subtract(go.multiply(leg ? 1.0 : 1.2)).subtract(leg ? up.multiply(0.2) : Vec3d.ZERO), side.multiply(leg ? 0.17 : 0.2), up.multiply(leg ? 0.17 : 0.2), go.multiply(0.95));
         program.getUniformOrDefault("Lens").set(wide, focal);
+        if (head == 3) {
+            org.joml.Vector3f a = turned.transformPosition(new org.joml.Vector3f((float) (into.x - cam.x), (float) (into.y - cam.y), (float) (into.z - cam.z)));
+            org.joml.Vector3f n = turned.transformDirection(new org.joml.Vector3f((float) out.x, (float) out.y, (float) out.z));
+            boolean eyes = mc.options.getPerspective().isFirstPerson() && hot == 0x5AA9FF;
+            if (a.z > -0.6f && !eyes) { // (the view's turned away from it: over)
+                at = -10_000;
+                a.z = -0.6f;
+                force = 0.01f;
+            }
+            if (eyes) { // (your own eyes went into it: it's the view that cracks)
+                a.set(0, 0, -1.4f);
+                n.set(0, 0, 1);
+            }
+            program.getUniformOrDefault("Hit").set(a.x, a.y, a.z, force);
+            program.getUniformOrDefault("Out").set(n.x, n.y, n.z, (float) (at / 11 % 53));
+            program.getUniformOrDefault("Blow").set(a.x / -a.z * wide, a.y / -a.z * focal, 3f, 0f); // (every line on the page runs to the place)
+            return;
+        }
         if (keep < 0.5f) program.getUniformOrDefault("Blow").set(cx, cy, look < MANGA && t > 2 ? 0f : head, 0f);
         else program.getUniformOrDefault("Blow").set(v[28] + (mx - v[28]) * keep, v[29] + (my - v[29]) * keep, look < MANGA && t > 2 ? 0f : head, 0f);
     }
@@ -247,6 +315,10 @@ final class Frames {
 
     /** Over the world, under the HUD. */
     static void render(MinecraftClient mc) {
+        if (next != null && KataCam.wallHit == null && Util.getMeasuringTimeMs() - at >= 170) {
+            if (Util.getMeasuringTimeMs() - asked > 420 || Util.getMeasuringTimeMs() - crashed < 1800) next = null;
+            else next.run();
+        }
         long t = Util.getMeasuringTimeMs() - at;
         if (look == NONE || program == null || t >= (long) beats * BEAT || mc.player == null || mc.options.hudHidden) return;
         Framebuffer main = mc.getFramebuffer();
@@ -262,7 +334,7 @@ final class Frames {
         program.getUniformOrDefault("Look").set((float) look, (float) beat, 1f, (float) ((at / 7 + beat * 13) % 97));
         program.getUniformOrDefault("Spot").set(o[0] / mc.getWindow().getScaledWidth(), 1 - o[1] / mc.getWindow().getScaledHeight(), (float) w, (float) h);
         program.getUniformOrDefault("Hot").set((hot >> 16 & 255) / 255f, (hot >> 8 & 255) / 255f, (hot & 255) / 255f);
-        if (look >= MANGA) bodies(mc);
+        if (look >= MANGA || head == 3) bodies(mc);
         coming(mc);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);

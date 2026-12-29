@@ -9,10 +9,12 @@ uniform vec3 Hot;
 uniform mat4 Body0; uniform mat4 Body1; uniform mat4 Body2; uniform mat4 Body3; uniform mat4 Body4; uniform mat4 Body5;
 uniform float Size0; uniform float Size1;
 // The way the blow came, eight points of it (where, half its thickness, there or not), the last the fist; and where lines
-// running its way meet, and what's at the head of it (0 nothing, 1 a fist, 2 a foot).
+// running its way meet, and what's at the head of it (0 nothing, 1 a fist, 2 a foot, 3 a whole body, into the ground or a wall).
 uniform mat4 Way0; uniform mat4 Way1; uniform vec4 Blow;
 // The fist and the arm behind it, solid (from the eye's space into a cube one either way), and the lens they're seen through.
 uniform mat4 Fist; uniform mat4 Arm; uniform vec2 Lens;
+// What a body's hit: where, and which way that faces (both from the eye), and how hard.
+uniform vec4 Hit; uniform vec4 Out;
 in vec2 uv;
 out vec4 fragColor;
 
@@ -152,15 +154,73 @@ float spall(vec2 p) {
     return step(f, 1.0 - r / far) * step(0.5, Look.y);
 }
 
+// The ground (or the wall) giving, where they went into it: cracks run out over the face of it as it really lies, a ring of it broken loose. (blocks)
+float cracks(float fat) {
+    vec3 n = normalize(Out.xyz), d = vec3(here() / Lens, -1.0);
+    float down = dot(d, n);
+    if (down > -0.02) return 0.0;                                              // (seen from the front of it only)
+    float t = dot(Hit.xyz, n) / down;
+    if (t < 0.05) return 0.0;
+    vec3 q = d * t - Hit.xyz, a = normalize(cross(n, abs(n.y) < 0.85 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), b = cross(n, a);
+    vec2 p = vec2(dot(q, a), dot(q, b));
+    float r = length(p), turn = atan(p.y, p.x) / 6.2831853 + 0.5, grow = min(1.0, 0.45 + 0.4 * Look.y), on = 0.0;
+    fat += r * 0.004;
+    for (int i = -1; i <= 1; i++) {
+        float c = mod(floor(turn * 13.0) + float(i) + 13.0, 13.0), h = hash(c * 3.3 + Out.w), far = (1.0 + 2.1 * h * h) * Hit.w * grow;
+        // (each its own way out, in straight bits with a corner between them)
+        float k = r * 3.2 + h * 5.0, j = floor(k), bend = mix(hash(j * 1.7 + c * 9.1 + Out.w), hash((j + 1.0) * 1.7 + c * 9.1 + Out.w), fract(k)) - 0.5;
+        float mid = (c + 0.5 + 0.7 * (h - 0.5)) / 13.0, off = turn - mid; off -= floor(off + 0.5);
+        float side = off * 6.2831853 * r - bend * 0.36 * min(1.0, r * 2.0), left = 1.0 - r / far;
+        if (left > 0.0) on = max(on, step(abs(side), 0.075 * left + fat));
+        // (and one off the side of it)
+        float out_ = r - far * 0.4, twig = side - (h < 0.5 ? -1.0 : 1.0) * out_ * 0.75;
+        if (out_ > 0.0 && out_ < far * 0.32) on = max(on, step(abs(twig), 0.035 * (1.0 - out_ / (far * 0.32)) + fat));
+    }
+    for (int i = 0; i < 2; i++) {
+        float c = floor(turn * 17.0 + float(i) * 0.4), at = (0.42 + 0.62 * float(i)) * Hit.w * grow * (0.88 + 0.24 * hash(c + float(i) * 31.0 + Out.w));
+        on = max(on, step(abs(r - at), 0.028 + fat) * step(0.42, hash(c * 7.1 + Out.w + float(i))));
+    }
+    return max(on, step(r, (0.2 + 0.1 * hash(floor(turn * 9.0) + Out.w)) * grow + fat));
+}
+
+// And what comes up off it: spikes of it, out of the place, away from the face they went into.
+float burst(vec2 p) {
+    vec3 up = Hit.xyz + normalize(Out.xyz) * 0.6;
+    vec2 at = Hit.xy / -Hit.z * Lens, to = up.xy / -min(up.z, -0.2) * Lens - at;
+    float size = Lens.y / -Hit.z, lean = length(to) / max(size, 1e-4);
+    vec2 d = lean < 0.05 ? vec2(0.0, 1.0) : normalize(to), q = p - at;
+    float a = atan(dot(q, vec2(-d.y, d.x)), dot(q, d)), c = floor(a * 6.0), f = abs(fract(a * 6.0) - 0.5) * 2.0, grow = min(1.0, 0.55 + 0.25 * Look.y);
+    float open_ = mix(1.0, smoothstep(-0.25, 0.5, cos(a * 0.95)), min(1.0, lean * 2.5));
+    float far = (0.3 + 1.2 * hash(c * 2.3 + Out.w + floor(Look.y * 0.5) * 3.0)) * min(size * 0.8, 0.3) * open_ * grow * Hit.w, r = length(q);
+    return step(f, 0.85 * (1.0 - r / max(far, 1e-4))) * step(Look.y, 3.5);
+}
+
+vec3 crash(vec3 o, vec3 mark, vec3 line, vec3 skin) {
+    vec3 lit = dot(mark, vec3(1.0)) > dot(skin, vec3(1.0)) ? mark : skin, dark = line;
+    if (dot(dark, vec3(1.0)) > dot(lit, vec3(1.0)) - 0.9) dark = mark;
+    vec2 p = here(); float b = bodies(), clear_ = step(0.03, b);
+    o = mix(o, lit, cracks(0.03) * clear_);
+    o = mix(o, dark, cracks(0.0) * clear_);
+    float up = burst(p);
+    o = mix(o, dark, burst(p + vec2(0.005, -0.007)) * clear_);
+    o = mix(o, lit, up * clear_);
+    // Them: a flat black shape with a hard edge of light, the moment they hit; then drawn in again.
+    o = mix(o, lit, step(abs(b - 0.03), 0.035));
+    if (Look.y < 1.5) o = mix(o, dark, step(b, 0.0));
+    else o = mix(o, dark, step(b, 0.0) * hatch(0.35));
+    return o;
+}
+
 // All of it, laid over a drawing: strips, then what it throws up, then the fist on top.
 vec3 blow(vec3 o, vec3 mark, vec3 line, vec3 skin) {
+    if (Blow.z > 2.5) return crash(o, mark, line, skin);
+    if (Blow.z < 0.5) return o;                                                // (nothing seen coming: no streak out of nowhere)
     vec2 p = here(), sw = sweep(p);
     o = mix(o, line, sw.y);
     o = mix(o, mark, sw.x);
-    float sp = spall(p) * step(0.5, Blow.z);
-    o = mix(o, line, max(sp, spall(p + vec2(0.006, -0.006)) * step(0.5, Blow.z)));
+    float sp = spall(p);
+    o = mix(o, line, max(sp, spall(p + vec2(0.006, -0.006))));
     o = mix(o, mark, sp);
-    if (Blow.z < 0.5) return o;
     if (max(solid(Fist, 0.085).x, solid(Arm, 0.085).x) > 0.0) o = mark;     // light round it, ink round that, then itself
     if (max(solid(Fist, 0.045).x, solid(Arm, 0.045).x) > 0.0) o = line;
     vec4 a = solid(Fist, 0.0), b = solid(Arm, 0.0);
