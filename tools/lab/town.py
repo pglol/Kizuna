@@ -266,13 +266,25 @@ def opening(a):
         n, c = k.split(':'); a.type('/aura ' + n); a.type('/aura ' + c); a.wait(0.3); MARKS.append(('open ' + n, time.time()))
         a.down('side'); a.wait(1.3); a.tap('v', s=0.4, then=0); a.wait(2.4); a.tap('v', s=0.4, then=0); a.wait(1.6); a.up('side'); a.wait(1.2)
     camera()
+def reach(a):
+    """Every aura with someone stood near: held out in a burst over them, then only worn."""
+    if os.environ.get("WASON"): a.tap("v", s=0.4, then=0.6)  # (one was left out by the last run)
+    go(-43.4, 64, 0.5, -90, 6); say('kata dummies clear', D + 'summon kata_core:dummy -41.2 64 0.1', D + 'summon kata_core:dummy -42.0 64 2.2'); a.wait(2); camera(-1.7, 2.6, 4.0); a.wait(0.5)
+    for k in (os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split():
+        n, c = k.split(':'); a.type('/aura ' + n); a.type('/aura ' + c); a.wait(0.3); MARKS.append(('reach ' + n, time.time()))
+        a.down('v'); a.wait(2.4); a.up('v'); a.wait(4.2); a.tap('v', s=0.4, then=0.5)
+    say('kata dummies clear'); camera()
 def push(a):
     """Every aura let out with the key held on: it pours out, settles, and rests when it's let go."""
-    go(-43.4, 64, 0.5, -90, 6); a.wait(3); camera(-1.2, 0.6, 3.4); a.wait(0.5)
+    go(-43.4, 64, 0.5, -90, 6); a.wait(3); camera(-1.6, 1.0, 5.6); a.wait(0.5)
     for k in (os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split():
         n, c = k.split(':'); a.type('/aura ' + n); a.type('/aura ' + c); a.wait(0.3); MARKS.append(('push ' + n, time.time()))
         a.down('v'); a.wait(4.2); a.up('v'); a.wait(1.4); a.tap('v', s=0.4, then=0.9)
     camera()
+def sense(a):
+    """A burst in the school yard, by the ones who stand about there: they stop, look, and back away; and once let go of, there's no more of it."""
+    go(-66.5, 64, -56.5, -60, 6); a.wait(4); camera(-2.5, 1.4, 6.5); a.wait(1.5); a.type('/aura void'); a.type('/aura violet'); a.wait(0.3); MARKS.append(('sense', time.time()))
+    a.down('v'); a.wait(4.5); a.up('v'); a.wait(2.5); camera()
 def bow(a):
     """A bow, seen from the front."""
     go(-43.5, 64, 0.5, 180, 5); a.wait(1.0); a.tap('v'); a.wait(2.6)
@@ -370,6 +382,43 @@ def city(a):
     say('gamemode spectator LabA'); a.wait(0.3)
     for v in VIEWS: go(*v); a.wait(1.5)
     say('gamemode survival LabA'); go(*STREET)
+# Every way up and over that TownWays lays, one look each.
+WAYS = [(-85, 112, -92, 135, 25), (-99, 66, -118, 110, -5), (-98, 88, -92, 180, 5), (104, 98, -118, 180, 12), (-99, 70, -124, 180, 0), (100, 69, -40, 180, 0), (-170, 70, -99, 90, 0), (55, 70, -99, 90, 0), (-98, 66, -187, -90, 0), (-86, 65, -188.5, 80, -35), (-74, 190, -172, 135, 25),
+        (-18, 74, 3, 33, 5), (193, 74, -159, 129, 5), (167, 72, -57, 129, 5), (121, 71, 59, -129, 5), (-1, 71, -73, -129, 0), (-101, 73, -39, -129, 5), (-145, 74, -125, 143, 5), (-82, 67, -173, -90, 10), (-116, 66, -121, 100, 0), (-60, 150, -60, 140, 25)]
+def ways(a):
+    say('gamemode spectator LabA'); a.wait(0.3)
+    for v in WAYS: go(*v); a.wait(1.4)
+    say('gamemode survival LabA'); go(*STREET)
+# Your Look, as a player would go through it: MENU is where to click, in the window's own pixels ("x,y x,y ...").
+def menu(a):
+    import ctypes
+    go(*STREET); a.wait(1); a.tap('esc', then=1.5); MARKS.append(('menu', time.time())); l, t = a.rect()[:2]
+    for at in os.environ.get('MENU', '').split():
+        x, y = map(int, at.split(',')); ctypes.windll.user32.SetCursorPos(l + x, t + y); a.wait(.25); a.tap('left', then=1.2)
+    a.wait(.5); a.tap('esc', then=.6)
+# Each kind of soul asleep in the chest, close to, in Focus; then a colour changed while the other one watches (one of the newer ones: aqua), out and in view again.
+def souls(a):
+    go(*STREET); a.wait(1)
+    for s in 'blaze shroud night cinder storm void infinity dragon bloom'.split():
+        a.type('/aura ' + s); a.type('/aura ' + dict(x.split(':') for x in os.environ.get('AURAS', '').split() if ':' in x).get(s, 'gold')); MARKS.append(('soul ' + s, time.time())); a.tap('side', then=2.0)
+def tints(a):
+    go(*STREET); a.wait(1); camera(-1.4, 0.4, 3.2); a.type('/aura shroud'); a.type('/aura gold'); a.tap('v', s=.4, then=1.2)
+    for c in ('aqua', 'venom', 'midnight', 'ink'): a.type('/aura ' + c); MARKS.append((c, time.time())); a.wait(1.2)
+    say('execute as LabB run spectate', D + 'tp LabB 300 200 300'); a.wait(2.5); bring(); MARKS.append(('back', time.time())); a.wait(1.5); a.tap('v', s=.1, then=.5); camera()
+# Up everything, really climbed: from its foot, forward held, till they're on top of it.
+def climbs(a):
+    camera(-3, 2, 4)
+    def up(name, frm, yaw, there, most, then=()):
+        go(*frm, yaw, 0); a.wait(1.2); bring(frm); past(a, lambda p: abs(p[0] - frm[0]) + abs(p[2] - frm[2]) < 1.5, 2); MARKS.append((name, time.time())); a.tap('f', then=.4) if then else None; a.down('w'); ok = past(a, there, most); a.release(); a.wait(.5); j = where(); print(name, 'OK' if ok and there(j) else 'MISSED', [round(v, 1) for v in j], flush=True)
+    only = os.environ.get('CLIMBS', '').split(); r = lambda n: not only or n in only
+    if r('gym'): up('gym', (10.5, 64, -82.5), -90, lambda p: p[1] > 74.9 and p[0] > 11, 9)
+    if r('hut'): up('hut', (-158.5, 96, -187.5), 90, lambda p: p[1] > 103.9 and p[0] < -160.2, 8)
+    if r('plant'): up('plant', (-163.2, 64, -186.5), -90, lambda p: p[0] > -160, 4, True)
+    if r('scaffold'): up('scaffold', (-133.5, 64, -116.5), -90, lambda p: p[1] > 67.9 and p[0] > -133, 5)
+    if r('hoist'): up('hoist', (-109.5, 96, -129.5), -90, lambda p: p[1] > 103.9, 8)
+    if r('steel'): up('steel', (-124.5, 84, -126.5), 90, lambda p: p[1] > 87.9 and p[0] < -125, 5)
+    if r('bridge'): leg(a, 'bridge', (-115, 64, -136.5), -90, [], lambda p: p[0] > -95 and p[1] > 68.9, 6)
+    camera()
 # The other screen brought along to where LabA has gone (a watcher more than a few chunks off loses the camera it rides).
 def bring(at=None):
     x, y, z = at or where() or STREET; say('execute as LabB run spectate', D + f'tp LabB {x} {y + 2} {z + 3}'); time.sleep(2); say(D + 'spectate @e[tag=cam,limit=1] LabB'); time.sleep(.4)
@@ -451,7 +500,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
@@ -468,7 +517,7 @@ def main(run, names):
     P = [play.Player(int((lab.LAB / n / 'pid').read_text())) for n in ('LabA', 'LabB')]; a, b = P; OTHER[:] = [b]
     play.place(a, 0, 360); play.place(b, 1280, 360); camera(); clean(); go(*STREET)
     say(D + 'gamerule doDaylightCycle false', D + 'time set 6000', 'gamerule doDaylightCycle false', 'time set 6000', 'weather clear 1000000', 'gamerule sendCommandFeedback false', 'gamemode adventure LabA', 'gamemode spectator LabB', D + 'kill @e[tag=cam]', D + f'summon item_display {STREET[0]} 66 {STREET[2] - 3} {{teleport_duration:3,Tags:["cam"]}}', D + f'tp LabB {STREET[0]} 66 {STREET[2] - 3}')
-    time.sleep(1.5); say(D + 'spectate @e[tag=cam,limit=1] LabB'); session.clear_menu(b); a.enter(); session.clear_menu(a); say('kata aura give LabA all'); say(D + 'fill -50 64 3 -38 68 3 air'); marks, why = [], None
+    time.sleep(1.5); say(D + 'spectate @e[tag=cam,limit=1] LabB'); session.clear_menu(b); a.enter(); session.clear_menu(a); say('kata aura give LabA all'); say(D + 'fill -50 64 3 -38 68 3 air'); [a.type('/kfx frames ' + os.environ['FRAMES']) for _ in (0,) if 'FRAMES' in os.environ]; marks, why = [], None
     try:
         with play.Recorder(P, out / 'raw.mp4') as r:
             session.trace('start'); a.wait(0.3)

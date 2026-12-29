@@ -8,7 +8,7 @@ Sixteen city blocks, four by four, north at the top.
 
 | | West | | | East |
 |---|---|---|---|---|
-| **North** | Downtown: offices, the parking garage | Old centre, west half: Kizuna Tower | Old centre, east half: home, over the ramen shop | Ishikawa Logistics: warehouse and yard |
+| **North** | Downtown: offices, the parking garage, the building site | Old centre, west half: Kizuna Tower | Old centre, east half: home, over the ramen shop | Ishikawa Logistics: warehouse and yard |
 | | Kaze neighbourhood | **Kizuna Academy** | Its sports field | Onoda Steelworks |
 | | Tora neighbourhood | **The Budokan** | Shopping streets round the park | Rail yard |
 | **South** | Ishi neighbourhood | Kumo neighbourhood | Ryu neighbourhood | Hana neighbourhood |
@@ -17,11 +17,11 @@ The school and the Budokan sit in the middle, so every story sets out from there
 
 ## Whose streets they are
 
-The Runners' building site (see the lore) went when the old centre was built over that block. They need a place of their own again.
+The Runners have their building site back: Nakamura Construction's, downtown's south-east corner (measures and ways up: `KIZUNA_MAP.md`).
 
 | Ground | Crew | What they're like to meet | How you get about there |
 |---|---|---|---|
-| Roofs of the old centre | Kaze Runners | They race you before they fight you | Height, gaps, chains |
+| The building site, and the roofs of the old centre | Kaze Runners | They race you before they fight you | Height, gaps, chains |
 | Steelworks, the street beside it | Tetsu | They stand in front of you and hit hard | Catwalks, machines, tight floors |
 | Warehouse, rail yard | Sabi | More of them than you saw | Cover, stacked crates, wagons, ways round the back |
 | Park, shopping street | The Lilies | They talk first; others do the hitting | In the open, with people watching |
