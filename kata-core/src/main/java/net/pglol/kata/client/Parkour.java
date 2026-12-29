@@ -2519,6 +2519,7 @@ public final class Parkour {
         }
         airVel = v;
         p.setVelocity(v);
+        sentOff = true;
         combatDown = true; // a fight's knockdown: up again quickly
         combatFlight = 40; // and a wall in the way stops you dead against it
         knockVel = v;
@@ -2535,6 +2536,8 @@ public final class Parkour {
     // ---- stuck against a wall you were knocked into ----
 
     private static int combatFlight, splatEnd, embedT;
+    /** Just knocked flying: the speed you have is the body's already (it starts out with it), not another blow on top. */
+    private static boolean sentOff;
 
     /** Slammed into the ground by a hold: stuck in it once the body hits it. */
     static void embed() {
@@ -3088,6 +3091,10 @@ public final class Parkour {
                 // Any sideways speed here came from outside (we hold it at zero): a hit while you're down.
                 // It goes into the body, which goes flying again.
                 Vec3d hitV = p.getVelocity();
+                if (r != null && sentOff) {
+                    sentOff = false;
+                    hitV = Vec3d.ZERO;
+                }
                 // (Dragged: that's the server pulling you along to the hand that holds you, not a hit; the
                 // body hangs from the hand already, and kicking it every tick would spin it.)
                 if (r != null && hitV.horizontalLengthSquared() > 0.02 && !Grip.dragged()) {
