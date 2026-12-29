@@ -56,7 +56,7 @@ public final class Focus {
     /** How far it reaches, how fast it goes (blocks, a second), how long it's kept up after the last pulse (seconds). */
     /** How far an ordinary soul is felt through a wall (blocks). */
     private static final double SOUL = 11;
-    private static final float REACH = 32, SPEED = 21, LAST = 4.6f, AGAIN = 2.1f;
+    private static final float REACH = 32, SPEED = 21, LAST = 6.5f, AGAIN = 2.1f;
 
     private static KeyBinding key;
     private static ShaderProgram program;
@@ -119,7 +119,7 @@ public final class Focus {
     }
 
     /** In it now (whatever else is written on the screen about things lying around stays out of its way). */
-    static boolean deep() {
+    public static boolean deep() {
         return dusk > 0.3f;
     }
 
@@ -153,6 +153,11 @@ public final class Focus {
         return new float[] {(c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f};
     }
 
+    /** How flooded it is with somebody's (0..1), from where (from the eye), in what colours. */
+    private static float flood;
+    private static Vec3d flooding = Vec3d.ZERO;
+    private static int[] dyes = {0, 0};
+
     /** Over the finished world, under everything on the screen. */
     public static void render(float td) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -166,6 +171,8 @@ public final class Focus {
             dusk = 0;
             return;
         }
+        // What's found comes up with it and is gone as it ends, not after.
+        showing = MathHelper.clamp(showing + (on && t < LAST - 0.55f ? 2.2f : -1.8f) * dt, 0, 1);
         if (program == null || !caught || mc.player == null || mc.world == null) return;
         caught = false;
         float wave = t * SPEED;
@@ -190,6 +197,30 @@ public final class Focus {
         float[] low = rgb(mix(Spirit.BODY[tint], 0x18204A, 0.62f)), high = rgb(mix(Spirit.BODY[tint], Spirit.EDGE[tint], 0.6f));
         program.getUniformOrDefault("Low").set(low[0], low[1], low[2]);
         program.getUniformOrDefault("High").set(high[0], high[1], high[2]);
+        // Somebody's aura forced out: open to it as this is, it comes in like the light at the end of a tunnel.
+        Vec3d source = Vec3d.ZERO;
+        double most = 0;
+        int dye = 0, bright = 0;
+        for (var e : mc.world.getPlayers()) {
+            double shine = e == mc.player ? 0 : Spirit.it.shine(e.getId());
+            if (shine <= 0.01) continue;
+            double far = e.distanceTo(mc.player), k = Math.min(0.96, 0.72 * shine * Math.pow(MathHelper.clamp(1.04 - far / (REACH * Math.sqrt(Math.max(1, shine))), 0, 1), 1.5));
+            if (k <= most) continue;
+            most = k;
+            source = chest(e, td).subtract(cam);
+            int c = MathHelper.clamp(Look.of(e, Look.TINT), 0, Spirit.BODY.length - 1);
+            dye = Spirit.BODY[c];
+            bright = mix(Spirit.EDGE[c], 0xFFFFFF, 0.35f);
+        }
+        flood += (float) ((most - flood) * (1 - Math.exp(-dt * (most > flood ? 14 : 2.6))));
+        if (most > 0) {
+            flooding = source;
+            dyes = new int[] {dye, bright};
+        }
+        float[] d0 = rgb(dyes[0]), d1 = rgb(dyes[1]);
+        program.getUniformOrDefault("Flood").set((float) flooding.x, (float) flooding.y, (float) flooding.z, flood < 0.01f ? 0 : flood * dusk);
+        program.getUniformOrDefault("Dye").set(d0[0], d0[1], d0[2]);
+        program.getUniformOrDefault("Bright").set(d1[0], d1[1], d1[2]);
         float[] at = new float[32], hue = new float[32];
         java.util.Arrays.fill(at, -1);
         ANSWERS.removeIf(a -> now - a.time > 1_200_000_000L);
@@ -235,7 +266,11 @@ public final class Focus {
         view.identity();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        for (Runnable r : found) r.run();
+        if (showing > 0) for (Runnable r : found) {
+            fade(1);
+            r.run();
+        }
+        RenderSystem.setShaderColor(1, 1, 1, 1);
         view.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.restoreProjectionMatrix();
@@ -243,9 +278,41 @@ public final class Focus {
         RenderSystem.enableCull();
     }
 
+    /** How much of what's found shows (0..1, evenly). */
+    private static float showing;
+
+    /** So much of what's drawn next, of what's showing at all. */
+    private static void fade(float k) {
+        float a = showing * MathHelper.clamp(k, 0, 1);
+        RenderSystem.setShaderColor(1, 1, 1, Math.max(0.004f, a * a * (3 - 2 * a)));
+    }
+
     private static void draw(Pixels px, Vec3d mid, int crest, float alpha) {
         var b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         px.draw(b, turned, mid, crest, alpha);
+        var built = b.endNullable();
+        if (built != null) BufferRenderer.drawWithGlobalProgram(built);
+    }
+
+    /**
+     * As draw, inside someone: turned as their chest is, their size, and no deeper than they are (a body's only a quarter
+     * of a block through). `out` (0..1): how far it's on its way out of them, and its own shape again.
+     */
+    private static void within(LivingEntity e, float td, Pixels px, Vec3d mid, int crest, double out) {
+        Vec3d[] j = joints(e, td);
+        Vec3d up = j[Ragdoll.NECK].subtract(j[Ragdoll.PELVIS]), across = j[Ragdoll.RS].subtract(j[Ragdoll.LS]);
+        if (up.lengthSquared() < 1e-4 || across.lengthSquared() < 1e-4) {
+            draw(px, mid, crest, 1);
+            return;
+        }
+        up = up.normalize();
+        across = across.subtract(up.multiply(across.dotProduct(up))).normalize();
+        Vec3d deep = across.crossProduct(up);
+        double k = ease(out), size = e.getHeight() / 1.8, a = MathHelper.lerp(k, 0.8 * size, 1), d = MathHelper.lerp(k, 0.42 * size, 1);
+        Matrix4f m = new Matrix4f(turned).mul(new Matrix4f((float) (across.x * a), (float) (across.y * a), (float) (across.z * a), 0, (float) (up.x * a), (float) (up.y * a), (float) (up.z * a), 0,
+            (float) (deep.x * d), (float) (deep.y * d), (float) (deep.z * d), 0, 0, 0, 0, 1));
+        var b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        px.draw(b, m, new Vec3d(mid.dotProduct(across) / a, mid.dotProduct(up) / a, mid.dotProduct(deep) / d), crest, 1);
         var built = b.endNullable();
         if (built != null) BufferRenderer.drawWithGlobalProgram(built);
     }
@@ -324,6 +391,11 @@ public final class Focus {
                     long id = e.getUuid().getMostSignificantBits();
                     tint = (int) (Pixels.hash(id) * Spirit.BODY.length);
                     style = (int) (Pixels.hash(id + 9) * 5);
+                    int[] own = Spirit.it.leak(e.getId());
+                    if (own != null) {
+                        style = own[0];
+                        tint = own[1];
+                    }
                 }
                 Vec3d mid = l.getLerpedPos(td).add(0, l.getHeight() * 0.6, 0);
                 // A soul comes through walls, so far: a bigger one from further (someone strong, something huge, an aura let out).
@@ -480,6 +552,7 @@ public final class Focus {
     }
 
     private static void soul(LivingEntity e, Vec3d mid, Vec3d cam, int style, int c, boolean kata, float k, double t, float td) {
+        fade(k / 0.7f);
         Vec3d[] about = new Vec3d[1];
         Pixels show = Spirit.it.show(e.getId(), about);
         if (show != null) draw(show, about[0].subtract(cam), -1, 1);
@@ -488,7 +561,8 @@ public final class Focus {
         double open = Spirit.it.open(e.getId());
         Vec3d[] stood = new Vec3d[1];
         int[] top = new int[1];
-        if (open >= 1 && Spirit.it.again(e.getId(), p -> draw(p, stood[0].subtract(cam), top[0], 1), stood, top)) return;
+        if (Spirit.it.leak(e.getId()) != null) Spirit.it.again(e.getId(), p -> draw(p, stood[0].subtract(cam), top[0], 1), stood, top);
+        else if (open >= 1 && Spirit.it.again(e.getId(), p -> draw(p, stood[0].subtract(cam), top[0], 1), stood, top)) return;
         Pixels px = mid.distanceTo(cam) > 13 ? COARSE : FINE;
         px.clear();
         int body = style == Spirit.NIGHT ? 0x1C1430 : Spirit.BODY[c], light = mix(Spirit.BODY[c], Spirit.EDGE[c], 0.6f), hot = mix(Spirit.EDGE[c], 0xFFFFFF, 0.6f);
@@ -529,13 +603,15 @@ public final class Focus {
                     }
                 }
             }
-            draw(px, from.subtract(cam), style == Spirit.NIGHT ? light : -1, 1);
+            within(e, td, px, from.subtract(cam), style == Spirit.NIGHT ? light : -1, Math.min(1, o * 3));
             if (out || left > 0) return;
         }
         double r = 0.1 * (0.75 + 0.25 * (1 - hurt)) * (1 + 0.14 * beat * miss) * Math.max(0.3, in);
+        if (e instanceof net.pglol.kata.Dummy d && d.nerve() > 0.1f && in > 0.6) egg(px, r, body, light, hot, t, d.nerve(), beat * miss, e.getId());
         cup(px, style, r, body, light, hot, t + e.getId(), in, e.getId());
         core(px, style, r, body, light, hot, t + e.getId());
-        draw(px, seat.subtract(cam), style == Spirit.NIGHT ? light : -1, 1);
+        if (kata) within(e, td, px, seat.subtract(cam), style == Spirit.NIGHT ? light : -1, 0);
+        else draw(px, seat.subtract(cam), style == Spirit.NIGHT ? light : -1, 1);
     }
 
     /** One pixel of the aura on its way out of the chest, `o` of the way there (0..1): where it is by now, if it's out at all. */
@@ -602,6 +678,35 @@ public final class Focus {
      * What it's held in: a little bowl with a lip, like two hands put together, open at the top; it comes together first. It's made of
      * the same thing as what's in it, asleep: it does, small, what the aura does once it's out.
      */
+    /**
+     * Someone used to a fight: it's grown a shell, dark, and it's too much for it. Light stands in the cracks and comes out of
+     * them, more the nearer they are to a fight and the better they are at one: like an egg that's about to open.
+     */
+    private static void egg(Pixels px, double r, int body, int light, int hot, double t, double nerve, double beat, long id) {
+        double wide = 0.2, tall = 0.27, g = px.g, much = nerve * (0.75 + 0.25 * Math.sin(t * 2.3 + id)) + 0.35 * beat * nerve;
+        int shell = mix(body, 0x06040A, 0.72f), rows = (int) Math.ceil(tall * 2 / g);
+        for (int j = 0; j <= rows; j++) {
+            double u = 2.0 * j / rows - 1, y = u * tall, in = Math.sqrt(Math.max(0, 1 - u * u)) * wide * (u > 0 ? 1 - 0.22 * u : 1);
+            int round = Math.max(1, (int) (Math.PI * 2 * in / g * 1.25));
+            for (int i = 0; i < round; i++) {
+                double a = Math.PI * 2 * i / round;
+                // (cracks: two families of them, crossing, each wandering its own way)
+                double one = Math.abs(Math.sin(a * 1.5 + 2.2 * Math.sin(u * 4 + id) + id)), two = Math.abs(Math.sin(u * 4.6 + 1.4 * Math.sin(a * 2 + id * 0.7))), crack = Math.min(one * 0.8, two);
+                double x = Math.cos(a) * in, z = Math.sin(a) * in;
+                if (crack > 0.07 + 0.11 * much) {
+                    px.put(x, y - 0.02, z, crack < 0.13 + 0.16 * much ? mix(shell, light, 0.3f) : shell);
+                    continue;
+                }
+                px.put(x, y - 0.02, z, crack < 0.04 + 0.07 * much ? hot : light);
+                // Out through it, here and there, coming and going.
+                long own = id + (i / 2) * 131L + (j / 2) * 7919L;
+                double go = Math.max(0, Math.sin(t * (1.6 + 2 * Pixels.hash(own)) + 40 * Pixels.hash(own + 1))) * much;
+                if (Pixels.hash(own + 2) > 0.45) continue;
+                for (double q = g; q < 0.02 + 0.07 * go; q += g) px.put(x * (1 + q / wide), y * (1 + q / tall) - 0.02, z * (1 + q / wide), q < 0.05 ? hot : light);
+            }
+        }
+    }
+
     private static void cup(Pixels px, int style, double r, int body, int light, int hot, double t, double in, long id) {
         double wide = 0.17, g = px.g;
         int round = (int) (Math.PI * 2 * wide / g * 1.3);

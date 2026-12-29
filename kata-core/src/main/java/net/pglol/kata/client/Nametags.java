@@ -37,6 +37,7 @@ public final class Nametags {
         last = now;
         float td = mc.getRenderTickCounter().getTickDelta(true);
         Vec3d eye = cam.getPos();
+        boolean focus = Focus.deep(); // (Focus has names of its own: these stay out of their way)
         TextRenderer tr = mc.textRenderer;
         // Who's winding a strike up at you right now (their plate says so: see threat).
         Map<Integer, Fight.Threat> threats = new HashMap<>();
@@ -47,11 +48,11 @@ public final class Nametags {
             double d = at.distanceTo(eye);
             boolean mate = Fight.mate(e.getId()); // (yours: known from right across the mat)
             boolean see = mate ? !e.isInvisible() && !e.isSpectator() && d < 32 : !e.isInvisible() && !e.isSpectator() && (!e.isSneaking() && d < 10 || threats.containsKey(e.getId()) && d < 12);
-            float want = see ? MathHelper.clamp((float) ((mate ? 32 : 10) - d) / 4f, 0, 1) : 0;
+            float want = see && !focus ? MathHelper.clamp((float) ((mate ? 32 : 10) - d) / 4f, 0, 1) : 0;
             float a = SHOWN.getOrDefault(e.getId(), 0f);
-            a += (want - a) * (1 - (float) Math.exp(-dt / 0.35f));
+            a += (want - a) * (1 - (float) Math.exp(-dt / (focus ? 0.08f : 0.35f)));
             SHOWN.put(e.getId(), a);
-            if (a < 0.03f) continue;
+            if (a < 0.03f && !(focus && threats.containsKey(e.getId()))) continue; // (a blow on its way is told of, Focus or no)
 
             ms.push();
             ms.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);
@@ -78,7 +79,7 @@ public final class Nametags {
             float st = MathHelper.clamp(Fight.poise(e.getId()), 0, 1);
             quad(bg, m, lx0, 11.4f, lx1, 12.6f, -0.8f, argb(a * 0.4f, 0x3A3A3A));
             quad(bg, m, lx0, 11.4f, lx0 + lw * st, 12.6f, -1.6f, argb(a * 0.95f, st < 0.2f ? 0x9A9A9A : 0xFFF3CF));
-            tr.draw(name, -tw / 2f, 0, argb(a * 0.92f, Fight.nameColour(e.getId(), 0xF4ECE2)), false, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
+            if (a >= 0.03f) tr.draw(name, -tw / 2f, 0, argb(a * 0.92f, Fight.nameColour(e.getId(), 0xF4ECE2)), false, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
             threat(ms, vcp, tr, threats.get(e.getId()), x0, x1, a);
             ms.pop();
         }
@@ -94,14 +95,14 @@ public final class Nametags {
             boolean bar = !e.isInvisible() && d0 < 28 && (e.inFight() || hurtLately);
             float aware = AwarenessFx.level(e.getId());
             boolean lookedAt = (mc.targetedEntity == e && d0 < 10) || (aware > 0.05f && d0 < 24);
-            float want = bar || lookedAt || Fight.mate(e.getId()) || threats.containsKey(e.getId()) ? MathHelper.clamp((float) (28 - d0) / 6f, 0, 1) : 0;
+            float want = !focus && (bar || lookedAt || Fight.mate(e.getId()) || threats.containsKey(e.getId())) ? MathHelper.clamp((float) (28 - d0) / 6f, 0, 1) : 0;
             float a = SHOWN.getOrDefault(e.getId(), 0f);
-            a += (want - a) * (1 - (float) Math.exp(-dt / 0.25f));
+            a += (want - a) * (1 - (float) Math.exp(-dt / (focus ? 0.08f : 0.25f)));
             SHOWN.put(e.getId(), a);
             float bw0 = BARS.getOrDefault(e.getId(), 0f);
             bw0 += ((bar ? 1 : 0) - bw0) * (1 - (float) Math.exp(-dt / 0.2f));
             BARS.put(e.getId(), bw0);
-            if (a < 0.03f) continue;
+            if (a < 0.03f && !(focus && threats.containsKey(e.getId()))) continue; // (a blow on its way is told of, Focus or no)
             // Small, and kept a readable size further off; it sits wholly above the head (the plate's
             // height is allowed for at its size), never into the body.
             float sc = 0.016f * (float) Math.max(1, d0 / 12);
@@ -119,9 +120,9 @@ public final class Nametags {
             String mk = aware > 0.05f ? AwarenessFx.mark(e.getId()) : "";
             float mw = mk.isEmpty() ? 0 : tr.getWidth(mk) + 3;
             float nx = -(tw + mw) / 2f;
-            if (!mk.isEmpty())
+            if (!mk.isEmpty() && a >= 0.03f)
                 tr.draw(mk, nx, 0, argb(a * (0.45f + 0.55f * MathHelper.clamp(aware, 0, 1)), AwarenessFx.colorOf(e.getId())), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
-            tr.draw(name, nx + mw, 0, argb(a * 0.95f, Fight.nameColour(e.getId(), e.inFight() || AwarenessFx.alerted(e.getId()) ? 0xFFD6A0 : 0xF4ECE2)), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
+            if (a >= 0.03f) tr.draw(name, nx + mw, 0, argb(a * 0.95f, Fight.nameColour(e.getId(), e.inFight() || AwarenessFx.alerted(e.getId()) ? 0xFFD6A0 : 0xF4ECE2)), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
             if (bw0 > 0.03f) {
                 // A slim bar under the name (no numbers): health, and breath as a hairline under it.
                 float ba = a * bw0;

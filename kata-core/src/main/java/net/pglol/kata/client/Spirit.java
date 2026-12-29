@@ -70,6 +70,19 @@ public class Spirit {
         return 0;
     }
 
+    /**
+     * How hard it's shining just now, forced out of them all at once (0: it isn't; 1: as hard as anyone strong can; more, for
+     * whoever's beyond that). What a Focus open to it sees is flooded with it, the nearer the more.
+     */
+    public double shine(int id) {
+        return 0;
+    }
+
+    /** What gets away from someone who hasn't let it out, but can't keep it all in (for Focus only): its form and colour, or null for nobody like that. */
+    public int[] leak(int id) {
+        return null;
+    }
+
     public void skin(VertexConsumer vc, Matrix4f m, Vec3d cam, LivingEntity e, float td) { }
 
     public Pixels show(int id, Vec3d[] mid) {

@@ -99,18 +99,116 @@ public final class Pixels {
 
     /** `solid`: how much its sides are shaded (0: it's its own light). */
     public void draw(VertexConsumer vc, Matrix4f m, Vec3d mid, int crest, float alpha, float solid) {
+        draw(vc, m, mid, crest, alpha, solid, 0, 0, 0);
+    }
+
+    /** How far out to the side it goes at each height, as it's seen (see draw). */
+    private float[] wide = new float[0];
+
+    /**
+     * `rim`: how much darker it is in the middle, as it's seen, than out at its edge (0: the same all through); its very
+     * edge goes over to `edge`. `heat`: how far all of it does.
+     */
+    public void draw(VertexConsumer vc, Matrix4f m, Vec3d mid, int crest, float alpha, float solid, float rim, int edge, float heat) {
+        if (at.isEmpty()) return;
+        double flat = Math.max(1e-3, Math.hypot(mid.x, mid.z)), sx = -mid.z / flat, sz = mid.x / flat;
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        if (rim > 0) {
+            for (var it = at.long2IntEntrySet().fastIterator(); it.hasNext(); ) {
+                int y = (int) (it.next().getLongKey() >> 21 & MASK) - HALF >> 1;
+                low = Math.min(low, y);
+                high = Math.max(high, y);
+            }
+            if (wide.length < high - low + 1) wide = new float[high - low + 17];
+            java.util.Arrays.fill(wide, 0);
+            for (var it = at.long2IntEntrySet().fastIterator(); it.hasNext(); ) {
+                long key = it.next().getLongKey();
+                int x = (int) (key >> 42 & MASK) - HALF, y = ((int) (key >> 21 & MASK) - HALF >> 1) - low, z = (int) (key & MASK) - HALF;
+                wide[y] = Math.max(wide[y], (float) Math.abs(x * sx + z * sz));
+            }
+        }
         int a = (int) (MathHelper.clamp(alpha, 0, 1) * 255) << 24;
         for (var it = at.long2IntEntrySet().fastIterator(); it.hasNext(); ) {
             var en = it.next();
             long key = en.getLongKey();
             int x = (int) (key >> 42 & MASK) - HALF, y = (int) (key >> 21 & MASK) - HALF, z = (int) (key & MASK) - HALF, rgb = en.getIntValue();
             double x0 = mid.x + x * g, y0 = mid.y + y * g, z0 = mid.z + z * g;
+            if (rim > 0) {
+                // (in steps, as everything here is; the top of it is an edge too)
+                int row = (y >> 1) - low;
+                float side = (float) Math.abs(x * sx + z * sz) / Math.max(3, wide[row]), top = MathHelper.clamp((row / (float) Math.max(1, high - low) - 0.62f) / 0.38f, 0, 1);
+                float k = MathHelper.clamp((Math.max(side, top) - 0.3f) / 0.62f, 0, 1);
+                k = Math.round(k * k * 6) / 6f;
+                rgb = k > 0.8f ? toward(rgb, edge, 0.45f * rim) : dark(rgb, 1 - 0.42f * rim * (1 - k));
+            }
+            if (heat > 0) rgb = toward(rgb, edge, heat);
             for (int f = 0; f < 6; f++) {
                 int[] w = WAYS[f];
                 // (turned away from the eye, or up against another)
                 if (f == 0 && y0 + g >= 0 || f == 1 && y0 <= 0 || f == 2 && z0 + g >= 0 || f == 3 && z0 <= 0 || f == 4 && x0 + g >= 0 || f == 5 && x0 <= 0) continue;
                 if (at.containsKey(key(x + w[0], y + w[1], z + w[2]))) continue;
                 int c = a | (f == 0 && crest >= 0 ? crest : dark(rgb, 1 - (1 - SHADE[f]) * solid));
+                float ax = (float) x0, ay = (float) y0, az = (float) z0, s = (float) g;
+                if (w[1] != 0) {
+                    float yy = w[1] > 0 ? ay + s : ay;
+                    quad(vc, m, c, ax, yy, az, ax, yy, az + s, ax + s, yy, az + s, ax + s, yy, az);
+                } else if (w[2] != 0) {
+                    float zz = w[2] > 0 ? az + s : az;
+                    quad(vc, m, c, ax, ay, zz, ax + s, ay, zz, ax + s, ay + s, zz, ax, ay + s, zz);
+                } else {
+                    float xx = w[0] > 0 ? ax + s : ax;
+                    quad(vc, m, c, xx, ay, az, xx, ay, az + s, xx, ay + s, az + s, xx, ay + s, az);
+                }
+            }
+        }
+    }
+
+    private static int toward(int c, int to, float k) {
+        int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        return (int) (r + ((to >> 16 & 255) - r) * k) << 16 | (int) (g + ((to >> 8 & 255) - g) * k) << 8 | (int) (b + ((to & 255) - b) * k);
+    }
+
+    private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet NEAR = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(), OUTER = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+
+    private static void grown(it.unimi.dsi.fastutil.longs.LongOpenHashSet from, it.unimi.dsi.fastutil.longs.LongOpenHashSet to) {
+        to.clear();
+        for (var it = from.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            to.add(key);
+            int x = (int) (key >> 42 & MASK) - HALF, y = (int) (key >> 21 & MASK) - HALF, z = (int) (key & MASK) - HALF;
+            for (int[] w : WAYS) to.add(key(x + w[0], y + w[1], z + w[2]));
+        }
+    }
+
+    /**
+     * Light round it: its shape, a size or two up (`soft`: a third, fading), and only the far side of that, so what's in front of it hides all but what
+     * stands out past its edge. To be added onto the picture, after the thing itself is in it.
+     */
+    public void glow(VertexConsumer vc, Matrix4f m, Vec3d mid, int rgb, float alpha, boolean soft) {
+        NEAR.clear();
+        for (var it = at.long2IntEntrySet().fastIterator(); it.hasNext(); ) {
+            long key = it.next().getLongKey();
+            NEAR.add(key((int) (key >> 42 & MASK) - HALF >> 1, (int) (key >> 21 & MASK) - HALF >> 1, (int) (key & MASK) - HALF >> 1));
+        }
+        grown(NEAR, OUTER);
+        far(OUTER, vc, m, mid, (int) (255 * MathHelper.clamp(alpha, 0, 1)) << 24 | rgb);
+        grown(OUTER, NEAR);
+        far(NEAR, vc, m, mid, (int) (255 * MathHelper.clamp(alpha * (soft ? 0.5f : 0.45f), 0, 1)) << 24 | rgb);
+        if (!soft) return;
+        grown(NEAR, OUTER);
+        far(OUTER, vc, m, mid, (int) (255 * MathHelper.clamp(alpha * 0.22f, 0, 1)) << 24 | rgb);
+    }
+
+    private void far(it.unimi.dsi.fastutil.longs.LongOpenHashSet of, VertexConsumer vc, Matrix4f m, Vec3d mid, int c) {
+        double g = this.g * 2;
+        for (var it = of.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            int x = (int) (key >> 42 & MASK) - HALF, y = (int) (key >> 21 & MASK) - HALF, z = (int) (key & MASK) - HALF;
+            double x0 = mid.x + x * g, y0 = mid.y + y * g, z0 = mid.z + z * g;
+            for (int f = 0; f < 6; f++) {
+                int[] w = WAYS[f];
+                if (f == 0 && y0 + g <= 0 || f == 1 && y0 >= 0 || f == 2 && z0 + g <= 0 || f == 3 && z0 >= 0 || f == 4 && x0 + g <= 0 || f == 5 && x0 >= 0) continue;
+                if (of.contains(key(x + w[0], y + w[1], z + w[2]))) continue;
                 float ax = (float) x0, ay = (float) y0, az = (float) z0, s = (float) g;
                 if (w[1] != 0) {
                     float yy = w[1] > 0 ? ay + s : ay;
