@@ -93,6 +93,36 @@ final class DefenceForm {
         add(out, Bone.HEAD, Pose.PITCH, -6 * b - 4 * hit);
     }
 
+    /**
+     * Thrown back off a guard: the chest goes, the arms fly open after it, one foot comes up off the floor and stabs back to
+     * catch it all, and only then the head comes forward again.
+     */
+    static void heels(Pose out, float s, boolean left) {
+        if (s > 0.8f) return;
+        float w = s < 0.06f ? smooth(s / 0.06f) : s < 0.3f ? 1 : 1 - smooth((s - 0.3f) / 0.5f), sway = (float) Math.sin(s * 15) * w * (1 - s), step = (float) Math.sin(Math.min(1, s / 0.34f) * Math.PI);
+        float o = left ? 1 : -1;
+        body(out, 1, 1.4f * o * w, 1.6f * w, 4.2f * w, -15 * w, 7 * o * sway + 4 * o * w, -13 * w, 5 * o * w, 14 * o * w, 1.4f * w);
+        add(out, left ? Bone.LEFT_LEG : Bone.RIGHT_LEG, Pose.PITCH, 30 * step);
+        add(out, left ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN, Pose.PITCH, 34 * step);
+        Fluid.toward(out, Bone.RIGHT_ARM, w * 0.8f, -34 - 22 * sway, 0, 62);
+        Fluid.toward(out, Bone.LEFT_ARM, w * 0.8f, -34 + 22 * sway, 0, -62);
+        Fluid.toward(out, Bone.RIGHT_FOREARM, w * 0.7f, 38, 0, 0);
+        Fluid.toward(out, Bone.LEFT_FOREARM, w * 0.7f, 38, 0, 0);
+        add(out, Bone.HEAD, Pose.PITCH, s < 0.16f ? -14 * w : 12 * w);
+    }
+
+    /** The guard driven out into them: both forearms shot forward off the back foot, and drawn in again. */
+    static void thrust(Pose out, float s) {
+        if (s > 0.42f) return;
+        float w = s < 0.05f ? smooth(s / 0.05f) : s < 0.14f ? 1 : 1 - smooth((s - 0.14f) / 0.28f);
+        body(out, 1, 0, 1.6f * w, -3.4f * w, 11 * w, 0, 9 * w, 0, 0, 2.2f * w);
+        Fluid.toward(out, Bone.RIGHT_ARM, w, -84, -10, 6);
+        Fluid.toward(out, Bone.LEFT_ARM, w, -84, 10, -6);
+        Fluid.toward(out, Bone.RIGHT_FOREARM, w, 52, 0, 0);
+        Fluid.toward(out, Bone.LEFT_FOREARM, w, 52, 0, 0);
+        add(out, Bone.HEAD, Pose.PITCH, -10 * w);
+    }
+
     /** Both hands up tight by the face. */
     private static void hands(Pose out, float w) {
         Fluid.toward(out, Bone.RIGHT_ARM, w * 0.8f, -70, -14, 4);

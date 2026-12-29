@@ -302,6 +302,8 @@ public final class KataNet {
     public static final int SWEPT = 83;
     /** Client -> server: I've sent out a pulse (see Focus): tell me what there is to find. Nobody else is told: it's theirs alone. */
     public static final int FOCUS = 85;
+    /** Thrown back off a guard (or out of a clash), onto their heels (a: by whom). */
+    public static final int SHOVED = 86;
 
     /** Tell them what there is for them to find, as it stands. */
     public static void sense(net.minecraft.server.network.ServerPlayerEntity p) {

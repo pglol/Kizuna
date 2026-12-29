@@ -390,6 +390,24 @@ public final class Fight {
      * Two strikes met head on: a crack of sparks where the limbs met, both bodies held a beat on it and
      * thrown apart, and if it's you, time catches and your strike's gone (a step back to set again).
      */
+    /** Turned away off somebody's guard: their feet going from under them, the guard thrown out after them. */
+    private static void shoved(MinecraftClient mc, int who, int by) {
+        if (SHOVES.size() > 64) SHOVES.clear();
+        SHOVES.put(who, clock());
+        THRUSTS.put(by, clock());
+        MOVES.remove(who);
+        freeze(who, 0.06f);
+        freeze(by, 0.06f);
+        if (mc.player == null) return;
+        if (who == mc.player.getId()) {
+            cur = null;
+            ImpactFrames.jolt(0, 2.4f, 0.8f);
+        } else if (by == mc.player.getId()) ImpactFrames.jolt(0, -1.2f, 0.4f);
+    }
+
+    /** Thrown back onto their heels, and those who threw them: when. */
+    private static final Map<Integer, Long> SHOVES = new HashMap<>(), THRUSTS = new HashMap<>();
+
     private static void clashSeen(MinecraftClient mc, int aId, int bId) {
         if (mc.world == null) return;
         Entity a = mc.world.getEntityById(aId), b = mc.world.getEntityById(bId);
@@ -3819,6 +3837,7 @@ public final class Fight {
                     }
                 }
                 case KataNet.BLOCK_PUSH -> BLOCK_PUSHES.put(entity, new long[] {clock(), a});
+                case KataNet.SHOVED -> shoved(mc, entity, a);
                 case KataNet.FINISH -> {
                     if (mc.player != null && a != mc.player.getId()) killedAt.put(a, System.nanoTime());
                     // The finishing blow: the world slows on it, the hit lands heavy, and it's named.
@@ -5186,6 +5205,9 @@ public final class Fight {
         if (BLOCK_PUSHES.size() > 64) BLOCK_PUSHES.clear();
         boolean up = e instanceof PlayerEntity gp ? guardUp(gp) : e instanceof net.pglol.kata.Dummy gd && gd.guarding();
         if (e.isOnGround() && !holding && !dodging(e)) DefenceForm.guard(e.getId(), out, up, met, hard);
+        Long sent = SHOVES.get(e.getId()), threw = THRUSTS.get(e.getId());
+        if (sent != null && !holding && !dodging(e)) DefenceForm.heels(out, secs(sent), (e.getId() & 1) == 0);
+        if (threw != null && !holding && !dodging(e)) DefenceForm.thrust(out, secs(threw));
         React r = HITS.get(e.getId());
         if (r == null) return;
         if (!holding) skid(e, out, r);

@@ -256,7 +256,8 @@ public final class Grapple {
         if (drag) {
             // Limp and flying, as far as it was wound up: into a wall, it hits the wall.
             Vec3d v = look.multiply(0.72 + 0.68 * k).add(0, 0.16 + 0.16 * k, 0);
-            Fighting.knockdown(t, v, 1.95, 0.85);
+            boolean theirs = p instanceof Dummy; // (an NPC's throw keeps them in the fight)
+            Fighting.knockdown(t, v, theirs ? 0.9 : 1.95, theirs ? 0.42 : 0.85);
             THROWN.put(t.getId(), new Thrown(p, t, p.getServer() == null ? 0 : p.getServer().getTicks() + 30));
             t.timeUntilRegen = 0;
             t.damage(p instanceof ServerPlayerEntity sp ? p.getDamageSources().playerAttack(sp) : p.getDamageSources().mobAttack(p), 1f + 1.5f * k);

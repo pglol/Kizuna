@@ -919,6 +919,7 @@ public final class Tournament {
             bot.refreshPositionAndAngles(at.x, at.y, at.z, aoYaw, 0);
             bot.setCustomName(Text.literal(LEVEL[MathHelper.clamp(lvl, 0, 3)]));
             bot.setHome(BlockPos.ofFloored(at));
+            bot.ring = new net.minecraft.util.math.Box(area.x0() + 1.6, y - 2, area.z0() + 1.6, area.x1() - 0.6, y + 6, area.z1() - 0.6); // (nobody's walked off it by being outfought)
             bot.respawn = false; // the bout's: gone with the bout
             bot.skill = MathHelper.clamp(lvl, 0, 3);
             // A real fighter, with your health.

@@ -103,19 +103,49 @@ costs (breath) and rules a player has. It never does what a player couldn't.
 - **Heavies**: 14% of strikes, more into a guard that's holding (12% per held strike), against a winded
   foe (+20%) and at the end of a string; never when low on breath itself. Thrown with 0.45 to 0.75 power,
   sometimes a full 0.85.
-- **Reading** a strike coming: 50% + 8% per skill level; ×0.45 for 0.7 s after being hit (rattled, so
+- **Reading** a strike coming: 36% + 13% per skill level; ×0.45 for 0.7 s after being hit (rattled, so
   strings get through), ×0.7 when low on breath, ×0.8 against strikes coming one on another.
-- **Wrong side**: 18% − 4% per skill level of reads guard the wrong side.
+- **Used to you**: the same strike from the same side again is read better each time (5% + 3% a skill level, 30% at most);
+  a change, a little worse. **Fraying**: every blow held off without a two-second rest makes the next harder to read
+  (17% − 2.5% a skill level, half at most). No read is ever better than 85%.
+- **Wrong side**: 30% − 8% per skill level of reads guard the wrong side.
 - **Riposte**: off a parry it strikes straight back (a counter).
-- **Adapting**: its read is scaled by how the fight is going, ×0.82 (well ahead) to ×1.15 (well behind),
+- **Adapting**: its read is scaled by how the fight is going, ×0.92 (well ahead) to ×1.08 (well behind),
   reset when it calms down.
 
 ## 9. Crowds
 
-- Several NPCs on one foe take **turns**: one claims the attack (its ENTER) and the rest hold a wider ring
-  (3.8 blocks) until the turn passes. One on one, neutral lasts only a moment and it stays close (2.6).
+- Several NPCs on one foe take **turns**: one claims the attack (its ENTER) and the rest hold their places until
+  the turn passes.
+- **Places** (`Ranks`): all on their own side of it, never a ring. Two side by side; three or four in a line bent
+  round a little; from five, a front rank of three, one wide on each hand, and the rest behind the gaps. Only the
+  front rank goes in; when one of them goes down, the nearest behind steps up. The line faces from wherever most of
+  them are, and swings round after a foe who breaks through it.
 - **Leaping in**: from 2.8 to 5 blocks, 12% + 5% per skill level of its entries come through the air, the
   strike thrown on the way down. Never in a brawl (several on one).
 - **In a brawl** everyone keeps their feet on the floor: no dashes inside 5 blocks, no leaps in, planted strikes, one
   blow at a time. Whoever is outnumbered has the same flow, breaker and turnabout as a player (`Flow`).
 - **Backstep** is slow (0.115), as a player's backing off is while squared up.
+
+## 10. Whose fight it is
+
+`Tempo.command(a, b)`, -1 to 1: who's better (skill), how the last few seconds went (blows landed, met, slipped,
+parried; it fades in about five seconds) and who has more breath. Read on the beat, one on one only.
+
+| | It has the fight (over 0.12) | They have it (under -0.12) |
+|---|---|---|
+| `NEUTRAL` | Walks straight at them (2.5 blocks), cuts off the way they step, picks its moment | Gives ground (3.3 blocks), looks for the way round, waits |
+| Going in | Feints first, one time in three (skill 2 and up): half a step in and out | Seldom |
+| Strings | 2 or 3, and it often stays in for another (`PRESS`) | 1 or 2, then out |
+| Reading strikes | Up to 30% better | Up to 30% worse |
+| Its blows | Up to 30% harder | Up to 30% softer |
+
+- **A firm guard**: a block raised into the blow (8 ticks or less before it) or made by whoever has the fight throws the
+  striker back 1.25 blocks (1.9 off a heavy) onto their heels. Till they find their feet (13 to 17 ticks) a blow on
+  them counts as a counter, and a heavy takes them off their feet. At most every 30 ticks. NPCs: 6% + 9% a skill level,
+  under half that again within 90 ticks of the last.
+- **Meeting a strike**: close in, an NPC sometimes throws into what's coming, timed to meet it. Two strikes that meet
+  clash; both go straight again; by the fourth in a row at the latest one goes through, and it's most likely theirs whose fight it is.
+- An NPC's heavies and throws send someone about ten blocks at most, and a run-up gives a light nothing extra: they stay in the fight.
+  Over 14 blocks off (or out of sight) it runs after them at a player's run, up to 40.
+- Nobody is backed off a mat (`Dummy.ring`).

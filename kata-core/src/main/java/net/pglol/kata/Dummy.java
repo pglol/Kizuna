@@ -68,6 +68,14 @@ public class Dummy extends PathAwareEntity {
     private static final TrackedData<Boolean> WARY = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.BOOLEAN);
     private int warySeen, waryUntil;
 
+    /** How good it is, for the screens: someone used to fighting carries it in the chest (see Focus). */
+    private static final TrackedData<Integer> NERVE = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
+
+    /** How near the surface what's in it is (0..1): nothing in anyone who's never fought, most in someone good who's in a fight. */
+    public float nerve() {
+        return Math.min(1, dataTracker.get(NERVE) / 3f) * (inFight() ? 1 : wary() ? 0.7f : 0.45f);
+    }
+
     private BlockPos home;
     private LivingEntity foe;
 
@@ -251,7 +259,7 @@ public class Dummy extends PathAwareEntity {
         return MobEntity.createMobAttributes()
             .add(EntityAttributes.GENERIC_MAX_HEALTH, 40)
             .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3)
-            .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 24)
+            .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 40)
             .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.3);
     }
 
@@ -260,6 +268,7 @@ public class Dummy extends PathAwareEntity {
         super.initDataTracker(b);
         b.add(GUARD, false);
         b.add(WARY, false);
+        b.add(NERVE, 0);
         b.add(MOVE, -1);
         b.add(MOVE_AT, 0);
         b.add(DOWN, 0);
@@ -544,7 +553,7 @@ public class Dummy extends PathAwareEntity {
         if (foe == null) return; // (not a fighter: see their Life)
         sawStrike(m, contactTicks);
         if (down() > 0 || staggered() > 0 || move() >= 0) return;
-        evadeOrGuard(by, m, rightLimb);
+        evadeOrGuard(by, m, contactTicks, rightLimb);
     }
 
     /** Just the two of them in it. */
@@ -599,6 +608,7 @@ public class Dummy extends PathAwareEntity {
     }
 
     void blocked(int side) {
+        heldOff();
         react(side > 0 ? BLOCK_R : BLOCK_L);
         foeStrikeEnd = Math.min(foeStrikeEnd, age + 2); // they're recovering now: a counter's window
         guardUntil = Math.max(guardUntil, age + 10);
@@ -607,7 +617,13 @@ public class Dummy extends PathAwareEntity {
         else if (unanswered >= 3 && foe != null && alone(foe)) cooldown = Math.min(cooldown, 4 - skill); // (enough of that)
     }
 
+    private void heldOff() {
+        held = age - heldAt > 45 ? 1 : held + 1;
+        heldAt = age;
+    }
+
     void parried(boolean kick) {
+        heldOff();
         react(kick ? CATCH : PARRY);
         // It parried you: straight back in with the riposte (the counter's open for it too).
         cooldown = Math.min(cooldown, 2);
@@ -710,6 +726,7 @@ public class Dummy extends PathAwareEntity {
         super.tick();
         if (getWorld().isClient) return;
         if (home == null) home = getBlockPos();
+        if (age % 20 == 1) dataTracker.set(NERVE, training ? 0 : skill);
         if (wary() && (age > waryUntil || down() > 0)) dataTracker.set(WARY, false);
         if (down() > 0) dataTracker.set(DOWN, down() - 1);
         else relaunched = false;
@@ -747,6 +764,10 @@ public class Dummy extends PathAwareEntity {
             // (Not while still reeling from a blow: the push it took would hold it where it stands, out of
             // reach of nothing yet untouchable.)
             if (!busy && swing == null && age >= reelUntil) dodgeNow();
+        }
+        if (meetAt >= 0 && age >= meetAt) {
+            if (meetAt == age && !busy && swing == null && foe != null && isOnGround() && age >= reelUntil && distanceTo(foe) < 3.2) begin(foe, meet, distanceTo(foe), 1);
+            meetAt = -1;
         }
         if (airCooldown > 0) airCooldown--;
 
@@ -833,6 +854,15 @@ public class Dummy extends PathAwareEntity {
     private int rPack;
     private float rFoeBreath, rOwnBreath;
     /** The foe's last strike seen coming (age it was seen, when it ends), and whether it touched us. */
+    /** Whose fight it is, one on one (1 its own, -1 theirs; see Tempo). */
+    private float rCommand;
+    /** Going in only to see what they'll do about it. */
+    private boolean feint;
+    /** Where it may fight, if somewhere's marked out for it (a mat): it isn't backed out of that. */
+    public net.minecraft.util.math.Box ring;
+    /** A strike it's going to meet with its own: with what, when. */
+    private Fighting.Move meet;
+    private int meetAt = -1;
     private int foeStrikeAt = -999, foeStrikeEnd = -999, hurtAt = -999, guardHolds;
     /** Footwork in neutral: which way round, in or out of the edge of their reach. */
     private int bounce = 1, strikeReadyAt, jumpReadyAt, prevFoeStrikeAt = -999;
@@ -879,6 +909,7 @@ public class Dummy extends PathAwareEntity {
         rFoeWhiffed = age >= foeStrikeEnd - 1 && age <= foeStrikeEnd + 6 && hurtAt < foeStrikeAt;
         rHurt = hurtAt > age - beat() - 1;
         rPack = pack(foe);
+        rCommand = rPack > 0 || Flow.foes(this).size() >= 2 ? 0 : Tempo.command(this, foe);
     }
 
     private void fight(LivingEntity foe) {
@@ -937,11 +968,17 @@ public class Dummy extends PathAwareEntity {
                 // moment), the way a crowd really fights one person. One on one: it fights, it doesn't circle.
                 int pack = rPack;
                 if (pack > 0 && attackerOf(foe) != getId() && attackerOf(foe) >= 0) break;
-                if (inPhase() < (pack > 0 ? (together > 1 ? 7 : 14) : 4)) break; // commitment
+                if (pack > 0 && !Ranks.front(this, foe)) break; // (it's for those in front to go)
+                // Whoever has the fight takes a moment to pick their moment; whoever hasn't waits for one.
+                if (inPhase() < (pack > 0 ? (together > 1 ? 7 : 14) : rCommand > 0.12f ? 7 : rCommand < -0.12f ? 12 : 4)) break; // commitment
                 // Initiative: something has to happen, less eagerly into a raised guard.
-                float will = (pack > 0 && together <= 1 ? 0.22f : 0.42f) + 0.08f * skill - (rFoeGuard ? 0.08f : 0) + (rClosing < -0.04 ? 0.15f : 0);
+                float will = (pack > 0 && together <= 1 ? 0.22f : 0.42f) + 0.08f * skill - (rFoeGuard ? 0.08f : 0) + (rClosing < -0.04 ? 0.15f : 0)
+                    + (rCommand > 0 ? 0.2f : 0.26f) * rCommand + (inPhase() > 50 ? 0.3f : 0);
                 if (random.nextFloat() < will) {
                     phase(Phase.ENTER);
+                    // Better than them, it asks first: a step in with nothing behind it, and then the real one into whatever that got.
+                    feint = pack == 0 && rCommand > 0.12f && skill >= 2 && age - feintAt > 60 && random.nextFloat() < 0.35f;
+                    if (feint) feintAt = age;
                     claim(foe, 50);
                     // Now and then from out at the edge, it comes in through the air: a leap in, the strike thrown
                     // on the way down (one to read and meet, or to step out from under).
@@ -955,16 +992,19 @@ public class Dummy extends PathAwareEntity {
                 else if (random.nextFloat() < 0.2f) circle = -circle;
             }
             case ENTER -> {
+                if (feint) break; // (see act)
                 if (b == Band.POCKET || b == Band.CLINCH) {
                     phase(Phase.EXCHANGE);
                     strikeReadyAt = age + (opening ? 0 : 1 + random.nextInt(Math.max(1, 5 - skill))); // a breath of hesitation
-                    string = 1 + random.nextInt(2 + Math.min(1, skill));
+                    string = rCommand > 0.12f ? 2 + random.nextInt(2) : rCommand < -0.12f ? 1 + random.nextInt(2) : 1 + random.nextInt(2 + Math.min(1, skill));
                     guardHolds = 0;
                 } else if (inPhase() > 30) phase(Phase.NEUTRAL); // they kept away: reset
             }
             case EXCHANGE -> {
                 if (string <= 0 || guardHolds >= 2 || b == Band.FRINGE || b == Band.OUTSIDE) {
-                    phase(rFoeDown || rFoeBreath < 0.25f ? Phase.PRESS : Phase.EXIT);
+                    // (its fight: it stays in there with them, while it has the breath for it)
+                    boolean on = rCommand > 0.12f && rOwnBreath > 0.45f && guardHolds < 2 && random.nextFloat() < 0.45f + 0.5f * rCommand;
+                    phase(rFoeDown || rFoeBreath < 0.25f || on ? Phase.PRESS : Phase.EXIT);
                     circle = random.nextBoolean() ? 1 : -1;
                 }
             }
@@ -987,6 +1027,10 @@ public class Dummy extends PathAwareEntity {
             jumpAt(foe);
         }
     }
+
+    private int feintAt = -999;
+    /** What they threw last, how often running, when; blows held off lately without a rest, and the last of them. */
+    private int lastThrown = -1, same, thrownAt = -999, held, heldAt = -999;
 
     // ---- outnumbered (ontology 9): one line through them, strike to strike, as a player's flow is ----
 
@@ -1137,7 +1181,9 @@ public class Dummy extends PathAwareEntity {
             legs(Vec3d.ZERO, 0, false); // planted while it throws (the lunge carries it)
             return;
         }
-        getNavigation().stop();
+        // (A path it's running along is let be: stopped here and asked for again every so often, it only crept.)
+        boolean running = phase == Phase.CHASE && Math.abs(foe.getY() - getY()) < 2.4 && (d > OUTSIDE_R || !canSee(foe));
+        if (!running && (phase != Phase.CHASE || age >= roundUntil)) getNavigation().stop();
         switch (phase) {
             case CHASE -> {
                 double up = foe.getY() - getY();
@@ -1146,17 +1192,35 @@ public class Dummy extends PathAwareEntity {
                     if (getPos().subtract(lastSpot).horizontalLength() < 0.6) roundUntil = age + 60;
                     lastSpot = getPos();
                 }
-                if (Math.abs(up) < 2.4 ? d > OUTSIDE_R || !canSee(foe) : age < roundUntil && !wallWay(in, up)) {
+                if (running || Math.abs(up) >= 2.4 && age < roundUntil && !wallWay(in, up)) {
                     // Out of sight or far: a path to them, at a run.
                     setSprinting(true);
-                    if (age % 10 == 0) getNavigation().startMovingTo(foe, pace(RUN)); // a run's pace along the path
+                    if (getNavigation().isIdle() || (age + getId()) % 10 == 0) getNavigation().startMovingTo(foe, pace(RUN)); // a run's pace along the path
                     Vec3d pv = getVelocity();
                     runFacing = pv.horizontalLengthSquared() > 0.004 ? (float) Math.toDegrees(Math.atan2(-pv.x, pv.z)) : Float.NaN;
-                } else if (wall == 0 && !wallWay(in, up)) legs(in, Math.abs(up) > 2.4 ? 0.36 : d > FRINGE_R || leaving() ? arriving(d) : WALK + 0.05, true);
+                } else if (wall == 0 && !wallWay(in, up)) {
+                    getNavigation().stop();
+                    legs(in, Math.abs(up) > 2.4 ? 0.36 : d > FRINGE_R || leaving() ? arriving(d) : WALK + 0.05, true);
+                }
             }
             case NEUTRAL, RECOVER -> {
                 if (phase == Phase.NEUTRAL && d > 2.2 && leaving()) { // they've turned and run: after them, not circling where they were
                     legs(in, arriving(d), true);
+                    return;
+                }
+                if (rPack > 0) {
+                    form(foe, in, d);
+                    return;
+                }
+                if (rCommand > 0.12f || rCommand < -0.12f) {
+                    // Its fight: straight at them, unhurried, cutting off whichever way they go. Theirs: it gives ground, and looks for the way round.
+                    boolean mine = rCommand > 0;
+                    double want = phase == Phase.RECOVER ? 4.2 : mine ? 2.5 : 3.3, radial = MathHelper.clamp((d - want) * 0.8, -1, 1);
+                    if (mine) {
+                        double slip = new Vec3d(foe.getX() - foe.prevX, 0, foe.getZ() - foe.prevZ).dotProduct(side);
+                        if (slip < -0.02) circle = -circle;
+                    }
+                    legs(inside(in.multiply(radial).add(side.multiply(mine ? 0.28 : 0.5))), Math.abs(radial) < 0.15 && mine ? CIRCLE * 0.6 : mine ? WALK : BACKSTEP, false);
                     return;
                 }
                 // In and out of the edge of their reach, round them.
@@ -1165,7 +1229,7 @@ public class Dummy extends PathAwareEntity {
                 if (age % (14 + random.nextInt(6)) == 0) bounce = -bounce;
                 double radial = MathHelper.clamp((d - want) * 0.6, -1, 1);
                 Vec3d dir = in.multiply(radial).add(side.multiply(0.8));
-                // Spread out round them, not bunched on one side: off whoever of its own is close by.
+                // Clear of anybody of its own.
                 if (rPack > 0) for (Dummy m : getWorld().getEntitiesByClass(Dummy.class, getBoundingBox().expand(2.6), m -> m != this && m.foe == foe && m.isAlive())) {
                     Vec3d off = getPos().subtract(m.getPos()).multiply(1, 0, 1);
                     if (off.lengthSquared() > 1e-3) dir = dir.add(off.normalize().multiply(0.9));
@@ -1175,6 +1239,18 @@ public class Dummy extends PathAwareEntity {
                 legs(dir, phase == Phase.RECOVER ? CIRCLE + 0.02 : CIRCLE, false);
             }
             case ENTER -> {
+                if (feint) {
+                    // Half a step in, hard; and it's back where it was, watching what they did.
+                    if (inPhase() < 5) legs(in, DASH * 0.8, false);
+                    else if (inPhase() < 9) legs(in.negate(), BACKSTEP, false);
+                    else {
+                        feint = false;
+                        phase(Phase.NEUTRAL);
+                        phaseAt = age - 8; // (and in, if there's anything there)
+                    }
+                    if (inPhase() == 3 && foe instanceof Dummy o) o.fooled(this);
+                    return;
+                }
                 // A committed step in: a burst, then walking on in.
                 if (inPhase() < 2 && d > 2.7 && dash(in, 0)) return;
                 legs(in, inPhase() < 2 ? DASH : WALK + 0.04, false);
@@ -1195,14 +1271,94 @@ public class Dummy extends PathAwareEntity {
                 if (phase == Phase.EXCHANGE && age >= strikeReadyAt && cooldown <= 0 && d < 2.6) attack(foe, d, false);
             }
             case EXIT -> {
+                if (rPack > 0) { // (back into the line)
+                    form(foe, in, d);
+                    return;
+                }
                 // Out of it: walked back at an angle, or now and then a dash clear, straight back or round to a side.
                 if (inPhase() == 1 && random.nextFloat() < 0.12f + 0.07f * skill) {
                     int way = random.nextInt(3); // back, or either side of it
                     if (dash(way == 0 ? in.negate() : in.negate().add(new Vec3d(in.z, 0, -in.x).multiply(way == 1 ? 1 : -1)).normalize(), way == 0 ? 4 : way == 1 ? 3 : 5)) return;
                 }
-                legs(in.negate().add(side.multiply(0.7)), BACKSTEP, false);
+                legs(inside(in.negate().add(side.multiply(0.7))), BACKSTEP, false);
             }
         }
+    }
+
+    /** With others on the same one, and it isn't going in: to its place in the line, round them, never through. */
+    private void form(LivingEntity foe, Vec3d in, double d) {
+        Vec3d go = Ranks.spot(this, foe).subtract(getPos()).multiply(1, 0, 1);
+        double off = go.length();
+        if (off < 0.3) {
+            legs(Vec3d.ZERO, 0, false);
+            return;
+        }
+        Vec3d dir = go.multiply(1 / off);
+        if (d < 3 && dir.dotProduct(in) > -0.2) { // (they're in the way of it)
+            Vec3d round = new Vec3d(-in.z, 0, in.x);
+            dir = round.multiply(round.dotProduct(dir) >= 0 ? 1 : -1).add(in.multiply(-(3 - d) * 0.8));
+        }
+        for (Dummy m : getWorld().getEntitiesByClass(Dummy.class, getBoundingBox().expand(0.9), m -> m != this && m.isAlive() && m.down() <= 0)) {
+            Vec3d away = getPos().subtract(m.getPos()).multiply(1, 0, 1);
+            if (away.lengthSquared() > 1e-3) dir = dir.add(away.normalize().multiply(0.6));
+            break;
+        }
+        legs(inside(dir), off > 2.6 ? 0.21 : off > 0.9 ? WALK : CIRCLE * 0.55, false);
+    }
+
+    /** That way, but not out of where it's fighting. */
+    private Vec3d inside(Vec3d dir) {
+        if (ring == null || dir.lengthSquared() < 1e-4) return dir;
+        Vec3d n = dir.normalize();
+        double x = n.x, z = n.z;
+        if (getX() < ring.minX && x < 0.2 || getX() > ring.maxX && x > -0.2) x = getX() < ring.minX ? 0.5 : -0.5;
+        if (getZ() < ring.minZ && z < 0.2 || getZ() > ring.maxZ && z > -0.2) z = getZ() < ring.minZ ? 0.5 : -0.5;
+        return new Vec3d(x, 0, z);
+    }
+
+    /** Somebody better stepped in at it and didn't mean it: does it fall for that? */
+    void fooled(LivingEntity by) {
+        if (foe != by || swing != null || down() > 0 || staggered() > 0 || random.nextFloat() > 0.85f - 0.2f * skill) return;
+        raiseAt = age + 1 + random.nextInt(2);
+        dataTracker.set(BLOCK, random.nextInt(3));
+    }
+
+    /** Their strike and its own met: straight back in, both of them, till somebody's goes through. */
+    void clashed(boolean won) {
+        phase(Phase.EXCHANGE);
+        string = Math.max(string, 2);
+        cooldown = won ? 1 : Math.max(2, 5 - skill);
+        strikeReadyAt = age + cooldown;
+        guardHolds = 0;
+    }
+
+    /** Its guard's turned them away on their heels: in after them. */
+    void turned() {
+        heldOff();
+        held++; // (it takes something out of it)
+        setGuard(false);
+        cooldown = 0;
+        phase(Phase.EXCHANGE);
+        string = Math.max(string, 1 + Math.min(2, skill));
+        strikeReadyAt = age + Math.max(1, 5 - skill);
+    }
+
+    private static final String[] MEETING = {"jab", "straight", "lead_hook", "rear_hook", "uppercut", "front_kick", "roundhouse"};
+
+    /** Not blocked, not got out of the way of: hit into. True if it has something that would get there when theirs does. */
+    private boolean meet(Fighting.Move theirs, int in) {
+        Fighting.Style s = Fighting.style("taijutsu");
+        int from = random.nextInt(MEETING.length);
+        for (int i = 0; i < MEETING.length; i++) {
+            Fighting.Move m = s.move(s.index(MEETING[(from + i) % MEETING.length]));
+            if (m == null || m.leg() != theirs.leg() && i < MEETING.length - 2) continue;
+            int wait = in - Math.max(1, Math.round(m.contact() * 20)) + 1;
+            if (wait < 0 || wait > 7) continue;
+            meet = m;
+            meetAt = age + wait;
+            return true;
+        }
+        return false;
     }
 
     /** They're running from it. */
@@ -1538,6 +1694,22 @@ public class Dummy extends PathAwareEntity {
         cooldown = hold + Math.round(m.length() * 20) + (string > 0 ? 1 + random.nextInt(2) : 4);
     }
 
+    /** Thrown: this, at them, with so much behind it. */
+    private void begin(LivingEntity foe, Fighting.Move m, double d, float power) {
+        getNavigation().stop();
+        setGuard(false);
+        raiseAt = dodgeAt = -1;
+        swing = m;
+        Fighting.setPoise(this, Fighting.poise(this) - 0.05f);
+        lungeLeft = MathHelper.clamp(d - (m.leg() ? 1.45 : 1.15), 0, 0.9 * Fighting.lungeScale(m));
+        lungeTicks = Math.max(2, Math.round(m.contactOf(0) * 20 * 0.7f));
+        swingPower = power;
+        dataTracker.set(MOVE, Fighting.id(m));
+        dataTracker.set(MOVE_AT, age);
+        contactAt = age + Math.max(1, Math.round(m.contact() * 20));
+        cooldown = Math.round(m.length() * 20) + 2;
+    }
+
     /** Not before then: it holds off (a referee's hajime, a breather). */
     public void rest(int ticks) {
         cooldown = Math.max(cooldown, ticks);
@@ -1549,7 +1721,10 @@ public class Dummy extends PathAwareEntity {
      * A strike is coming at it: guard it, or dodge it (back out of its reach, or aside from a straight
      * line), or misread it and do nothing, like a person would. Reaction time 100 to 400 ms.
      */
-    private void evadeOrGuard(LivingEntity by, Fighting.Move m, boolean rightLimb) {
+    private void evadeOrGuard(LivingEntity by, Fighting.Move m, int contactTicks, boolean rightLimb) {
+        // Close, and up for it: it doesn't guard at all, it throws into it, and the two meet.
+        if (swing == null && skill >= 1 && pack(by) == 0 && isOnGround() && age >= reelUntil && age - hurtAt > 8 && Fighting.poise(this) > 0.3f && distanceTo(by) < 2.9 && m.from() != Fighting.From.AIR
+            && random.nextFloat() < (m.heavy() ? 0.2f : 0.1f) + 0.05f * skill + 0.12f * rCommand + (Fighting.rallying(this) ? 0.35f : 0) && meet(m, contactTicks)) return;
         // A string of heavies is read: the second and on are seen coming (and got out of the way of).
         if (m.heavy()) {
             heavyRun = age - heavySeenAt < 70 ? heavyRun + 1 : 1;
@@ -1559,11 +1734,11 @@ public class Dummy extends PathAwareEntity {
         float roll = random.nextFloat();
         // How well it reads what's coming: better the more skilled; worse just after being hit (rattled, a string
         // gets through), worse low on breath, worse against a string you keep going. A person, not a wall.
-        float read = 0.5f + 0.08f * skill;
+        float read = 0.36f + 0.13f * skill;
         // Adapting to the fight like a person does: well ahead, it gets a touch careless; well behind, it
         // sharpens up. Every fight stays a fight.
         float lead = (dealt - taken) / Math.max(12f, dealt + taken);
-        read *= MathHelper.clamp(1 - 0.35f * lead, 0.82f, 1.15f);
+        read *= MathHelper.clamp(1 - 0.15f * lead, 0.92f, 1.08f) * (1 + 0.3f * rCommand);
         // One of several on someone: it's watching its own too, and not all there for what's coming; less, the more they're
         // on a roll.
         if (pack(by) > 0) read *= Math.max(0.3f, 0.62f - 0.04f * Flow.count(by));
@@ -1573,6 +1748,16 @@ public class Dummy extends PathAwareEntity {
         int late = alone(by) ? Math.max(0, unanswered - 1) : 0;
         if (age - hurtAt < 14) read = Math.min(0.92f, read * (0.45f + (0.16f + 0.05f * skill) * late));
         if (Fighting.poise(this) < 0.3f) read *= 0.7f;
+        // It gets used to you: the same thing from the same side, over and over, it's waiting for; anything new, it isn't.
+        int thrown = m.path().ordinal() * 2 + (rightLimb ? 1 : 0);
+        same = thrown == lastThrown && age - thrownAt < 100 ? same + 1 : 0;
+        lastThrown = thrown;
+        thrownAt = age;
+        read *= same > 0 ? 1 + Math.min(0.3f, (0.05f + 0.03f * skill) * same) : 0.94f;
+        // And nobody's guard is a wall: kept at, it frays, a good one slower; left alone a couple of seconds, it's whole again.
+        if (age - heldAt > 45) held = 0;
+        read *= 1 - Math.min(0.5f, (0.17f - 0.025f * skill) * held);
+        read = Math.min(read, 0.85f);
         if (age - prevFoeStrikeAt < 12 && late < 2) read *= 0.8f; // strikes coming one on another
         if (!spam && roll > read) return; // didn't read it
         if (spam) roll *= 0.5f;
@@ -1587,7 +1772,7 @@ public class Dummy extends PathAwareEntity {
         }
         raiseAt = age + Math.max(1, 3 - skill) + random.nextInt(Math.max(2, 8 - 2 * skill));
         // Now and then it reads the wrong side (and the strike comes in round the guard).
-        blockSide(by, m, random.nextFloat() < 0.18f - 0.04f * skill ? !rightLimb : rightLimb);
+        blockSide(by, m, random.nextFloat() < 0.3f - 0.08f * skill ? !rightLimb : rightLimb);
     }
 
     /**

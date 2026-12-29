@@ -614,6 +614,18 @@ public final class Fighting {
             // their screen shows it: braced, sliding back).
             boolean heavyIn = striking != null && striking.heavy();
             Vec3d back = striking != null && by != null ? drive(striking, new Vec3d(-to.x / len, 0, -to.z / len), strikeRight == null || strikeRight) : new Vec3d(-to.x / len, 0, -to.z / len);
+            if (striking != null && by instanceof LivingEntity b && striking.from() != From.AIR && po - cost > 0.15f && firm(victim, b)) {
+                Vec3d off = new Vec3d(to.x / len, 0, to.z / len);
+                slide(victim, off.negate(), 0.2);
+                unsettle(victim, b, off, heavyIn ? 1.9 : 1.25, heavyIn ? 17 : 13);
+                setPoise(b, poise(b) - 0.08f);
+                Tempo.swing(victim, b, 0.16f);
+                if (victim instanceof Dummy d) d.turned();
+                w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 0.8f, 0.75f);
+                refusal = 10;
+                return false;
+            }
+            Tempo.mark(victim, 0.05f);
             // (blocks: a light, half a step; a heavy, a couple of metres on their heels)
             slide(victim, back.lengthSquared() > 1e-4 ? back.normalize() : Vec3d.ZERO, (heavyIn ? 1.5 : 0.4) + amount * 0.04);
             if (heavyIn) relayAround(victim, KataNet.BLOCK_PUSH, Math.round(MathHelper.clamp(amount / 10f, 0.3f, 1f) * 100));
@@ -656,6 +668,7 @@ public final class Fighting {
         } else stagger(by, 18); // long enough that the counter is sure to land
         setPoise(victim, Math.min(1, poise(victim) + 0.25f));
         Flow.defended(victim, by);
+        if (by instanceof LivingEntity b) Tempo.swing(victim, b, 0.35f);
     }
 
     /** Guard stamina now: what was left at the last hit, coming back after a second's breather. */
@@ -709,17 +722,84 @@ public final class Fighting {
         if (CLASHED.size() > 1024) CLASHED.clear();
         Vec3d to = t.getPos().subtract(by.getPos()).multiply(1, 0, 1);
         Vec3d dir = to.lengthSquared() < 1e-6 ? Vec3d.fromPolar(0, by.getYaw()) : to.normalize();
-        double shove = m.heavy() ? 0.5 : 0.34;
+        // One after another, they've gone toe to toe: sooner or later somebody's goes through, and it's most likely theirs whose fight it is.
+        int[] r = RALLY.get(by.getUuid());
+        int n = r != null && r[1] == t.getId() && now - r[2] < 50 ? r[0] + 1 : 1;
+        if (RALLY.size() > 512) RALLY.clear();
+        RALLY.put(by.getUuid(), new int[] {n, t.getId(), now});
+        RALLY.put(t.getUuid(), new int[] {n, by.getId(), now});
+        float who = Tempo.command(by, t) + (by.getRandom().nextFloat() - 0.5f) * 0.5f;
+        if (n >= 4 || n >= 2 && (Math.abs(who) > 0.5f || by.getRandom().nextFloat() < 0.2f * (n - 1))) {
+            LivingEntity won = who >= 0 ? by : t, lost = won == by ? t : by;
+            Vec3d back = won == by ? dir : dir.negate();
+            RALLY.remove(by.getUuid());
+            RALLY.remove(t.getUuid());
+            relayAround(by, KataNet.CLASH, t.getId());
+            unsettle(won, lost, back, 2.6, 16);
+            setPoise(lost, poise(lost) - 0.15f);
+            Tempo.swing(won, lost, 0.2f);
+            if (won instanceof Dummy d) d.clashed(true);
+            t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.minecraft.sound.SoundEvents.ITEM_SHIELD_BLOCK, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 0.4f);
+            return;
+        }
+        double shove = m.heavy() ? 0.36 : 0.2; // (not so far they can't go straight again)
         t.addVelocity(dir.x * shove, 0.08, dir.z * shove);
         by.addVelocity(-dir.x * shove, 0.08, -dir.z * shove);
         t.velocityModified = true;
         by.velocityModified = true;
-        flinch(t, 9);
-        flinch(by, 7);
+        flinch(t, 5);
+        flinch(by, 4);
+        if (t instanceof Dummy d) d.clashed(false);
+        if (by instanceof Dummy d) d.clashed(false);
         setPoise(t, poise(t) - 0.08f);
         setPoise(by, poise(by) - 0.08f);
         relayAround(by, KataNet.CLASH, t.getId());
         t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.minecraft.sound.SoundEvents.ITEM_SHIELD_BLOCK, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 0.55f);
+    }
+
+    /** Clashes one on the heels of another: how many, with whom, when. */
+    private static final Map<UUID, int[]> RALLY = new HashMap<>();
+
+    static boolean rallying(LivingEntity e) {
+        int[] r = RALLY.get(e.getUuid());
+        return r != null && e.getServer() != null && e.getServer().getTicks() - r[2] < 50;
+    }
+
+    // ---- turned away: knocked back onto their heels, and nothing under them for a moment
+
+    /** Till when (server ticks). */
+    private static final Map<UUID, Integer> UNSETTLED = new HashMap<>(), FIRM = new HashMap<>();
+
+    static boolean unsettled(LivingEntity e) {
+        Integer u = UNSETTLED.get(e.getUuid());
+        return u != null && e.getServer() != null && e.getServer().getTicks() <= u;
+    }
+
+    /** Sent back that way, off their stride: whatever lands on them till they've found their feet lands as a counter; a heavy takes them off them. */
+    static void unsettle(LivingEntity by, LivingEntity e, Vec3d dir, double far, int ticks) {
+        if (e.getServer() == null) return;
+        if (UNSETTLED.size() > 512) UNSETTLED.clear();
+        UNSETTLED.put(e.getUuid(), e.getServer().getTicks() + ticks);
+        WINDING.remove(e.getUuid());
+        flinch(e, Math.max(5, ticks - 5));
+        slide(e, dir, far);
+        relayAround(e, KataNet.SHOVED, by.getId());
+    }
+
+    /**
+     * A guard that isn't only stood behind: put up into the blow as it comes, or by whoever has the fight, it throws them
+     * back off it. (A person of the street hasn't the knack; the better an NPC is, the oftener.)
+     */
+    private static boolean firm(LivingEntity victim, LivingEntity by) {
+        int now = victim.getServer() == null ? 0 : victim.getServer().getTicks();
+        Integer last = FIRM.get(victim.getUuid());
+        if (last != null && now - last < 30 || juggled(by) || !by.isOnGround()) return false;
+        float mine = Tempo.command(victim, by);
+        boolean yes = victim instanceof Dummy d ? victim.getRandom().nextFloat() < (0.06f + 0.09f * d.skill + 0.2f * Math.max(0, mine)) * (last != null && now - last < 90 ? 0.4f : 1) : guardAge(victim) <= 8 || mine > 0.35f;
+        if (!yes) return false;
+        if (FIRM.size() > 512) FIRM.clear();
+        FIRM.put(victim.getUuid(), now);
+        return true;
     }
 
     /** Just clashed: what they were throwing is gone (it doesn't land a moment later). */
@@ -1060,6 +1140,7 @@ public final class Fighting {
         if (by != null) setPoise(by, Math.max(0, poise(by) - 0.15f));
         tell(victim, KataNet.EVADED, by != null ? by.getId() : 0); // who it was slipped from (see Contact)
         Flow.defended(victim, by);
+        if (by instanceof LivingEntity b) Tempo.swing(victim, b, 0.18f);
         if (by != null) tell(by, KataNet.WHIFFED, 0); // the one who missed feels it too (the slow-down)
         victim.getWorld().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE, SoundCategory.PLAYERS, 0.7f, 1.4f);
     }
@@ -1704,13 +1785,16 @@ public final class Fighting {
         }
         float soft = (float) softness.applyAsDouble(t);
         if (soft <= 0) return false;
+        // (An NPC whose fight it is lands clean; one that's being walked down, off the back foot.)
+        if (by instanceof Dummy) soft *= 1 + 0.3f * Tempo.command(by, t);
         float dmg = soft * DAMAGE_SCALE * m.damage() * (m.heavy() ? 0.5f + 0.5f * power : 1) * part.share * Injuries.strikeScale(by, m.leg())
             * baseOf(by).power() / Math.max(0.5f, baseOf(t).sturdiness()); // the styles they fight in
         // Caught winding up their own strike (stepping into it, the guard open): a counter hit. It lands harder,
         // rocks them longer, and whatever they were throwing is gone.
         Integer rip = RIPOSTE.remove(by.getUuid());
         boolean riposte = rip != null && by.getServer() != null && by.getServer().getTicks() <= rip;
-        boolean counter = (windingUp(t) || riposte) && !guarding(t) && !armoured(t);
+        final boolean slipping = unsettled(t);
+        boolean counter = (windingUp(t) || riposte || slipping) && !guarding(t) && !armoured(t);
         // A string: each hit more in it does a little less (to half at most), so a fight is won over many
         // exchanges, not one long string. Strings end after a beat without a hit.
         int now0 = t.getServer() == null ? 0 : t.getServer().getTicks();
@@ -1815,12 +1899,15 @@ public final class Fighting {
         if (!hit && !(t instanceof net.minecraft.entity.player.PlayerEntity pl && pl.isCreative() && !guarding(t))) return false;
         // Coming in at speed (charging down on them): the run goes into the blow.
         Vec3d flatLook = new Vec3d(look.x, 0, look.z);
-        double charge = flatLook.lengthSquared() < 1e-6 ? 0 : Math.max(0, by.getPos().subtract(by.prevX, by.prevY, by.prevZ).dotProduct(flatLook.normalize()));
+        double rush = flatLook.lengthSquared() < 1e-6 ? 0 : Math.max(0, by.getPos().subtract(by.prevX, by.prevY, by.prevZ).dotProduct(flatLook.normalize()));
+        final double charge = by instanceof Dummy ? Math.min(rush, 0.25) : rush; // (they come in at a dead run all the time: that's no reason for a kick to send anyone down the street)
         boolean downing = m.heavy() ? power >= 0.75f || (charge > 0.2 && power >= 0.35f) : m.knockdown() || (charge > 0.3 && m.push() > 0);
         // Just put down and getting up: not put straight back down (no keeping someone on the floor).
         boolean downs = !tanked && m.from() != From.AIR && downing && !justDowned(t, 70);
         // Caught stumbling out of a punch they put everything into: nothing under them, over they go.
-        final boolean swept = !tanked && caught(t);
+        Tempo.swing(by, t, m.heavy() ? 0.22f : 0.11f);
+        final boolean swept = !tanked && (caught(t) || slipping && m.heavy() && m.from() != From.AIR);
+        if (slipping) UNSETTLED.remove(t.getUuid());
         downs |= swept || m == RUN_HAYMAKER && !tanked;
         for (Landed l : LANDED) l.landed(by, t, m, part, power, downs);
         // The breaker, or a held blow well into a roll: off their feet, whatever.
@@ -1918,7 +2005,11 @@ public final class Fighting {
                 Vec3d go = new Vec3d(look.x, 0, look.z).normalize().multiply(0.95).add(0, 0.34, 0);
                 afterStop(t, stop, () -> knockdown(t, go, 1.1, 0.4));
                 Flow.bowl(by, t, look, stop);
-            } else afterStop(t, stop, () -> knockdown(t, kv, 0.95 + 0.6 * full + charge * 1.4, 0.75));
+            } else {
+                // (An NPC's sends them a few body lengths, not out of the fight: it's the rest of its crew's as well.)
+                final boolean theirs = by instanceof Dummy;
+                afterStop(t, stop, () -> knockdown(t, kv, theirs ? 0.8 : 0.95 + 0.6 * full + charge * 1.4, theirs ? 0.42 : 0.75));
+            }
         } else {
             // A light hit doesn't push anyone away: it snaps the body (the reaction) and roots them there for
             // the hitstun, so the next strike in the string finds them where they stood. A heavy pushes them
