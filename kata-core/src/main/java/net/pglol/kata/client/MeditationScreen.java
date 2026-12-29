@@ -915,34 +915,40 @@ public class MeditationScreen extends Screen implements Stash.Host {
     /** How you look fighting: each part picked on its own, mixed as you like, on any style and any deck. */
     private void look(DrawContext c, MinecraftClient mc, int x, int y, int w, int h, int listW, float a, float dt) {
         Ui.text(c, textRenderer, "Mix them as you like. Your moves stay the same, and your stance is your style's.", x, y + 22, 0.5f, Ui.alpha(SOFT, a));
-        int yy = y + 36, gap = 3;
+        // (as tall as there's room for: every row of it stays on the panel, the auras' second one too)
+        int rows = 0, more = 0;
+        for (int r = -1; r < Look.PARTS; r++) if (r != Look.AURA || lets()) {
+            rows++;
+            if (r == Look.AURA) more = (Look.kinds(r) - 1) / 5;
+        }
+        int yy = y + 36, gap = 3, tall = Math.max(10, Math.min(15, (h - 44 - 10 * rows - 2 * more) / (rows + more)));
         for (int r = -1; r < Look.PARTS; r++) {
             final int part = r;
             if (r == Look.AURA && !lets()) continue; // (nothing to pick: they've none to let out)
             float in = stagger(0.1f, r + 1, 0.04f) * a;
             Ui.text(c, textRenderer, r < 0 ? "ALL OF IT" : Look.PART[r].toUpperCase(), x, yy, 0.5f, Ui.alpha(part == lookPart ? PAPER : SOFT, in));
-            int kinds = Look.kinds(r), bw = (listW - gap * (kinds - 1)) / kinds;
+            int kinds = Look.kinds(r), across = r == Look.AURA ? 5 : kinds, bw = (listW - gap * (across - 1)) / across;
             for (int k = 0; k < kinds; k++) {
                 final int kind = k;
-                int bx = x + k * (bw + gap), by = yy + 8;
+                int bx = x + k % across * (bw + gap), by = yy + 8 + k / across * (tall + 2);
                 boolean none = r == Look.AURA && !Spirit.it.may(k);
-                boolean sel = r >= 0 && Look.mine(r) == k && !none, on = !none && over(bx, by, bw, 15);
+                boolean sel = r >= 0 && Look.mine(r) == k && !none, on = !none && over(bx, by, bw, tall);
                 float hv = hover("look" + r + "." + k, on || sel, dt);
-                c.fill(bx, by, bx + bw, by + 15, Ui.alpha(sel ? 0xD9472B : 0xF0E9DC, (sel ? 0.3f : 0.06f + 0.06f * hv) * in));
-                c.fill(bx, by + 14, bx + (int) (bw * hv), by + 15, Ui.alpha(sel ? VERMILION : GOLD, in));
+                c.fill(bx, by, bx + bw, by + tall, Ui.alpha(sel ? 0xD9472B : 0xF0E9DC, (sel ? 0.3f : 0.06f + 0.06f * hv) * in));
+                c.fill(bx, by + tall - 1, bx + (int) (bw * hv), by + tall, Ui.alpha(sel ? VERMILION : GOLD, in));
                 if (r == Look.TINT) { // (a colour's shown, not named)
-                    c.fill(bx + 2, by + 3, bx + bw - 2, by + 12, Ui.alpha(Spirit.EDGE[k], (sel || on ? 1 : 0.55f) * in));
-                    c.fill(bx + 3, by + 4, bx + bw - 3, by + 11, Ui.alpha(Spirit.BODY[k], (sel || on ? 1 : 0.75f) * in));
+                    c.fill(bx + 2, by + 2, bx + bw - 2, by + tall - 2, Ui.alpha(Spirit.EDGE[k], (sel || on ? 1 : 0.55f) * in));
+                    c.fill(bx + 3, by + 3, bx + bw - 3, by + tall - 3, Ui.alpha(Spirit.BODY[k], (sel || on ? 1 : 0.75f) * in));
                 }
                 float ts = Math.min(0.6f, 0.6f * (bw - 6) / Math.max(1, Ui.width(textRenderer, Look.name(r, k), 0.6f)));
-                if (r != Look.TINT) Ui.text(c, textRenderer, Look.name(r, k), bx + (ts < 0.6f ? 3 : 5), by + 5, ts, Ui.alpha(sel ? PAPER : SOFT, none ? in * 0.3f : in));
-                if (!none) hots.add(new Hot(bx, by, bw, 15, () -> {
+                if (r != Look.TINT) Ui.text(c, textRenderer, Look.name(r, k), bx + (ts < 0.6f ? 3 : 5), by + tall / 2 - 2, ts, Ui.alpha(sel ? PAPER : SOFT, none ? in * 0.3f : in));
+                if (!none) hots.add(new Hot(bx, by, bw, tall, () -> {
                     Look.pick(part, kind);
                     lookPart = Math.max(0, part);
                     Fight.previewStart = Fight.clock();
                 }));
             }
-            yy += 25;
+            yy += tall + 10 + (kinds - 1) / across * (tall + 2);
         }
         int dx = x + listW + 14, dw = w - listW - 14;
         if (dw < 80) return;

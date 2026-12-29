@@ -58,6 +58,12 @@ public final class ImpactFrames {
         where = pos;
     }
 
+    /** Somebody's gone into the ground or a wall (see Frames.crash): always its own, whatever was still going. */
+    static void crash(Vec3d pos, float s, int who) {
+        at = 0;
+        hit(pos, s, who);
+    }
+
     /** How strong the surge is right now (0..1+), rising fast and ebbing away. */
     private static float amp() {
         if (role < 0) return 0;
@@ -90,6 +96,20 @@ public final class ImpactFrames {
         joltS = s;
     }
 
+    private static long trembleAt;
+    private static float trembleS;
+
+    /** Something's pressing on the air round here, this hard (0..1): the view shivers for as long as it's told so, every frame. */
+    public static void tremble(float s) {
+        trembleS = Math.max(s, trembling());
+        trembleAt = Util.getMeasuringTimeMs();
+    }
+
+    private static float trembling() {
+        long t = Util.getMeasuringTimeMs() - trembleAt;
+        return t > 600 ? 0 : trembleS * (float) Math.exp(-t / 130f);
+    }
+
     /** A Kata strike landed on you just now: Minecraft's own hurt tilt is left out (the jolt is the feel). */
     public static void struck() {
         struckAt = Util.getMeasuringTimeMs();
@@ -110,10 +130,11 @@ public final class ImpactFrames {
 
     /** A shake of the view, in degrees (yaw, pitch). */
     public static float[] shake() {
-        float a = amp(), j = joltK() * joltS;
-        if (a < 0.02f && Math.abs(j) < 0.01f) return null;
+        float a = amp(), j = joltK() * joltS, q = trembling();
+        if (a < 0.02f && Math.abs(j) < 0.01f && q < 0.01f) return null;
         long t = Util.getMeasuringTimeMs();
-        return new float[] {(float) Math.sin(t * 0.09) * 0.9f * a + joltYaw * j, (float) Math.cos(t * 0.11) * 0.7f * a + joltPitch * j};
+        return new float[] {(float) Math.sin(t * 0.09) * 0.9f * a + joltYaw * j + 0.2f * q * (float) (Math.sin(t * 0.047) + 0.6 * Math.sin(t * 0.081 + 1.3)),
+            (float) Math.cos(t * 0.11) * 0.7f * a + joltPitch * j + 0.17f * q * (float) (Math.sin(t * 0.053 + 0.7) + 0.6 * Math.sin(t * 0.09))};
     }
 
     private static float winded;

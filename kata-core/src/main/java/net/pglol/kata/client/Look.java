@@ -40,8 +40,9 @@ public final class Look {
         {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
         {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"},
         {"Arms swept back behind you", "Never taught: heavy feet, arms all over"},
-        {"Flame off every part of you", "Water, held close and rolling", "Black, reaching, bright at the edge", "Embers under the skin", "Lightning over you, looking for somewhere to go"},
-        {"Your soul: gold", "Your soul: azure", "Your soul: crimson", "Your soul: jade", "Your soul: violet", "Your soul: rose", "Your soul: ember", "Your soul: pearl"}};
+        {"Flame off every part of you", "Water, held close and rolling", "Black, reaching, bright at the edge", "Embers under the skin", "Lightning over you, looking for somewhere to go",
+            "A hole in the night, and no light gets away from it", "Whatever comes at you goes half the way, and half again", "It winds round you, and it looks where you look", "Petals, and the storm they came in"},
+        {"Your soul: gold", "Your soul: azure", "Your soul: crimson", "Your soul: jade", "Your soul: violet", "Your soul: rose", "Your soul: ember", "Your soul: pearl", "Your soul: aqua", "Your soul: venom", "Your soul: midnight", "Your soul: ink"}};
 
     private static final int[] mine = new int[PARTS];
     private static final Map<Integer, Integer> OTHERS = new HashMap<>();
@@ -53,7 +54,8 @@ public final class Look {
         if (!(e instanceof PlayerEntity)) return CLASSIC;
         var me = MinecraftClient.getInstance().player;
         if (me != null && me.getId() == e.getId()) return mine(part);
-        int k = OTHERS.getOrDefault(e.getId(), 0) >> (part + 1) * 3 & 7; // (the lowest three bits were a stance once)
+        int all = OTHERS.getOrDefault(e.getId(), 0), k = all >> (part + 1) * 3 & 7; // (the lowest three bits were a stance once)
+        if (part >= AURA) k |= (all >> 24 + part - AURA & 1) << 3; // (there are more than eight of these: the rest of it's kept above)
         return k < kinds(part) ? k : CLASSIC;
     }
 
@@ -87,7 +89,7 @@ public final class Look {
     static void send() {
         load();
         int packed = 0;
-        for (int i = 0; i < PARTS; i++) packed |= mine[i] << (i + 1) * 3;
+        for (int i = 0; i < PARTS; i++) packed |= (mine[i] & 7) << (i + 1) * 3 | (i >= AURA ? mine[i] >> 3 << 24 + i - AURA : 0);
         Fight.send(KataNet.LOOK, packed, 0);
     }
 

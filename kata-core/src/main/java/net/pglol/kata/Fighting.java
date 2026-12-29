@@ -221,8 +221,8 @@ public final class Fighting {
 
     static void lookChosen(ServerPlayerEntity p, int a) {
         if (LOOKS.size() > 1024) LOOKS.clear();
-        LOOKS.put(p.getUuid(), a & 0xFFFFFF);
-        relayAround(p, KataNet.LOOK, a & 0xFFFFFF);
+        LOOKS.put(p.getUuid(), a & 0x3FFFFFF);
+        relayAround(p, KataNet.LOOK, a & 0x3FFFFFF);
     }
 
     /** The base of whoever this is (dummies and everything else: ordinary). */
