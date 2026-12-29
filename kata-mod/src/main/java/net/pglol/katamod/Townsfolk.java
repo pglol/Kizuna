@@ -97,6 +97,20 @@ final class Townsfolk {
         }
     }
 
+    /** Those with a name and a place, near someone focusing: who they are and what (see TownFocus). */
+    static void known(ServerPlayerEntity p, java.util.function.Consumer<net.pglol.kata.api.KataApi.Mark> out) {
+        for (Post o : POSTS) {
+            if (o.here == null || o.here.isRemoved() || o.role.isEmpty() || o.here.squaredDistanceTo(p) > 32 * 32) continue;
+            String what = o.who.crew() != null ? "不良" : switch (o.role) {
+                case "Student" -> "生徒";
+                case "Teacher" -> "先生";
+                case "Budokan steward" -> "道場";
+                default -> "店";
+            };
+            out.accept(new net.pglol.kata.api.KataApi.Mark(net.pglol.kata.api.KataApi.Mark.PERSON, o.here.getPos().add(0, o.here.getHeight() + 0.25, 0), o.who.crew() != null ? 0xE2564A : 0xE0A64A, o.who.name(), what));
+        }
+    }
+
     private static Dummy born(ServerWorld w, Vec3d at, float yaw, Person who, Folk f) {
         // On whatever's underfoot there (a pavement's a half step up).
         BlockPos foot = BlockPos.ofFloored(at.x, at.y, at.z);

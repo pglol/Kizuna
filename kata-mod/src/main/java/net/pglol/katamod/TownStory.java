@@ -151,6 +151,14 @@ public final class TownStory {
         return !BEST.containsKey(p.getUuid());
     }
 
+    /** Where the step after theirs begins, for someone on the run (null: they aren't). */
+    static Vec3d next(ServerPlayerEntity p) {
+        Run r = RUNS.get(p.getUuid());
+        if (r == null || r.at + 1 >= stages().length) return null;
+        Box b = stages()[r.at + 1].reach;
+        return new Vec3d(b.getCenter().x, b.minY + 0.6, b.getCenter().z);
+    }
+
     static void start(ServerPlayerEntity p) {
         Run r = new Run();
         RUNS.put(p.getUuid(), r);

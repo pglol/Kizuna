@@ -148,6 +148,7 @@ public final class Town {
         file = s.getSavePath(WorldSavePath.ROOT).resolve("kata_core").resolve("town.txt");
         TownEdits.open(s);
         TownStory.open(s);
+        TownFocus.open(s);
         int v = 0;
         try {
             if (Files.exists(file)) v = Integer.parseInt(Files.readString(file, StandardCharsets.UTF_8).trim());
