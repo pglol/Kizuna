@@ -111,6 +111,29 @@ final class DefenceForm {
         add(out, Bone.HEAD, Pose.PITCH, s < 0.16f ? -14 * w : 12 * w);
     }
 
+    /**
+     * Gone on after a blow that met nothing: the arm still out there ahead of them, the chest pulled over the front foot after
+     * it and a shoulder through, the other arm flung back for balance, the back foot dragged up; then they find out, head
+     * first, and haul it all back. Hit in the middle of it (struck: how long ago), it lets go at once.
+     */
+    static void past(Pose out, float s, boolean left, float struck) {
+        if (s > 0.85f) return;
+        float w = 0.55f * (s < 0.09f ? smooth(s / 0.09f) : s < 0.4f ? 1 : 1 - smooth((s - 0.4f) / 0.45f)); // (an overstep, not a stumble)
+        if (struck >= 0) w *= 1 - smooth(Math.min(1, struck / 0.1f));
+        if (w < 0.01f) return;
+        float o = left ? 1 : -1, on = smooth(Math.min(1, s / 0.3f)), sway = (float) Math.sin(s * 11) * (1 - Math.min(1, s)), step = (float) Math.sin(Math.min(1, s / 0.34f) * Math.PI);
+        body(out, 1, -1.2f * o * w, 1.8f * w, (-3 - 2.4f * on) * w, (13 + 6 * on) * w, (-5 * o + 5 * sway) * w, 20 * w, -6 * o * w, 26 * o * w, 1.8f * w);
+        add(out, left ? Bone.LEFT_LEG : Bone.RIGHT_LEG, Pose.PITCH, 16 * step * w);
+        add(out, left ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN, Pose.PITCH, 30 * step * w);
+        Bone lead = left ? Bone.RIGHT_ARM : Bone.LEFT_ARM, rear = left ? Bone.LEFT_ARM : Bone.RIGHT_ARM;
+        Fluid.toward(out, lead, w * 0.9f, -74 + 26 * on, 14 * o, 0);
+        Fluid.toward(out, left ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, w * 0.9f, 12, 0, 0);
+        Fluid.toward(out, rear, w * 0.8f, 44 + 12 * sway, 0, -42 * o);
+        Fluid.toward(out, left ? Bone.LEFT_FOREARM : Bone.RIGHT_FOREARM, w * 0.7f, 34, 0, 0);
+        add(out, Bone.HEAD, Pose.PITCH, (s < 0.22f ? 6 : -24) * w);
+        add(out, Bone.HEAD, Pose.YAW, (s < 0.22f ? 0 : -18 * o) * w);
+    }
+
     /** The guard driven out into them: both forearms shot forward off the back foot, and drawn in again. */
     static void thrust(Pose out, float s) {
         if (s > 0.42f) return;

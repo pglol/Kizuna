@@ -660,6 +660,21 @@ public class Dummy extends PathAwareEntity {
     /** Hits taken on the trot with none of its own in between, one on one: the more, the harder it works to get out of it. */
     private int unanswered;
 
+    /** Its blow went through nothing and it's gone on after it: no strike, no guard, no step out for that long. */
+    void opened(int ticks) {
+        cancelSwing();
+        setGuard(false);
+        raiseAt = dodgeAt = meetAt = -1;
+        openTill = age + ticks;
+        reelUntil = Math.max(reelUntil, openTill);
+        cooldown = Math.max(cooldown, ticks);
+        strikeReadyAt = Math.max(strikeReadyAt, openTill);
+        string = 0;
+        lungeTicks = 0;
+    }
+
+    private int openTill, steppedAt = -99;
+
     void flinch(int ticks) {
         unanswered = age - hurtAt > 50 ? 1 : unanswered + 1;
         hurtAt = age; // rattled: it reads what comes next worse for a moment
@@ -746,7 +761,7 @@ public class Dummy extends PathAwareEntity {
             if (left <= 0) setNoGravity(false); // off it: down it goes
             velocityModified = true;
         }
-        boolean busy = down() > 0 || splatted() > 0 || staggered() > 0 || Fighting.juggled(this);
+        boolean busy = down() > 0 || splatted() > 0 || staggered() > 0 || Fighting.juggled(this) || age < openTill;
         if (Fighting.juggled(this) && guarding()) setGuard(false); // helpless in the air
 
         // The guard: up when it decided to raise it, down again a moment after nothing more comes.
@@ -1722,6 +1737,7 @@ public class Dummy extends PathAwareEntity {
      * line), or misread it and do nothing, like a person would. Reaction time 100 to 400 ms.
      */
     private void evadeOrGuard(LivingEntity by, Fighting.Move m, int contactTicks, boolean rightLimb) {
+        if (age < openTill) return; // (gone after its own blow: it sees it, and can't do a thing about it)
         // Close, and up for it: it doesn't guard at all, it throws into it, and the two meet.
         if (swing == null && skill >= 1 && pack(by) == 0 && isOnGround() && age >= reelUntil && age - hurtAt > 8 && Fighting.poise(this) > 0.3f && distanceTo(by) < 2.9 && m.from() != Fighting.From.AIR
             && random.nextFloat() < (m.heavy() ? 0.2f : 0.1f) + 0.05f * skill + 0.12f * rCommand + (Fighting.rallying(this) ? 0.35f : 0) && meet(m, contactTicks)) return;
@@ -1764,7 +1780,7 @@ public class Dummy extends PathAwareEntity {
         // Kicks (flying ones most) are got out of the way of more often than blocked: a step back out of
         // their reach or aside, never a jump.
         float dodge = (m.leg() ? (Fighting.hop(m) > 0 ? 0.55f : 0.4f) : 0.28f) * (0.8f + 0.15f * skill) + (spam ? 0.25f : 0);
-        if (roll < dodge && isOnGround() && down() <= 0) {
+        if (roll < dodge && isOnGround() && down() <= 0 && age - steppedAt >= Fighting.DODGE_REST) { // (it has to get its feet back too)
             dodgeAt = age + Math.max(1, 3 - skill) + random.nextInt(Math.max(1, 5 - skill));
             boolean straight = m.path() == Fighting.Path.STRAIGHT || m.path() == Fighting.Path.PALM || m.path() == Fighting.Path.FRONT_KICK || m.path() == Fighting.Path.SIDE_KICK;
             dodgeDir = straight && random.nextBoolean() ? (random.nextBoolean() ? 2 : 3) : 0;
@@ -1810,6 +1826,7 @@ public class Dummy extends PathAwareEntity {
         setVelocity(push.x, 0.02, push.z); // a step, on its feet (not a hop)
         velocityModified = true;
         Fighting.dodgeOf(this, dodgeDir);
+        steppedAt = age;
         // A counter after it, but one you can see coming and get out of (sooner the better it is).
         cooldown = unanswered >= 3 && f != null && alone(f) ? 5 - Math.min(2, skill) : Math.max(cooldown, 14 - 2 * skill);
     }
@@ -1822,7 +1839,10 @@ public class Dummy extends PathAwareEntity {
         // (Down, their body's what's lying there, not the space they stood in.)
         Vec3d to = Fighting.nearest(foe, from).subtract(from);
         double limb = (m.leg() ? 1.38 : 1.05) * getScale(); // a touch past the drawn limb: a strike that visibly meets counts
-        if (to.length() > limb) return;
+        if (to.length() > limb) {
+            Fighting.missedBy(this, foe, m); // (stepped clear of it: as good as slipped)
+            return;
+        }
         Vec3d flat = new Vec3d(to.x, 0, to.z);
         if (flat.lengthSquared() > 0.04 && flat.normalize().dotProduct(fwd) < 0.2) return;
         // Struck where its aim was: the head for hooks, straights and high kicks, the body for the rest,

@@ -304,6 +304,8 @@ public final class KataNet {
     public static final int FOCUS = 85;
     /** Thrown back off a guard (or out of a clash), onto their heels (a: by whom). */
     public static final int SHOVED = 86;
+    /** Swung at somebody who'd gone from there, and gone after it themselves: wide open (a: for how many ticks | the side they went to << 6). */
+    public static final int OPENED = 87;
 
     /** Tell them what there is for them to find, as it stands. */
     public static void sense(net.minecraft.server.network.ServerPlayerEntity p) {

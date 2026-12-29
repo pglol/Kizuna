@@ -425,8 +425,13 @@ public final class Fighting {
     private static final Map<UUID, Integer> LAST_ID = new HashMap<>(), LAST_START = new HashMap<>(), LAST_HITS = new HashMap<>();
     /** Where the strike being dealt lands. */
     private static Part strikingPart;
-    /** A dodge's invulnerable start (ticks): strikes pass through. */
-    public static final int DODGE_IFRAMES = 7;
+    /** A dodge's invulnerable start (ticks): strikes pass through. A person's is a little longer than an NPC's (they see it coming on a screen). */
+    public static final int DODGE_IFRAMES = 8, NPC_IFRAMES = 7;
+    /** From one dodge to the next (ticks), unless it slipped something: those come as fast as you can read them. */
+    public static final int DODGE_REST = 13;
+    /** When each last dodged for real (no dash, no wall), when they last slipped something, and whose dodge came too soon after one that didn't. */
+    private static final Map<UUID, Integer> STEPPED_AT = new HashMap<>(), SLIPPED_AT = new HashMap<>();
+    private static final java.util.Set<UUID> SPENT = new java.util.HashSet<>();
     /**
      * Every strike's damage, scaled: fights should last (exchanges, reads, comebacks), not be over in
      * a few hits. One number for any pack built on Kata Core to tune its combat by.
@@ -697,6 +702,8 @@ public final class Fighting {
     /** They were throwing at you too, facing you, their strike a breath from landing when yours did. */
     private static boolean clashes(LivingEntity by, LivingEntity t, Move m) {
         if (m.from() == From.AIR || juggled(t) || guarding(t) || t.getServer() == null) return false;
+        Integer answer = RIPOSTE.get(by.getUuid());
+        if (answer != null && answer >= t.getServer().getTicks()) return false; // (the answer to a parry or a dodge: nothing meets that)
         int left;
         if (t instanceof Dummy d) {
             int id = d.move();
@@ -1131,7 +1138,46 @@ public final class Fighting {
             case 4 -> leg ? part != Part.HEAD : part == Part.LEG;
             default -> kind >= 16;
         };
-        return age <= DODGE_IFRAMES + lag + (right ? 4 : 0) + (leg && right ? 3 : 0);
+        if (SPENT.contains(p.getUuid())) return age <= 2 + lag; // one on top of another: barely out of the way
+        return age <= (p instanceof ServerPlayerEntity ? DODGE_IFRAMES : NPC_IFRAMES) + lag + (right ? 4 : 0) + (leg && right ? 3 : 0);
+    }
+
+    /** A dodge proper: a step, a slip, a duck, a hop or a flip (no dash, nothing on a wall). */
+    private static boolean step(int kind) {
+        return kind <= 4 || kind >= 16 && kind < 32;
+    }
+
+    /** They swung, and it met nobody: was that because somebody dodged clear out of its reach? Slipped, all the same. */
+    static boolean missedBy(LivingEntity by, LivingEntity t, Move m) {
+        if (t == null || !t.isAlive() || t.isSpectator() || !step(DODGE_KIND.getOrDefault(t.getUuid(), 0)) || !evades(t, m, Part.TORSO)) return false;
+        Vec3d to = t.getPos().subtract(by.getPos());
+        if (Math.abs(to.y) > 1.6 || to.horizontalLengthSquared() > 3.3 * 3.3) return false;
+        if (to.horizontalLengthSquared() > 0.3 && to.multiply(1, 0, 1).normalize().dotProduct(Vec3d.fromPolar(0, by.getYaw())) < 0.3) return false;
+        evaded(t, by);
+        return true;
+    }
+
+    /**
+     * What a perfect dodge is worth: they've gone after a blow that met nothing, on past where they meant to stop. For a
+     * moment they've no strike, no guard and no step in them, and the answer goes in clean, as a counter; nothing they
+     * throw to meet it does. (An NPC's is shorter: enough to be hit for, not so long there's no getting the guard up.)
+     */
+    private static void opened(LivingEntity victim, LivingEntity by) {
+        int now = victim.getServer().getTicks(), kind = DODGE_KIND.getOrDefault(victim.getUuid(), 0);
+        boolean person = victim instanceof ServerPlayerEntity;
+        int ticks = person ? 16 : 6 + (victim instanceof Dummy d ? d.skill : 0);
+        if (UNSETTLED.size() > 512) UNSETTLED.clear();
+        UNSETTLED.put(by.getUuid(), now + ticks);
+        RIPOSTE.put(victim.getUuid(), now + ticks + (person ? 8 : 2));
+        WINDING.remove(by.getUuid());
+        if (by instanceof Dummy d) d.opened(ticks);
+        else FLINCH_UNTIL.merge(by.getUuid(), now + ticks, Math::max);
+        // Carried on after it, as far as there's room for: right into where the answer's coming from.
+        Vec3d to = victim.getPos().subtract(by.getPos()).multiply(1, 0, 1);
+        double d = to.length();
+        if (d > 1.35) slide(by, to.multiply(1 / d), Math.min(0.6, d - 1.25));
+        else slide(by, Vec3d.ZERO, 0);
+        relayAround(by, KataNet.OPENED, ticks | (kind == 2 ? 1 : kind == 3 ? 2 : 0) << 6);
     }
 
     /** Got out of the way: the one who missed spends breath on air, the one who avoided gets some back. */
@@ -1141,6 +1187,11 @@ public final class Fighting {
         tell(victim, KataNet.EVADED, by != null ? by.getId() : 0); // who it was slipped from (see Contact)
         Flow.defended(victim, by);
         if (by instanceof LivingEntity b) Tempo.swing(victim, b, 0.18f);
+        if (victim.getServer() != null) {
+            if (SLIPPED_AT.size() > 1024) SLIPPED_AT.clear();
+            SLIPPED_AT.put(victim.getUuid(), victim.getServer().getTicks());
+            if (by instanceof LivingEntity b && step(DODGE_KIND.getOrDefault(victim.getUuid(), 0))) opened(victim, b);
+        }
         if (by != null) tell(by, KataNet.WHIFFED, 0); // the one who missed feels it too (the slow-down)
         victim.getWorld().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE, SoundCategory.PLAYERS, 0.7f, 1.4f);
     }
@@ -1167,7 +1218,15 @@ public final class Fighting {
             return;
         }
         if (juggled(p)) return;
-        DODGE_AT.put(p.getUuid(), p.getServer().getTicks());
+        int now = p.getServer().getTicks();
+        SPENT.remove(p.getUuid());
+        if (step(dir)) {
+            // (A couple of ticks' grace: their own game keeps the time, and the network's never quite even.)
+            Integer was = STEPPED_AT.put(p.getUuid(), now), slip = SLIPPED_AT.get(p.getUuid());
+            if (was != null && now - was < DODGE_REST - 3 && (slip == null || slip < was)) SPENT.add(p.getUuid());
+            if (STEPPED_AT.size() > 1024) STEPPED_AT.clear();
+        }
+        DODGE_AT.put(p.getUuid(), now);
         if (DODGE_AT.size() > 1024) DODGE_AT.clear();
         DODGE_KIND.put(p.getUuid(), MathHelper.clamp(dir, 0, 127));
         if (DODGE_KIND.size() > 1024) DODGE_KIND.clear();
@@ -1663,6 +1722,8 @@ public final class Fighting {
         Meditation.stop(p); // a strike thrown ends any meditation
         if (target < 0 || guarding(p)) {
             dbg(p, target < 0 ? 4 : 5, 0);
+            if (target < 0 && !guarding(p)) for (LivingEntity e : p.getWorld().getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(3.4), x -> x != p))
+                if (missedBy(p, e, m)) return;
             if (target < 0 && !guarding(p)) Walls.strike(p, m, power); // nobody there: a wall, maybe
             return;
         }

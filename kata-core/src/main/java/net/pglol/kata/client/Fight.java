@@ -550,6 +550,13 @@ public final class Fight {
         // Reeling from a hit, a dodge still gets you out (breaking out of their string costs a little
         // more breath); a strike being thrown is given up for it (its startup cancelled), not waited on.
         boolean breakOut = flinching();
+        if (clock() < openUntil) return; // gone after a blow that met nothing: no stepping out of what's coming for it
+        // One dodge, then your feet under you again before the next, unless it slipped something (a flip has its own rule:
+        // one a jump). Pressed a hair early, it's kept.
+        if (p.isOnGround() && dodgeAt != 0 && !dodgeClean && secs(dodgeAt) < DODGE_REST) {
+            if (DODGE_REST - secs(dodgeAt) < 0.2f) dodgeQueued = clock();
+            return;
+        }
         // In the air, a strike once thrown is thrown: no flipping out of it, nor straight after it.
         if (!p.isOnGround() && (cur != null || secs(lastBegin) < 0.45f)) return;
         if (cur != null && secs(curStart) < cur.contactOf(0)) {
@@ -608,6 +615,7 @@ public final class Fight {
         }
         net.pglol.kata.client.Move.stamina = Math.max(0, net.pglol.kata.client.Move.stamina - cost); net.pglol.kata.client.Move.exert();
         dodgeStreak++;
+        dodgeClean = false;
         dodgeAt = clock();
         pressing = false;
         DODGES.put(p.getId(), new React(dir, dodgeAt));
@@ -1562,7 +1570,7 @@ public final class Fight {
                     // server will have it.
                     if (hit >= 0) {
                         React dg = DODGES.get(hit);
-                        if (dg != null && secs(dg.at()) < (net.pglol.kata.Fighting.DODGE_IFRAMES + 5) / 20f) {
+                        if (dg != null && secs(dg.at()) < (net.pglol.kata.Fighting.DODGE_IFRAMES + (mc.world.getEntityById(hit) instanceof PlayerEntity ? 5 : 3)) / 20f) {
                             dodgedBy = hit;
                             dodgedAgo = secs(dg.at());
                             hit = -1;
@@ -2064,7 +2072,7 @@ public final class Fight {
         }
         // One on one: a strike steps you in, it doesn't fly you across to them (closing distance is your feet's job).
         // (Someone you've just hit is still going back from it: you go with them, or the next one falls short.)
-        boolean onThem = tg != null && tg.getId() == lastStruck && secs(lastStruckAt) < 1.2f;
+        boolean onThem = tg != null && (tg.getId() == lastStruck && secs(lastStruckAt) < 1.2f || tg.getId() == openedId && secs(openedAt) < 1.4f);
         if (crowd < 2 && !Fighting.offRun(m)) max = onThem ? Math.max(max, m.heavy() ? 1.7 : 1.25) : Math.min(max, m.heavy() ? 0.95 : m.leg() ? 0.85 : 0.65);
         if (Fighting.flip(m) != 0 || m.leg() && m.turns()) max = Math.max(max, m.heavy() ? 1.6 : 1.2); // (thrown with the whole body: it carries)
         // A dropkick is a leap: the whole body thrown at them, as far as it takes to go through them.
@@ -3317,6 +3325,30 @@ public final class Fight {
     private static final float DODGE_COST = 0.09f, DODGE_RECOVER = 0.18f, FLIP_TIME = 0.5f;
     /** Dodges in a row that slipped nothing (a clean dodge resets it), and a press waiting to go. */
     private static int dodgeStreak;
+    /** Did the last dodge slip something; from one that didn't to the next; who's wide open to you for it, and since when; and till when you are. */
+    private static boolean dodgeClean;
+    private static final float DODGE_REST = Fighting.DODGE_REST / 20f;
+    private static int openedId = -1;
+    private static long openedAt, openUntil;
+    /** Gone after a blow that met nothing: who, since when and which way round. */
+    private static final Map<Integer, React> OPENS = new HashMap<>();
+
+    private static void opened(MinecraftClient mc, int who, int a) {
+        if (OPENS.size() > 64) OPENS.clear();
+        OPENS.put(who, new React(a >> 6, clock()));
+        MOVES.remove(who);
+        if (mc.player == null || who != mc.player.getId()) return;
+        cur = null;
+        chain = 0;
+        pendingLight = pressing = charging = false;
+        pendingHeavy = -1;
+        dodgeQueued = 0;
+        lungeTicks = 0;
+        openUntil = clock() + (a & 63) * 50_000_000L;
+        flinchUntil = Math.max(flinchUntil, openUntil);
+        brokenUntil = Math.max(brokenUntil, openUntil);
+        ImpactFrames.jolt(0, 0.8f, 0.3f);
+    }
     private static long dodgeQueued;
     private static final double[] DODGE_PROFILE = {0.24, 0.2, 0.13, 0.06};
     private static Vec3d dodgeDir;
@@ -3682,6 +3714,9 @@ public final class Fight {
                     slowDown(); // you slipped it: time stretches
                     net.pglol.kata.client.Move.stamina = Math.min(1, net.pglol.kata.client.Move.stamina + 0.18f); // and a clean dodge puts breath back
                     dodgeStreak = 0; // and isn't spam
+                    dodgeClean = true;
+                    openedId = a; // and they're yours for a moment (see startLunge)
+                    openedAt = clock();
                 }
             } else if (kind == KataNet.WHIFFED) {
                 if (mc.player != null && entity == mc.player.getId()) slowDown(); // yours went through nothing
@@ -3838,6 +3873,7 @@ public final class Fight {
                 }
                 case KataNet.BLOCK_PUSH -> BLOCK_PUSHES.put(entity, new long[] {clock(), a});
                 case KataNet.SHOVED -> shoved(mc, entity, a);
+                case KataNet.OPENED -> opened(mc, entity, a);
                 case KataNet.FINISH -> {
                     if (mc.player != null && a != mc.player.getId()) killedAt.put(a, System.nanoTime());
                     // The finishing blow: the world slows on it, the hit lands heavy, and it's named.
@@ -5208,6 +5244,11 @@ public final class Fight {
         Long sent = SHOVES.get(e.getId()), threw = THRUSTS.get(e.getId());
         if (sent != null && !holding && !dodging(e)) DefenceForm.heels(out, secs(sent), (e.getId() & 1) == 0);
         if (threw != null && !holding && !dodging(e)) DefenceForm.thrust(out, secs(threw));
+        React open = OPENS.get(e.getId());
+        if (open != null && !holding && !dodging(e) && e.isOnGround()) {
+            React since = HITS.get(e.getId());
+            DefenceForm.past(out, secs(open.at), open.packed == 2, since != null && since.at > open.at ? secs(since.at) : -1);
+        }
         React r = HITS.get(e.getId());
         if (r == null) return;
         if (!holding) skid(e, out, r);
