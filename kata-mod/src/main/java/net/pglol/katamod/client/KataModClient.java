@@ -36,6 +36,10 @@ public final class KataModClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> Curtain.hud(c));
         // The bout says who you're facing: locked on to them (or let go).
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Focus.ID, (payload, ctx) -> net.pglol.kata.client.Fight.lockOn(payload.entity()));
+        // And who's with you, and whether it's begun: nobody you can lock on to till then, nor them at all.
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Sides.ID, (payload, ctx) -> net.pglol.kata.client.Fight.sides(new java.util.HashSet<>(payload.mates()), payload.notYet(), payload.blue() ? 0x5E9BFF : 0xFF5648));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> net.pglol.kata.client.Fight.sides(java.util.Set.of(), false, 0));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Lobby.ID, (payload, ctx) -> LobbyScreen.heard(payload));
         // The shop seal in the meditation menu (this server's; Kata Core alone has none).
         MeditationScreen.addTab(new ShopTab());
         // Friends and party beside the System tab's buttons (the launcher's, mirrored).

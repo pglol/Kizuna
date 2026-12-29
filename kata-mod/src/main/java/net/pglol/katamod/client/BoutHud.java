@@ -66,7 +66,8 @@ public final class BoutHud {
         }
         // Below the lock-on letterbox bar when it's closed.
         int y = (int) (-40 + 48 * in) + net.pglol.kata.client.Hud.topBar();
-        card(c, tr, cx, y);
+        if (bout.mode() == BoutNet.SURVIVAL) count(c, tr, cx, y);
+        else card(c, tr, cx, y);
         callout(c, tr, w, h);
     }
 
@@ -86,19 +87,22 @@ public final class BoutHud {
             case BoutNet.SUDDEN -> "IPPON SHOBU";
             case BoutNet.TAKEDOWN -> "TAKEDOWN";
             case BoutNet.GAUNTLET -> "GAUNTLET";
+            case BoutNet.BRAWL -> "CUSTOM GAME";
+            case BoutNet.SURVIVAL -> "SURVIVAL";
             default -> "KUMITE";
         };
     }
 
     /** King of the hill between rounds: the king, the line, and when the next one steps in. */
     private static void lineup(DrawContext c, TextRenderer tr, int cx, int y) {
-        String a = "OYAMA NO TAISHO";
-        String b = bout.line().isEmpty() ? "Step onto the mat to join the line" : bout.waitSecs() > 0 ? "Next round in " + bout.waitSecs() : "Next round";
+        boolean koth = bout.mode() == BoutNet.KOTH;
+        String a = koth ? "OYAMA NO TAISHO" : modeName(bout.mode());
+        String b = !koth ? bout.ao().toLowerCase() + "  ·  step onto the mat to join  ·  " + bout.waitSecs() : bout.line().isEmpty() ? "Step onto the mat to join the line" : bout.waitSecs() > 0 ? "Next round in " + bout.waitSecs() : "Next round";
         int bw = Math.max(200, (int) (tr.getWidth(b) * 0.75f) + 28);
         para(c, cx - bw / 2f, y, bw, 24, 8, INK);
         spaced(c, tr, a, cx, y + 5, 0.7f, 2, GOLD);
         Ui.text(c, tr, b, cx - tr.getWidth(b) * 0.75f / 2, y + 14, 0.75f, PAPER);
-        kingAndLine(c, tr, cx, y + 30, bout.aka(), bout.akaScore());
+        if (koth) kingAndLine(c, tr, cx, y + 30, bout.aka(), bout.akaScore());
     }
 
     /** The king (crowned) and the line under, each with their points. */
@@ -121,6 +125,29 @@ public final class BoutHud {
             Ui.text(c, tr, p, x + 4, y + 2, sc, i == 0 && !kingName.isEmpty() ? 0xFF111111 : PAPER);
             x += pw + 6;
         }
+    }
+
+    /** Survival: how many have gone down, big, struck fresh for each; how long it's been, who's still up, how many are on you, the mat's best. */
+    private static void count(DrawContext c, TextRenderer tr, int cx, int y) {
+        float fk = Math.max(0, 1 - secs(akaFlash) / 0.45f);
+        int bw = 176, bh = 40;
+        para(c, cx - bw / 2f, y, bw, bh, 9, INK);
+        para(c, cx - bw / 2f, y + bh - 2, bw, 2, 0, AKA);
+        if (fk > 0) para(c, cx - bw / 2f, y, bw, bh, 9, Ui.alpha(AKA, 0.7f * fk));
+        String n = String.valueOf(bout.akaScore());
+        float ns = 2.6f + 1.1f * fk * fk;
+        Ui.text(c, tr, n, cx - tr.getWidth(n) * ns / 2, y + 15 - 4 * ns + 1, ns, PAPER);
+        spaced(c, tr, "DOWN", cx, y + 30, 0.5f, 3, GOLD);
+        String time = bout.left() / 60 + ":" + String.format("%02d", bout.left() % 60);
+        side(c, tr, cx - 58, y, "TIME", time);
+        side(c, tr, cx + 58, y, "ON YOU", bout.ao());
+        String under = (bout.aka().equals("1") ? "1 standing" : bout.aka() + " standing") + (bout.aoScore() > 0 ? "   ·   best " + bout.aoScore() : "");
+        Ui.text(c, tr, under, cx - tr.getWidth(under) * 0.6f / 2, y + bh + 4, 0.6f, Ui.alpha(PAPER, 0.85f));
+    }
+
+    private static void side(DrawContext c, TextRenderer tr, int x, int y, String name, String v) {
+        spaced(c, tr, name, x, y + 9, 0.45f, 1, DIM);
+        Ui.text(c, tr, v, x - tr.getWidth(v) * 1.1f / 2, y + 17, 1.1f, PAPER);
     }
 
     /** The card: aka's plate, the clock, ao's plate. */

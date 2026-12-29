@@ -11,7 +11,7 @@ public final class BoutNet {
     private BoutNet() {}
 
     /** The kinds of bout. */
-    public static final int OFFICIAL = 0, KNOCKOUT = 1, KOTH = 2, SUDDEN = 3, TAKEDOWN = 4, GAUNTLET = 5, BRAWL = 6;
+    public static final int OFFICIAL = 0, KNOCKOUT = 1, KOTH = 2, SUDDEN = 3, TAKEDOWN = 4, GAUNTLET = 5, BRAWL = 6, SURVIVAL = 7;
 
     /**
      * phase: 0 none, 1 waiting (waitSecs = seconds left, or 0 waiting on a challenger), 2 ready, 3 fight, 4 break,
@@ -75,16 +75,23 @@ public final class BoutNet {
     /**
      * The choice: mode (or -1, stepping aside), the opponent (0 people: a challenger, or others lining up;
      * 1 bots), best of (1, 3, 5), minutes (1-5), and the bots' level (0 shodan, 1 normal, 2 expert, 3 master).
+     * A custom game's too: how many a side, everyone's health (percent), whether bots fill the empty places, and
+     * whether off the mat is out.
      */
-    public record Choose(int mode, int bots, int rounds, int minutes, int level) implements CustomPayload {
-        public static final Id<Choose> ID = new Id<>(Identifier.of(KataMod.ID, "bout_choose_v2"));
+    public record Choose(int mode, int bots, int rounds, int minutes, int level, int red, int blue, int health, boolean fill, boolean ringOut) implements CustomPayload {
+        public static final Id<Choose> ID = new Id<>(Identifier.of(KataMod.ID, "bout_choose_v3"));
         public static final PacketCodec<RegistryByteBuf, Choose> CODEC = PacketCodec.of((v, b) -> {
             b.writeVarInt(v.mode);
             b.writeVarInt(v.bots);
             b.writeVarInt(v.rounds);
             b.writeVarInt(v.minutes);
             b.writeVarInt(v.level);
-        }, b -> new Choose(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+            b.writeVarInt(v.red);
+            b.writeVarInt(v.blue);
+            b.writeVarInt(v.health);
+            b.writeBoolean(v.fill);
+            b.writeBoolean(v.ringOut);
+        }, b -> new Choose(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readBoolean()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -96,6 +103,52 @@ public final class BoutNet {
     public record Focus(int entity) implements CustomPayload {
         public static final Id<Focus> ID = new Id<>(Identifier.of(KataMod.ID, "bout_focus"));
         public static final PacketCodec<RegistryByteBuf, Focus> CODEC = PacketCodec.of((v, b) -> b.writeVarInt(v.entity), b -> new Focus(b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Who's on your side (entity ids), and whether it hasn't begun yet: neither they, nor till it has anyone, can be locked on to. */
+    public record Sides(boolean notYet, java.util.List<Integer> mates, boolean blue) implements CustomPayload {
+        public static final Id<Sides> ID = new Id<>(Identifier.of(KataMod.ID, "bout_sides"));
+        public static final PacketCodec<RegistryByteBuf, Sides> CODEC = PacketCodec.of((v, b) -> {
+            b.writeBoolean(v.notYet);
+            b.writeCollection(v.mates, (o, i) -> o.writeVarInt(i));
+            b.writeBoolean(v.blue);
+        }, b -> new Sides(b.readBoolean(), b.readList(o -> o.readVarInt()), b.readBoolean()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** A custom game gathering: each side's names (commas) and places, the side you're on (0 red, 1 blue), whether it's yours to start; not open: it's off, or begun. */
+    public record Lobby(boolean open, String red, String blue, int redSize, int blueSize, int you, boolean host, int secs) implements CustomPayload {
+        public static final Id<Lobby> ID = new Id<>(Identifier.of(KataMod.ID, "bout_lobby"));
+        public static final PacketCodec<RegistryByteBuf, Lobby> CODEC = PacketCodec.of((v, b) -> {
+            b.writeBoolean(v.open);
+            b.writeString(v.red);
+            b.writeString(v.blue);
+            b.writeVarInt(v.redSize);
+            b.writeVarInt(v.blueSize);
+            b.writeVarInt(v.you);
+            b.writeBoolean(v.host);
+            b.writeVarInt(v.secs);
+        }, b -> new Lobby(b.readBoolean(), b.readString(), b.readString(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** In the lobby: over to that side (0 red, 1 blue), or, from whoever set it up, start (2). */
+    public record Side(int side) implements CustomPayload {
+        public static final Id<Side> ID = new Id<>(Identifier.of(KataMod.ID, "bout_side"));
+        public static final PacketCodec<RegistryByteBuf, Side> CODEC = PacketCodec.of((v, b) -> b.writeVarInt(v.side), b -> new Side(b.readVarInt()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -123,6 +176,9 @@ public final class BoutNet {
     static void register() {
         PayloadTypeRegistry.playS2C().register(Curtain.ID, Curtain.CODEC);
         PayloadTypeRegistry.playS2C().register(Focus.ID, Focus.CODEC);
+        PayloadTypeRegistry.playS2C().register(Sides.ID, Sides.CODEC);
+        PayloadTypeRegistry.playS2C().register(Lobby.ID, Lobby.CODEC);
+        PayloadTypeRegistry.playC2S().register(Side.ID, Side.CODEC);
         PayloadTypeRegistry.playS2C().register(Bout.ID, Bout.CODEC);
         PayloadTypeRegistry.playS2C().register(Setup.ID, Setup.CODEC);
         PayloadTypeRegistry.playC2S().register(Choose.ID, Choose.CODEC);
