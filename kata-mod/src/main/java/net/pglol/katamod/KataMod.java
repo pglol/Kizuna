@@ -15,6 +15,7 @@ public final class KataMod implements ModInitializer {
     public void onInitialize() {
         Town.register();
         BoutNet.register();
+        Auras.register();
         Shop.register();
         Tournament.register();
         Arenas.register();

@@ -40,6 +40,7 @@ public final class KataModClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Sides.ID, (payload, ctx) -> net.pglol.kata.client.Fight.sides(new java.util.HashSet<>(payload.mates()), payload.notYet(), payload.blue() ? 0x5E9BFF : 0xFF5648));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> net.pglol.kata.client.Fight.sides(java.util.Set.of(), false, 0));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Lobby.ID, (payload, ctx) -> LobbyScreen.heard(payload));
+        Aura.init();
         // The shop seal in the meditation menu (this server's; Kata Core alone has none).
         MeditationScreen.addTab(new ShopTab());
         // Friends and party beside the System tab's buttons (the launcher's, mirrored).

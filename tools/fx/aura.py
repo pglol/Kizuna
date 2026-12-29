@@ -1,4 +1,4 @@
-"""Makes Kata's auras: python aura.py [preview.png]   ->  assets/kata_core/textures/fx/aura.png
+"""Makes Kata's auras: python aura.py [preview.png]   ->  kata-mod's assets/kata/textures/fx/aura.png
 
 Drawn in pixels the size of a skin's (64 to 3.75 blocks), so it burns round a Minecraft body as if it were made of the
 same stuff, but cut the way anime draws it: flat shapes, a hard edge, torn tongues breaking off. Sixteen frames across,
@@ -97,7 +97,7 @@ if __name__ == '__main__':
         fr = [draw(s, f) for f in range(F)]
         for k in (0, 1): rows.append(np.concatenate([q[k] for q in fr], 1))
     al = (np.concatenate(rows, 0) * 255).astype(np.uint8); im = Image.fromarray(np.dstack([np.full_like(al, 255)] * 3 + [al]))
-    to = Path(__file__).parents[2] / 'kata-core/src/main/resources/assets/kata_core/textures/fx/aura.png'; im.save(to, optimize=True); print(to.stat().st_size)
+    to = Path(__file__).parents[2] / 'kata-mod/src/main/resources/assets/kata/textures/fx/aura.png'; im.save(to, optimize=True); print(to.stat().st_size)
     if len(sys.argv) > 1:
         C = {'blaze': ((190, 170, 20), (255, 255, 150)), 'shroud': ((120, 200, 255), (235, 250, 255)), 'night': ((14, 12, 20), (225, 235, 255)), 'cinder': ((235, 80, 40), (255, 220, 130)), 'storm': ((90, 60, 220), (235, 225, 255))}
         out = []
