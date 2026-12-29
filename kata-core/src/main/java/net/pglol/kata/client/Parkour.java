@@ -1718,8 +1718,8 @@ public final class Parkour {
     private static int turn(ClientPlayerEntity p) {
         var r = p.getRandom();
         if (r.nextFloat() >= FLIP_ODDS[flips]) return 0;
-        int t = LeapTurn.SPIN + r.nextInt(3);
-        if (t == lastTurn) t = LeapTurn.SPIN + (t - LeapTurn.SPIN + 1 + r.nextInt(2)) % 3;
+        int t = LeapTurn.FULL + r.nextInt(4);
+        if (t == lastTurn) t = LeapTurn.FULL + (t - LeapTurn.FULL + 1 + r.nextInt(3)) % 4;
         return lastTurn = t;
     }
 

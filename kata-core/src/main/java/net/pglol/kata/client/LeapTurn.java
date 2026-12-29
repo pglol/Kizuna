@@ -13,8 +13,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Now and then a leap off an edge goes round once on the way: a full spin wrapped in tight, a whirl (leaned right
- * over, the other way round, a leg swept out wide), or laid out over backwards still going forwards. The turn keeps
+ * Now and then a leap off an edge goes right over on the way, head under heels every time: a front flip with a full
+ * twist in it, a cork (over backwards off its axis, spinning as it goes, a leg swept out wide), a backflip laid out
+ * still going forwards, or an aerial (over sideways, legs split). Never a turn on the spot, standing up. It keeps
  * its own time, apart from the leap: a wall met half way round, or the ground, and the rest of it is whipped round
  * as the feet go down, so it runs into whatever comes next instead of being cut.
  */
@@ -22,7 +23,7 @@ final class LeapTurn {
     private LeapTurn() {}
 
     /** What a leap's side says it is (Parkour's vault sides; everyone's told them). */
-    static final int SPIN = 9, WHIRL = 10, BACK = 11;
+    static final int FULL = 9, CORK = 10, BACK = 11, AERIAL = 12;
     private static final float LAST = 0.65f, REST = 0.26f;
 
     private static final class Turn {
@@ -34,7 +35,7 @@ final class LeapTurn {
     private static final Map<Integer, Turn> TURNS = new HashMap<>();
 
     static boolean is(int side) {
-        return side >= SPIN && side <= BACK;
+        return side >= FULL && side <= AERIAL;
     }
 
     /** Put on over the finished shape, about the body's own middle. */
@@ -74,14 +75,22 @@ final class LeapTurn {
         float all = MathHelper.PI * 2 * over;
         switch (t.kind) {
             case BACK -> now2.rotateX(-all);
-            case WHIRL -> now2.premul(new Quaternionf().rotationZ((float) Math.toRadians(40) * MathHelper.sin(MathHelper.PI * over))).rotateY(-all);
-            default -> now2.rotateY(all);
+            // (leaned off its axis as it goes over, and round once the long way)
+            case CORK -> now2.premul(new Quaternionf().rotationZ((float) Math.toRadians(34) * MathHelper.sin(MathHelper.PI * over))).rotateX(-all).rotateY(-MathHelper.PI * 2 * twist(over));
+            case AERIAL -> now2.rotateZ(all);
+            // (over first; the twist's in the middle of it, so it leaves and lands facing the way it's going)
+            default -> now2.rotateX(all).rotateY(MathHelper.PI * 2 * twist(over));
         }
         Vector3f a = was.transform(new Vector3f(0, -12, 0)), b = now2.transform(new Vector3f(0, -12, 0));
         for (int i = 0; i < 3; i++) out.offset[i] += a.get(i) - b.get(i);
         Vector3f e = net.pglol.kata.rig.Turns.angles(new Matrix3f().set(now2));
         out.set(Bone.ROOT, (float) Math.toDegrees(e.x), (float) Math.toDegrees(e.y), (float) Math.toDegrees(e.z));
         out.headFollow = 1;
+    }
+
+    private static float twist(float over) {
+        float u = MathHelper.clamp((over - 0.14f) / 0.68f, 0, 1);
+        return u * u * (3 - 2 * u);
     }
 
     private static float turned(PlayerEntity p, float k) {
@@ -99,7 +108,7 @@ final class LeapTurn {
         up.set(Bone.LEFT_LEG, 26, 0, -3).set(Bone.LEFT_SHIN, 18, 0, 0);
         Pose air = new Pose();
         switch (kind) {
-            case WHIRL -> { // one leg swept out long, the other folded, an arm thrown wide to counter it
+            case CORK -> { // one leg swept out long, the other folded, an arm thrown wide to counter it
                 air.set(Bone.CHEST, 12, -16, 0);
                 air.set(Bone.RIGHT_LEG, -34, 0, 58).set(Bone.RIGHT_SHIN, 6, 0, 0);
                 air.set(Bone.LEFT_LEG, -40, 0, -6).set(Bone.LEFT_SHIN, 98, 0, 0);
@@ -113,8 +122,15 @@ final class LeapTurn {
                 air.set(Bone.RIGHT_ARM, -20, 0, 78).set(Bone.RIGHT_FOREARM, 14, 0, 0);
                 air.set(Bone.LEFT_ARM, -20, 0, -78).set(Bone.LEFT_FOREARM, 14, 0, 0);
             }
-            default -> { // upright, wrapped in tight, one knee up
-                air.set(Bone.ROOT, 12, 0, 0).set(Bone.CHEST, 10, 0, 0);
+            case AERIAL -> { // legs split wide over the top, arms thrown out either side
+                air.set(Bone.CHEST, 0, 0, 10);
+                air.set(Bone.RIGHT_LEG, -30, 0, 52).set(Bone.RIGHT_SHIN, 8, 0, 0);
+                air.set(Bone.LEFT_LEG, 22, 0, -46).set(Bone.LEFT_SHIN, 26, 0, 0);
+                air.set(Bone.RIGHT_ARM, -30, 0, 96).set(Bone.RIGHT_FOREARM, 18, 0, 0);
+                air.set(Bone.LEFT_ARM, -30, 0, -96).set(Bone.LEFT_FOREARM, 18, 0, 0);
+            }
+            default -> { // wrapped in tight, one knee up
+                air.set(Bone.CHEST, 18, 0, 0).set(Bone.HEAD, 10, 0, 0);
                 air.set(Bone.RIGHT_LEG, -82, 0, 4).set(Bone.RIGHT_SHIN, 104, 0, 0);
                 air.set(Bone.LEFT_LEG, 20, 0, -3).set(Bone.LEFT_SHIN, 46, 0, 0);
                 air.set(Bone.RIGHT_ARM, -46, 0, -14).set(Bone.RIGHT_FOREARM, 104, 0, 0);
