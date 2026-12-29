@@ -29,7 +29,7 @@ class INPUT(ctypes.Structure): _fields_ = [('type', W.DWORD), ('u', IU)]
 
 SCAN = dict(zip('1234567890', range(2, 12))) | dict(zip('qwertyuiop', range(16, 26))) | dict(zip('asdfghjkl', range(30, 39))) | dict(zip('zxcvbnm', range(44, 51))) \
     | {'esc': 1, 'ctrl': 29, 'shift': 42, 'alt': 56, 'space': 57, 'enter': 28, 'tab': 15, '/': 53, 'f1': 59, 'f3': 61, 'grave': 41}
-MOUSE = {'left': (2, 4), 'right': (8, 16)}
+MOUSE = {'left': (2, 4), 'right': (8, 16), 'side': (0x80, 0x100)}
 
 def _send(i): u.SendInput(1, ctypes.byref(i), ctypes.sizeof(INPUT))
 
@@ -81,7 +81,7 @@ class Player:
             raise Stopped(f'the game is no longer in front ({who()} is)')
 
     def _key(self, k, down):
-        if k in MOUSE: _send(INPUT(0, IU(mi=MI(0, 0, 0, MOUSE[k][0 if down else 1], 0, None))))
+        if k in MOUSE: _send(INPUT(0, IU(mi=MI(0, 0, 1 if k == 'side' else 0, MOUSE[k][0 if down else 1], 0, None))))
         else: _send(INPUT(1, IU(ki=KI(0, SCAN[k], 8 | (0 if down else 2), 0, None))))
 
     def down(self, *ks):

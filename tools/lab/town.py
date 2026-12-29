@@ -101,6 +101,36 @@ def bout(a, card=None, most=27):
     while time.time() - t < most and over() == had:
         a.down('w'); a.wait(0.12); a.up('w'); click(a, then=0.22)
     a.release(); return over() > had
+def at(p, fx, fy, hold=None):
+    """Click (or drag to hold) at a place on someone's screen."""
+    x, y, w, h = p.rect(); play.u.SetCursorPos(int(x + w * fx), int(y + h * fy)); p.wait(0.2)
+    if hold: p.down('left'); p.wait(0.1); [(play.u.SetCursorPos(int(x + w * (fx + (hold - fx) * k / 8)), int(y + h * fy)), p.wait(0.04)) for k in range(1, 9)]; p.up('left')
+    else: p.tap('left')
+    p.wait(0.4)
+def mash(a, secs):
+    t = time.time()
+    while time.time() - t < secs: a.down('w'); a.wait(0.12); a.up('w'); click(a, then=0.22)
+    a.release()
+def onmat(a): say('gamemode adventure LabA', 'kata dummies clear'); go(-49.5, 66, 54, 180, 8); a.wait(1.8); a.tap('v'); a.wait(2.4)
+def survive(a):
+    """Survival on the Budokan's mat, both of them in it: only LabA fights."""
+    b = OTHER[0]; camera(-6, 5, 6); onmat(a); at(a, .795, .447); MARKS.append(('card', time.time())); at(a, .5, .839)
+    say('gamemode adventure LabB', D + 'tp LabB -46 66 52 180 5'); a.wait(9); MARKS.append(('gathered', time.time())); a.wait(3.5); MARKS.append(('fight', time.time())); mash(a, 40)
+    MARKS.append(('left', time.time())); a.wait(0.5); say('execute as LabA run tapout', 'execute as LabB run tapout'); a.wait(7); say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); go(-50, 66, 78); a.wait(2)
+def teams(a):
+    """A custom game: best of three, LabB steps on, slides over to LabA's side; two bots against them."""
+    b = OTHER[0]; onmat(a); at(a, .598, .447); at(a, .5, .619); MARKS.append(('card', time.time())); a.wait(0.8); at(a, .5, .839); a.wait(0.8)
+    say('gamemode adventure LabB', D + 'tp LabB -46 66 52 180 5'); a.wait(1.5); b.enter(); b.wait(0.6); MARKS.append(('lobby', time.time())); at(b, .56, .505, .44); b.wait(1.2); a.enter(); a.wait(0.4); at(a, .44, .505); at(a, .5, .614)
+    a.wait(2); MARKS.append(('ready', time.time())); a.tap(LOCK); a.wait(3.4); MARKS.append(('fight', time.time())); a.wait(0.8)
+    # (at LabB, their own side, close: the lock key, and nothing to take)
+    a.tap(LOCK); say('execute at LabB run tp LabA ~ ~ ~2 180 5'); a.wait(0.3); MARKS.append(('mate', time.time())); a.tap(LOCK); a.wait(1); a.tap(LOCK); mash(a, 18); MARKS.append(('end', time.time())); a.wait(1); say('execute as LabA run tapout', 'execute as LabB run tapout'); a.wait(2.2); MARKS.append(('over', time.time())); a.wait(4.8); a.tap(LOCK); a.wait(1)
+    say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); go(-50, 66, 78); a.wait(2)
+LOCK = 'r'
+def ungiven(a):
+    """What an op gives and takes: V held with nothing given, given (out), taken while it's out, V tapped (a bow)."""
+    def hold(n): MARKS.append((n, time.time())); a.down('v'); a.wait(1.3); a.up('v'); a.wait(1.2)
+    say('kata aura take LabA all'); a.wait(0.6); hold('none'); say('kata aura give LabA storm'); a.wait(0.5); hold('given'); say('kata aura take LabA storm'); MARKS.append(('taken', time.time())); a.wait(1.5)
+    MARKS.append(('bow', time.time())); a.tap('v'); a.wait(2); say('kata aura give LabA all'); a.wait(0.5)
 def again(a):
     """Ippon Shobu, and another straight after it by bowing."""
     if bout(a, (0.4, 0.27), 26): a.wait(5.5); a.tap('v'); a.wait(4.5)
@@ -213,8 +243,35 @@ def aura(a):
     """Every aura let out on the player's own screen and the watcher's: stood, a run, two strikes, a held heavy, then put away."""
     camera(-1.4, 0.9, 3.4)
     for n, k in enumerate((os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split()):
-        look, tint = k.split(':'); a.type('/kfx aura ' + look); a.type('/kfx aura ' + tint); a.release(); say('kata dummies clear'); go(-43.4, 64, 0.5, -90, 6); a.wait(1.2); MARKS.append((k, time.time()))
-        a.tap('v', s=0.4, then=0.9); a.turn(180, 0, 2.0); a.turn(180, 0, 2.0); a.tap('space', then=0.9); a.tap('space', then=0.9); a.down('shift', 'w'); a.wait(1.2); a.release(); a.wait(0.9); fresh(a); click(a, then=0.4); held(a); a.tap('v', s=0.4, then=0.6)
+        look, tint = k.split(':'); a.type('/aura ' + look); a.type('/aura ' + tint); a.release(); say('kata dummies clear'); go(-43.4, 64, 0.5, -90, 6); a.wait(4 if n == 0 else 1.2); MARKS.append((k, time.time()))
+        a.tap('v', s=0.4, then=0.9); a.turn(180, 0, 2.0); a.turn(180, 0, 2.0); a.tap('space', then=0.9); a.tap('space', then=0.9); MARKS.append(('run', time.time())); a.down('shift', 'w'); a.wait(2.4); a.release(); a.wait(0.8); go(-43.4, 64, 0.5, -90, 6); a.wait(0.5); fresh(a); a.wait(0.5); MARKS.append(('hits', time.time()))
+        for _ in range(4): click(a, then=0.42)
+        held(a); a.tap('v', s=0.4, then=0.6)
+    camera()
+def focus(a):
+    """Focus: things lying about, a chest, one stood in front and two behind a wall; then on the roofs, a keepsake found with it and taken; then the street."""
+    go(-43.4, 64, 0.5, -90, 8); say('kata dummies clear', D + 'fill -36 64 -4 -36 67 1 minecraft:stone_bricks', D + 'setblock -39 64 4 minecraft:chest')
+    for x, z, i in ((-40, -2, 'diamond_sword'), (-39.5, 1.6, 'bread'), (-41, 3, 'golden_apple')): say(D + f'summon item {x} 64.2 {z} {{Item:{{id:"minecraft:{i}",count:1}}}}')
+    say(D + 'summon kata_core:dummy -38.5 64 -0.6', D + 'summon kata_core:dummy -33.5 64 -1.5', D + 'summon kata_core:dummy -33 64 0.4'); camera(-1.6, 0.9, 3.4); a.wait(1.5)
+    say(D + 'summon cow -41 64 -6', D + 'summon sheep -41 64 -7', D + 'summon pig -41 64 -8 {CustomName:\'"Farm pig"\'}'); a.wait(0.5); say(D + 'execute if entity @e[type=cow]', D + 'execute if entity @e[type=sheep]', D + 'execute if entity @e[type=pig]', D + 'kill @e[type=pig]')
+    MARKS.append(('range', time.time())); a.tap('side', then=2.4); a.turn(50, 0, 1.0); a.turn(-100, 0, 1.6); a.wait(2.6)
+    MARKS.append(('held', time.time())); a.down('side'); a.wait(2.2); a.tap('v', s=0.4, then=0); a.wait(2); a.up('side'); a.wait(2.5); a.tap('v', s=0.4, then=0); a.wait(4)
+    say(D + 'fill -36 64 -4 -36 67 1 minecraft:air', D + 'setblock -39 64 4 minecraft:air', 'kata dummies clear', D + 'kill @e[type=item]', D + 'kill @e[type=kata_core:dummy,x=-39,y=60,z=-5,dx=8,dy=10,dz=10]')
+    go(CX + 22.5, 84, CZ + 14.3, -83, 10); a.wait(3.5); MARKS.append(('roof', time.time())); a.tap('side', then=1.8); a.down('w'); a.wait(1.75); a.release(); a.wait(3.5)
+    go(-43.5, 64, -44, 180, 2); a.wait(4); MARKS.append(('street', time.time())); a.tap('side', then=2.2); a.turn(80, 0, 1.6); a.wait(2.5); camera()
+def opening(a):
+    """Every aura let out and put away again in Focus, on the pavement by a lamp."""
+    go(-43.4, 64, 0.5, -60, 6); a.wait(3); camera(1.5, 0.3, 3.0); a.wait(0.5)
+    for k in (os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split():
+        n, c = k.split(':'); a.type('/aura ' + n); a.type('/aura ' + c); a.wait(0.3); MARKS.append(('open ' + n, time.time()))
+        a.down('side'); a.wait(1.3); a.tap('v', s=0.4, then=0); a.wait(2.4); a.tap('v', s=0.4, then=0); a.wait(1.6); a.up('side'); a.wait(1.2)
+    camera()
+def push(a):
+    """Every aura let out with the key held on: it pours out, settles, and rests when it's let go."""
+    go(-43.4, 64, 0.5, -90, 6); a.wait(3); camera(-1.2, 0.6, 3.4); a.wait(0.5)
+    for k in (os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split():
+        n, c = k.split(':'); a.type('/aura ' + n); a.type('/aura ' + c); a.wait(0.3); MARKS.append(('push ' + n, time.time()))
+        a.down('v'); a.wait(4.2); a.up('v'); a.wait(1.4); a.tap('v', s=0.4, then=0.9)
     camera()
 def bow(a):
     """A bow, seen from the front."""
@@ -347,6 +404,7 @@ def home(a):
 # Every leap a flip: the gap between C1 and C0 over and over, then the drop from A2 to A1.
 def flips(a):
     go(CX + 24.5, 80, CZ + 55.5, 90, 5); a.wait(1.2); camera(-1, 1, 6); bring(); a.enter(); a.wait(.4); a.type('/kfx flips always'); a.wait(.5)
+    if os.environ.get('LIT'): a.type('/aura ' + os.environ['LIT']); a.tap('v', s=0.4, then=0.8)
     for n in range(3): leg(a, 'flip%d' % n, (CX + 24.5, 80, CZ + 55.5), 90, [(lambda p: p[0] < CX + 20.6, 'space', .08)], lambda p: p[0] < CX + 14.8 and p[1] > 79.5, 2)
     camera(-5, 1, 1)
     for n in range(3): leg(a, 'wall%d' % n, (CX + 27.9, 84, CZ + 26.5), -2, [(lambda p: p[2] > CZ + 35.6, 'space', .08)], lambda p: p[2] > CZ + 48 and p[1] > 79.5, 3)
@@ -393,7 +451,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, again, lines, frames, aura, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
@@ -410,7 +468,7 @@ def main(run, names):
     P = [play.Player(int((lab.LAB / n / 'pid').read_text())) for n in ('LabA', 'LabB')]; a, b = P; OTHER[:] = [b]
     play.place(a, 0, 360); play.place(b, 1280, 360); camera(); clean(); go(*STREET)
     say(D + 'gamerule doDaylightCycle false', D + 'time set 6000', 'gamerule doDaylightCycle false', 'time set 6000', 'weather clear 1000000', 'gamerule sendCommandFeedback false', 'gamemode adventure LabA', 'gamemode spectator LabB', D + 'kill @e[tag=cam]', D + f'summon item_display {STREET[0]} 66 {STREET[2] - 3} {{teleport_duration:3,Tags:["cam"]}}', D + f'tp LabB {STREET[0]} 66 {STREET[2] - 3}')
-    time.sleep(1.5); say(D + 'spectate @e[tag=cam,limit=1] LabB'); session.clear_menu(b); a.enter(); session.clear_menu(a); say(D + 'fill -50 64 3 -38 68 3 air'); marks, why = [], None
+    time.sleep(1.5); say(D + 'spectate @e[tag=cam,limit=1] LabB'); session.clear_menu(b); a.enter(); session.clear_menu(a); say('kata aura give LabA all'); say(D + 'fill -50 64 3 -38 68 3 air'); marks, why = [], None
     try:
         with play.Recorder(P, out / 'raw.mp4') as r:
             session.trace('start'); a.wait(0.3)
