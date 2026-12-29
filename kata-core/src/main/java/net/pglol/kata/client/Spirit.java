@@ -1,0 +1,83 @@
+package net.pglol.kata.client;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
+
+import java.util.function.Consumer;
+
+/**
+ * What's in a body. Kata Core has only the soul itself, which Focus shows sitting in the chest: its forms and colours are
+ * here. Letting it out isn't Core's: another mod that has a use for that puts its own in `it`, and Core asks it
+ * wherever a body, a strike or Focus would show it. With none, every one of these does nothing.
+ */
+public class Spirit {
+    public static Spirit it = new Spirit();
+
+    /** The forms one takes: a flame, a drop of light, a dark flame, coals, a spark. */
+    public static final int BLAZE = 0, SHROUD = 1, NIGHT = 2, CINDER = 3, STORM = 4;
+    public static final String[] FORMS = {"Blaze", "Shroud", "Night", "Cinder", "Storm"};
+    public static final String[] COLOURS = {"Gold", "Azure", "Crimson", "Jade", "Violet", "Rose", "Ember", "Pearl"};
+    public static final int[] BODY = {0xC9A812, 0x2F86F0, 0xC81428, 0x18A85A, 0x6A34E0, 0xE84296, 0xEE5520, 0xA9BCD2};
+    public static final int[] EDGE = {0xFFF99A, 0xE2F6FF, 0xFF8A78, 0xD6FFDC, 0xECDFFF, 0xFFE2F0, 0xFFDE86, 0xFFFFFF};
+
+    /** The form someone's takes (theirs for good, from who they are, unless something says otherwise). */
+    public int form(LivingEntity e) {
+        return (int) (Pixels.hash(e.getUuid().getLeastSignificantBits()) * FORMS.length);
+    }
+
+    /** Whether you may let it out in that form (so whether it's there to pick, in Your Look). */
+    public boolean may(int form) {
+        return false;
+    }
+
+    /** The bow's key, every tick: true, once, when it's to be a bow. */
+    public boolean tapped(MinecraftClient mc, KeyBinding bow) {
+        boolean tap = false;
+        while (bow.wasPressed()) tap = mc.currentScreen == null;
+        return tap;
+    }
+
+    public void tick(MinecraftClient mc) { }
+
+    public void render(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam, float td) { }
+
+    /** Their body's being drawn (after it, with the model as it stands). */
+    public void line(LivingEntity e, PlayerEntityModel<?> model, MatrixStack ms, VertexConsumerProvider vcp) { }
+
+    /** A strike's moving, its end just there; a heavy's being loaded (0..1). */
+    public void struck(int id, Vec3d at) { }
+
+    public void swell(int id, float wind) { }
+
+    /** The colour their strikes take from it, or what they'd have been. */
+    public int[] tint(int id, int[] rgb) {
+        return rgb;
+    }
+
+    // ---- for Focus, over the dusk: how far out it is (0..1), and it, drawn again
+
+    public double open(int id) {
+        return 0;
+    }
+
+    public void skin(VertexConsumer vc, Matrix4f m, Vec3d cam, LivingEntity e, float td) { }
+
+    public Pixels show(int id, Vec3d[] mid) {
+        return null;
+    }
+
+    public boolean again(int id, Consumer<Pixels> with, Vec3d[] mid, int[] crest) {
+        return false;
+    }
+
+    /** In Your Look, behind you. */
+    public void preview(DrawContext c, float x, float y, float size, float a) { }
+}

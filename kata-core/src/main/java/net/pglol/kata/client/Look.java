@@ -32,22 +32,23 @@ public final class Look {
     public static final int SWEPT = 0, SCRAPPY = 1;
     private static final String[] RUNS = {"Swept back", "Scrappy"};
 
-    static final String[] PART = {"Strikes", "Dodge", "Trail", "Impact", "Run", "Aura", "Aura colour"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
+    static final String[] PART = {"Strikes", "Dodge", "Trail", "Impact", "Run", "Aura", "Soul colour"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
+    private static final String[] KEY = {"strikes", "dodge", "trail", "impact", "run", "aura", "aura colour"};
     static final String[][] ABOUT = {
         {"As each move is made", "Fists tight by the chin", "Arms thrown wide like wings", "Hands hung low, the legs do it all"},
         {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside", "Slip a strike and you're gone"},
         {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
         {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"},
         {"Arms swept back behind you", "Never taught: heavy feet, arms all over"},
-        {"Broad ragged flame, pieces tearing off", "Still air, held close to the skin", "Tall black blades, bright at the edge", "Squares of fire coming apart", "Spikes, and lightning jumping off"},
-        {"Aura: gold", "Aura: azure", "Aura: crimson", "Aura: jade", "Aura: violet", "Aura: rose", "Aura: ember", "Aura: pearl"}};
+        {"Flame off every part of you", "Water, held close and rolling", "Black, reaching, bright at the edge", "Embers under the skin", "Lightning over you, looking for somewhere to go"},
+        {"Your soul: gold", "Your soul: azure", "Your soul: crimson", "Your soul: jade", "Your soul: violet", "Your soul: rose", "Your soul: ember", "Your soul: pearl"}};
 
     private static final int[] mine = new int[PARTS];
     private static final Map<Integer, Integer> OTHERS = new HashMap<>();
     private static boolean loaded;
 
     /** What someone picked for a part (anything that can't pick: a sparring partner brawls, the rest are classic). */
-    static int of(Entity e, int part) {
+    public static int of(Entity e, int part) {
         if (e instanceof net.pglol.kata.Dummy) return BRAWLER;
         if (!(e instanceof PlayerEntity)) return CLASSIC;
         var me = MinecraftClient.getInstance().player;
@@ -57,21 +58,21 @@ public final class Look {
     }
 
     /** How many there are to pick from for a part. */
-    static int kinds(int part) {
-        return part == AURA ? Aura.STYLES.length : part == TINT ? Aura.COLOURS.length : part == RUN ? RUNS.length : part == DODGE ? KINDS + 1 : KINDS;
+    public static int kinds(int part) {
+        return part == AURA ? Spirit.FORMS.length : part == TINT ? Spirit.COLOURS.length : part == RUN ? RUNS.length : part == DODGE ? KINDS + 1 : KINDS;
     }
 
-    static String name(int part, int kind) {
-        return part == AURA ? Aura.STYLES[kind] : part == TINT ? Aura.COLOURS[kind] : part == RUN ? RUNS[kind] : KIND[kind];
+    public static String name(int part, int kind) {
+        return part == AURA ? Spirit.FORMS[kind] : part == TINT ? Spirit.COLOURS[kind] : part == RUN ? RUNS[kind] : KIND[kind];
     }
 
-    static int mine(int part) {
+    public static int mine(int part) {
         load();
         return mine[part];
     }
 
     /** Pick one (part -1: all of them at once). */
-    static void pick(int part, int kind) {
+    public static void pick(int part, int kind) {
         load();
         for (int i = 0; i < PARTS; i++) if (part < 0 && i < RUN || part == i) mine[i] = MathHelper.clamp(kind, 0, kinds(i) - 1);
         save();
@@ -106,7 +107,7 @@ public final class Look {
             if (!Files.exists(file())) return;
             var o = com.google.gson.JsonParser.parseString(Files.readString(file())).getAsJsonObject();
             for (int i = 0; i < PARTS; i++) {
-                String k = o.has(PART[i].toLowerCase()) ? o.get(PART[i].toLowerCase()).getAsString() : "";
+                String k = o.has(KEY[i]) ? o.get(KEY[i]).getAsString() : "";
                 mine[i] = CLASSIC;
                 for (int n = 0; n < kinds(i); n++) if (name(i, n).equalsIgnoreCase(k)) mine[i] = n;
             }
@@ -125,7 +126,7 @@ public final class Look {
     private static void save() {
         try {
             Map<String, String> o = new LinkedHashMap<>();
-            for (int i = 0; i < PARTS; i++) o.put(PART[i].toLowerCase(), name(i, mine[i]).toLowerCase());
+            for (int i = 0; i < PARTS; i++) o.put(KEY[i], name(i, mine[i]).toLowerCase());
             o.put("frames", Frames.LOOKS[Frames.look]);
             Files.createDirectories(file().getParent());
             Files.writeString(file(), new GsonBuilder().setPrettyPrinting().create().toJson(o));

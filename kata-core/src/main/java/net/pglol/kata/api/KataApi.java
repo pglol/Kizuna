@@ -274,6 +274,35 @@ public final class KataApi {
         USES.put(abilityId, use);
     }
 
+    /**
+     * Something of a mod's own for someone's focus to find: WAY where they're wanted (seen from any distance), HIDDEN a
+     * thing nobody sees without it, THING anything else worth finding, PERSON someone worth knowing (their chi shows as
+     * everyone's does; this only names them). Its colour, its name, and what sort of thing it is in a word of Japanese (or none).
+     */
+    public record Mark(int kind, net.minecraft.util.math.Vec3d at, int rgb, String label, String sort) {
+        public static final int WAY = 0, HIDDEN = 1, THING = 2, PERSON = 3;
+    }
+
+    public interface FocusSense {
+        void find(net.minecraft.server.network.ServerPlayerEntity player, java.util.function.Consumer<Mark> marks);
+    }
+
+    private static final List<FocusSense> SENSES = new ArrayList<>();
+
+    /** Asked every time a player focuses (on the server): hand over what's there for them. */
+    public static void onFocus(FocusSense s) {
+        SENSES.add(s);
+    }
+
+    /** All there is for them to find now (at most 64). */
+    public static List<Mark> focus(net.minecraft.server.network.ServerPlayerEntity p) {
+        List<Mark> out = new ArrayList<>();
+        for (FocusSense s : SENSES) s.find(p, m -> {
+            if (out.size() < 64) out.add(m);
+        });
+        return out;
+    }
+
     public static void onLearned(AbilityLearned l) {
         LEARNED_HOOKS.add(l);
     }

@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * (a limb, the whole model, bent by the rig), so the line bends with it. The line can wobble like one drawn again every
  * few frames, be dragged out behind a movement, or climb the body from the feet.
  */
-final class Edge implements VertexConsumer {
+public final class Edge implements VertexConsumer {
     /** What a strike's line looks like: none (the old glow), ink, a flash, a smear. */
     static final int GLOW = 0, INK = 1, FLASH = 2, SMEAR = 3;
     static final String[] LINES = {"glow", "ink", "flash", "smear"};
@@ -34,13 +34,13 @@ final class Edge implements VertexConsumer {
     private int at;
 
     /** Draw something (its quads are taken from it, not drawn) and put a line round it: wide in blocks. */
-    static void round(VertexConsumerProvider vcp, float wide, int argb, float wobble, Vector3f drag, float from, float to, Consumer<VertexConsumer> draw) {
+    public static void round(VertexConsumerProvider vcp, float wide, int argb, float wobble, Vector3f drag, float from, float to, Consumer<VertexConsumer> draw) {
         Edge e = new Edge();
         draw.accept(e);
         e.out(vcp.getBuffer(RenderLayer.getDebugQuads()), wide, argb, wobble, drag, from, to);
     }
 
-    static void round(VertexConsumerProvider vcp, float wide, int argb, float wobble, Vector3f drag, Consumer<VertexConsumer> draw) {
+    public static void round(VertexConsumerProvider vcp, float wide, int argb, float wobble, Vector3f drag, Consumer<VertexConsumer> draw) {
         round(vcp, wide, argb, wobble, drag, Float.NaN, Float.NaN, draw);
     }
 

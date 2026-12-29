@@ -907,29 +907,36 @@ public class MeditationScreen extends Screen implements Stash.Host {
     private boolean looks;
     private int lookPart;
 
+    private static boolean lets() {
+        for (int i = 0; i < Spirit.FORMS.length; i++) if (Spirit.it.may(i)) return true;
+        return false;
+    }
+
     /** How you look fighting: each part picked on its own, mixed as you like, on any style and any deck. */
     private void look(DrawContext c, MinecraftClient mc, int x, int y, int w, int h, int listW, float a, float dt) {
         Ui.text(c, textRenderer, "Mix them as you like. Your moves stay the same, and your stance is your style's.", x, y + 22, 0.5f, Ui.alpha(SOFT, a));
         int yy = y + 36, gap = 3;
         for (int r = -1; r < Look.PARTS; r++) {
             final int part = r;
+            if (r == Look.AURA && !lets()) continue; // (nothing to pick: they've none to let out)
             float in = stagger(0.1f, r + 1, 0.04f) * a;
             Ui.text(c, textRenderer, r < 0 ? "ALL OF IT" : Look.PART[r].toUpperCase(), x, yy, 0.5f, Ui.alpha(part == lookPart ? PAPER : SOFT, in));
             int kinds = Look.kinds(r), bw = (listW - gap * (kinds - 1)) / kinds;
             for (int k = 0; k < kinds; k++) {
                 final int kind = k;
                 int bx = x + k * (bw + gap), by = yy + 8;
-                boolean sel = r >= 0 && Look.mine(r) == k, on = over(bx, by, bw, 15);
+                boolean none = r == Look.AURA && !Spirit.it.may(k);
+                boolean sel = r >= 0 && Look.mine(r) == k && !none, on = !none && over(bx, by, bw, 15);
                 float hv = hover("look" + r + "." + k, on || sel, dt);
                 c.fill(bx, by, bx + bw, by + 15, Ui.alpha(sel ? 0xD9472B : 0xF0E9DC, (sel ? 0.3f : 0.06f + 0.06f * hv) * in));
                 c.fill(bx, by + 14, bx + (int) (bw * hv), by + 15, Ui.alpha(sel ? VERMILION : GOLD, in));
                 if (r == Look.TINT) { // (a colour's shown, not named)
-                    c.fill(bx + 2, by + 3, bx + bw - 2, by + 12, Ui.alpha(Aura.EDGE[k], (sel || on ? 1 : 0.55f) * in));
-                    c.fill(bx + 3, by + 4, bx + bw - 3, by + 11, Ui.alpha(Aura.BODY[k], (sel || on ? 1 : 0.75f) * in));
+                    c.fill(bx + 2, by + 3, bx + bw - 2, by + 12, Ui.alpha(Spirit.EDGE[k], (sel || on ? 1 : 0.55f) * in));
+                    c.fill(bx + 3, by + 4, bx + bw - 3, by + 11, Ui.alpha(Spirit.BODY[k], (sel || on ? 1 : 0.75f) * in));
                 }
                 float ts = Math.min(0.6f, 0.6f * (bw - 6) / Math.max(1, Ui.width(textRenderer, Look.name(r, k), 0.6f)));
-                if (r != Look.TINT) Ui.text(c, textRenderer, Look.name(r, k), bx + (ts < 0.6f ? 3 : 5), by + 5, ts, Ui.alpha(sel ? PAPER : SOFT, in));
-                hots.add(new Hot(bx, by, bw, 15, () -> {
+                if (r != Look.TINT) Ui.text(c, textRenderer, Look.name(r, k), bx + (ts < 0.6f ? 3 : 5), by + 5, ts, Ui.alpha(sel ? PAPER : SOFT, none ? in * 0.3f : in));
+                if (!none) hots.add(new Hot(bx, by, bw, 15, () -> {
                     Look.pick(part, kind);
                     lookPart = Math.max(0, part);
                     Fight.previewStart = Fight.clock();
@@ -949,7 +956,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
         Fight.previewStance = Fight.stance();
         if (lookPart > Look.RUN) {
             c.enableScissor(dx, y + 18, dx + dw, y + 18 + ph);
-            Aura.preview(c, dx + dw * 0.5f, y + 18 + ph * 0.5f + 44 * 0.96f, 36, a);
+            Spirit.it.preview(c, dx + dw * 0.5f, y + 18 + ph * 0.5f + 44 * 0.96f, 36, a);
             c.disableScissor();
         }
         Fight.previewing = true;
@@ -962,7 +969,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
         }
         int ty = y + 18 + ph + 6;
         for (int r = 0; r < Look.PARTS && ty < y + h - 4; r++, ty += 8)
-            Ui.text(c, textRenderer, Look.ABOUT[r][Look.mine(r)], dx, ty, 0.5f, Ui.alpha(r == lookPart ? PAPER : SOFT, a));
+            if (r != Look.AURA || lets()) Ui.text(c, textRenderer, Look.ABOUT[r][Look.mine(r)], dx, ty, 0.5f, Ui.alpha(r == lookPart ? PAPER : SOFT, a));
     }
 
     // ---- the move preview, and exporting its frames ----

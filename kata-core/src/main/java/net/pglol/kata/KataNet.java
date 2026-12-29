@@ -300,8 +300,29 @@ public final class KataNet {
     public static final int PUMMEL = 82;
     /** S2C: caught off balance, their feet are going out from under them (the knockdown that follows turns them right over). */
     public static final int SWEPT = 83;
-    /** Aura let out (a: 1) or put away (0): C2S, and back out to everyone seeing them (see client Aura). */
-    public static final int AURA = 84;
+    /** Client -> server: I've sent out a pulse (see Focus); server -> the others: they have. */
+    public static final int FOCUS = 85;
+
+    /** Tell them what there is for them to find, as it stands. */
+    public static void sense(net.minecraft.server.network.ServerPlayerEntity p) {
+        var found = net.pglol.kata.api.KataApi.focus(p);
+        if (ServerPlayNetworking.canSend(p, Sensed.ID)) ServerPlayNetworking.send(p, new Sensed(found));
+    }
+
+    /** Server -> client: what this server has for them to find (see KataApi.onFocus). */
+    public record Sensed(java.util.List<net.pglol.kata.api.KataApi.Mark> marks) implements CustomPayload {
+        public static final Id<Sensed> ID = new Id<>(Identifier.of(KataCore.ID, "sensed"));
+        public static final PacketCodec<RegistryByteBuf, Sensed> CODEC = PacketCodec.of((v, b) -> b.writeCollection(v.marks, (o, m) -> {
+            o.writeByte(m.kind());
+            o.writeDouble(m.at().x);
+            o.writeDouble(m.at().y);
+            o.writeDouble(m.at().z);
+            o.writeInt(m.rgb());
+            o.writeString(m.label());
+            o.writeString(m.sort());
+        }), b -> new Sensed(b.readList(i -> new net.pglol.kata.api.KataApi.Mark(i.readByte(), new net.minecraft.util.math.Vec3d(i.readDouble(), i.readDouble(), i.readDouble()), i.readInt(), i.readString(), i.readString()))));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
     public static final int FLOW = 78, TURN = 79, BREAK = 80;
     /** How a player looks fighting, as they picked it (C2S and back out): a = three bits a part (see client Look). */
     public static final int LOOK = 77;
@@ -329,6 +350,7 @@ public final class KataNet {
         PayloadTypeRegistry.playS2C().register(FinishOf.ID, FinishOf.CODEC);
         PayloadTypeRegistry.playS2C().register(PummelOf.ID, PummelOf.CODEC);
         PayloadTypeRegistry.playS2C().register(Dent.ID, Dent.CODEC);
+        PayloadTypeRegistry.playS2C().register(Sensed.ID, Sensed.CODEC);
         PayloadTypeRegistry.playC2S().register(Rag.ID, Rag.CODEC);
         PayloadTypeRegistry.playS2C().register(RagOf.ID, RagOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Corpse.ID, Corpse.CODEC);
@@ -384,7 +406,10 @@ public final class KataNet {
                 case MEDITATE -> Meditation.request(p, payload.a() != 0);
                 case STYLE -> Fighting.styleChosen(p, payload.a());
                 case LOOK -> Fighting.lookChosen(p, payload.a());
-                case AURA -> Fighting.remember(p, AURA, payload.a() != 0 ? 1 : 0);
+                case FOCUS -> {
+                    Fighting.relay(p, FOCUS, 0);
+                    sense(p);
+                }
                 case CLINCH -> Grapple.clinch(p, payload.a());
                 case PUMMEL -> Pummel.ask(p, payload.a());
                 case CLINCH_HIT -> Grapple.hit(p, payload.a());

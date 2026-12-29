@@ -426,7 +426,7 @@ public final class KitClient {
             c.drawText(tr0, k, x + 4, y + 1, 0xFF111111, false);
             c.drawText(tr0, l, x + kw + 6, y + 1, 0xFFE8E2D6, false);
         }
-        if (target == null || mc.options.hudHidden || mc.currentScreen != null) return;
+        if (target == null || mc.options.hudHidden || mc.currentScreen != null || Focus.deep()) return;
         var tr = mc.textRenderer;
         String key = interactKey.getBoundKeyLocalizedText().getString().toUpperCase(java.util.Locale.ROOT);
         String label = target.label;

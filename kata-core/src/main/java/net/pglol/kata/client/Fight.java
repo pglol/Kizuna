@@ -44,7 +44,33 @@ public final class Fight {
 
     /** Locked on to this entity (or let go: -1), from outside (a bout says who you're facing). */
     public static void lockOn(int id) {
-        target = id;
+        target = lockable(id) ? id : -1;
+    }
+
+    private static java.util.Set<Integer> mates = java.util.Set.of();
+    private static boolean unlocked;
+
+    private static int sideColour;
+
+    /** Who's on your side (never locked on to, however it's asked for; their names in your side's colour), and whether nobody's to be locked on to yet (a round that hasn't begun). */
+    public static void sides(java.util.Set<Integer> onYours, boolean notYet, int colour) {
+        mates = java.util.Set.copyOf(onYours);
+        sideColour = colour;
+        unlocked = notYet;
+        if (!lockable(target)) target = -1;
+    }
+
+    static boolean mate(int id) {
+        return mates.contains(id);
+    }
+
+    /** The colour someone's name is in: your side's if they're on it. */
+    static int nameColour(int id, int otherwise) {
+        return mate(id) ? sideColour : otherwise;
+    }
+
+    private static boolean lockable(int id) {
+        return id < 0 || !unlocked && !mates.contains(id);
     }
     static int stance = Fighting.TR;
     static boolean guard;
@@ -1155,6 +1181,7 @@ public final class Fight {
             return;
         }
         while (KataClient.lockKey.wasPressed()) target = target >= 0 ? -1 : pick(p, 14, 60);
+        if (!lockable(target)) target = -1;
         Entity t = targetEntity(mc);
         if (target >= 0 && (t == null || !t.isAlive() || t.squaredDistanceTo(p) > 20 * 20)) target = nextTarget(p, -1); // down and out: on to the next one
         noteAttackers(p);
@@ -1330,6 +1357,7 @@ public final class Fight {
             lastEnd = clock();
         }
         guard = free && !Finish.local() && !Pummels.local() && !Cover.active() && !juggled() && !Parkour.splatted() && !Grip.involved() && !net.pglol.kata.client.Move.winded() && mc.options.useKey.isPressed() && cur == null && !charging && !staggered() && !recovering() && clock() > brokenUntil;
+        if (!lockable(target)) target = -1;
         if (guard && target < 0) target = pick(p, 8, 50, true); // raising a guard locks onto whoever's in front (not someone just standing about)
         // The guard covers the side of your stance (a left stance on the diamond guards the left); pressing
         // left or right while guarding turns it to that side instead; raised while pressing one, it's a
@@ -2111,7 +2139,7 @@ public final class Fight {
     }
 
     private static boolean fighter(Entity e) {
-        return e != null && e.isAlive() && !Corpses.is(e.getId()) && (e instanceof PlayerEntity && !e.isSpectator() || e instanceof net.pglol.kata.Dummy dd && dd.inFight() && !(MinecraftClient.getInstance().player instanceof ClientPlayerEntity me && dd.friendly(me)));
+        return e != null && !mates.contains(e.getId()) && e.isAlive() && !Corpses.is(e.getId()) && (e instanceof PlayerEntity && !e.isSpectator() || e instanceof net.pglol.kata.Dummy dd && dd.inFight() && !(MinecraftClient.getInstance().player instanceof ClientPlayerEntity me && dd.friendly(me)));
     }
 
     /** How many fighters (players, dummies) are about you, within 8 blocks: two or more is a crowd. */
@@ -3113,7 +3141,7 @@ public final class Fight {
         Entity best = null;
         double bestScore = Double.MAX_VALUE;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(range))) {
-            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || e.isInvisible() || foesOnly && peaceful(p, e)) continue;
+            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || e.isInvisible() || !lockable(e.getId()) || foesOnly && peaceful(p, e)) continue;
             Vec3d to = e.getPos().add(0, e.getHeight() * 0.6, 0).subtract(p.getEyePos());
             double d = to.length();
             if (d > range) continue;
@@ -3893,7 +3921,7 @@ public final class Fight {
                 STYLE_OF.put(entity, a);
             }
             case KataNet.LOOK -> Look.heard(entity, a);
-            case KataNet.AURA -> Aura.heard(entity, a);
+            case KataNet.FOCUS -> Focus.heard(entity);
             case KataNet.FLY -> { if (a != 0) FLYING.add(entity); else FLYING.remove(entity); }
             case KataNet.CONCUSS -> CONCUSSED.put(entity, clock() + a * 50_000_000L);
             case KataNet.STANCE -> {
@@ -3960,6 +3988,7 @@ public final class Fight {
         Vec3d tip = Ragdoll.toWorld(jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw));
         Animator.size = before;
         Frames.strike(e.getId(), tip, t[0] >= Ragdoll.RHIP);
+        Spirit.it.struck(e.getId(), tip);
         if (look != Look.CLASSIC || t[2] != 0) Trails.add(e.getId(), tip, t[1] == 1, look); // (classic: only behind the big ones)
     }
 

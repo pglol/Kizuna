@@ -111,7 +111,7 @@ public final class Trails {
             if (a == null || b == null) continue;
             float ka = Math.max(0, 1 - (now - a.time) / life(a)), kb = Math.max(0, 1 - (now - b.time) / life(b));
             if (ka <= 0 && kb <= 0) continue;
-            int[] c = Aura.tint(entity, StyleForm.light(b.look, b.heavy));
+            int[] c = Spirit.it.tint(entity, StyleForm.light(b.look, b.heavy));
             float big = b.heavy ? 1.35f : 1;
             switch (b.look) {
                 case Look.WHIRLWIND -> { // wind: three long strands turning slowly round each other, spreading as they fade

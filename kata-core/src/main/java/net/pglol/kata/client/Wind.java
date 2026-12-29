@@ -68,7 +68,7 @@ public final class Wind {
     }
 
     /** Where a body's wind comes off: its feet, or, limp, where the limp body really is. */
-    static Vec3d body(Entity e, float td) {
+    public static Vec3d body(Entity e, float td) {
         Ragdoll r = e instanceof net.minecraft.entity.LivingEntity l ? Ragdoll.of(l) : null;
         return r == null ? e.getLerpedPos(td) : r.pelvis().subtract(0, 0.9, 0);
     }

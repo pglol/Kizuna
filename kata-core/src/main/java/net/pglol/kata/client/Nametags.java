@@ -45,8 +45,9 @@ public final class Nametags {
             if (e == mc.player || Corpses.is(e.getId()) || Corpses.hidden(e.getId()) || Dissolve.hiding(e) || Fx.vanished(e)) continue;
             Vec3d at = e.getLerpedPos(td).add(0, e.getHeight() + 0.42, 0);
             double d = at.distanceTo(eye);
-            boolean see = !e.isInvisible() && !e.isSpectator() && (!e.isSneaking() && d < 10 || threats.containsKey(e.getId()) && d < 12);
-            float want = see ? MathHelper.clamp((float) (10 - d) / 4f, 0, 1) : 0;
+            boolean mate = Fight.mate(e.getId()); // (yours: known from right across the mat)
+            boolean see = mate ? !e.isInvisible() && !e.isSpectator() && d < 32 : !e.isInvisible() && !e.isSpectator() && (!e.isSneaking() && d < 10 || threats.containsKey(e.getId()) && d < 12);
+            float want = see ? MathHelper.clamp((float) ((mate ? 32 : 10) - d) / 4f, 0, 1) : 0;
             float a = SHOWN.getOrDefault(e.getId(), 0f);
             a += (want - a) * (1 - (float) Math.exp(-dt / 0.35f));
             SHOWN.put(e.getId(), a);
@@ -55,7 +56,8 @@ public final class Nametags {
             ms.push();
             ms.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);
             ms.multiply(cam.getRotation());
-            ms.scale(0.022f, -0.022f, 0.022f); // facing the camera (the camera's rotation already turns it round)
+            float far = mate ? 0.022f * (float) Math.max(1, d / 9) : 0.022f;
+            ms.scale(far, -far, far); // facing the camera (the camera's rotation already turns it round)
             Matrix4f m = ms.peek().getPositionMatrix();
 
             String name = e.getName().getString();
@@ -76,7 +78,7 @@ public final class Nametags {
             float st = MathHelper.clamp(Fight.poise(e.getId()), 0, 1);
             quad(bg, m, lx0, 11.4f, lx1, 12.6f, -0.8f, argb(a * 0.4f, 0x3A3A3A));
             quad(bg, m, lx0, 11.4f, lx0 + lw * st, 12.6f, -1.6f, argb(a * 0.95f, st < 0.2f ? 0x9A9A9A : 0xFFF3CF));
-            tr.draw(name, -tw / 2f, 0, argb(a * 0.92f, 0xF4ECE2), false, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
+            tr.draw(name, -tw / 2f, 0, argb(a * 0.92f, Fight.nameColour(e.getId(), 0xF4ECE2)), false, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
             threat(ms, vcp, tr, threats.get(e.getId()), x0, x1, a);
             ms.pop();
         }
@@ -92,7 +94,7 @@ public final class Nametags {
             boolean bar = !e.isInvisible() && d0 < 28 && (e.inFight() || hurtLately);
             float aware = AwarenessFx.level(e.getId());
             boolean lookedAt = (mc.targetedEntity == e && d0 < 10) || (aware > 0.05f && d0 < 24);
-            float want = bar || lookedAt || threats.containsKey(e.getId()) ? MathHelper.clamp((float) (28 - d0) / 6f, 0, 1) : 0;
+            float want = bar || lookedAt || Fight.mate(e.getId()) || threats.containsKey(e.getId()) ? MathHelper.clamp((float) (28 - d0) / 6f, 0, 1) : 0;
             float a = SHOWN.getOrDefault(e.getId(), 0f);
             a += (want - a) * (1 - (float) Math.exp(-dt / 0.25f));
             SHOWN.put(e.getId(), a);
@@ -119,7 +121,7 @@ public final class Nametags {
             float nx = -(tw + mw) / 2f;
             if (!mk.isEmpty())
                 tr.draw(mk, nx, 0, argb(a * (0.45f + 0.55f * MathHelper.clamp(aware, 0, 1)), AwarenessFx.colorOf(e.getId())), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
-            tr.draw(name, nx + mw, 0, argb(a * 0.95f, e.inFight() || AwarenessFx.alerted(e.getId()) ? 0xFFD6A0 : 0xF4ECE2), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
+            tr.draw(name, nx + mw, 0, argb(a * 0.95f, Fight.nameColour(e.getId(), e.inFight() || AwarenessFx.alerted(e.getId()) ? 0xFFD6A0 : 0xF4ECE2)), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
             if (bw0 > 0.03f) {
                 // A slim bar under the name (no numbers): health, and breath as a hairline under it.
                 float ba = a * bw0;

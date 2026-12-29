@@ -23,7 +23,7 @@ public final class Hitbox {
     private Hitbox() {}
 
     /** One model pixel, in blocks (the player model is drawn at 15/16 scale). */
-    static final double PX = 0.9375 / 16;
+    public static final double PX = 0.9375 / 16;
 
     /** A part as its box: centre, three unit axes (x across, y along, z through), half sizes along them. */
     public record Box(Part part, Vec3d c, Vec3d ax, Vec3d ay, Vec3d az, double hx, double hy, double hz) {

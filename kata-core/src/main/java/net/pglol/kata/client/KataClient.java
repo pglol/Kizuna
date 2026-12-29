@@ -43,7 +43,7 @@ public final class KataClient implements ClientModInitializer {
         })));
         ClientTickEvents.END_CLIENT_TICK.register(Telemetry::tick);
         // Live tracking of every body's animation, every frame (see Telemetry).
-        // To try the looks of a blow on: /kfx line glow|ink|flash|smear, /kfx frames none|ink|negative|lines|duo|manga|star|void, /kfx aura <style> [colour].
+        // To try the looks of a blow on: /kfx line glow|ink|flash|smear, /kfx frames none|ink|negative|lines|duo|manga|star|void.
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("kfx")
             .then(ClientCommandManager.literal("line").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Edge.LINES, b))
@@ -51,18 +51,6 @@ public final class KataClient implements ClientModInitializer {
             .then(ClientCommandManager.literal("frames").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Frames.LOOKS, b))
                 .executes(c -> pick(c.getSource(), "Frames", Frames.LOOKS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), Look::frames))))
-            .then(ClientCommandManager.literal("aura").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
-                .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(java.util.stream.Stream.concat(java.util.Arrays.stream(Aura.STYLES), java.util.Arrays.stream(Aura.COLOURS)).map(String::toLowerCase), b))
-                .executes(c -> {
-                    String n = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look");
-                    for (int part : new int[] {Look.AURA, Look.TINT}) for (int i = 0; i < Look.kinds(part); i++) if (Look.name(part, i).equalsIgnoreCase(n)) {
-                        Look.pick(part, i);
-                        c.getSource().sendFeedback(net.minecraft.text.Text.literal(Look.PART[part] + ": " + Look.name(part, i)));
-                        return 1;
-                    }
-                    c.getSource().sendError(net.minecraft.text.Text.literal("One of: " + String.join(", ", Aura.STYLES) + "; or a colour: " + String.join(", ", Aura.COLOURS)));
-                    return 0;
-                })))
             // How often a running leap off an edge is a flip.
             .then(ClientCommandManager.literal("flips").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Parkour.FLIPS, b))
@@ -155,7 +143,10 @@ public final class KataClient implements ClientModInitializer {
         KitClient.init();
         Grip.init();
         Bow.init();
-        Aura.init();
+        Focus.init();
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(ctx -> Focus.depth(ctx.positionMatrix(), ctx.projectionMatrix()));
+        HudRenderCallback.EVENT.register((c, tick) -> Focus.hud(c));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Sensed.ID, (p, ctx) -> Focus.sensed(p.marks()));
         Frames.init();
         HudRenderCallback.EVENT.register((c, tick) -> Grip.hud(c));
         HudRenderCallback.EVENT.register((c, tick) -> Bow.hud(c));
@@ -174,7 +165,8 @@ public final class KataClient implements ClientModInitializer {
                 Frames.eye(ctx.positionMatrix(), ctx.projectionMatrix());
                 Dents.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
-                Aura.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
+                Spirit.it.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
+                Focus.ripples(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Swing.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
                 Span.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
@@ -222,7 +214,8 @@ public final class KataClient implements ClientModInitializer {
         Finish.tick(mc);
         Pummels.tick(mc);
         Bow.tick(mc);
-        Aura.tick(mc);
+        Spirit.it.tick(mc);
+        Focus.tick(mc);
         Meditate.tick(mc);
         SkillsClient.tick(mc);
         KataCam.tick(mc);
