@@ -330,6 +330,45 @@ def guards(a):
     MARKS.append(('trade', time.time()))
     for _ in range(40): click(a, then=0.28)
     camera()
+def mashed(a):
+    """The dodge key mashed with nothing coming (how many go?), then blow after blow into a good one: how often is LabA left open?"""
+    say('kata dummies clear'); go(-43.4, 64, 0.5, -90, 6); a.wait(.8); f = max((lab.LAB / 'LabA/kata_trace').glob('anom*'), key=lambda x: x.stat().st_mtime).open(errors='ignore'); f.seek(0, 2); t = time.time(); MARKS.append(('mashed', t))
+    while time.time() - t < 6: a.tap('alt', s=.04, then=.06)
+    a.wait(.4); print('mashed for 6 s: dodges', sum('DODGE a=' in l and '(you)' in l for l in f.read().splitlines()), flush=True)
+    say(D + 'summon kata_core:dummy -41.6 64 0.5 {Skill:3}', 'effect give LabA minecraft:resistance 40 2 true'); a.wait(3); camera(1.1, 0.5, 3.6)
+    say(D + 'damage @e[type=kata_core:dummy,limit=1,sort=nearest,x=-41,y=64,z=0] 0.1 minecraft:mob_attack by LabA'); t = time.time(); MARKS.append(('into it', t)); n = 0
+    while time.time() - t < 24:
+        say(D + 'execute as LabA at @s run tp @s ~ ~ ~ facing entity @e[type=kata_core:dummy,limit=1,sort=nearest] eyes', D + 'execute as LabA at @s unless entity @e[type=kata_core:dummy,distance=..2.6] run tp @s ^ ^ ^0.8'); a.tap('left', s=.04, then=.5); n += 1
+        if n % 4 == 0: a.wait(1.1)
+    camera()
+    l = f.read().splitlines(); you = [x for x in l if '(you)' in x]
+    print('blows', n, 'landed', sum('HIT/' in x and '(you)' not in x for x in l), 'left open', sum('OPENED' in x for x in you), 'hit', sum('HIT/' in x for x in you), 'clashes', sum('CLASH' in x for x in l), flush=True); say('effect clear LabA')
+def slipped(a):
+    """One good dummy on LabA, who gets out of the way as each blow comes (back, aside, under) and answers it as soon as a person could: what comes of it?"""
+    say('kata dummies clear', 'effect give LabA minecraft:instant_health 1 10 true'); go(-43.4, 64, 0.5, -90, 6); a.wait(.6); camera(1.1, 0.5, 3.6)
+    say(D + 'summon kata_core:dummy -41.2 64 0.5 {Skill:%s}' % (os.environ.get('SKILL') or 2)); a.wait(1.2); a.tap('r', then=.2); say(D + 'damage @e[type=kata_core:dummy,limit=1,sort=nearest,x=-41,y=64,z=0] 0.1 minecraft:mob_attack by LabA')
+    f = max((lab.LAB / 'LabA/kata_trace').glob('anom*'), key=lambda x: x.stat().st_mtime).open(errors='ignore'); f.seek(0, 2); log = []; ways_ = [('s',), ('a',), ('w',), ('d',)]; n = turn = 0
+    eyes = D + 'execute as LabA at @s run tp @s ~ ~ ~ facing entity @e[type=kata_core:dummy,limit=1,sort=nearest] eyes'
+    def read():
+        new = [l.split('\t') for l in f.read().splitlines()]; new = [(int(l[1][:-2]) / 1000, l[4]) for l in new if len(l) > 4]; log.extend(new); return new
+    end = time.perf_counter() + int(os.environ.get('SECS') or 45); MARKS.append(('slipped', time.time()))
+    while time.perf_counter() < end:
+        if not any('INCOMING' in w or 'lands in' in w for _, w in read()):
+            if time.perf_counter() > turn: say(eyes); turn = time.perf_counter() + .4
+            a.wait(.01); continue
+        w = ways_[n % 4]; n += 1; a.down(*w); a.tap('alt', s=.04); a.up(*w); a.wait(.2)
+        if any(w.startswith('EVADED') and '(you)' in w for _, w in read()):
+            say(eyes); a.wait(float(os.environ.get('LATE') or .12)); a.tap('left', s=.04, then=.3); a.tap('left', s=.04, then=.25)
+            if n % 3 == 0: say('effect give LabA minecraft:instant_health 1 10 true', D + 'effect give @e[type=kata_core:dummy] minecraft:instant_health 1 10 true')
+    a.wait(.5); read(); got = dict(answered=0, clash=0, struck=0, nothing=0)
+    slips = [t for t, w in log if w.startswith('EVADED') and '(you)' in w]
+    for i, t in enumerate(slips):
+        for u, w in log:
+            if not t < u < min(t + 1.6, slips[i + 1] if i + 1 < len(slips) else 1e9): continue
+            k = 'clash' if w.startswith('CLASH') else 'answered' if w.startswith('HIT') and '(you)' not in w else 'struck' if w.startswith('HIT') else None
+            if k: got[k] += 1; break
+        else: got['nothing'] += 1
+    print('dodges', n, 'slipped', len(slips), got, 'hit in all', sum(w.startswith('HIT') and '(you)' in w for _, w in log), flush=True); camera()
 def sense(a):
     """A burst in the school yard, by the ones who stand about there: they stop, look, and back away; and once let go of, there's no more of it."""
     go(-66.5, 64, -56.5, -60, 6); a.wait(4); camera(-2.5, 1.4, 6.5); a.wait(1.5); a.type('/aura void'); a.type('/aura violet'); a.wait(0.3); MARKS.append(('sense', time.time()))
@@ -549,7 +588,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
