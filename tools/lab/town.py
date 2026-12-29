@@ -272,19 +272,60 @@ def reach(a):
     go(-43.4, 64, 0.5, -90, 6); say('kata dummies clear', D + 'summon kata_core:dummy -41.2 64 0.1', D + 'summon kata_core:dummy -42.0 64 2.2'); a.wait(2); camera(-1.7, 2.6, 4.0); a.wait(0.5)
     for k in (os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split():
         n, c = k.split(':'); a.type('/aura ' + n); a.type('/aura ' + c); a.wait(0.3); MARKS.append(('reach ' + n, time.time()))
-        a.down('v'); a.wait(2.4); a.up('v'); a.wait(4.2); a.tap('v', s=0.4, then=0.5)
+        a.down('v'); a.wait(1.0); a.down('shift'); a.wait(2.0); a.up('shift'); a.up('v'); a.wait(4.2); a.tap('v', s=0.4, then=0.5)
     say('kata dummies clear'); camera()
 def push(a):
     """Every aura let out with the key held on: it pours out, settles, and rests when it's let go."""
-    go(-43.4, 64, 0.5, -90, 6); a.wait(3); camera(-1.6, 1.0, 5.6); a.wait(0.5)
+    go(-43.4, 64, 0.5, -90, 6); a.wait(3); camera(-1.4, 1.2, 4.2); a.wait(0.5)
     for k in (os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split():
         n, c = k.split(':'); a.type('/aura ' + n); a.type('/aura ' + c); a.wait(0.3); MARKS.append(('push ' + n, time.time()))
         a.down('v'); a.wait(4.2); a.up('v'); a.wait(1.4); a.tap('v', s=0.4, then=0.9)
     camera()
+def wild(a):
+    """Every aura held on past its way out: wilder, then calm by itself; then the run key with it: it boils up and ruptures."""
+    go(-43.4, 64, 0.5, -90, 6); a.wait(3); camera(-1.4, 1.2, 4.2); a.wait(0.5)
+    for k in (os.environ.get('AURAS') or 'blaze:gold shroud:azure night:crimson cinder:ember storm:violet').split():
+        n, c = k.split(':'); a.type('/aura ' + n); a.type('/aura ' + c); a.wait(0.3); MARKS.append(('wild ' + n, time.time()))
+        a.down('v'); a.wait(4.6); MARKS.append(('rupture ' + n, time.time())); a.down('shift'); a.wait(2.4); a.up('shift'); a.up('v'); a.wait(1.2); a.tap('v', s=0.4, then=0.9)
+    camera()
+def flood(a):
+    """LabB in Focus, near and then far, while LabA bursts: what it does to the sight of somebody open to it."""
+    b = OTHER[0]; go(-43.4, 64, 0.5, 90, 0); say('gamemode adventure LabB')
+    for n, k in enumerate((os.environ.get('AURAS') or 'blaze:gold shroud:azure').split()):
+        look, c = k.split(':'); a.enter(); a.type('/aura ' + look); a.type('/aura ' + c)
+        for far in (5, 18):
+            say(D + f'tp LabB {-43.4 - far} 64 0.5 -90 0'); a.wait(0.6); a.tap('v', s=0.4, then=0.8); b.enter(); b.tap('side', then=0.5); a.enter(); MARKS.append((f'flood {look} {far}', time.time()))
+            a.down('v', 'shift'); a.wait(3.0); a.up('v'); a.up('shift'); a.wait(1.6); a.tap('v', s=0.4, then=0.8); a.wait(1.5)
+    say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB')
+def eggs(a):
+    """A crew leader and two of theirs stood about, looked at plainly, then in Focus; then set on LabA."""
+    go(-43.4, 64, 0.5, -90, 4); say('kata dummies clear'); a.wait(0.5); say('execute as LabA at LabA run kata crew sabi 3 2'); a.wait(0.4); MARKS.append(('leader', time.time())); a.down('s'); a.wait(1); a.up('s'); MARKS.append(('eggs', time.time())); a.down('side'); a.wait(4); a.up('side'); a.wait(2); clean()
+def seats(a):
+    """Four stood there, seen from the front, the side, the back and a corner, one of them big, in Focus: is each one's soul inside them?"""
+    go(-43.5, 64, 0.5, -90, 4); camera(); say('kata dummies clear'); a.wait(0.5)
+    for i, (yaw, skill, big) in enumerate(((90, 3, 1), (0, 1, 1), (-90, 2, 1.25), (45, 0, 1))): say(D + f'summon kata_core:dummy {-39.8 + 0.3 * abs(i - 1.5)} 64 {-1.6 + 1.4 * i} {{Skill:{skill},Rotation:[{yaw}f,0f],attributes:[{{id:"minecraft:generic.scale",base:{big}}}]}}')
+    a.wait(0.6); MARKS.append(('seats', time.time())); a.tap('side', then=0.3); a.wait(7.6); say('kata dummies clear')
+def duel(a):
+    """Two bots on the Budokan's mat, a master and a beginner: whose fight is it? Then an even pair."""
+    x, y = (os.environ.get('LEVELS') or '3 1').split(); say('gamemode spectator LabA'); go(-50, 70, 57, 180, 28); a.wait(1.5)
+    MARKS.append((f'duel {x} {y}', time.time())); say(f'kata bout bots budokan {x} {y} knockout 1 1'); a.wait(int(os.environ.get('SECS') or 40)); say('gamemode adventure LabA')
+def ranks(a):
+    """Three, then six, then nine of a crew on LabA, who only stands there and then moves off: how do they stand?"""
+    camera(-4.5, 5.5, 5); say("effect give LabA minecraft:resistance 60 3 true")
+    for n in map(int, (os.environ.get("RANKS") or "2 4 7 10").split()):
+        go(*STREET); a.wait(1); MARKS.append((f'ranks {n}', time.time())); say(f'execute as LabA at LabA run kata crew tetsu {n} 2'); a.wait(9); clean()
+    camera(); say('effect clear LabA minecraft:resistance')
+def guards(a):
+    """LabA's guard put up into their blows, and a blow back; then swinging into theirs."""
+    fresh(a); camera(-1.8, 0.9, 3.4); say('execute as @e[type=kata_core:dummy,name="Training dummy"] run data merge entity @s {Skill:3}'); click(a); a.wait(0.5); MARKS.append(('guards', time.time()))
+    for _ in range(14): a.down('right'); a.wait(0.5); a.up('right'); a.wait(0.15); click(a); a.wait(0.25)
+    MARKS.append(('trade', time.time()))
+    for _ in range(40): click(a, then=0.28)
+    camera()
 def sense(a):
     """A burst in the school yard, by the ones who stand about there: they stop, look, and back away; and once let go of, there's no more of it."""
     go(-66.5, 64, -56.5, -60, 6); a.wait(4); camera(-2.5, 1.4, 6.5); a.wait(1.5); a.type('/aura void'); a.type('/aura violet'); a.wait(0.3); MARKS.append(('sense', time.time()))
-    a.down('v'); a.wait(4.5); a.up('v'); a.wait(2.5); camera()
+    a.down('v'); a.wait(1.0); a.down('shift'); a.wait(3.5); a.up('shift'); a.up('v'); a.wait(2.5); camera()
 def bow(a):
     """A bow, seen from the front."""
     go(-43.5, 64, 0.5, 180, 5); a.wait(1.0); a.tap('v'); a.wait(2.6)
@@ -500,7 +541,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, duel, ranks, guards, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
