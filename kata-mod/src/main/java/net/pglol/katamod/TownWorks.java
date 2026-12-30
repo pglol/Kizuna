@@ -35,13 +35,20 @@ final class TownWorks {
         // North: downtown (three blocks of towers), then industry down the east side.
         downtown(0, 1101L);
         TownCity.plan(); // the old centre: two blocks to run over
-        warehouseLot(lx(3), lz(0), 2101L);
-        factoryLot(lx(3), lz(1), 2102L);
-        railLot(lx(3), lz(2), 2103L);
+        int e = LOT - 1;
+        for (int j = 0; j < 3; j++) {
+            int k = j;
+            JOBS.add(() -> setback(lx(3), lz(k), lx(3) + e, lz(k) + e, false, 2200L + k));
+        }
+        JOBS.add(() -> setback(lx(1), lz(1), lx(2) + e, lz(1) + e, false, 2210L));
+        JOBS.add(() -> setback(lx(1), lz(2), lx(1) + e, lz(2) + e, true, 2211L));
+        warehouseLot(ox(3), oz(0), 2101L);
+        factoryLot(ox(3), oz(1), 2102L);
+        railLot(ox(3), oz(2), 2103L);
         // The middle: the school (spawn), and south of it the tournament hall and the shops.
-        school(lx(1), lz(1));
+        school(ox(1), oz(1));
         TownCity.planLate();
-        tournament(lx(1), lz(2));
+        tournament(ox(1), oz(2));
         townCentre(lx(2), lz(2), 3101L);
         // Neighbourhoods, a dojo in each.
         neighbourhood(lx(0), lz(1), Direction.EAST, "Kaze", 4101L, false);
@@ -57,52 +64,102 @@ final class TownWorks {
     // ================================================================== streets
 
     private static final BlockState ASPHALT = s(Blocks.GRAY_CONCRETE), PATCH = s(Blocks.GRAY_CONCRETE_POWDER),
-        PAINT = s(Blocks.WHITE_CONCRETE), CURB = s(Blocks.STONE_BRICKS), WALK = slab(Blocks.SMOOTH_STONE_SLAB, false);
+        PAINT = s(Blocks.WHITE_CONCRETE), CURB = s(Blocks.STONE_BRICKS), WALK = slab(Blocks.SMOOTH_STONE_SLAB, false),
+        EDGE = slab(Blocks.POLISHED_DEEPSLATE_SLAB, false), RIDGED = slab(Blocks.CUT_SANDSTONE_SLAB, false);
 
-    /** The streets between x a and b: 13 wide (2 sidewalk, 9 asphalt, 2 sidewalk), crosswalks, lamps. */
+    /**
+     * The streets between x a and b, 25 wide: a pavement six wide each side and thirteen of road between them. A pavement is a kerb (5), a strip
+     * just inside it that everything stands in (4: trees, lamps, poles, benches), and four blocks next to the buildings with nothing on them
+     * at all, to walk on. The crossings carry straight on from those four.
+     */
     static void streets(int xa, int xb) {
         for (int x = xa; x <= xb; x++)
             for (int z = MIN; z <= MAX; z++) {
                 int ix = (x - MIN) % P, iz = (z - MIN) % P;
                 boolean ns = ix < R, ew = iz < R;
                 if (!ns && !ew) continue;
+                int dx = Math.min(ix, R - 1 - ix), dz = Math.min(iz, R - 1 - iz); // (in from the nearer edge of the street)
                 if (ns && ew) {
-                    boolean corner = (ix < 2 || ix > 10) && (iz < 2 || iz > 10);
-                    if (corner) {
-                        sidewalk(x, z);
-                        if (ix == 1 && iz == 1) signal(x, z, 1);
-                        if (ix == 11 && iz == 11) signal(x, z, -1);
-                    } else set(x, G - 1, z, asphalt(x, z));
+                    if (dx < WALKS && dz < WALKS) {
+                        sidewalk(x, z, dx == KERB && dz == KERB || dx == KERB && dz > KERB || dz == KERB && dx > KERB, dx == STRIP && dz < STRIP || dz == STRIP && dx < STRIP);
+                        if (ix == STRIP && iz == STRIP) signal(x, z, 1);
+                        if (ix == R - 1 - STRIP && iz == R - 1 - STRIP) signal(x, z, -1);
+                    } else {
+                        boolean zebra = dx >= WALKS && dz < STRIP && dx % 2 == 0 || dz >= WALKS && dx < STRIP && dz % 2 == 0;
+                        set(x, G - 1, z, zebra ? PAINT : asphalt(x, z));
+                    }
                     continue;
                 }
-                int c = ns ? ix : iz, a = ns ? iz : ix;
-                boolean wired = z >= lz(1) - R;
-                if (c < 2 || c > 10) {
-                    sidewalk(x, z);
-                    if (c == 12 && wired && a >= R + 5 && a <= R + 86) {
-                        boolean pole = a == R + 5 || a == R + 32 || a == R + 59 || a == R + 86;
-                        if (pole) for (int y = G; y <= G + 7; y++) set(x, y, z, axis(Blocks.STRIPPED_SPRUCE_LOG, Direction.Axis.Y));
-                        else set(x, G + 7, z, axis(Blocks.CHAIN, ns ? Direction.Axis.Z : Direction.Axis.X));
-                    }
-                    if (c == 0 && a == R + 15) set(x, G, z, s(Blocks.CAULDRON));
-                    if (c == 11 && a == R + 36) set(x, G, z, s(Blocks.RED_NETHER_BRICK_WALL));
-                    if ((c == 0 || c == 12) && (a == R + 14 || a == R + 43 || a == R + 72)) {
-                        Direction toRoad = ns ? (c == 0 ? Direction.EAST : Direction.WEST) : (c == 0 ? Direction.SOUTH : Direction.NORTH);
-                        lamp(x, z, toRoad);
-                    }
+                int c = ns ? ix : iz, a = (ns ? iz : ix) - R, d = ns ? dx : dz;
+                if (d < WALKS) {
+                    sidewalk(x, z, d == KERB, false);
+                    if (d == STRIP) furnish(x, z, ns, c == STRIP, a, !(c == STRIP) && z >= lz(1) - R);
                     continue;
                 }
                 BlockState b = asphalt(x, z);
-                if (c == 2 && (a == R + 20 || a == R + 48 || a == R + 76)) {
+                if (c == WALKS && (a == 25 || a == 57 || a == 73) || c == R - 2 - WALKS && (a == 33 || a == 65)) {
                     int hsh = (x * 7349 + z * 2917) & 7;
                     if (hsh < 4) parked(x, z, ns, hsh);
                 }
-                boolean cross = (a >= R && a < R + 3) || a >= P - 3;
-                if (cross) {
-                    if (c % 2 == 0) b = PAINT;
-                } else if (c == 6 && (a / 3) % 2 == 0) b = s(Blocks.YELLOW_CONCRETE);
+                boolean mid = c == R / 2;
+                if (a == 1 && c > R / 2 || a == LOT - 2 && c < R / 2) b = PAINT; // (where the traffic stops)
+                else if (mid && a > 1 && a < LOT - 2 && (a / 3) % 2 == 0) b = s(Blocks.YELLOW_CONCRETE);
                 set(x, G - 1, z, b);
             }
+    }
+
+    /** Across a pavement from the buildings: 0 to 3 clear, the strip things stand in, the kerb. */
+    static final int STRIP = 4, KERB = 5, WALKS = 6;
+
+    /** What stands in the strip `a` blocks down a street: lamps all along, trees between them (poles and wires instead, on one side of the older streets). */
+    private static void furnish(int x, int z, boolean ns, boolean first, int a, boolean wired) {
+        Direction toRoad = ns ? first ? Direction.EAST : Direction.WEST : first ? Direction.SOUTH : Direction.NORTH;
+        if (wired && a >= 6 && a <= 92) {
+            boolean pole = a == 6 || a == 35 || a == 63 || a == 92;
+            if (pole) for (int y = G; y <= G + 9; y++) set(x, y, z, axis(Blocks.STRIPPED_SPRUCE_LOG, Direction.Axis.Y));
+            else set(x, G + 9, z, axis(Blocks.CHAIN, ns ? Direction.Axis.Z : Direction.Axis.X));
+        }
+        if (a == 14 || a == 38 || a == 60 || a == 84) lamp(x, z, toRoad);
+        else if (!wired && (a == 22 || a == 30 || a == 46 || a == 52 || a == 68 || a == 76)) streetTree(x, z, a == 46 || a == 52 ? 2 : 0);
+        else if (a == 41) set(x, G, z, s(Blocks.CAULDRON));
+        else if (a == 57 && first) set(x, G, z, s(Blocks.RED_NETHER_BRICK_WALL));
+        else if (a == 26 || a == 72) {
+            // A bench, its back to the road.
+            BlockState seat = stair(Blocks.SPRUCE_STAIRS, toRoad, false);
+            set(x, G, z, seat);
+            set(ns ? x : x + 1, G, ns ? z + 1 : z, seat);
+        }
+    }
+
+    /** A street tree: a bed at its foot, a clear trunk you walk under, a small head. */
+    private static void streetTree(int x, int z, int kind) {
+        set(x, G - 1, z, s(Blocks.DIRT));
+        for (int y = G; y <= G + 6; y++) set(x, y, z, s(kind == 2 ? Blocks.CHERRY_LOG : Blocks.OAK_LOG));
+        BlockState leaf = leaves(kind == 2 ? Blocks.CHERRY_LEAVES : Blocks.OAK_LEAVES);
+        for (int dy = 0; dy <= 3; dy++) {
+            int rr = dy == 3 ? 1 : 2;
+            for (int dx = -rr; dx <= rr; dx++) for (int dz = -rr; dz <= rr; dz++) {
+                if (Math.abs(dx) == rr && Math.abs(dz) == rr && (rr == 1 || dy != 1) || dx == 0 && dz == 0 && dy < 3) continue;
+                set(x + dx, G + 5 + dy, z + dz, leaf);
+            }
+        }
+    }
+
+    /**
+     * The six blocks round a lot that keeps its own size inside its block: set back from the pavement behind a verge (grass and trees) or, paved,
+     * a forecourt. The lot itself starts at ox/oz.
+     */
+    private static void setback(int x0, int z0, int x1, int z1, boolean paved, long seed) {
+        Random r = new Random(seed);
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            int d = Math.min(Math.min(x - x0, x1 - x), Math.min(z - z0, z1 - z));
+            if (d >= YARD) continue;
+            set(x, G - 1, z, !paved ? s(Blocks.GRASS_BLOCK) : (x + z) % 5 == 0 ? s(Blocks.POLISHED_ANDESITE) : s(Blocks.SMOOTH_STONE));
+            boolean across = x - x0 == 3 || x1 - x == 3, along = z - z0 == 3 || z1 - z == 3;
+            int a = across ? z - z0 : x - x0, len = across ? z1 - z0 : x1 - x0;
+            // (none by the middle, where the ways in are, nor at the ends, where the footbridges come down)
+            if ((across ^ along) && a >= 26 && a <= len - 20 && a % 12 == 2 && Math.abs(a - len / 2) > 9) tree(x, z, paved ? 2 : r.nextInt(4) == 0 ? 2 : r.nextInt(2), r);
+        }
     }
 
     /** A car parked along the kerb, nose along the street. */
@@ -134,9 +191,10 @@ final class TownWorks {
         return (h & 31) == 0 ? PATCH : ASPHALT;
     }
 
-    private static void sidewalk(int x, int z) {
+    /** A pavement's paving, half a block up from the road: a dark kerb, pale slabs; ridged ones where it's time to stop and look. */
+    private static void sidewalk(int x, int z, boolean kerb, boolean ridged) {
         set(x, G - 1, z, CURB);
-        set(x, G, z, WALK);
+        set(x, G, z, kerb ? EDGE : ridged ? RIDGED : WALK);
     }
 
     /** A street lamp: a dark pole, an arm over the road, a lantern hanging from it. */
@@ -474,7 +532,7 @@ final class TownWorks {
     static void downtown(int i, long seed) {
         int x0 = lx(i), z0 = lz(0);
         Random r = new Random(seed);
-        int[] off = {2, 31, 60};
+        int[] off = {2, 37, 72};
         int[][] cell = new int[9][];
         int[] kind = new int[9];
         int[] roofKind = new int[9];
@@ -559,8 +617,8 @@ final class TownWorks {
             for (int z = z0; z < z0 + LOT; z++)
                 set(x, G - 1, z, ((x - x0) % 8 == 0 || (z - z0) % 8 == 0) ? s(Blocks.SMOOTH_STONE) : s(Blocks.POLISHED_ANDESITE));
         // Alleys: dumpsters, crates, pallets (cover, and a leg-up).
-        for (int ax : new int[] {27, 56})
-            for (int az : new int[] {5, 20, 34, 49, 63, 78}) {
+        for (int ax : new int[] {29, 64})
+            for (int az : new int[] {5, 21, 41, 56, 76, 91}) {
                 if (r.nextInt(3) == 0) continue;
                 int dx = x0 + ax, dz = z0 + az;
                 if (r.nextBoolean()) {
@@ -573,16 +631,16 @@ final class TownWorks {
                     set(dx, G, dz + 1, slab(Blocks.OAK_SLAB, false));
                 }
             }
-        for (int ax : new int[] {5, 20, 34, 49, 63, 78})
-            for (int az : new int[] {27, 56}) {
+        for (int ax : new int[] {5, 21, 41, 56, 76, 91})
+            for (int az : new int[] {29, 64}) {
                 if (r.nextInt(3) != 0) continue;
                 int dx = x0 + ax, dz = z0 + az;
                 set(dx, G, dz, crate(r));
                 set(dx, G, dz + 1, s(Blocks.BARREL));
             }
         // Lamps where the alleys cross.
-        for (int a : new int[] {28, 57})
-            for (int b : new int[] {28, 57}) postLamp(x0 + a, z0 + b);
+        for (int a : new int[] {32, 67})
+            for (int b : new int[] {32, 67}) postLamp(x0 + a, z0 + b);
         for (int k = 0; k < 9; k++) {
             if (kind[k] != SQUARE) continue;
             int[] c = cell[k];
@@ -952,10 +1010,10 @@ final class TownWorks {
     static void warehouseLot(int x0, int z0, long seed) {
         JOBS.add(() -> {
             Random r = new Random(seed);
-            for (int x = x0; x < x0 + LOT; x++)
-                for (int z = z0; z < z0 + LOT; z++) set(x, G - 1, z, r.nextInt(24) == 0 ? PATCH : ASPHALT);
-            for (int x = x0 + 4; x < x0 + LOT - 4; x += 4) box(x, G - 1, z0 + 64, x, G - 1, z0 + 70, PAINT);
-            fence(x0, z0, x0 + LOT - 1, z0 + LOT - 1, 38, 48);
+            for (int x = x0; x < x0 + IN; x++)
+                for (int z = z0; z < z0 + IN; z++) set(x, G - 1, z, r.nextInt(24) == 0 ? PATCH : ASPHALT);
+            for (int x = x0 + 4; x < x0 + IN - 4; x += 4) box(x, G - 1, z0 + 64, x, G - 1, z0 + 70, PAINT);
+            fence(x0, z0, x0 + IN - 1, z0 + IN - 1, 38, 48);
             bushes(x0, z0, r);
         });
         JOBS.add(() -> warehouse(x0 + 11, z0 + 12, 64, 40, 14, true, seed));
@@ -965,7 +1023,7 @@ final class TownWorks {
             truck(x0 + 48, z0 + 60, r);
             truck(x0 + 64, z0 + 72, r);
             for (int n = 0; n < 8; n++) {
-                int px = x0 + 6 + r.nextInt(LOT - 12), pz = z0 + 74 + r.nextInt(8);
+                int px = x0 + 6 + r.nextInt(IN - 12), pz = z0 + 74 + r.nextInt(8);
                 set(px, G, pz, slab(Blocks.OAK_SLAB, false));
                 if (r.nextBoolean()) set(px, G + 1, pz, s(Blocks.STRIPPED_SPRUCE_WOOD));
             }
@@ -976,7 +1034,7 @@ final class TownWorks {
     }
 
     private static void bushes(int x0, int z0, Random r) {
-        for (int n = 0; n < 6; n++) bush(x0 + 2 + r.nextInt(LOT - 4), z0 + LOT - 3, r);
+        for (int n = 0; n < 6; n++) bush(x0 + 2 + r.nextInt(IN - 4), z0 + IN - 3, r);
     }
 
     /** Chain-link (iron bars) round a lot, open between along-x a and b on the south side. */
@@ -1126,9 +1184,9 @@ final class TownWorks {
     static void factoryLot(int x0, int z0, long seed) {
         JOBS.add(() -> {
             Random r = new Random(seed);
-            for (int x = x0; x < x0 + LOT; x++)
-                for (int z = z0; z < z0 + LOT; z++) set(x, G - 1, z, r.nextInt(5) == 0 ? s(Blocks.STONE) : ASPHALT);
-            fence(x0, z0, x0 + LOT - 1, z0 + LOT - 1, 30, 40);
+            for (int x = x0; x < x0 + IN; x++)
+                for (int z = z0; z < z0 + IN; z++) set(x, G - 1, z, r.nextInt(5) == 0 ? s(Blocks.STONE) : ASPHALT);
+            fence(x0, z0, x0 + IN - 1, z0 + IN - 1, 30, 40);
         });
         JOBS.add(() -> factory(x0 + 5, z0 + 8, 44, 28, 12, seed));
         JOBS.add(() -> {
@@ -1240,8 +1298,8 @@ final class TownWorks {
         // The gantry crane straddling the yard.
         int gz = z0 + 20;
         BlockState yel = s(Blocks.YELLOW_CONCRETE);
-        for (int lx : new int[] {x0 + 1, x0 + LOT - 3}) box(lx, G, gz, lx + 1, G + 17, gz + 1, yel);
-        box(x0 + 1, G + 18, gz, x0 + LOT - 2, G + 19, gz + 1, yel);
+        for (int lx : new int[] {x0 + 1, x0 + IN - 3}) box(lx, G, gz, lx + 1, G + 17, gz + 1, yel);
+        box(x0 + 1, G + 18, gz, x0 + IN - 2, G + 19, gz + 1, yel);
         box(x0 + 40, G + 15, gz, x0 + 42, G + 17, gz + 1, s(Blocks.ORANGE_CONCRETE));
         for (int k = G + 9; k < G + 15; k++) set(x0 + 41, k, gz, s(Blocks.CHAIN));
         set(x0 + 41, G + 8, gz, s(Blocks.IRON_BLOCK));
@@ -1252,10 +1310,10 @@ final class TownWorks {
     static void railLot(int x0, int z0, long seed) {
         JOBS.add(() -> {
             Random r = new Random(seed);
-            for (int x = x0; x < x0 + LOT; x++)
-                for (int z = z0; z < z0 + LOT; z++) set(x, G - 1, z, x < x0 + 14 ? s(Blocks.GRAVEL) : r.nextInt(6) == 0 ? s(Blocks.STONE) : ASPHALT);
+            for (int x = x0; x < x0 + IN; x++)
+                for (int z = z0; z < z0 + IN; z++) set(x, G - 1, z, x < x0 + 14 ? s(Blocks.GRAVEL) : r.nextInt(6) == 0 ? s(Blocks.STONE) : ASPHALT);
             for (int tx : new int[] {x0 + 6, x0 + 10})
-                for (int z = z0; z < z0 + LOT; z++) {
+                for (int z = z0; z < z0 + IN; z++) {
                     set(tx, G - 1, z, s(Blocks.GRAVEL));
                     set(tx, G, z, s(Blocks.RAIL));
                 }
@@ -1319,7 +1377,7 @@ final class TownWorks {
     // ================================================================== the school
 
     static void school(int x0, int z0) {
-        int x1 = lx(2) + LOT - 1, z1 = z0 + LOT - 1;
+        int x1 = ox(2) + IN - 1, z1 = z0 + IN - 1;
         JOBS.add(() -> schoolGrounds(x0, z0, x1, z1));
         int base = G - 1;
         // The main building: a U of three wings round the courtyard, three floors of 5.
@@ -1345,15 +1403,15 @@ final class TownWorks {
             }
         });
         JOBS.add(() -> clockTower(x0 + 46, z0 + 6));
-        JOBS.add(() -> gym(x0 + 104, z0 + 4, 47, 30));
-        JOBS.add(() -> field(x0 + 102, z0 + 40, x0 + 183, z0 + 83));
+        JOBS.add(() -> gym(x0 + 112, z0 + 4, 47, 30));
+        JOBS.add(() -> field(x0 + 114, z0 + 40, x0 + 195, z0 + 83));
     }
 
     static void schoolGrounds(int x0, int z0, int x1, int z1) {
         Random r = new Random(5150);
         // The street that used to run through: gone (lamps and kerbs), grass in its place.
-        box(lx(1) + LOT, G, z0, lx(2) - 1, G + 6, z1, AIR);
-        box(lx(1) + LOT, G - 1, z0, lx(2) - 1, G - 1, z1, s(Blocks.GRASS_BLOCK));
+        box(x0 + IN, G, lz(1), lx(2) + YARD, G + 10, lz(1) + LOT - 1, AIR);
+        box(x0 + IN, G - 1, lz(1), lx(2) + YARD, G - 1, lz(1) + LOT - 1, s(Blocks.GRASS_BLOCK));
         // Courtyard pavement, the path from the gate, the forecourt.
         for (int x = x0 + 19; x <= x0 + 81; x++)
             for (int z = z0 + 20; z <= z0 + 60; z++)
@@ -1396,8 +1454,8 @@ final class TownWorks {
         }
         sign(x0 + 45, G + 2, z1 + 1, Blocks.DARK_OAK_WALL_SIGN, Direction.SOUTH, "KIZUNA", "ACADEMY", "", "Est. today");
         // A bike shelter by the gym.
-        for (int x = x0 + 100; x <= x0 + 110; x += 5) box(x, G, z0 + 36, x, G + 2, z0 + 36, s(Blocks.POLISHED_BLACKSTONE_WALL));
-        box(x0 + 100, G + 3, z0 + 35, x0 + 110, G + 3, z0 + 37, slab(Blocks.SMOOTH_STONE_SLAB, false));
+        for (int x = x0 + 118; x <= x0 + 128; x += 5) box(x, G, z0 + 36, x, G + 2, z0 + 36, s(Blocks.POLISHED_BLACKSTONE_WALL));
+        box(x0 + 118, G + 3, z0 + 35, x0 + 128, G + 3, z0 + 37, slab(Blocks.SMOOTH_STONE_SLAB, false));
     }
 
     /**
@@ -1602,12 +1660,12 @@ final class TownWorks {
         int bx0 = x0 + 8, bx1 = x0 + 78, bz0 = z0 + 10, bz1 = z0 + 76, cx = x0 + 43, cz = z0 + 43;
         JOBS.add(() -> {
             Random r = new Random(6161);
-            for (int x = x0; x < x0 + LOT; x++)
-                for (int z = z0; z < z0 + LOT; z++) {
+            for (int x = x0; x < x0 + IN; x++)
+                for (int z = z0; z < z0 + IN; z++) {
                     double d = Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
                     set(x, G - 1, z, ((int) d) % 6 == 0 ? s(Blocks.POLISHED_ANDESITE) : s(Blocks.SMOOTH_STONE));
                 }
-            for (int x = x0 + 4; x < x0 + LOT - 4; x += 10) {
+            for (int x = x0 + 4; x < x0 + IN - 4; x += 10) {
                 for (int k = 0; k < 8; k++) set(x, G + k, z0 + 82, s(Blocks.POLISHED_BLACKSTONE_WALL));
                 Block f = (x / 10) % 2 == 0 ? Blocks.RED_WOOL : Blocks.WHITE_WOOL;
                 box(x + 1, G + 6, z0 + 82, x + 3, G + 7, z0 + 82, s(f));
@@ -1777,10 +1835,17 @@ final class TownWorks {
         };
     }
 
+    /** Where the plots along a side begin (13 wide each): a gap you can walk, or fight, down between one and the next. */
+    static final int[] PLOTS = {16, 34, 52, 70};
+
     static void townCentre(int x0, int z0, long seed) {
+        JOBS.add(() -> {
+            for (int x = x0; x < x0 + LOT; x++) for (int z = z0; z < z0 + LOT; z++)
+                if (Math.min(Math.min(x - x0, x0 + LOT - 1 - x), Math.min(z - z0, z0 + LOT - 1 - z)) < 18) set(x, G - 1, z, (x + z) % 4 == 0 && (x - z) % 4 == 0 ? s(Blocks.POLISHED_ANDESITE) : s(Blocks.SMOOTH_STONE));
+        });
         int n = 0;
         for (Direction sd : SIDES)
-            for (int a : new int[] {16, 29, 42, 55}) {
+            for (int a : PLOTS) {
                 int[] rc = side(x0, z0, sd, a, a + 12, 0, 15);
                 Shop sh = SHOPS[n % SHOPS.length];
                 long sdd = seed + n;
@@ -1788,7 +1853,7 @@ final class TownWorks {
                 n++;
                 JOBS.add(() -> shop(rc, sd, sh, tall, sdd));
             }
-        JOBS.add(() -> park(x0 + 16, z0 + 16, x0 + 70, z0 + 70, seed));
+        JOBS.add(() -> park(x0 + 18, z0 + 18, x0 + 80, z0 + 80, seed));
         JOBS.add(() -> corners(x0, z0, seed));
     }
 
@@ -1932,17 +1997,17 @@ final class TownWorks {
      */
     static void neighbourhood(int x0, int z0, Direction entry, String name, long seed, boolean apartments) {
         boolean nw = entry == Direction.NORTH || entry == Direction.WEST;
-        int fa = nw ? 30 : 31, fb = fa + 25;
+        int fa = nw ? 36 : 37, fb = fa + 25;
         int n = 0;
         for (Direction sd : SIDES) {
             if (apartments && (sd == Direction.NORTH || sd == Direction.EAST)) {
-                int[] rc = side(x0, z0, sd, 16, 70, 0, 15);
+                int[] rc = side(x0, z0, sd, 22, 76, 0, 15);
                 long sdd = seed + 50 + n++;
                 JOBS.add(() -> apartment(rc, sd, sdd));
                 continue;
             }
             if (sd == entry) {
-                int[][] plots = {{16, fa - 1}, {fb + 1, 70}};
+                int[][] plots = {{16, fa - 6}, {fb + 6, 82}};
                 for (int[] pl : plots) {
                     int[] rc = side(x0, z0, sd, pl[0], pl[1], 0, 15);
                     long sdd = seed + n++;
@@ -1950,15 +2015,20 @@ final class TownWorks {
                 }
                 continue;
             }
-            for (int a : new int[] {16, 29, 42, 55}) {
+            for (int a : PLOTS) {
                 int[] rc = side(x0, z0, sd, a, a + 12, 0, 15);
                 long sdd = seed + n++;
                 JOBS.add(() -> house(rc, sd, sdd));
             }
         }
         int[] fc = side(x0, z0, entry, fa, fb, 0, 15);
-        int ca = nw ? 19 : 20;
-        int[] cp = side(x0, z0, entry, ca, ca + 47, 18, 57);
+        int ca = nw ? 25 : 26;
+        int[] cp = side(x0, z0, entry, ca, ca + 47, 26, 65);
+        // From the forecourt on to the gate.
+        int[] path = side(x0, z0, entry, fa + 11, fa + 14, 16, 25);
+        JOBS.add(() -> {
+            for (int x = path[0]; x <= path[2]; x++) for (int z = path[1]; z <= path[3]; z++) set(x, G - 1, z, (x + z) % 3 == 0 ? s(Blocks.STONE_BRICKS) : s(Blocks.SMOOTH_STONE));
+        });
         JOBS.add(() -> forecourt(fc, entry, name, seed));
         JOBS.add(() -> dojoGrounds(cp, entry, name, seed));
         JOBS.add(() -> dojoHall(cp, entry, name, seed));

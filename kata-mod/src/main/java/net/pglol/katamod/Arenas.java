@@ -75,7 +75,7 @@ public final class Arenas {
 
     /** The built-in one: the Budokan's mat in town. */
     static Area budokan() {
-        int cx = Town.lx(1) + 43, cz = Town.lz(2) + 43;
+        int cx = Town.ox(1) + 43, cz = Town.oz(2) + 43;
         return new Area("budokan", "tournament", Town.WORLD.getValue().toString(), cx - 9, cz - 9, cx + 8, cz + 8, Town.G + 1);
     }
 

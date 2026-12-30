@@ -56,7 +56,7 @@ import java.util.ArrayList;
 /**
  * Kizuna town: the server's play world, a flat dimension (kata_core:town) the mod builds itself the
  * first time the server starts (and again whenever {@link #VERSION} goes up). A grid of 4 x 4 city
- * blocks, 87 blocks a side, between 13-wide streets (asphalt, raised sidewalks, lamps, crosswalks):
+ * blocks, 99 blocks a side, between 25-wide streets (thirteen of road, a pavement of six each side):
  * downtown towers for rooftop runs and fights along the north, industry down the east, the school in
  * the middle (where everyone spawns), the tournament hall and the shopping street south of it, and
  * neighbourhoods with a dojo in each.
@@ -71,21 +71,26 @@ public final class Town {
     /** The first air above the ground: the flat ground's grass is at G - 1. */
     static final int G = 64;
     /** Block pitch, street width, the west/north edge, a city block's size. */
-    static final int P = 100, R = 13, MIN = -206, LOT = P - R, MAX = MIN + 4 * P + R - 1;
+    static final int P = 124, R = 25, MIN = -260, LOT = P - R, MAX = MIN + 4 * P + R - 1;
+    /** A lot that keeps its own size inside a block, and how far it's set back from the pavement (see ox, oz). */
+    static final int IN = 87, YARD = (LOT - IN) / 2;
     /** The tree belt round the outside. */
     static final int BELT = 24;
     /** Bump to rebuild the town on every server that has an older one. */
-    private static final int VERSION = 7;
+    private static final int VERSION = 8;
 
     static int lx(int i) { return MIN + R + i * P; }
     static int lz(int j) { return MIN + R + j * P; }
+    /** Where a set-back lot starts inside its block. */
+    static int ox(int i) { return lx(i) + YARD; }
+    static int oz(int j) { return lz(j) + YARD; }
 
     private static MinecraftServer server;
     static ServerWorld w;
     private static boolean ready, building;
     private static Path file;
     /** Where everyone arrives: the school courtyard, looking at the school. */
-    static BlockPos spawn = new BlockPos(lx(1) + 50, G, lz(1) + 45);
+    static BlockPos spawn = new BlockPos(ox(1) + 50, G, oz(1) + 45);
     private static int jobsTotal, jobsDone;
     private static long lastNote;
 

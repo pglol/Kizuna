@@ -12,12 +12,14 @@ import java.util.Random;
 import static net.pglol.katamod.Town.*;
 
 /**
- * The old town centre north of the school: two blocks of close-packed Japanese city, shops at street
+ * The old town centre north of the school: two blocks of Japanese city, shops at street
  * level, homes and offices over them, a covered shopping street through the middle, alleys behind, and one
  * running ground over the roofs. Nothing here is marked: the way is the ducts, tanks, boards, hoardings,
- * wires and scaffolds a city has anyway. Neighbouring roofs are a storey or two apart at most, gaps 4 or 5.
+ * wires and scaffolds a city has anyway. Neighbouring roofs are a storey or two apart at most, seven or eight across, with
+ * something built out over most of that.
  *
- * A block (87 square) is four rows (z from its north edge): A 2-17 facing the street, B 22-37 and C 48-63
+ * All of this is in the plan's own offsets (0 to 86), as if the lanes were four or five wide; x() and z() say where that is, with the lanes
+ * between the buildings opened out (see SX, SZ). A block on the plan is four rows (z from its north edge): A 2-17 facing the street, B 22-37 and C 48-63
  * facing the arcade (38-47), D 68-84 facing the school road; five columns, see COL.
  */
 final class TownCity {
@@ -44,8 +46,24 @@ final class TownCity {
         return BASE + 4 * FLOORS[b][row][col] + 1;
     }
 
-    static int x(int b, int off) { return lx(b + 1) + off; }
-    static int z(int off) { return lz(0) + off; }
+    /** The lanes on the plan, {first, last}, and how much wider each is built than it's drawn. */
+    private static final int[][] LX = {{15, 18}, {33, 37}, {50, 53}, {68, 72}}, LZ = {{18, 21}, {38, 47}, {64, 67}};
+    private static final int SX = 3, SZ = 4;
+
+    private static int spread(int off, int[][] lanes, int by) {
+        int add = 0;
+        for (int[] l : lanes) {
+            if (off >= l[1]) add += by;
+            else if (off > l[0]) add += Math.round(by * (off - l[0]) / (float) (l[1] - l[0]));
+        }
+        return off + add;
+    }
+
+    static int x(int b, int off) { return lx(b + 1) + spread(off, LX, SX); }
+    static int z(int off) { return lz(0) + spread(off, LZ, SZ); }
+    /** The same, for somewhere in the middle of a block. */
+    static double x(int b, double off) { return x(b, (int) Math.floor(off)) + off - Math.floor(off); }
+    static double z(double off) { return z((int) Math.floor(off)) + off - Math.floor(off); }
 
     static void plan() {
         for (int b = 0; b < 2; b++) {
@@ -77,10 +95,11 @@ final class TownCity {
         int x0 = x(b, 0), z0 = z(0);
         for (int dx = 0; dx < LOT; dx++)
             for (int dz = 0; dz < LOT; dz++) {
-                boolean arcade = dz >= 38 && dz <= 47;
-                BlockState st = arcade ? (dx + dz) % 4 == 0 ? s(Blocks.POLISHED_GRANITE) : dz == 42 || dz == 43 ? s(Blocks.SMOOTH_SANDSTONE) : s(Blocks.POLISHED_DIORITE)
+                int zz = z0 + dz;
+                boolean arcade = zz >= z(38) && zz <= z(47);
+                BlockState st = arcade ? (dx + dz) % 4 == 0 ? s(Blocks.POLISHED_GRANITE) : zz == z(42) || zz == z(42) + 1 ? s(Blocks.SMOOTH_SANDSTONE) : s(Blocks.POLISHED_DIORITE)
                     : dz % 6 == 0 && dx % 6 == 0 ? s(Blocks.POLISHED_ANDESITE) : s(Blocks.SMOOTH_STONE);
-                boolean alley = dz >= 18 && dz <= 21 || dz >= 64 && dz <= 67;
+                boolean alley = zz >= z(18) && zz <= z(21) || zz >= z(64) && zz <= z(67);
                 if (alley) st = (dx * 7 + dz * 13) % 11 == 0 ? s(Blocks.CRACKED_STONE_BRICKS) : dz % 4 == 3 ? s(Blocks.GRAVEL) : s(Blocks.ANDESITE);
                 set(x0 + dx, BASE, z0 + dz, st);
             }
@@ -460,7 +479,7 @@ final class TownCity {
     // ------------------------------------------------------------------ the arcade
 
     private static void arcade(int b) {
-        int x0 = x(b, 0), x1 = x(b, LOT - 1), za = z(38), zb = z(47);
+        int x0 = x(b, 0), x1 = x(b, 86), za = z(38), zb = z(47);
         for (int x = x0; x <= x1; x++) {
             boolean rib = (x - x0) % 6 == 0;
             for (int z = za; z <= zb; z++) set(x, GLASS, z, rib || z == za || z == zb ? s(Blocks.WHITE_CONCRETE) : (x + z) % 9 == 0 ? s(Blocks.LIGHT_BLUE_STAINED_GLASS) : s(Blocks.GLASS));
@@ -496,29 +515,29 @@ final class TownCity {
     private static void life(int b) {
         Random r = new Random(501 + b);
         for (int az : new int[] {19, 65})
-            for (int dx = 4; dx < LOT - 4; dx += 5 + r.nextInt(5)) {
-                int x = x(b, dx), z = z(az);
+            for (int dx = 4; dx < 83; dx += 5 + r.nextInt(5)) {
+                int x = x(b, dx), z = z(az - 1) + 1, far = z(az + 2); // (against the walls, both sides: down the middle's clear)
                 switch (r.nextInt(4)) {
                     case 0 -> {
                         box(x, G, z - 1, x + 1, G, z - 1, s(Blocks.GREEN_TERRACOTTA));
                         box(x, G + 1, z - 1, x + 1, G + 1, z - 1, slab(Blocks.DARK_OAK_SLAB, false));
                     }
                     case 1 -> {
-                        set(x, G, z + 2, s(Blocks.BARREL));
-                        set(x + 1, G, z + 2, s(Blocks.BARREL));
-                        set(x, G + 1, z + 2, s(Blocks.BARREL));
+                        set(x, G, far, s(Blocks.BARREL));
+                        set(x + 1, G, far, s(Blocks.BARREL));
+                        set(x, G + 1, far, s(Blocks.BARREL));
                     }
-                    case 2 -> TownWorks.postLamp(x, z);
+                    case 2 -> TownWorks.postLamp(x, far);
                     default -> TownWorks.vending(x, z - 1, Direction.SOUTH, r);
                 }
             }
         // Lanterns on a line over the alleys (too low to be in a runner's way).
         for (int az : new int[] {18, 64})
-            for (int dx = 10; dx < LOT - 5; dx += 16) {
+            for (int dx = 10; dx < 82; dx += 16) {
                 int x = x(b, dx);
                 for (int z = z(az); z <= z(az + 3); z++) set(x, G + 6, z, axis(Blocks.CHAIN, Direction.Axis.Z));
-                set(x, G + 5, z(az + 1), lantern(true));
-                set(x, G + 5, z(az + 2), lantern(true));
+                set(x, G + 5, z(az) + 2, lantern(true));
+                set(x, G + 5, z(az + 3) - 2, lantern(true));
             }
         // Ways up from the street (a pipe and whatever sticks out of the wall).
         for (int[] at : new int[][] {{1, 1}, {3, 1}, {2, 3}, {0, 3}}) {
@@ -568,23 +587,64 @@ final class TownCity {
             int lo = Math.min(stand(c[0], 1, c[1]), stand(c[0], 2, c[1]));
             strung(x(c[0], COL[c[1]][0]), z(42), x(c[0], COL[c[1]][1]), z(42), lo + 3, GLASS + 1);
         }
-        // Over the middle street at its north end: a beam, and two chains hanging off it.
+        // Over the middle street at its north end: a beam, and chains hanging off it, one to the next.
         int st = stand(1, 0, 0), zc = z(9);
-        box(-11, st + 12, zc, 11, st + 12, zc, s(Blocks.YELLOW_CONCRETE));
-        for (int x : new int[] {-11, 11}) for (int dz : new int[] {-4, 4}) box(x, st, zc + dz, x, st + 12, zc + dz, s(Blocks.YELLOW_CONCRETE));
-        for (int x : new int[] {-11, 11}) box(x, st + 12, zc - 4, x, st + 12, zc + 4, s(Blocks.YELLOW_CONCRETE));
-        for (int x : new int[] {-4, 4}) box(x, st + 1, zc, x, st + 11, zc, axis(Blocks.CHAIN, Direction.Axis.Y));
-        // Boards across an alley or two.
-        for (int[] c : new int[][] {{0, 2, 3}, {0, 1, 2}, {1, 4, 2}, {1, 0, 0}, {1, 2, 2}}) {
-            int a = stand(c[0], c[2], c[1]), n = c[2] + 1;
-            if (n > 3 || Math.abs(a - stand(c[0], n, c[1])) > 4) continue;
-            int x = x(c[0], COL[c[1]][0] + 3), y = Math.min(a, stand(c[0], n, c[1])) - 1;
-            box(x, y, z(ROW[c[2]][1] + 1), x + 1, y, z(ROW[n][0] - 1), s(Blocks.SPRUCE_PLANKS));
+        box(-17, st + 12, zc, 17, st + 12, zc, s(Blocks.YELLOW_CONCRETE));
+        for (int x : new int[] {-17, 17}) for (int dz : new int[] {-4, 4}) box(x, st, zc + dz, x, st + 12, zc + dz, s(Blocks.YELLOW_CONCRETE));
+        for (int x : new int[] {-17, 17}) box(x, st + 12, zc - 4, x, st + 12, zc + 4, s(Blocks.YELLOW_CONCRETE));
+        for (int x : new int[] {-11, -4, 4, 11}) box(x, st + 1, zc, x, st + 11, zc, axis(Blocks.CHAIN, Direction.Axis.Y));
+        // The lanes: from every roof to the next one along, and over the alleys, unless the run goes that way.
+        for (int b = 0; b < 2; b++) for (int row = 0; row < 4; row++) for (int col = 0; col < 5; col++) {
+            if (col < 4 && !(onRun(b, row, col) && (onRun(b, row, col + 1) || col == 3))) join(b, row, col, row, col + 1);
+            if (row % 2 == 0 && !(onRun(b, row, col) && onRun(b, row + 1, col))) join(b, row, col, row + 1, col);
         }
+    }
+
+    /**
+     * Two roofs either side of a lane. The lanes are too wide to just jump, so there's always something built out over them: planks laid right
+     * across, a grating walkway, or a jetty out from each side with a jump left in the middle. Two storeys down, the higher one's jetty is enough.
+     */
+    private static void join(int b, int row, int col, int row2, int col2) {
+        if (FLOORS[b][row][col] == 0 || FLOORS[b][row2][col2] == 0) return;
+        int a = stand(b, row, col), c = stand(b, row2, col2), low = Math.min(a, c), kind = Math.floorMod(b * 5 + row * 3 + col * 7 + row2, 3);
+        if (Math.abs(a - c) > 8) return;
+        boolean alongX = row == row2;
+        // (clear of the little houses the stairs come out of: those are at the back, over the alleys)
+        int at = alongX ? row % 2 == 0 ? z(ROW[row][0] + 5) : z(ROW[row][1] - 6) : x(b, COL[col][0] + 3);
+        int e1 = alongX ? x(b, COL[col][1]) : z(ROW[row][1]), e2 = alongX ? x(b, COL[col2][0]) : z(ROW[row2][0]);
+        if (Math.abs(a - c) == 8) jetty(alongX, a > c ? e1 : e2, a > c ? 1 : -1, 3, at, at + 2, Math.max(a, c));
+        else if (kind == 1) {
+            jetty(alongX, e1, 1, 2, at, at + 2, a);
+            jetty(alongX, e2, -1, e2 - e1 - 7, at, at + 2, c);
+        } else {
+            boolean planks = kind == 0;
+            for (int p = e1; p <= e2; p++) for (int w = 0; w < (planks ? 2 : 3); w++) {
+                boolean edge = p == e1 || p == e2;
+                if (edge && (p == e1 ? a : c) == low) lay(alongX, p, low, at + w, AIR);
+                if (!edge) lay(alongX, p, low - 1, at + w, planks ? s(Blocks.SPRUCE_PLANKS) : grate());
+            }
+        }
+    }
+
+    private static void lay(boolean alongX, int p, int y, int w, BlockState st) {
+        if (alongX) set(p, y, w, st);
+        else set(w, y, p, st);
+    }
+
+    /** Boards out from the roof edge e (stood on at y), `out` blocks the way `dir` goes, from wa to wb across, on brackets; the edge itself open behind them. */
+    private static void jetty(boolean alongX, int e, int dir, int out, int wa, int wb, int y) {
+        for (int w = wa; w <= wb; w++) {
+            lay(alongX, e, y, w, AIR);
+            for (int k = 1; k <= out; k++) lay(alongX, e + dir * k, y - 1, w, s(Blocks.SPRUCE_PLANKS));
+        }
+        Direction in = alongX ? dir > 0 ? Direction.WEST : Direction.EAST : dir > 0 ? Direction.NORTH : Direction.SOUTH;
+        for (int w : new int[] {wa, wb}) lay(alongX, e + dir, y - 2, w, stair(Blocks.SPRUCE_STAIRS, in, true));
     }
 
     /** What's on the roofs from home to school (see TownStory for the run itself). */
     private static void run() {
+        // Home to A3, a storey down: boards out over the lane.
+        jetty(true, x(1, 73), -1, 3, z(9), z(16), stand(1, 0, 4));
         // A3: ducts across it, one low, one longer. Boards to the next wall.
         int y = stand(1, 0, 3);
         box(x(1, 62), y, z(3), x(1, 62), y, z(16), s(Blocks.WAXED_CUT_COPPER));
@@ -597,32 +657,51 @@ final class TownCity {
         box(x(1, 49), y, z(7), x(1, 49), y, z(12), AIR);
         for (int dz = 2; dz <= 17; dz++) for (int k = 1; k <= 4; k++) set(x(1, 43), y + k, z(dz), k == 1 || k == 4 ? s(Blocks.WHITE_CONCRETE) : dz % 4 == 1 ? s(Blocks.WHITE_CONCRETE) : s(Blocks.CYAN_CONCRETE));
         for (int dz : new int[] {2, 6, 13, 17}) set(x(1, 43), y, z(dz), s(Blocks.IRON_BARS));
+        jetty(true, x(1, 38), -1, 3, z(6), z(13), y);
         // A1, two storeys down: crates, then over the alley.
         y = stand(1, 0, 1);
+        jetty(false, z(17), 1, 2, x(1, 24), x(1, 31), y);
+        jetty(false, z(22), -1, 2, x(1, 24), x(1, 31), stand(1, 1, 1));
         box(x(1, 21), y, z(12), x(1, 30), y, z(12), s(Blocks.LIGHT_GRAY_CONCRETE));
         // B1 to C1: the sign on the arcade's side is long enough to run along.
         y = stand(1, 1, 1);
-        for (int dz = 35; dz <= 48; dz++) for (int k = -1; k <= 5; k++) set(x(1, 29), y + k, z(dz), k == -1 || k == 5 ? s(Blocks.WHITE_CONCRETE) : dz % 5 == 2 ? s(Blocks.WHITE_CONCRETE) : s(Blocks.RED_CONCRETE));
+        for (int zz = z(35); zz <= z(48); zz++) for (int k = -1; k <= 5; k++) set(x(1, 29), y + k, zz, k == -1 || k == 5 ? s(Blocks.WHITE_CONCRETE) : (zz - z(35)) % 5 == 2 ? s(Blocks.WHITE_CONCRETE) : s(Blocks.RED_CONCRETE));
         for (int dz : new int[] {39, 46}) box(x(1, 29), GLASS + 1, z(dz), x(1, 29), y - 2, z(dz), s(Blocks.LIGHT_GRAY_CONCRETE));
+        jetty(false, z(37), 1, 2, x(1, 24), x(1, 28), y);
+        jetty(false, z(48), -1, 2, x(1, 24), x(1, 28), stand(1, 2, 1));
+        // C1 to C0.
+        jetty(true, x(1, 19), -1, 2, z(50), z(60), stand(1, 2, 1));
+        jetty(true, x(1, 14), 1, 1, z(50), z(60), stand(1, 2, 0));
         // C0 over the middle street: boards out either side, two steel beams across and a chain strung between them.
         y = stand(1, 2, 0);
         for (int sd : new int[] {-1, 1}) {
-            box(sd * 8, y - 1, z(52), sd * 5, y - 1, z(59), s(Blocks.SPRUCE_PLANKS));
-            box(sd * 9, y, z(52), sd * 9, y, z(59), AIR);
-            for (int dz : new int[] {50, 61}) box(sd * 9, y, z(dz), sd * 9, y + 3, z(dz), s(Blocks.LIGHT_GRAY_CONCRETE));
+            box(Math.min(sd * 14, sd * 5), y - 1, z(52), Math.max(sd * 14, sd * 5), y - 1, z(59), s(Blocks.SPRUCE_PLANKS));
+            for (int dz : new int[] {52, 59}) { // (on steel, stood in the strip along the kerb)
+                box(Math.min(sd * 14, sd * 5), y - 2, z(dz), Math.max(sd * 14, sd * 5), y - 2, z(dz), s(Blocks.POLISHED_DEEPSLATE));
+                box(sd * 8, G, z(dz), sd * 8, y - 3, z(dz), s(Blocks.POLISHED_DEEPSLATE));
+            }
+            box(sd * 15, y, z(52), sd * 15, y, z(59), AIR);
+            for (int dz : new int[] {50, 61}) box(sd * 15, y, z(dz), sd * 15, y + 3, z(dz), s(Blocks.LIGHT_GRAY_CONCRETE));
         }
-        for (int dz : new int[] {50, 61}) box(-9, y + 3, z(dz), 9, y + 3, z(dz), s(Blocks.LIGHT_GRAY_CONCRETE));
+        for (int dz : new int[] {50, 61}) box(-15, y + 3, z(dz), 15, y + 3, z(dz), s(Blocks.LIGHT_GRAY_CONCRETE));
         box(0, y + 3, z(51), 0, y + 3, z(60), axis(Blocks.CHAIN, Direction.Axis.Z));
-        // D4 of the west block: one more duct, with room either side of it.
+        // C4 to D4 of the west block, over the alley; and on D4 one more duct, with room either side of it.
+        jetty(false, z(63), 1, 2, x(0, 75), x(0, 82), stand(0, 2, 4));
+        jetty(false, z(68), -1, 2, x(0, 75), x(0, 82), stand(0, 3, 4));
         y = stand(0, 3, 4);
         box(x(0, 74), y, z(74), x(0, 83), y, z(74), s(Blocks.WAXED_CUT_COPPER));
     }
 
     /** Building work over the school road: a yellow gantry from D4's roof to the pavement, two chains off it, the school roof beyond. */
     private static void gantry() {
-        int y = stand(0, 3, 4), xm = x(0, 79), za = z(82), zb = lz(1) + 2, top = y + 12;
+        int y = stand(0, 3, 4), xm = x(0, 79), za = z(82), zb = oz(1) + 2, end = oz(1) - 14, top = y + 12;
         BlockState yel = s(Blocks.YELLOW_CONCRETE);
-        box(xm - 1, y - 1, z(85), xm + 2, y - 1, z(86), s(Blocks.SPRUCE_PLANKS));
+        // Boards out over the pavement and half the road, on steel; the chains take it from there.
+        box(xm - 1, y - 1, z(85), xm + 2, y - 1, end, s(Blocks.SPRUCE_PLANKS));
+        for (int x : new int[] {xm - 1, xm + 2}) {
+            box(x, y - 2, z(85), x, y - 2, end, s(Blocks.POLISHED_DEEPSLATE));
+            box(x, G, lz(0) + LOT + TownWorks.STRIP, x, y - 3, lz(0) + LOT + TownWorks.STRIP, s(Blocks.POLISHED_DEEPSLATE));
+        }
         box(xm - 1, y, z(84), xm + 2, y, z(84), AIR);
         for (int side : new int[] {-4, 4}) {
             box(xm + side, y, za, xm + side, top, za, yel);
@@ -633,8 +712,8 @@ final class TownCity {
         box(xm - 4, top, zb, xm + 4, top, zb, yel);
         box(xm, top, za, xm, top, zb, yel);
         box(xm, top + 1, za, xm, top + 1, zb, s(Blocks.IRON_BARS));
-        for (int z : new int[] {lz(1) - 9, lz(1) - 1}) box(xm, y + 1, z, xm, top - 1, z, axis(Blocks.CHAIN, Direction.Axis.Y));
+        for (int z : new int[] {oz(1) - 9, oz(1) - 1}) box(xm, y + 1, z, xm, top - 1, z, axis(Blocks.CHAIN, Direction.Axis.Y));
         // The fence round the school's roof is down here.
-        box(xm - 5, G + 15, lz(1) + 5, xm + 5, G + 16, lz(1) + 5, AIR);
+        box(xm - 5, G + 15, oz(1) + 5, xm + 5, G + 16, oz(1) + 5, AIR);
     }
 }

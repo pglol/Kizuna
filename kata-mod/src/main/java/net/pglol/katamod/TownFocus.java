@@ -56,7 +56,7 @@ final class TownFocus {
                 kept("Mori case file", TownCity.x(1, 61), Town.G + 1, TownCity.z(59), "Everyone's name is in it. Yours is the last."),
                 kept("Onoda rivet", TownCity.x(1, 30), TownCity.stand(1, 0, 1), TownCity.z(15), "The first one off the line, Daiki says. He says that about all of them."),
                 kept("Ishikawa manifest", TownCity.x(0, 82), TownCity.stand(0, 2, 4), TownCity.z(61), "Forty crates in. Thirty-one crates out."),
-                kept("Fujimoto hairpin", Town.lx(1) + 20, Town.G + 15, Town.lz(1) + 12, "Real gold. Aya hasn't said she's lost it."),
+                kept("Fujimoto hairpin", Town.ox(1) + 20, Town.G + 15, Town.oz(1) + 12, "Real gold. Aya hasn't said she's lost it."),
                 kept("Nakamura plumb line", TownCity.x(1, 4), TownCity.stand(1, 2, 0), TownCity.z(61), "Hangs straight even when the building doesn't.")};
             for (Keepsake k : keepsakes) KataCore.LOG.info("Keepsake {} at {}", k.name, k.at);
         }
@@ -107,7 +107,7 @@ final class TownFocus {
         ASKED.put(p.getUuid(), p.server.getTicks());
         Vec3d next = TownStory.next(p);
         if (next != null) out.accept(new Mark(Mark.WAY, next, RED, "To school", "物語"));
-        else out.accept(new Mark(Mark.WAY, new Vec3d(Town.lx(1) + 40.5, Town.G, Town.lz(2) - 3), KIZUNA, "The Budokan", "道場"));
+        else out.accept(new Mark(Mark.WAY, new Vec3d(Town.ox(1) + 43, Town.G, Town.lz(2) - 2.5), KIZUNA, "The Budokan", "道場"));
         int have = HAVE.getOrDefault(p.getUuid(), 0);
         Keepsake[] all = keepsakes();
         for (int i = 0; i < all.length; i++)

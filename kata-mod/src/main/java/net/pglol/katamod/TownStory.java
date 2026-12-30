@@ -63,7 +63,7 @@ public final class TownStory {
     }
 
     private static Vec3d at(int b, double off, double y, double zoff) {
-        return new Vec3d(TownCity.x(b, 0) + off, y, TownCity.z(0) + zoff);
+        return new Vec3d(TownCity.x(b, off), y, TownCity.z(zoff));
     }
 
     private static Stage[] stages;
@@ -85,7 +85,7 @@ public final class TownStory {
             new Stage(area(1, 2, 14, 48, 63, c0), at(1, 13.0, c0, 55.5), 90, c0 - 5, "", "Jump at the chain with {sprint} held and you'll take hold. Swing out, and {jump} as you come up the far side."),
             new Stage(area(0, 73, 84, 48, 63, w4), at(0, 82.5, w4, 55.5), 45, w4 - 5, "", "Left, and jump the alley. You can see the school from here."),
             new Stage(area(0, 73, 84, 68, 84, d4), at(0, 79.5, d4, 69.5), 0, d4 - 5, "", "Two chains this time. Let go of the first going up and you'll fly to the second. Same again, onto the school roof."),
-            new Stage(new Box(Town.lx(1), school - 0.6, Town.lz(1) + 5, Town.lx(1) + 97, school + 6, Town.lz(1) + 20), null, 0, 0, "KENTA", "You came over the ROOFS? ...Okay. That's the best thing I've ever seen. Come here a second.")};
+            new Stage(new Box(Town.ox(1), school - 0.6, Town.oz(1) + 5, Town.ox(1) + 97, school + 6, Town.oz(1) + 20), null, 0, 0, "KENTA", "You came over the ROOFS? ...Okay. That's the best thing I've ever seen. Come here a second.")};
     }
 
     static final int FRESH = -1, DONE = 1000;

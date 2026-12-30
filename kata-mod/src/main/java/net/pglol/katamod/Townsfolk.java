@@ -156,7 +156,7 @@ final class Townsfolk {
 
     /** A corner of the pavement round block (i, j): 0 north-west, then clockwise. */
     static Vec3d corner(int i, int j, int k) {
-        double x = k == 0 || k == 3 ? Town.lx(i) - 1.5 : Town.lx(i) + Town.LOT + 1.5, z = k < 2 ? Town.lz(j) - 1.5 : Town.lz(j) + Town.LOT + 1.5;
+        double x = k == 0 || k == 3 ? Town.lx(i) - 2 : Town.lx(i) + Town.LOT + 2, z = k < 2 ? Town.lz(j) - 2 : Town.lz(j) + Town.LOT + 2;
         return new Vec3d(x, Town.G + 0.5, z);
     }
 
@@ -332,16 +332,8 @@ final class Townsfolk {
             boolean ew = r.nextBoolean();
             int di = ew ? (k == 0 || k == 3 ? -1 : 1) : 0, dj = ew ? 0 : k < 2 ? -1 : 1;
             if (i + di < 0 || i + di > 3 || j + dj < 0 || j + dj > 3) return false;
-            Vec3d a = corner(i, j, k);
-            int to = ew ? k ^ 1 : 3 - k; // the same corner seen from the block across
+            int to = ew ? k ^ 1 : 3 - k; // the same corner seen from the block across (the crossing goes straight over)
             Vec3d b = corner(i + di, j + dj, to);
-            boolean noStreet = ew && j == 1 && (i == 1 && di == 1 || i == 2 && di == -1);
-            if (!noStreet) { // (the crossing's a few steps in from the corner)
-                double in = ew ? (k < 2 ? 3 : -3) : (k == 0 || k == 3 ? 3 : -3);
-                Vec3d side = ew ? new Vec3d(0, 0, in) : new Vec3d(in, 0, 0);
-                way.add(a.add(side));
-                way.add(b.add(side));
-            }
             way.add(b);
             i += di;
             j += dj;
@@ -438,13 +430,13 @@ final class Townsfolk {
         shops(r);
         // The Budokan, at its front.
         put(new Person("Abe Jun", Looks.of(1, Looks.SHAVED, Looks.GREY, 0, Looks.GI, Looks.INK), 1.06f, 2, null), "Budokan steward",
-            Town.lx(1) + 40.5, Town.lz(2) - 1.5, 180, says("Welcome to the Budokan. Step on the mat and bow, and you can set up a bout.",
+            Town.ox(1) + 40.5, Town.lz(2) - 1.5, 180, says("Welcome to the Budokan. Step on the mat and bow, and you can set up a bout.",
                 "Who can I fight?", "Whoever lines up. Another person, or one of our own if nobody's about. Bow first.", "Thank you."));
         // The crews, where they hang about.
-        crew(r, People.TETSU, Town.lx(3) - 1.5, Town.lz(1) + 30, 90, "This side of the street's ours. Shift's over, so keep walking.", "You lost?", "Boss, look at this one.");
-        crew(r, People.SABI, Town.lx(3) - 1.5, Town.lz(0) + 50, 90, "Nothing here you need to see.", "Do you know whose street this is?", "Wrong way, friend.");
-        crew(r, People.KAZE, Town.lx(2) + 30, Town.lz(0) + Town.LOT + 1.5, 0, "You run? You don't look like you run.", "Course is closed. Runners only.", "Try and keep up. No, really, try.");
-        crew(r, People.LILIES, Town.lx(2) + 43, Town.lz(2) + 49.5, 0, "Did somebody invite you over here?", "She's talking to us. That's funny.", "Go on. Shoo.");
+        crew(r, People.TETSU, Town.lx(3) - 2, Town.lz(1) + 30, 90, "This side of the street's ours. Shift's over, so keep walking.", "You lost?", "Boss, look at this one.");
+        crew(r, People.SABI, Town.lx(3) - 2, Town.lz(0) + 50, 90, "Nothing here you need to see.", "Do you know whose street this is?", "Wrong way, friend.");
+        crew(r, People.KAZE, Town.lx(2) + 30, Town.lz(0) + Town.LOT + 2, 0, "You run? You don't look like you run.", "Course is closed. Runners only.", "Try and keep up. No, really, try.");
+        crew(r, People.LILIES, Town.lx(2) + 49, Town.lz(2) + 55.5, 0, "Did somebody invite you over here?", "She's talking to us. That's funny.", "Go on. Shoo.");
     }
 
     private static void crew(Random r, Crew c, double x, double z, float yaw, String... lines) {
@@ -459,7 +451,7 @@ final class Townsfolk {
     }
 
     private static void school(Random r) {
-        double x = Town.lx(1), z = Town.lz(1);
+        double x = Town.ox(1), z = Town.oz(1);
         put(People.REN, "Student", x + 58.5, z + 37.5, 135, says("Kurosawa Ren. You'll have heard the name. Try not to make a thing of it.",
             "Your family runs this town.", "My family runs meetings. Other people run this town.", "Right."));
         // Kenta waits on the north roof, where the run from home comes down.
@@ -496,7 +488,7 @@ final class Townsfolk {
         Direction[] sides = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
         int[] accents = {Looks.GREEN, Looks.RED, Looks.EARTH, Looks.PURPLE, Looks.GREEN, Looks.TEAL, Looks.PINK, Looks.BLUE};
         int n = 0;
-        for (Direction sd : sides) for (int a : new int[] {16, 29, 42, 55}) {
+        for (Direction sd : sides) for (int a : TownWorks.PLOTS) {
             int[] at = TownWorks.side(Town.lx(2), Town.lz(2), sd, a + 6, a + 6, 12, 12);
             String[] shop = SHOPS[n];
             Person who = new Person(People.name(r), Looks.any(r, Looks.APRON, accents[n % accents.length]), 0.93f + r.nextFloat() * 0.16f, 0, null);

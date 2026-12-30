@@ -22,9 +22,9 @@ final class TownWays {
     static final int DECK = G + 5;
 
     /** Over a north-south street: {street (1-3), row of blocks, how far down the block, west end's steps, east end's}. */
-    static final int[][] ACROSS = {{1, 0, 56, IN, BACK}, {2, 0, 56, BACK, BACK}, {3, 0, 56, BACK, IN}, {3, 1, 37, ON, IN}, {1, 2, 8, ON, ON}, {2, 2, 8, ON, ON}, {3, 2, 8, ON, ON}};
+    static final int[][] ACROSS = {{1, 0, 65, IN, BACK}, {2, 0, 76, BACK, BACK}, {3, 0, 76, BACK, IN}, {3, 1, 43, ON, IN}, {1, 2, 8, ON, ON}, {2, 2, 8, ON, ON}, {3, 2, 8, ON, ON}};
     /** Over an east-west one: {street, column of blocks, how far along the block, north end's steps, south end's}. */
-    static final int[][] DOWN = {{1, 0, 8, IN, ON}, {1, 2, 33, IN, ON}, {1, 3, 56, IN, IN}, {2, 1, 70, IN, ON}, {2, 3, 56, IN, IN}, {3, 1, 8, ON, ON}, {3, 3, 74, ON, ON}};
+    static final int[][] DOWN = {{1, 0, 8, IN, ON}, {1, 2, 38, IN, ON}, {1, 3, 62, IN, IN}, {2, 1, 76, IN, ON}, {2, 3, 62, IN, IN}, {3, 1, 8, ON, ON}, {3, 3, 86, ON, ON}};
 
     static void plan() {
         for (int[] b : ACROSS) JOBS.add(() -> footbridge(true, b));
@@ -32,7 +32,7 @@ final class TownWays {
         JOBS.add(TownWays::ladders);
         // The staff shafts: Kizuna Tower's, and every tower's downtown.
         JOBS.add(() -> shaft(lx(1) + 2, lz(0) + 2, 34, 120));
-        int[][] towers = {{2, 2, 24, 56}, {31, 2, 25, 40}, {60, 2, 25, 96}, {2, 31, 24, 56}, {60, 31, 24, 40}, {31, 60, 25, 64}};
+        int[][] towers = {{2, 2, 24, 56}, {37, 2, 25, 40}, {72, 2, 25, 96}, {2, 37, 24, 56}, {72, 37, 24, 40}, {37, 72, 25, 64}};
         for (int[] t : towers) JOBS.add(() -> shaft(lx(0) + t[0], lz(0) + t[1], t[2], t[3]));
         for (int b = 0; b < 2; b++) {
             int n = b;
@@ -101,16 +101,16 @@ final class TownWays {
 
     /** Up the back of the big ones: {wall x, wall z, which way it faces, its top block}. */
     private static void ladders() {
-        int bx = lx(1) + 8, bz = lz(2) + 10;
+        int bx = ox(1) + 8, bz = oz(2) + 10;
         caged(bx + 58, bz, Direction.NORTH, G + 20);                                 // the Budokan, by the fighters' door
         caged(bx + 70, bz + 12, Direction.EAST, G + 20);                             // and toward the shops
-        caged(lx(3) + 74, lz(0) + 24, Direction.EAST, G + 17);                       // Ishikawa's warehouse
-        caged(lx(3) + 48, lz(1) + 26, Direction.EAST, G + 13);                       // Onoda's
-        caged(lx(3) + 26, lz(2) + 42, Direction.WEST, G + 11);                       // the rail yard sheds
-        caged(lx(3) + 28, lz(2) + 70, Direction.WEST, G + 13);
-        caged(lx(1) + 104, lz(1) + 10, Direction.WEST, G + 10);                      // the school gym
-        caged(lx(1) + 4, lz(1) + 44, Direction.WEST, G + 16);                        // and the school, round the back
-        caged(lx(0) + 38, lz(0) + 55, Direction.SOUTH, G + 20);                      // the parking garage
+        caged(ox(3) + 74, oz(0) + 24, Direction.EAST, G + 17);                       // Ishikawa's warehouse
+        caged(ox(3) + 48, oz(1) + 26, Direction.EAST, G + 13);                       // Onoda's
+        caged(ox(3) + 26, oz(2) + 42, Direction.WEST, G + 11);                       // the rail yard sheds
+        caged(ox(3) + 28, oz(2) + 70, Direction.WEST, G + 13);
+        caged(ox(1) + 112, oz(1) + 10, Direction.WEST, G + 10);                      // the school gym
+        caged(ox(1) + 4, oz(1) + 44, Direction.WEST, G + 16);                        // and the school, round the back
+        caged(lx(0) + 44, lz(0) + 61, Direction.SOUTH, G + 20);                      // the parking garage
     }
 
     /**
@@ -177,7 +177,7 @@ final class TownWays {
     private static void alleys(int b) {
         int n = b;
         for (int az : new int[] {18, 64}) for (int dx : new int[] {8, 25, 44, 61, 78}) {
-            int x = TownCity.x(b, dx), za = TownCity.z(az), zb = za + 3;
+            int x = TownCity.x(b, dx), za = TownCity.z(az), zb = TownCity.z(az + 3);
             box(x - 2, G, za, x + 2, G + 4, zb, AIR);
             switch (n++ % 4) {
                 case 0 -> { // chain-link, and the bins left against both sides of it
@@ -207,8 +207,8 @@ final class TownWays {
     private static final int LEVELS = 10;
 
     /** The first block of the tower going up: downtown's south-east corner, on the street to the old centre. */
-    static int siteX() { return lx(0) + 60; }
-    static int siteZ() { return lz(0) + 60; }
+    static int siteX() { return lx(0) + 72; }
+    static int siteZ() { return lz(0) + 72; }
 
     /** What's under foot on level n of it. */
     static int deck(int n) { return G - 1 + 4 * n; }
@@ -325,7 +325,7 @@ final class TownWays {
         sign(x1 + 3, G + 2, z0 + 12, Blocks.DARK_OAK_WALL_SIGN, Direction.EAST, "工事中", "", "Keep out", "");
         post(x0 + 2, deck(LEVELS) + 1, z0, 0, "", "KAZE", "RUNNERS", "");
         // The crane, over the street and the old centre's roofs.
-        crane(x1 - 3, z1 - 3, deck(LEVELS) + 13, 42);
+        crane(x1 - 3, z1 - 3, deck(LEVELS) + 13, 54);
     }
 
     /** A tower crane, its jib out east: mast with a ladder, cab, counterweight, a load hanging just over the nearest roof and a bare chain past it. */
@@ -348,7 +348,7 @@ final class TownWays {
         for (int k = 1; k <= 5; k++) set(mx + 1, y + k, mz + 1, yel);
         set(mx + 1, y + 6, mz + 1, s(Blocks.SHROOMLIGHT));
         // The load: a pallet of steel, over the first roof across the way.
-        int hx = mx + 32, ly = G + 24;
+        int hx = mx + 44, ly = G + 24;
         box(hx, ly + 1, mz, hx, y - 1, mz, axis(Blocks.CHAIN, Direction.Axis.Y));
         box(hx - 2, ly, mz - 1, hx + 2, ly, mz + 1, s(Blocks.POLISHED_DEEPSLATE));
     }
@@ -377,9 +377,9 @@ final class TownWays {
         box(x1, y + 1, z0, x1, y + 2, z0 + 2, AIR);
     }
 
-    /** The old centre's east end to Ishikawa's: a loading hoist over the street, two chains off it, a platform on the warehouse side, its roof below. */
+    /** The old centre's east end to Ishikawa's: a loading hoist over the street, three chains off it, a platform on the warehouse side, its roof below. */
     private static void hoist() {
-        int from = TownCity.x(1, 84), to = lx(3) + 11, z = TownCity.z(50), y = TownCity.stand(1, 2, 4), top = y + 9;
+        int from = TownCity.x(1, 84), to = ox(3) + 11, z = TownCity.z(50) - 4, y = TownCity.stand(1, 2, 4), top = y + 9;
         BlockState yel = s(Blocks.YELLOW_CONCRETE), steel = s(Blocks.POLISHED_DEEPSLATE);
         box(from - 1, top, z, to - 2, top, z, yel);
         for (int zz : new int[] {z - 1, z + 1}) {
@@ -388,13 +388,13 @@ final class TownWays {
         }
         for (int k = G + 3; k < y - 6; k += 4) set(to - 3, k, z, s(Blocks.IRON_BARS));
         box(from, y, z - 1, from, y, z + 1, AIR);
-        for (int x : new int[] {from + 6, from + 13}) box(x, y + 1, z, x, top - 1, z, axis(Blocks.CHAIN, Direction.Axis.Y));
+        for (int x : new int[] {from + 6, from + 13, from + 20}) box(x, y + 1, z, x, top - 1, z, axis(Blocks.CHAIN, Direction.Axis.Y));
         // The platform, a drop below, and steps of it down to the roof.
-        box(from + 17, y - 3, z - 2, to - 1, y - 3, z + 1, grate());
-        box(from + 17, y - 4, z, to - 1, y - 4, z, steel);
+        box(from + 24, y - 3, z - 2, to - 1, y - 3, z + 1, grate());
+        box(from + 24, y - 4, z, to - 1, y - 4, z, steel);
         box(to - 3, y - 3, z - 1, to - 3, y - 1, z + 1, AIR);
-        for (int zz : new int[] {z - 3, z + 2}) box(from + 17, y - 2, zz, to - 1, y - 2, zz, s(Blocks.IRON_BARS));
-        for (int zz : new int[] {z - 3, z + 2}) box(from + 17, y - 3, zz, to - 1, y - 3, zz, steel);
-        for (int zz : new int[] {z - 3, z + 2}) box(from + 20, G, zz, from + 20, y - 4, zz, steel);
+        for (int zz : new int[] {z - 3, z + 2}) box(from + 24, y - 2, zz, to - 1, y - 2, zz, s(Blocks.IRON_BARS));
+        for (int zz : new int[] {z - 3, z + 2}) box(from + 24, y - 3, zz, to - 1, y - 3, zz, steel);
+        for (int zz : new int[] {z - 3, z + 2}) box(from + 28, G, zz, from + 28, y - 4, zz, steel);
     }
 }

@@ -149,11 +149,15 @@ public final class TownEdits {
                 }
             }
             Path own = dir == null ? null : dir.resolve("town_edits.txt");
-            if (was < 7) {
-                // Kept in a file of their own (never thrown away), just not laid over the new streets.
-                Path old = dir == null ? null : dir.resolve("town_edits_before_" + (was < 6 ? 6 : 7) + ".txt");
-                if (own != null && Files.exists(own) && !Files.exists(old)) Files.copy(own, old);
-                TOUCHED.removeIf((long l) -> gone(BlockPos.unpackLongX(l), BlockPos.unpackLongZ(l)));
+            if (was < 8) {
+                // Every street and building has moved since. Kept in a file of their own (never thrown away), just not laid over the new ones.
+                if (own != null && Files.exists(own)) {
+                    Path old = dir.resolve("town_edits_before_8.txt");
+                    for (int n = 2; Files.exists(old); n++) old = dir.resolve("town_edits_before_8_" + n + ".txt");
+                    Files.move(own, old);
+                    KataCore.LOG.info("The town's laid out anew: what was built by hand in the old one is kept in {}", old);
+                }
+                TOUCHED.clear();
                 dirty = true;
             }
             if (own != null && Files.exists(own)) texts.add(Files.readString(own, StandardCharsets.UTF_8));
@@ -165,17 +169,8 @@ public final class TownEdits {
         if (n > 0) KataCore.LOG.info("Laid {} hand-built blocks back over the town", n);
     }
 
-    /**
-     * The version this town was last built as. What was changed by hand on something that's since been built over isn't laid back: before 6,
-     * the towers where the old centre is now; before 7, downtown's fountain (now an open court) and the tower where the building site is.
-     */
+    /** The version this town was last built as. What was changed by hand before 8 (the wide streets) isn't laid back: nothing's where it was. */
     static int was = 99;
-
-    private static boolean gone(int x, int z) {
-        if (was < 6 && x >= Town.lx(1) && x < Town.lx(2) + Town.LOT && z >= Town.lz(0) && z < Town.lz(0) + Town.LOT) return true;
-        int dx = x - Town.lx(0), dz = z - Town.lz(0);
-        return was < 7 && dz >= 58 && dz < Town.LOT && (dx >= 0 && dx <= 28 || dx >= 56 && dx < Town.LOT);
-    }
 
     private static int apply(ServerWorld w, String text) {
         Map<Integer, BlockState> palette = new HashMap<>();
@@ -201,7 +196,7 @@ public final class TownEdits {
                     String[] p = line.split(" ");
                     int x = Integer.parseInt(p[1]), y = Integer.parseInt(p[2]), z = Integer.parseInt(p[3]);
                     BlockState st = palette.get(Integer.parseInt(p[4]));
-                    if (st == null || gone(x, z) || !st.getFluidState().isEmpty() && !st.getFluidState().isStill()) continue; // (nor water that only ran there by itself)
+                    if (st == null || !st.getFluidState().isEmpty() && !st.getFluidState().isStill()) continue; // (nor water that only ran there by itself)
                     Town.setExact(x, y, z, st);
                     n++;
                     if (nbt != null) {
