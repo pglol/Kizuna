@@ -1,7 +1,7 @@
 """Films scenes in the town (server and clients started with KATA_TOWN=1, after build.py town):  python town.py <run> <scene> [...]
 A camera goes along with whoever's tagged star (LabA if nobody). Out: runs/<run>/raw.mp4 (left LabA's view, right the camera), a sheet each."""
 import os
-import json, sys, time
+import json, math, sys, time
 import cv2, numpy as np
 import lab, play, session
 say = session.say
@@ -404,6 +404,12 @@ def finish(a):
         for _ in range(3): click(a, then=0.45)
         a.wait(1.3)
     say('kata finisher any'); camera()
+def launch(a):
+    """Someone in reach, space and a click together: up they go, and you after them, whatever space does otherwise."""
+    camera(-1, 0.8, 3.6); go(*STREET, 90); a.enter()
+    for n in range(4):
+        go(*STREET, 90); say(D + 'kill @e[type=kata_core:dummy,name="Training dummy"]', 'execute as LabA at LabA run kata dummy'); a.wait(1.5); session.launcher(a)
+    say(D + 'kill @e[type=kata_core:dummy,name="Training dummy"]'); camera()
 def spam(a):
     """Left click over and over on someone a few hits from the end: does the finisher come by itself, every time?"""
     camera(-0.6, 0.6, 3.4)
@@ -429,6 +435,50 @@ def where():
         if '"who":"me"' in l:
             try: return json.loads(l)['pos']
             except (ValueError, KeyError): pass
+def went(since):
+    """(seconds, x, y, z) of the player's own trace since then (its last moments)."""
+    f = max((lab.LAB / 'LabA/kata_trace').glob('trace*'), key=lambda x: x.stat().st_mtime); out = []
+    with f.open('rb') as h:
+        h.seek(0, 2); h.seek(max(0, h.tell() - 6000000)); rows = h.read().decode(errors='ignore').splitlines()[1:]
+    for l in rows:
+        if '"who":"me"' in l:
+            try: j = json.loads(l); out.append((j['ms'] / 1000, *j['pos']))
+            except (ValueError, KeyError): pass
+    return [o for o in out if o[0] > out[-1][0] - since]
+def pace(a):
+    """How fast the walk and the run go down a street, how long the run takes to get there, and a running jump on the flat and off a roof."""
+    def speeds(name, secs, keys, jump=None, frm=(60, 64.5, -12, 90)):
+        go(*frm); a.wait(1.2); a.down(*keys); a.wait(jump or secs)
+        if jump: a.tap('space', s=0.06, then=0); a.wait(secs - jump)
+        w = went(secs); a.release(); a.wait(0.5); v = []
+        for i in range(len(w)):
+            k = next((k for k in range(i, len(w)) if w[k][0] - w[i][0] >= 0.2), None)
+            if k: v.append((w[i][0] - w[0][0], math.hypot(w[k][1] - w[i][1], w[k][3] - w[i][3]) / (w[k][0] - w[i][0])))
+        top = max(s for _, s in v); by = next(t for t, s in v if s > top * 0.9); start = next(t for t, s in v if s > 0.5)
+        ys = [q[2] for q in w]; up = [q for q in w if q[2] > ys[0] + 0.05] if jump else []
+        print(f'{name}: top {top:.1f} m/s, 9/10 of it after {by - start:.2f} s' + (f', {max(ys) - ys[0]:.2f} up, {up[-1][0] - up[0][0]:.2f} s in the air, {math.hypot(up[-1][1] - up[0][1], up[-1][3] - up[0][3]):.1f} blocks' if up else ''), flush=True)
+    speeds('walk', 3, ('w',)); speeds('run', 4, ('shift', 'w')); speeds('running jump', 3.4, ('shift', 'w'), 2.2)
+def charge(a):
+    """Space tapped, held a little, held right through: stood, at a run, and at a run off a roof's edge (held till it goes by itself, and pressed a moment late)."""
+    def one(name, frm, keys, wait, hold, secs=2.2, yaw=None):
+        go(*frm); a.wait(1.2)
+        if keys: a.down(*keys)
+        a.wait(wait); a.tap('space', s=hold, then=0); a.wait(secs - hold); w = went(secs + 0.2); a.release(); a.wait(0.5)
+        y0, top = w[0][2], max(q[2] for q in w); up = [q for q in w if q[2] > y0 + 0.05]
+        far = math.hypot(up[-1][1] - up[0][1], up[-1][3] - up[0][3]) if up else 0
+        print(f'{name}: {top - y0:.2f} up, {(up[-1][0] - up[0][0]) if up else 0:.2f} s, {far:.1f} blocks, ends {w[-1][2] - y0:+.1f}', flush=True)
+    st = (*STREET, 90); camera(0.3, 1.0, -4.2); bring(STREET); a.enter()
+    one('stood, tap', st, (), .3, .07, 1.4); one('stood, half', st, (), .3, .38, 1.8); one('stood, full', st, (), .3, .85, 2.3)
+    one('run, tap', st, ('shift', 'w'), 1.1, .07, 1.5); one('run, half', st, ('shift', 'w'), 1.1, .38, 1.9); one('run, full', st, ('shift', 'w'), 1.1, .75, 2.4); camera()
+def edges(a):
+    """A roof's edge, a gap and a lower roof past it: held right through (it goes by itself), let go before it, tapped a moment after it; then held into a wall."""
+    fit(a); camera(-3, 1.4, -2); frm = (cx(78.5), 92, cz(14.5)); bring(frm); a.enter(); a.wait(.8); on = lambda p: p[0] < cx(67.5) and 87.5 < p[1] < 89.5
+    leg(a, 'held through', frm, 90, [(lambda p: p[0] < cx(77.5), 'space', 1.6)], on)
+    leg(a, 'let go before', frm, 90, [(lambda p: p[0] < cx(77.2), 'space', .3)], on)
+    leg(a, 'tapped late', frm, 90, [(lambda p: p[1] < 91.97 and p[0] < cx(75), 'space', .05)], on)
+    fit(a); a.enter(); a.wait(.4)
+    leg(a, 'held into a wall', (cx(54.8) + 4, 88, cz(9.5)), 90, [(lambda p: p[0] < cx(54.8) + 3, 'space', 1.2)], lambda p: p[0] < cx(49.5) and p[1] > 91.5)
+    go(cx(51.8) - .6, 88, cz(9.5), 90, 5); a.wait(1); a.tap('space', s=.8, then=0); a.down('w'); a.wait(1.6); a.release(); a.wait(.5); j = where(); print('up a wall from a stand', 'OK' if j[1] > 91.5 else 'MISSED', [round(v, 1) for v in j], flush=True); camera()
 def past(a, there, most=4):
     end = time.time() + most
     while time.time() < end:
@@ -571,11 +621,16 @@ def spread(o, lanes): return o + sum(by * min(1, max(0, (o - p) / (q - p))) for 
 def cx(o): return 13 + spread(o, LANES[0])     # the east block of the old centre
 def wx(o): return -111 + spread(o, LANES[0])   # the west one
 def cz(o): return -235 + spread(o, LANES[1])
+def still(a):
+    """Out of whatever the last leg ended in (a roll carries on over being put somewhere else)."""
+    for _ in range(12):
+        j = where(); a.wait(.15); k = where()
+        if j and k and abs(j[0] - k[0]) + abs(j[1] - k[1]) + abs(j[2] - k[2]) < .02: a.wait(.3); return
 def leg(a, name, frm, yaw, keys, there, most=5):
-    go(*frm, yaw, 5); a.wait(1.0); past(a, lambda p: abs(p[0] - frm[0]) + abs(p[2] - frm[2]) < 1.5, 2)
+    still(a); go(*frm, yaw, 5); a.wait(1.0); past(a, lambda p: abs(p[0] - frm[0]) + abs(p[2] - frm[2]) < 1.5, 2)
     a.down('w', 'shift')
     for test, key, hold in keys:
-        past(a, test, 3)
+        past(a, test, 5)
         if key: a.tap(key, s=hold, then=0)
     ok = past(a, there, most); a.release(); a.wait(0.7); j = where(); print(name, 'OK' if ok and there(j) else 'MISSED', [round(v, 1) for v in j], flush=True)
 def legs(a, only=None):
@@ -584,7 +639,7 @@ def legs(a, only=None):
     if r('jump'): leg(a, 'jump', (cx(78.5), 92, cz(14.5)), 90, [(lambda p: p[0] < cx(73) - 1.8, 'space', .08)], lambda p: p[0] < cx(67.5) and 87.5 < p[1] < 89.5)
     if r('vault'): leg(a, 'vault', (cx(66.5), 88, cz(9.5)), 90, [], lambda p: p[0] < cx(56.5) and p[1] > 87.5)
     if r('climb'): leg(a, 'climb', (cx(54.8), 88, cz(9.5)), 90, [(lambda p: p[0] < cx(51.8), 'space', .1)], lambda p: p[0] < cx(49.5) and p[1] > 91.5)
-    if r('slide'): leg(a, 'slide', (cx(48.5), 92, cz(9.5)), 90, [(lambda p: p[0] < cx(46.4), 'ctrl', .7)], lambda p: p[0] < cx(42.5) and p[1] > 91.5)
+    if r('slide'): leg(a, 'slide', (cx(48.5), 92, cz(9.5)), 90, [(lambda p: p[0] < cx(47.2), 'ctrl', .7)], lambda p: p[0] < cx(42.5) and p[1] > 91.5)
     if r('drop'): leg(a, 'drop', (cx(42), 92, cz(9.5)), 90, [(lambda p: p[0] < cx(38) - 2.2, 'space', .08), (lambda p: p[1] < 88.4, 'ctrl', .4)], lambda p: p[0] < cx(32.5) and 83.5 < p[1] < 85.5)
     if r('alley'): leg(a, 'alley', (cx(30), 84, cz(6.5)), 0, [(lambda p: p[2] > cz(17) + 2.2, 'space', .08)], lambda p: p[2] > cz(22) and p[1] > 83.5)
     if r('wall'): leg(a, 'wall', (cx(27.6), 84, cz(26.5)), -4, [(lambda p: p[2] > cz(37) + 1.8, 'space', .08)], lambda p: p[2] > cz(48) and p[1] > 79.5); a.wait(1.4); print('  rolled to', where(), flush=True)
@@ -592,7 +647,10 @@ def legs(a, only=None):
     if r('chain'): leg(a, 'chain', (cx(13), 80, cz(55.5)), 90, [(lambda p: p[0] < 6.9, 'space', .08), (lambda p: p[0] < -1.4, 'space', .08)], lambda p: p[0] < -5 and p[1] > 79.5)
     if r('pipe'): leg(a, 'pipe', (wx(79.5), 80, cz(55.5)), 0, [(lambda p: p[2] > cz(63) + 2.2, 'space', .08)], lambda p: p[2] > cz(68) and p[1] > 79.5)
     if r('two'): leg(a, 'two', (wx(79.5), 80, cz(69.5)), 0, [(lambda p: p[2] > -118.7, 'space', .08), (lambda p: p[2] > -111.6, 'space', .08), (lambda p: p[2] > -103.4, 'space', .08)], lambda p: p[2] > -100 and p[1] > 78.5, 6)
-def route(a): go(cx(78.5), 92, cz(14.5), 90, 5); a.wait(1); camera(5, 3, 3); bring(); a.enter(); legs(a, os.environ.get('LEGS', '').split() or None); camera()
+def route(a):
+    go(cx(78.5), 92, cz(14.5), 90, 5); a.wait(1); camera(5, 3, 3); bring(); a.enter()
+    if os.environ.get('FLIPS'): a.wait(.4); a.type('/kfx flips ' + os.environ['FLIPS']); a.wait(.5)
+    legs(a, os.environ.get('LEGS', '').split() or None); camera()
 # Home: the room as the story opens, looking about it.
 def home(a):
     say('execute as LabA run story'); a.wait(1.2); x, y, z = cx(77.5), 88, cz(8)
@@ -647,7 +705,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (fronts, rundown, mydeck, hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, space, stroll, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (pace, charge, edges, launch, fronts, rundown, mydeck, hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, space, stroll, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

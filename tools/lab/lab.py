@@ -20,7 +20,8 @@ VER = 'fabric-loader-0.17.2-1.21.1'
 PORT = 25599
 TOWN = os.environ.get('KATA_TOWN') == '1'
 CLIENT_MODS = ('fabric-api', 'sodium-fabric', 'iris', 'ImmediatelyFast')
-SERVER_MODS = ('fabric-api',)
+# (In town, what the real server runs as well: its chunk mods load and wait for chunks their own way.)
+SERVER_MODS = ('fabric-api', 'c2me', 'vmp') if TOWN else ('fabric-api',)
 
 def all_cores():
     """Something on the PC can pin what's started here to two threads; the game inherits this one's."""
@@ -112,9 +113,9 @@ def server():
     mods(SERV / 'mods', s / 'mods', SERVER_MODS)
     box = s / 'console.in'
     box.write_text('')
-    f = s / 'server.properties'; keep = [l for l in f.read_text().splitlines() if not l.startswith('level-name=')]
-    f.write_text('\n'.join(keep + ['level-name=' + ('town' if TOWN else 'world')]) + '\n')
-    p = subprocess.Popen([str(JAVA), '-Xmx3G', '-jar', 'server.jar', 'nogui'], cwd=s, stdin=subprocess.PIPE, text=True)
+    f = s / 'server.properties'; keep = [l for l in f.read_text().splitlines() if not l.startswith(('level-name=', 'max-tick-time=', *(('view-distance=', 'simulation-distance=') if TOWN else ())))]
+    f.write_text('\n'.join(keep + ['level-name=' + ('town' if TOWN else 'world')] + (['max-tick-time=60000', 'view-distance=10', 'simulation-distance=10'] if TOWN else ['max-tick-time=-1'])) + '\n')
+    p = subprocess.Popen([str(JAVA), '-Xmx6G', '-jar', 'server.jar', 'nogui'], cwd=s, stdin=subprocess.PIPE, text=True)
     def feed():
         at = 0
         while p.poll() is None:
