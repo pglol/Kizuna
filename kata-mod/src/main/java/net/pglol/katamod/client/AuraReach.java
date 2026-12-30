@@ -48,6 +48,7 @@ final class AuraReach {
     /** What's loose off one aura, and how things stood a moment ago (so as to know what's just happened). */
     static final class Loose {
         final ArrayList<Piece> all = new ArrayList<>();
+        final AuraGround.Broken floor = new AuraGround.Broken();
         final Map<Integer, Vec3d> was = new HashMap<>();
         List<LivingEntity> near = List.of();
         long last, asked, seen, count;
@@ -84,7 +85,7 @@ final class AuraReach {
         return n;
     }
 
-    private static boolean solid(World w, Vec3d p) {
+    static boolean solid(World w, Vec3d p) {
         BlockPos at = BlockPos.ofFloored(p);
         var shape = w.getBlockState(at).getCollisionShape(w, at);
         if (shape.isEmpty()) return false;
@@ -123,6 +124,7 @@ final class AuraReach {
         o.last = now;
         if (style == Spirit.STORM || at.squaredDistanceTo(cam) > 32 * 32) {
             o.all.clear();
+            o.floor.all.clear();
             return;
         }
         World w = e.getWorld();
@@ -139,6 +141,10 @@ final class AuraReach {
         Pixels px = o.px;
         px.clear();
         for (Piece n : o.all) show(px, n, o.base, style, c, big, heart, now / 1e9 % 10000);
+        if (style == Spirit.CINDER) {
+            AuraGround.tread(o.floor, l, e, at, dt, out, now, big);
+            AuraGround.draw(px, o.floor, l, o.near, at, o.base, c, big, now, td);
+        }
         if (style == Spirit.SHROUD && out && l.floor) for (LivingEntity x : o.near) splash(px, x, l, at, o.base, c, big, now, td);
         if (style == Spirit.INFINITY && out) for (LivingEntity x : o.near) press(px, x, l, o, at, heart, c, dt, now, td);
         if (style == Spirit.DRAGON) hunt(o, l, at, dt, out, now, td, c, big);

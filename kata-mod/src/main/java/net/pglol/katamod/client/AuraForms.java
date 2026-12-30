@@ -472,7 +472,7 @@ final class AuraForms {
                 }
             }
             case Spirit.CINDER -> {
-                // The ground gives: it splits open away from them, lit from underneath; and blow after blow, never evenly, heaves lumps of coal up out
+                // The ground gives (AuraGround: it splits where they are, and stays there); and blow after blow, never evenly, heaves lumps of coal up out
                 // of them that hang, come down, and lie there going out.
                 for (int n = 0; n < 4; n++) {
                     double every = 0.42, beat = Math.floor(v / every) - n;
@@ -490,15 +490,6 @@ final class AuraForms {
                             double z = s - tail * 0.018, yy = h.y + (up * z - 4.6 * z * z) * big, rr = (0.2 + w * (1 - Math.pow(1 - Math.min(1, z / 0.85), 1.6))) * big;
                             if (z > 0 && yy > 0.04) px.put(h.x + Math.cos(a) * rr, yy, h.z + Math.sin(a) * rr, light);
                         }
-                    }
-                }
-                if (floor) for (int n = 0; n < 11; n++) {
-                    double a = Math.PI * 2 * n / 11 + 0.4 * hash(id + n), far = (1.5 + 1.5 * hash(id + n * 3L)) * Math.min(1, v / 0.35) * k * big, off = 0;
-                    for (double x = 0.25 * big; x < far; x += g * 0.8) {
-                        int bend = (int) (x / (0.28 * big));
-                        off += (hash(id + n * 31L + bend * 7L) - 0.5) * g * 1.5;
-                        double wide = 0.075 * big * (1 - x / far), glow = Math.sin(v * 7 - x * 5 + n);
-                        for (double z = -wide; z <= wide; z += g * 0.9) px.put(Math.cos(a) * x - Math.sin(a) * (off + z), 0.025, Math.sin(a) * x + Math.cos(a) * (off + z), Math.abs(z) > wide - g ? full : glow > -0.2 ? hot : light);
                     }
                 }
             }
