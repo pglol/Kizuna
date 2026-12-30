@@ -1555,6 +1555,13 @@ public final class Parkour {
         return side & 3;
     }
 
+    /** Which way someone rolling is going (null: not known yet). */
+    static Vec3d rolling(PlayerEntity p) {
+        if (p == MinecraftClient.getInstance().player) return landDir;
+        Vec3d go = new Vec3d(p.getX() - p.prevX, 0, p.getZ() - p.prevZ);
+        return go.lengthSquared() < 0.05 * 0.05 ? null : go.normalize();
+    }
+
     /** The spider catch held (low, waiting) and bursting out of it (sent in the side's bits 16 and 32). */
     static final int SPIDER_HOLD = 16, SPIDER_BURST = 32;
     /** A roll up off the floor, from lying (the same bits' next one), and how long it takes. */

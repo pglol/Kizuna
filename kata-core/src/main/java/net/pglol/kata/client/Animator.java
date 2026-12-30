@@ -313,7 +313,9 @@ public final class Animator {
         // goes over, arms and chest with it; no guard held up and no chest turned to the fight through it.
         Parkour.View lv = Parkour.view(p);
         int lk = lv.mode() == Parkour.Mode.LAND ? Parkour.landKind(lv.side()) : -1;
-        if (lk == Parkour.LAND_ROLL || lk == Parkour.LAND_SCRAMBLE) fw[0] = 0;
+        // (It comes back up under the end of it, so what they come out into is the guard.)
+        float going = lk == Parkour.LAND_ROLL || lk == Parkour.LAND_SCRAMBLE ? 1 - smooth(MathHelper.clamp((lv.progress() - 0.72f) / 0.28f, 0, 1)) : 0;
+        fw[0] *= 1 - going;
         if (guard != null && fw[0] > 0) {
             for (Bone b : FIGHT_BONES) for (int a = 0; a < 3; a++) want.set(b, a, MathHelper.lerp(fw[0], want.get(b, a), guard.get(b, a)));
         }
@@ -415,6 +417,7 @@ public final class Animator {
             s.splatSit = 0;
         }
         landing(p, out); // a roll or a scramble out of a caught landing
+        Pose rolled = going > 0 ? out.copy() : null;
         Rigging.ladder(p, td, out); // on a ladder: hands on the rails, feet on the rungs
         // In the air at an edge ahead: arms up and out for it, a knee coming up, the body stretching.
         float reachK = Parkour.reaching(p, dt);
@@ -487,13 +490,20 @@ public final class Animator {
             Finish.pose(p, td, out); // a finisher, over all of it
             Pummels.pose(p, td, out);
         }
+        // Going over, the whole of them goes over: nothing a fight lays on top (a stance squared up, a guard, a blow taken)
+        // holds the top half back from it. It's let in again as they come up.
+        if (rolled != null && !Grip.isDragged(p.getId())) {
+            for (Bone b : Bone.values()) Fluid.toward(out, b, going, rolled.get(b, Pose.PITCH), rolled.get(b, Pose.YAW), rolled.get(b, Pose.ROLL));
+            for (int i = 0; i < 3; i++) out.offset[i] = MathHelper.lerp(going, out.offset[i], rolled.offset[i]);
+            out.headFollow = rolled.headFollow;
+        }
         // Last: nothing jumps from one frame to the next (not for a frame export, whose frames are posed
         // out of time: those show the raw shape, snaps and all, for reviewing the moves themselves).
         // (The deck's preview is drawn from the same player as the body in the world, in the same frame:
         // it keeps its own track, so neither drags the other.)
         boolean preview = Fight.previewing && p == MinecraftClient.getInstance().player;
         // The body's weight: sway, blows, contact (see Physique).
-        if (!preview && Fight.previewFixed < 0 && !Finish.on(p.getId()) && !Pummels.giving(p.getId())) Physique.apply(p, td, out);
+        if (!preview && going < 0.5f && Fight.previewFixed < 0 && !Finish.on(p.getId()) && !Pummels.giving(p.getId())) Physique.apply(p, td, out);
         // The feet on the real ground under them (a step, a kerb, a ledge's edge): last on the legs, so it
         // stays out of everything that owns them.
         if (!preview) ground(p, td, dt, out, Parkour.view(p).mode() == Parkour.Mode.NONE && Rigging.of(p) == Rigging.Mode.NONE && !Fight.kicking(p) && !Finish.on(p.getId()) && !Pummels.giving(p.getId()) && !Fight.allOut(p));
@@ -539,6 +549,26 @@ public final class Animator {
         return new Quaternionf().rotationZYX(p.rad(Bone.ROOT, Pose.ROLL), p.rad(Bone.ROOT, Pose.YAW), p.rad(Bone.ROOT, Pose.PITCH));
     }
 
+    /** Which way each one's going over (a yaw in the world), and how far through it they were. */
+    private static final java.util.Map<Integer, float[]> OVER = new java.util.HashMap<>();
+
+    /** Turned (`w`) to go over the way they're really going, any way at all; and that's settled as it starts, however their look comes round to whoever they're watching. */
+    private static void way(PlayerEntity p, Pose out, float k, float side, boolean back, float w) {
+        float[] was = OVER.get(p.getId());
+        if (was != null && (k < was[1] || k >= 1)) {
+            OVER.remove(p.getId());
+            was = null;
+        }
+        Vec3d go = was == null ? Parkour.rolling(p) : null;
+        if (go != null) {
+            if (OVER.size() > 128) OVER.clear();
+            OVER.put(p.getId(), was = new float[] {(float) Math.toDegrees(Math.atan2(-go.x, go.z)) + (back ? 180 : 0), k});
+        }
+        float has = out.get(Bone.ROOT, Pose.YAW), body = MathHelper.lerpAngleDegrees(MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false), p.prevBodyYaw, p.bodyYaw);
+        if (was != null) was[1] = k;
+        out.set(Bone.ROOT, Pose.YAW, has + w * (was == null ? 90 * side : MathHelper.wrapDegrees(was[0] - body - has)));
+    }
+
     /**
      * Rolling out from lying: on from however the body lies (never stood up first and thrown over from there). It gathers
      * itself, goes over once the way it's told, no more of a turn than it needs, and comes up on its feet.
@@ -546,7 +576,7 @@ public final class Animator {
     private static void floorRoll(PlayerEntity p, Pose out, float k, float side, boolean back) {
         float w = smooth(MathHelper.clamp(k / 0.2f, 0, 1)) * (1 - smooth(MathHelper.clamp((k - 0.8f) / 0.2f, 0, 1)));
         float ball = smooth(MathHelper.clamp(k / 0.3f, 0, 1)) * (1 - smooth(MathHelper.clamp((k - 0.62f) / 0.34f, 0, 1)));
-        if (side != 0) out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + 90 * side * (1 - smooth(MathHelper.clamp((k - 0.66f) / 0.34f, 0, 1))));
+        way(p, out, k, side, back, 1 - smooth(MathHelper.clamp((k - 0.66f) / 0.34f, 0, 1)));
         Fluid.toward(out, Bone.RIGHT_LEG, w, -112 * ball - 10, 0, 8);
         Fluid.toward(out, Bone.LEFT_LEG, w, -98 * ball - 24 * (1 - ball), 0, -8);
         Fluid.toward(out, Bone.RIGHT_SHIN, w, 122 * ball + 14, 0, 0);
@@ -612,11 +642,9 @@ public final class Animator {
         // Rolls and scrambles go the way the body was going: sideways, it turns into it (and back out to
         // where it faced as it comes up); backwards, a back roll, or a scramble sat back on the hands.
         float side = way == Parkour.WAY_LEFT ? -1 : way == Parkour.WAY_RIGHT ? 1 : 0;
-        if (side != 0 && !(kind == Parkour.LAND_ROLL && (v.side() & Parkour.FROM_FLOOR) != 0)) {
-            float turnIn = smooth(MathHelper.clamp(k / 0.14f, 0, 1)) * (1 - smooth(MathHelper.clamp((k - 0.78f) / 0.2f, 0, 1)));
-            out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + 90 * side * turnIn);
-        }
         boolean back = way == Parkour.WAY_BACK;
+        if (!(kind == Parkour.LAND_ROLL && (v.side() & Parkour.FROM_FLOOR) != 0))
+            way(p, out, k, side, back, smooth(MathHelper.clamp(k / 0.14f, 0, 1)) * (1 - smooth(MathHelper.clamp((k - 0.78f) / 0.2f, 0, 1))));
         if (kind == Parkour.LAND_ROLL && (v.side() & Parkour.FROM_FLOOR) != 0) {
             floorRoll(p, out, k, side, back);
             return;

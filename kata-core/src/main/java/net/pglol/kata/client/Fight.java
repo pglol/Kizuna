@@ -3511,7 +3511,9 @@ public final class Fight {
      */
     static void styleLayer(PlayerEntity p, float td, float dt, Pose out) {
         boolean busy = mine(p) ? cur != null || charging || guard : (MOVES.containsKey(p.getId()) && secs(MOVES.get(p.getId()).start) < MOVES.get(p.getId()).move.length()) || GUARDS.getOrDefault(p.getId(), false);
-        boolean on = engaged(p) && !busy && !staggered(p) && p.isOnGround();
+        Parkour.View rv = Parkour.view(p);
+        boolean over = rv.mode() == Parkour.Mode.LAND && Parkour.landKind(rv.side()) != Parkour.LAND_CAUGHT && rv.progress() < 0.72f; // (rolling: no squaring up in the middle of it)
+        boolean on = engaged(p) && !busy && !staggered(p) && p.isOnGround() && !over;
         float w = STANCE_W.getOrDefault(p.getId(), 0f);
         // By the clock, not by the frame: at 30 frames a second it was still pulling the body back to its stance as the
         // blow landed. Out of the way at once for a strike (the join between the two is Fluid's).
