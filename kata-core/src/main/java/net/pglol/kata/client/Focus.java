@@ -158,6 +158,13 @@ public final class Focus {
     private static Vec3d flooding = Vec3d.ZERO;
     private static int[] dyes = {0, 0};
 
+    /** How far off somebody bursting is still a light (blocks), and how much of it is left by there. */
+    private static final double SHINES = 190;
+
+    private static double lost(double far) {
+        return MathHelper.clamp((SHINES - far) / 40, 0, 1) / (1 + Math.pow(far / 45, 1.5));
+    }
+
     /** Over the finished world, under everything on the screen. */
     public static void render(float td) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -204,7 +211,7 @@ public final class Focus {
         for (var e : mc.world.getPlayers()) {
             double shine = e == mc.player ? 0 : Spirit.it.shine(e.getId());
             if (shine <= 0.01) continue;
-            double far = e.distanceTo(mc.player), k = Math.min(0.96, 0.72 * shine * Math.pow(MathHelper.clamp(1.04 - far / (REACH * Math.sqrt(Math.max(1, shine))), 0, 1), 1.5));
+            double far = e.distanceTo(mc.player), k = Math.min(0.96, 0.72 * shine * lost(far));
             if (k <= most) continue;
             most = k;
             source = chest(e, td).subtract(cam);
@@ -330,7 +337,7 @@ public final class Focus {
         Long since = FOUND.get(id);
         double d = at.distanceTo(from);
         if (since == null) {
-            if (d > reach || d > Math.min(REACH, since() * SPEED)) return -1;
+            if (d > reach || d > Math.min(REACH, since() * SPEED) && !(reach > REACH && since() * SPEED > REACH)) return -1;
             FOUND.put(id, since = now);
             ANSWERS.add(new Answer(at, rgb, now));
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -368,7 +375,8 @@ public final class Focus {
     private static void look(MinecraftClient mc, Vec3d cam, long now, float td, List<Runnable> out) {
         double t = now / 1e9 % 10000;
         for (Entity e : mc.world.getEntities()) {
-            if (e.squaredDistanceTo(mc.player) > (REACH + 6) * (REACH + 6) || e.isInvisible() || e.isSpectator()) continue;
+            double reach = Spirit.it.shine(e.getId()) > 0.01 ? SHINES : REACH; // (bursting, they're seen from as far as their light is)
+            if (e.squaredDistanceTo(mc.player) > (reach + 6) * (reach + 6) || e.isInvisible() || e.isSpectator()) continue;
             if (e instanceof ItemEntity it) {
                 int rgb = switch (it.getStack().getRarity()) {
                     case COMMON -> 0xF2E9CF;
@@ -401,8 +409,8 @@ public final class Focus {
                 // A soul comes through walls, so far: a bigger one from further (someone strong, something huge, an aura let out).
                 boolean seen = e == mc.player || here(mc, e.getId(), now, mid, l.getLerpedPos(td).add(0, l.getHeight() * 0.9, 0));
                 double strong = MathHelper.clamp(Math.sqrt(l.getMaxHealth() / 20) * Math.sqrt(l.getHeight() / 1.8), 0.5, 2) * (1 + 0.8 * Spirit.it.open(e.getId()));
-                if (!seen && mid.distanceTo(mc.player.getEyePos()) > Math.min(REACH, SOUL * strong)) continue;
-                float k = known(e.getId(), mid, Spirit.EDGE[tint], now, REACH);
+                if (!seen && mid.distanceTo(mc.player.getEyePos()) > (reach > REACH ? reach : Math.min(REACH, SOUL * strong))) continue;
+                float k = known(e.getId(), mid, Spirit.EDGE[tint], now, reach);
                 if (k < 0) continue;
                 int colour = tint, st = style;
                 out.add(() -> soul(l, mid, cam, st, colour, kata, k, t, td));

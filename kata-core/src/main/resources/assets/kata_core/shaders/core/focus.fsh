@@ -23,8 +23,9 @@ vec3 flooded(vec3 o) {
     if (Flood.w <= 0.0) return o;
     vec2 size = vec2(textureSize(Sampler0, 0)), cell = vec2(max(2.0, floor(size.y / 270.0)));
     vec2 q = (floor(uv * size / cell) + 0.5) * cell / size;
-    vec4 e = Back * vec4(q * 2.0 - 1.0, 0.9, 1.0);
-    vec3 ray = normalize(e.xyz / e.w), to = normalize(Flood.xyz);
+    // (from where the eye really is: walking, the view's a little off the head, and from so near a point that swung it about)
+    vec4 e = Back * vec4(q * 2.0 - 1.0, 0.9, 1.0), c = Back * vec4(0.0, 0.0, 1.0, 0.0);
+    vec3 eye = c.xyz / c.w, ray = normalize(e.xyz / e.w - eye), to = normalize(Flood.xyz - eye);
     float ang = acos(clamp(dot(ray, to), -1.0, 1.0)), t = Wave.w;
     vec3 up = abs(to.y) > 0.9 ? vec3(1, 0, 0) : vec3(0, 1, 0), a = normalize(cross(to, up)), b = cross(a, to);
     float turn = atan(dot(ray, b), dot(ray, a));
@@ -36,8 +37,10 @@ vec3 flooded(vec3 o) {
     float lum = dot(o, vec3(0.30, 0.59, 0.11)), wall = smoothstep(0.25, 1.25, ang);
     o = mix(o, Dye * (0.10 + 0.85 * lum), clamp(s * (0.45 + 0.5 * wall), 0.0, 0.95));      // dyed, and closing in
     o *= 1.0 - 0.55 * s * wall;
-    o = mix(o, mix(Dye, Bright, 0.35 + 0.65 * lit), clamp(lit * (0.35 + 0.65 * s), 0.0, 0.92));
-    return mix(o, Bright, step(0.35, core) * s * 0.75);
+    // (far off it's small, not faint: the light's what's left when everything else about them is too small to see)
+    float there = min(1.0, s / 0.06);
+    o = mix(o, mix(Dye, Bright, 0.35 + 0.65 * lit), clamp(lit * (0.6 + 0.4 * s) * there, 0.0, 0.92));
+    return mix(o, Bright, step(0.35, core) * max(s * 0.75, 0.62 * there));
 }
 
 void main() {

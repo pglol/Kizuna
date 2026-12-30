@@ -582,7 +582,7 @@ public final class Aura extends Spirit {
             boolean striking = now - l.struck < 90_000_000L;
             l.hit += ((striking ? 1 : 0) - l.hit) * (1 - Math.exp(-dt * (striking ? 20 : 4.2)));
             l.limb = l.hit < 0.02 ? null : limb(e.getId(), l.end);
-            if (l.level < 0.02f && !(here && now - l.since < 1_400_000_000L) || at.squaredDistanceTo(cam) > 80 * 80) continue;
+            if (l.level < 0.02f && !(here && now - l.since < 1_400_000_000L) || at.squaredDistanceTo(cam) > (l.burst > 0.03 ? 190 * 190 : 80 * 80)) continue;
             draw(ms, vcp, cam, e, l, at, now, e == mc.player);
         }
     }
@@ -631,11 +631,12 @@ public final class Aura extends Spirit {
     /** The light round the outside of it: behind it, so it's only ever seen past its edge; more of it the wilder it is. */
     private static void glow(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam, Lit l, Vec3d at, int style, int c) {
         double eye = at.add(0, 1, 0).distanceTo(cam);
-        if (eye > 30 || l.px == null) return;
+        double far = 30 + 160 * l.burst; // (a burst's a light: as far as anything of it's seen, so is that)
+        if (eye > far || l.px == null) return;
         boolean storm = style == STORM; // (lightning's a light of its own: it's the only one that's added on, and as strong as this)
         int rgb = style == NIGHT || style == VOID ? mix(BODY[c], EDGE[c], 0.25f) : mix(BODY[c], EDGE[c], storm ? 0.4f : 0.3f);
         double much = storm ? 0.36 + 0.3 * l.push + 0.25 * l.swell + 0.2 * l.boil + 0.5 * l.flash : 0.17 + 0.08 * l.push + 0.07 * l.swell + 0.08 * l.boil + 0.14 * l.flash;
-        float k = l.level * (float) l.leaks * (float) MathHelper.clamp((30 - eye) / 10, 0, 1) * (float) Math.min(1, much);
+        float k = l.level * (float) l.leaks * (float) MathHelper.clamp((far - eye) / 10, 0, 1) * (float) Math.min(1, much * (1 + l.burst * MathHelper.clamp((eye - 20) / 40, 0, 1)));
         VertexConsumer vc = vcp.getBuffer(storm ? BRIGHT : GLOW);
         l.px.glow(vc, ms.peek().getPositionMatrix(), at.subtract(cam), rgb, k, !storm);
         if (l.burst > 0.03 && l.show != null) l.show.glow(vc, ms.peek().getPositionMatrix(), at.subtract(cam), rgb, k * (float) l.burst * (storm ? 1 : 0.8f), !storm);
@@ -1110,7 +1111,7 @@ public final class Aura extends Spirit {
         double t = now / 1e9 + e.getId() * 0.37 % 10, dt = l.drawn == 0 ? 0 : Math.min(0.06, (now - l.drawn) / 1e9);
         l.drawn = now;
         double eye = at.add(0, 1, 0).distanceTo(cam);
-        double g = eye > 13 ? Pixels.FINE * 2 : Pixels.FINE;
+        double g = eye > 60 ? Pixels.FINE * 4 : eye > 13 ? Pixels.FINE * 2 : Pixels.FINE;
         if (l.px == null || l.px.g != g) l.px = new Pixels(g);
         Pixels px = l.px;
         px.clear();
