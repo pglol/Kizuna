@@ -56,10 +56,12 @@ final class AuraReach {
         boolean struck;
         Pixels px;
         Vec3d base;
-        /** The dragon's neck: what it went for, when, and how far out it is (0..1). */
+        /** The dragon: who it's got hold of (their middle), since when, how far it's gone over to them and how tight it is (0..1), how big they are, and the side it came from. */
         Vec3d prey;
-        double out, rest;
+        double out, rest, tight, wide = 0.3, high = 1.8, from;
         int hunted = -1;
+        long shut;
+        Vec3d shutAt;
     }
 
     private static double some(Loose o) {
@@ -139,7 +141,7 @@ final class AuraReach {
         for (Piece n : o.all) show(px, n, o.base, style, c, big, heart, now / 1e9 % 10000);
         if (style == Spirit.SHROUD && out && l.floor) for (LivingEntity x : o.near) splash(px, x, l, at, o.base, c, big, now, td);
         if (style == Spirit.INFINITY && out) for (LivingEntity x : o.near) press(px, x, l, o, at, heart, c, dt, now, td);
-        if (style == Spirit.DRAGON) hunt(o, at, dt, out, td);
+        if (style == Spirit.DRAGON) hunt(o, l, at, dt, out, now, td, c, big);
         Vec3d eye = cam.subtract(o.base);
         px.thin((x, y, z) -> eye.squaredDistanceTo(x, y, z) < 0.5 ? 0 : 1); // (never in your own face)
         px.draw(vc, m, o.base.subtract(cam), -1, 1, 0.4f);
@@ -464,29 +466,87 @@ final class AuraReach {
         }
     }
 
-    /** The dragon's alive: whatever moves sharply close by, its head goes round to it and snaps, once, and it settles again (see AuraForms.coil). */
-    private static void hunt(Loose o, Vec3d at, double dt, boolean out, float td) {
+    /** How long it keeps hold (s), and when in that it closes on them. */
+    private static final double HOLDS = 1.35, SHUTS = 0.42;
+
+    /**
+     * The dragon's alive, and it's strong. Whoever comes in close or moves sharply there, and whoever its own have just hit, it goes for: over to
+     * them, round them, and it shuts on them, hard enough that the floor and the air know it; it holds a moment, and it's gone back
+     * (AuraForms.coil draws it). It never lets go of who it belongs to, and it's only ever on one of them.
+     */
+    private static void hunt(Loose o, Lit l, Vec3d at, double dt, boolean out, long now, float td, int c, double big) {
         o.rest = Math.max(0, o.rest - dt);
-        LivingEntity still = null;
+        LivingEntity still = null, best = null;
+        double least = 9;
+        boolean fought = now - l.struck < 400_000_000L;
         for (LivingEntity x : o.near) {
             Vec3d p = x.getLerpedPos(td), was = o.was.put(x.getId(), p);
             if (x.getId() == o.hunted) still = x;
-            if (!out || was == null || dt <= 0 || o.rest > 0 || o.hunted != -1) continue;
-            double fast = p.subtract(was).length() / dt;
-            if ((fast > 2.6 && fast < 40 || x.handSwinging || x.hurtTime > 6) && p.squaredDistanceTo(at) < 3.1 * 3.1) {
-                o.hunted = x.getId();
-                o.seen = System.nanoTime();
-                still = x;
-            }
+            if (!out || was == null || dt <= 0 || o.hunted != -1) continue;
+            double fast = p.subtract(was).length() / dt, far = p.distanceTo(at);
+            boolean hurt = x.hurtTime > 4 && fought, stirs = fast > 2.2 && fast < 40 || x.handSwinging || x.hurtTime > 4;
+            if (o.rest > (hurt ? 0.9 : 0) || far > (hurt || stirs ? 3.4 : 1.9) || far >= least) continue;
+            least = far;
+            best = x;
+        }
+        if (best != null) {
+            still = best;
+            o.hunted = best.getId();
+            o.seen = now;
+            o.struck = false;
+            Vec3d d = best.getLerpedPos(td).subtract(at);
+            o.from = Math.atan2(-d.z, -d.x);
         }
         o.was.keySet().removeIf(id -> o.near.stream().noneMatch(x -> x.getId() == id));
-        double s = (System.nanoTime() - o.seen) / 1e9;
-        if (still != null) o.prey = still.getLerpedPos(td).add(0, still.getHeight() * 0.72, 0);
-        if (o.hunted != -1 && (still == null || !out || s > 0.55)) {
-            o.hunted = -1;
-            o.rest = 1.6;
+        double s = (now - o.seen) / 1e9;
+        if (still != null) {
+            o.high = still.getHeight();
+            o.wide = still.getWidth() * 0.5;
+            // (where their body really is, lying down or thrown as well)
+            var body = Hitbox.of(still, td);
+            Vec3d mid = still.getLerpedPos(td).add(0, o.high * 0.56, 0);
+            for (Hitbox.Box b : body) if (b.part() == net.pglol.kata.Fighting.Part.TORSO) mid = b.c();
+            o.prey = o.prey == null || best != null ? mid : o.prey.lerp(mid, 1 - Math.exp(-dt * 30));
         }
-        o.out += ((o.hunted != -1 ? 1 : 0) - o.out) * (1 - Math.exp(-dt * (o.hunted != -1 ? 13 : 5)));
+        if (o.hunted != -1 && (still == null || !out || s > HOLDS || o.prey.distanceTo(at) > FAR)) {
+            o.hunted = -1;
+            o.rest = 1.5;
+        }
+        boolean has = o.hunted != -1;
+        o.out += ((has ? 1 : 0) - o.out) * (1 - Math.exp(-dt * (has ? 11 : 4.5)));
         if (o.out < 0.01) o.out = 0;
+        double was = o.tight;
+        o.tight += ((has && s > SHUTS ? 1 : 0) - o.tight) * (1 - Math.exp(-dt * (has ? 26 : 6)));
+        if (has && was < 0.5 && o.tight >= 0.5) {
+            o.shut = now;
+            o.shutAt = o.prey;
+            var me = MinecraftClient.getInstance().player;
+            if (me != null) {
+                double near = still == me ? 1 : 1 - me.getPos().distanceTo(o.prey) / 7;
+                if (near > 0) net.pglol.kata.client.ImpactFrames.jolt(0.5f, -0.7f, (float) (2.2 * near));
+            }
+        }
+        // Where it shut: a hoop of it driven out from between its coils, and scales struck off, falling.
+        double q = (now - o.shut) / 1e9 / 0.5;
+        if (o.shutAt == null || q > 1.4) return;
+        Pixels px = o.px;
+        Vec3d m = o.shutAt.subtract(o.base);
+        int hot = mix(EDGE[c], 0xFFFFFF, 0.55f), light = mix(BODY[c], EDGE[c], 0.6f);
+        double g = px.g;
+        if (q < 1) for (int ring = 0; ring < 2; ring++) {
+            double r = o.wide * 1.4 + (1.25 - 0.45 * ring) * (1 - Math.pow(1 - q, 3)) * big, band = 0.13 * (1 - q) * big;
+            int n = (int) (Math.PI * 2 * r / g / 0.9);
+            for (int i = 0; i < n; i++) {
+                double a = Math.PI * 2 * i / n;
+                if (hash(o.shut + ring * 31L + (long) (a * 6)) < q * 0.9) continue;
+                for (double y = -band; y <= band; y += g * 0.9) px.put(m.x + Math.cos(a) * r, m.y + (ring == 0 ? 0.12 : -0.3) * o.high + y + 0.12 * r * Math.sin(a + ring * 2), m.z + Math.sin(a) * r, Math.abs(y) < band * 0.4 ? hot : light);
+            }
+        }
+        for (int k = 0; k < 34; k++) {
+            double z = q * 0.5, a = k * 2.399963, fast = 1.2 + 2.2 * hash(o.shut + k), up = 0.6 + 2 * hash(o.shut + k * 3L), y = m.y + (hash(o.shut + k * 5L) - 0.5) * 0.7 * o.high + up * z - 5 * z * z;
+            Vec3d p = new Vec3d(m.x + Math.cos(a) * (o.wide + fast * z), y, m.z + Math.sin(a) * (o.wide + fast * z));
+            double size = 0.045 * big * (1 - q / 1.4);
+            for (double d = -size; d <= size; d += g * 0.9) for (double f = -size; f <= size - Math.abs(d); f += g * 0.9) px.put(p.x - Math.sin(a) * d, p.y + f, p.z + Math.cos(a) * d, f > size * 0.3 ? hot : k % 2 == 0 ? light : BODY[c]);
+        }
     }
 }

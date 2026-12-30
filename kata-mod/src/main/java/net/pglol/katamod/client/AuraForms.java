@@ -253,32 +253,69 @@ final class AuraForms {
         if (yy > 0.02) px.put(o.x + go.x * x + up.x * y + side.x * z, yy, o.z + go.z * x + up.z * y + side.z * z, rgb);
     }
 
+    /**
+     * There's only ever the one of it. Asleep it's the one curled up in the soul; let out, that one uncurls head first out of the chest and winds
+     * on round them, wide to begin with, and goes on winding; put away, it goes back in the same way. In a burst it's that same one, grown.
+     */
     static void coil(Pixels px, Lit l, Vec3d at, Vec3d heart, int c, double t, double tall, double big, long id) {
         l.kind = Spirit.DRAGON;
-        double felt = Aura.felt(l, Spirit.DRAGON);
-        serpent(px, u -> {
+        double felt = Aura.felt(l, Spirit.DRAGON), out = l == Aura.MODEL ? 1 : l.coil, b = l.burst * (0.75 + 0.25 * l.push);
+        double grand = l.on ? Math.sin(Math.PI * clamp((out - 0.15) / 0.85)) : 0, wide = 0.55 * grand + 1.15 * b, grown = 1 + 0.35 * grand + 1.5 * b;
+        double turns = 9.4 + 1.6 * b, long_ = turns * (0.64 + wide) * big + 5 * l.loose.out + 0.6 * big;
+        Path path = u -> {
+            // (how long that much of it has been out of the chest)
+            double been = l.on || l == Aura.MODEL ? out * 1.35 - u : u - 1 + out * 1.35;
+            if (been <= 0) return null;
             // It follows its own head: down round their legs and up again to the shoulder, never the same height twice running.
-            double s = t * 2.3 - u * 9.4, r = (0.64 + 0.05 * Math.sin(s * 0.9) + 0.16 * felt + 0.08 * l.swell) * big;
-            Vec3d p = new Vec3d(Math.cos(s) * r, (0.78 + 0.5 * Math.sin(s * 0.37) + 0.05 * Math.sin(s * 2.1)) * big, Math.sin(s) * r);
+            double s = l.wound - u * turns, r = (0.64 + wide + 0.05 * Math.sin(s * 0.9) + 0.16 * felt + 0.08 * l.swell) * big;
+            Vec3d p = new Vec3d(Math.cos(s) * r, (0.78 + 0.45 * b + 0.25 * grand + (0.5 + 0.55 * b + 0.2 * grand) * Math.sin(s * 0.37) + 0.05 * Math.sin(s * 2.1)) * big, Math.sin(s) * r);
             if (l.run > 0.02) {
                 // Flat out it lets go of them and flies at their shoulder, the length of it streaming away behind.
                 double a = t * 3 - u * 5;
                 Vec3d side = new Vec3d(-l.heading.z, 0, l.heading.x), fly = l.heading.multiply((0.55 - 2.9 * u) * big).add(side.multiply((0.62 - 0.35 * u + 0.16 * Math.sin(a)) * big)).add(0, (1.12 + 0.17 * Math.cos(a)) * big, 0);
-                p = p.lerp(fly, l.run);
+                p = p.lerp(fly, l.run * (1 - b));
             }
-            if (l.limb != null) p = p.lerp(wound(l, at, 1.22 - 1.25 * u, t * 9 - u * 13, 0.19 * big), l.hit * (1 - 0.3 * u));
-            // (its head's gone round to something that moved: see AuraReach.hunt)
-            if (l.loose.out > 0) {
-                Vec3d to = l.loose.prey.subtract(at), short_ = to.subtract(to.normalize().multiply(0.38));
-                p = p.lerp(short_.add(0, 0.1 * Math.sin(u * 14) * big, 0), l.loose.out * Math.pow(clamp(1 - u / 0.42), 1.3));
-            }
-            return p;
-        }, (5.6 + 5 * l.loose.out) * big, (0.088 + 0.02 * l.swell) * big * (0.8 + 0.2 * tall), c, t);
+            if (l.limb != null) p = p.lerp(wound(l, at, 1.22 - 1.25 * u, t * 9 - u * 13, 0.19 * big), l.hit * (1 - 0.3 * u) * (1 - b));
+            // (it's got hold of somebody: see AuraReach.hunt)
+            if (l.loose.out > 0) p = p.lerp(gripped(l, at, u, p), l.loose.out * ease((0.78 - u) / 0.4));
+            return been < 0.35 ? heart.lerp(p, ease(been / 0.35)) : p;
+        };
+        double fat = (0.088 + 0.02 * l.swell) * grown * big * (0.8 + 0.2 * tall);
+        serpent(px, path, long_, fat, c, t);
+        if (b > 0.25) roar(px, path, fat, b, c, t, big, id);
         // Motes come off it as it goes.
         for (int k = 0; k < 18; k++) {
-            double q = frac(t * 0.8 + hash(id + k)), a = Math.PI * 2 * hash(id + k * 3L + (long) (t * 0.8 + hash(id + k)) * 31), r = (0.55 + 0.2 * q) * big;
+            double q = frac(t * 0.8 + hash(id + k)), a = Math.PI * 2 * hash(id + k * 3L + (long) (t * 0.8 + hash(id + k)) * 31), r = (0.55 + wide + 0.2 * q) * big;
             Vec3d p = swept(new Vec3d(Math.cos(a) * r, (0.25 + 1.0 * hash(id + k * 7L) + 0.35 * q) * big, Math.sin(a) * r), l, 1.6);
-            px.put(p.x, p.y, p.z, q < 0.5 ? light(c) : BODY[c]);
+            if (hash(id + k * 11L) < out) px.put(p.x, p.y, p.z, q < 0.5 ? light(c) : BODY[c]);
+        }
+    }
+
+    /** Round whoever it's gone for: its head up over their shoulder, turned down on them, and a turn and a half of it about their body, drawing tight. */
+    private static Vec3d gripped(Lit l, Vec3d at, double u, Vec3d own) {
+        Vec3d mid = l.loose.prey.subtract(at);
+        double tight = l.loose.tight, r = l.loose.wide * (1.75 - 0.6 * tight), a = l.loose.from + 2.4 - u * 19;
+        if (u < 0.07) return mid.add(Math.cos(a) * r * (0.75 + 2 * u), l.loose.high * (0.36 - 0.9 * u), Math.sin(a) * r * (0.75 + 2 * u));
+        if (u < 0.52) return mid.add(Math.cos(a) * r, l.loose.high * (0.3 - 1.05 * (u - 0.07)), Math.sin(a) * r);
+        return mid.add(Math.cos(a) * r, -0.17 * l.loose.high, Math.sin(a) * r).lerp(own, ease((u - 0.52) / 0.26));
+    }
+
+    /** What comes out of its mouth while it's let go: breath after breath of it, wherever its head's facing, spreading as it goes. */
+    private static void roar(Pixels px, Path path, double fat, double b, int c, double t, double big, long id) {
+        Vec3d head = path.at(0), neck = path.at(0.02);
+        if (head == null || neck == null) return;
+        Vec3d go = head.subtract(neck);
+        if (go.lengthSquared() < 1e-6) return;
+        go = go.normalize();
+        // (outward, off the one it belongs to)
+        Vec3d away = new Vec3d(head.x, 0.12, head.z).normalize(), to = go.multiply(0.45).add(away).normalize();
+        Vec3d[] f = frame(to);
+        Vec3d mouth = head.add(go.multiply(2.0 * fat));
+        for (int n = 0; n < 15; n++) {
+            double life = t / (0.28 + 0.14 * hash(id + n)) + hash(id + n * 3L), q = frac(life), a = n * 2.399963;
+            long own = id + n * 131L + (long) life * 7919L;
+            double w = 0.34 * Math.sqrt(hash(own)), far = (0.5 + 1.8 * hash(own + 1)) * b * big, x = 0.1 + far * (1 - Math.pow(1 - q, 2));
+            jet(px, mouth, to.add(f[0].multiply(Math.cos(a) * w)).add(f[1].multiply(Math.sin(a) * w)).normalize(), Math.max(0, x - 0.55 * big), x, (0.06 + 0.12 * q) * big, 0.06, c);
         }
     }
 
@@ -328,6 +365,22 @@ final class AuraForms {
         }
     }
 
+    /** Flowers opening on the floor all about them, the near ones first and then further out, each open a moment and gone; none where they stand. */
+    private static void garden(Pixels px, Vec3d h, long id, double v, double k, int c, double big) {
+        for (int ring = 0; ring < 3; ring++) {
+            int many = 5 + ring * 3;
+            for (int n = 0; n < many; n++) {
+                double life = v / 1.15 - ring * 0.16 - 0.12 * hash(id + ring * 31L + n);
+                if (life < 0) continue;
+                double q = frac(life), open = Math.sin(Math.PI * Math.min(1, q * 1.15));
+                long own = id + ring * 977L + n * 131L + (long) life * 7919L;
+                if (q > 0.87 || hash(own) > k * 1.1) continue;
+                double a = Math.PI * 2 * (n + 0.5 * hash(own + 1)) / many + ring, r = (0.95 + 0.72 * ring + 0.25 * hash(own + 2)) * big;
+                flower(px, new Vec3d(Math.cos(a) * r, 0.05 + 0.1 * open * big, Math.sin(a) * r), new Vec3d(0.35 * Math.cos(a), 1, 0.35 * Math.sin(a)).normalize(), (0.12 + (0.3 + 0.12 * ring) * open) * big, 5 * hash(own + 3) + q, c);
+            }
+        }
+    }
+
     // ---- how they come: `t` seconds after it breaks out of the chest
 
     static void arrive(Pixels px, int style, Vec3d h, int c, double t, double big, long id) {
@@ -349,21 +402,14 @@ final class AuraForms {
                     held(px, h, way(k, 330, 0.8 * hash(id + k)), q, far, 0.85, (k % 11 == 0 ? 0.05 : 0.02) * big, c, 0.02 * big * Math.sin(t * 90 + k));
                 }
             }
-            case Spirit.DRAGON -> // It comes out of the chest head first, up over them, round, and dives down about them.
-                serpent(px, u -> {
-                    double s = t / 0.95 - u * 0.62;
-                    if (s < 0) return null;
-                    s = Math.min(1.1, s);
-                    double a = 1.2 + 11 * s, r = (0.1 + 1.25 * Math.sin(Math.PI * Math.pow(Math.min(1, s), 0.8)) + 0.5 * s) * big;
-                    return new Vec3d(h.x + Math.cos(a) * r, Math.max(0.2, h.y + (2.1 * Math.sin(Math.PI * Math.min(1, s)) - 0.55 * s) * big), h.z + Math.sin(a) * r);
-                }, 7 * big, 0.17 * big * (1 - 0.35 * clamp((t - 0.6) / 0.4)), c, t * 3);
+            case Spirit.DRAGON -> { } // (it's the one that's worn: see coil)
             default -> {
-                // It flowers: open in one breath, wider than their arms; hangs there; and comes apart round them.
+                // It flowers: a gust of petals off them, and where it comes down round their feet the floor opens, one flower after another. Nothing through them.
                 double open = 1 - Math.pow(1 - clamp(t / 0.2), 3), fall = ease((t - 0.4) / 0.5);
-                if (fall < 0.8) for (int k = 0; k < 2; k++) flower(px, h.add(0, (k == 0 ? -0.1 : 0.05) * big, 0), new Vec3d(0.1, 1, 0.15 * k).normalize(), (k == 0 ? 1.9 : 1.15) * open * (1 - fall) * big, t * 0.8 + k * 0.6, c);
+                garden(px, h, id, t * 1.5, 0.85, c, big);
                 for (int k = 0; k < 130; k++) {
                     Vec3d d = way(k, 130, t * 1.6);
-                    double r = (2.3 * open * (0.55 + 0.6 * hash(id + k)) * (1 - fall) + 0.62 * fall) * big;
+                    double r = Math.max(0.5, 2.3 * open * (0.55 + 0.6 * hash(id + k)) * (1 - fall) + 0.62 * fall) * big;
                     petal(px, h.add(d.multiply(r)).add(0, 0.25 * Math.sin(t * 5 + k) * open, 0), id + k * 31L, t * 4, 0.075 * big, c);
                 }
             }
@@ -522,33 +568,18 @@ final class AuraForms {
                     }
                 }
             }
-            case Spirit.DRAGON -> {
-                // It isn't one of them any more. They come out of the chest one behind another, every way, roaring, and are gone.
-                for (int n = 0; n < 9; n++) {
-                    double life = v / 0.85 + n / 9.0, q = frac(life);
-                    long own = id + n * 131L + (long) life * 7919L;
-                    double turn = n * 2.399963 + hash(own), up = (n % 3 - 0.45) * 0.75 + 0.3 * hash(own + 1), hand = n % 2 == 0 ? 1 : -1;
-                    int one = n;
-                    serpent(px, u -> {
-                        double s = q * 1.35 - u * 0.42;
-                        if (s < 0 || s > 1) return null;
-                        double a = turn + hand * 2.6 * s, r = (0.15 + 2.7 * k * Math.pow(s, 0.8)) * big;
-                        return new Vec3d(h.x + Math.cos(a) * r, Math.max(0.15, h.y + (up * 1.7 * s + 0.16 * Math.sin(s * 11 + one)) * big), h.z + Math.sin(a) * r);
-                    }, 2.6 * big, 0.14 * k * big * (1 - 0.4 * q), c, v * 5 + n);
-                }
-            }
+            case Spirit.DRAGON -> { } // (the one that's worn, grown: see coil)
             case Spirit.BLOOM -> {
                 // A whirlwind out of the heart of a tree: petals by the hundred going round them as they go out, wider the higher they've got, and off over everyone's heads.
                 for (int n = 0; n < 230; n++) {
                     double life = v / (0.7 + 0.35 * hash(id + n)) + hash(id + n * 3L), q = frac(life);
                     long own = id + n * 131L + (long) life * 7919L;
                     if (hash(own) > k * 1.05) continue;
-                    double strand = n % 4 * Math.PI / 2, a = strand + 0.7 * hash(own + 1) + 7.5 * q - v * 1.2, r = (0.25 + (0.7 + 1.5 * q + 0.5 * hash(own + 2)) * Math.min(1, q * 4) * k) * big;
+                    double strand = n % 4 * Math.PI / 2, a = strand + 0.7 * hash(own + 1) + 7.5 * q - v * 1.2, r = (0.62 + (0.35 + 1.5 * q + 0.5 * hash(own + 2)) * Math.min(1, q * 4) * k) * big; // (round them, never across them)
                     double y = h.y + ((n % 4 < 2 ? 1.7 : -1.0) * q + 0.25 * (hash(own + 4) - 0.5)) * big;
                     petal(px, new Vec3d(h.x + Math.cos(a) * r, Math.max(0.06, y), h.z + Math.sin(a) * r), own, v * 9, (0.07 + 0.045 * hash(own + 3)) * (1 - 0.4 * q) * big, c);
                 }
-                double beat = v / 0.6, q = frac(beat);
-                flower(px, h.add(0, -0.12 * big, 0), new Vec3d(0.15 * Math.sin(v), 1, 0.15 * Math.cos(v)).normalize(), (0.4 + 2.1 * (1 - Math.pow(1 - q, 2)) * k) * (q < 0.75 ? 1 : 0) * big, Math.floor(beat) * 0.6 + q, c);
+                if (floor) garden(px, h, id, v, k, c, big);
             }
             default -> {
                 // Nowhere to go but out: it's all round them at once, thick as rope near the chest, and it runs away over the floor.

@@ -92,6 +92,8 @@ public final class Aura extends Spirit {
         final long[] beats = new long[6];
         /** How far it has come out of the flame in the chest (0..1): what Focus shows of it opening and closing. */
         double open;
+        /** The dragon: how much of it is out of the chest (0..1), and how far it's gone round them. */
+        double coil, wound;
         /** A strike: how much of it has gone to the limb (0..1, eased up fast and down slowly), which limb's end, when last. */
         double hit;
         int end = Ragdoll.RH;
@@ -108,7 +110,7 @@ public final class Aura extends Spirit {
     private static final Map<Integer, Lit> LIT = new HashMap<>();
     /** Your Look's own: what it's drawn into, and nobody in particular wearing it. */
     private static final Pixels SHOWN = new Pixels(Pixels.FINE);
-    private static final Lit MODEL = new Lit();
+    static final Lit MODEL = new Lit();
     /** Its own key for whoever wants one (none to begin with); otherwise the bow's, held. */
     private static KeyBinding key;
     private static long holding;
@@ -462,6 +464,8 @@ public final class Aura extends Spirit {
             }
             l.level += ((shows ? 1 : 0) - l.level) * (1 - (float) Math.exp(-dt * (shows ? 11 : 3.2)));
             l.open = MathHelper.clamp(l.open + (shows ? 1.7 : -1.6) * dt, 0, 1);
+            l.coil = MathHelper.clamp(l.coil + (here ? 1 / 1.05 : -1 / 0.6) * dt, 0, 1);
+            l.wound += dt * (2.3 + 1.5 * l.push + 2.2 * l.burst);
             l.swell += (l.wantSwell - l.swell) * (1 - (float) Math.exp(-dt * 8));
             l.wantSwell = 0;
             // Pushed: one long build, each kind at its own pace, till they let go (see pour).
@@ -609,7 +613,7 @@ public final class Aura extends Spirit {
         l.show.clear();
         if (l.leak == 1 && (l.on && s < 1.4f || l.flow > 0 || l.burst > 0.03)) {
             Vec3d heart = Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at);
-            if (l.on && s < 1.4f) arrive(l.show, e, l.since, heart, style, c, s, big, inside);
+            if (l.on && s < 1.4f && style != DRAGON) arrive(l.show, e, l.since, heart, style, c, s, big, inside);
             if (l.flow > 0) pour(l.show, e.getId() * 7919L + l.since / 1000, l, heart, style, c, big, inside);
             l.mid = at;
             if (l.burst > 0.03) {
@@ -622,6 +626,11 @@ public final class Aura extends Spirit {
                     l.parted = was;
                 }
                 if (inside) l.show.thin((x, y, z) -> x * x + z * z < 1.2 && y < 2.3 * big ? 0 : 1);
+            }
+            // (your own, from your own eyes: only while it's as big as that)
+            if (inside && style == DRAGON) {
+                AuraForms.coil(l.show, l, at, heart, c, now / 1e9 + e.getId() * 0.37 % 10, tall, big, e.getId() * 7919L);
+                l.show.thin((x, y, z) -> x * x + z * z < 1.2 && y < 2.3 * big ? 0 : 1);
             }
             l.show.draw(vcp.getBuffer(FLOW), m.getPositionMatrix(), at.subtract(cam), -1, 1, 0.35f, (style == STORM ? 0.7f : 0.35f) * (1 - (float) l.flash), EDGE[c], style == STORM ? 0.55f * (float) l.flash : 0.12f + 0.6f * (float) l.flash);
         }
@@ -1145,7 +1154,7 @@ public final class Aura extends Spirit {
             double n = l.leaks, k0 = 1.75 - 2.3 * n;
             px.thin((x, y, z) -> y > (1.2 + 1.3 * n) * big ? 0 : Math.sin(x * 5.2 + t * 1.1) + Math.sin(y * 3.6 - t * 3.1 + 1.3 * Math.sin(x * 3 + z * 4)) + Math.sin(z * 5.6 - t * 0.9) > k0 ? 1 : 0);
         }
-        if (l.open < 1) {
+        if (l.open < 1 && style != DRAGON) { // (the dragon comes out of there itself)
             // Not all of it's there yet: each kind comes out of the chest its own way, and goes back in the same.
             if (l.out == null || l.out.g != px.g) l.out = new Pixels(px.g);
             Pixels whole = px, to = l.out;
@@ -1721,8 +1730,10 @@ public final class Aura extends Spirit {
             SHOWN.clear();
             if (style == VOID) AuraForms.hole(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
             else if (style == INFINITY) AuraForms.endless(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
-            else if (style == DRAGON) AuraForms.coil(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
-            else AuraForms.bloom(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+            else if (style == DRAGON) {
+                MODEL.wound = t2 * 2.3;
+                AuraForms.coil(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+            } else AuraForms.bloom(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
             java.util.List<double[]> all = new java.util.ArrayList<>();
             SHOWN.each((ax, ay, az, rgb) -> all.add(new double[] {ax, ay, az, rgb}));
             all.sort(java.util.Comparator.comparingDouble(p -> p[2]));

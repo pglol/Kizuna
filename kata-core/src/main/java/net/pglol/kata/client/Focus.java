@@ -591,11 +591,13 @@ public final class Focus {
                 case Spirit.BLAZE -> 1 + 2.4 * Math.sin(Math.min(1, o * 1.7) * Math.PI * 0.5);
                 case Spirit.SHROUD -> 1 + 1.2 * Math.min(1, o * 3);
                 case Spirit.STORM -> 1 + 1.3 * Pixels.hash((long) (o * 16) * 31 + e.getId());
+                case Spirit.DRAGON -> 1; // (it only uncurls: it's the same one that comes out)
                 default -> Math.max(0.3, 1 - 3.2 * o); // (drawn in tight, before it goes)
             };
             if (left > 0) {
                 cup(px, style, 0.1, body, light, hot, t + e.getId(), left, e.getId());
-                core(px, style, 0.1 * grow * Math.min(1, left * 1.5), body, light, hot, t + e.getId());
+                if (style == Spirit.DRAGON) curled(px, 0.1, body, light, hot, t + e.getId(), Math.min(1, o * 1.7));
+                else core(px, style, 0.1 * grow * Math.min(1, left * 1.5), body, light, hot, t + e.getId());
             }
             if (style == Spirit.STORM && o < 0.92) {
                 // It breaks out of them, a bolt at a time.
@@ -620,6 +622,14 @@ public final class Focus {
         core(px, style, r, body, light, hot, t + e.getId());
         if (kata) within(e, td, px, seat.subtract(cam), style == Spirit.NIGHT ? light : -1, 0);
         else draw(px, seat.subtract(cam), style == Spirit.NIGHT ? light : -1, 1);
+    }
+
+    /** The dragon asleep, `gone` of it (0..1, from its head) out of there already. */
+    private static void curled(Pixels px, double r, int body, int light, int hot, double t, double gone) {
+        for (int i = 34; i >= (int) Math.ceil(gone * 35); i--) {
+            double u = i / 34.0, a = t * 1.6 - u * 8.2, q = r * (0.55 + 0.75 * u), fat = r * 0.36 * Math.pow(1 - u, 0.6);
+            px.ball(Math.cos(a) * q, 0.09 - 0.16 * u, Math.sin(a) * q, fat, i < 4 ? hot : i % 4 < 2 ? light : body);
+        }
     }
 
     /** One pixel of the aura on its way out of the chest, `o` of the way there (0..1): where it is by now, if it's out at all. */
@@ -657,11 +667,6 @@ public final class Focus {
                 // Half the way out, and half again: each step smaller, till there's nothing left to cross.
                 double step = Math.floor(o * 6), in = ease((o * 6 - step) * 1.6), front = 2.7 * (1 - Math.pow(0.42, step + in)) - far;
                 if (o > 0.97 || front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.07 && o <= 0.97 ? hot : rgb);
-            }
-            case Spirit.DRAGON -> {
-                // It uncoils: round and round them, out from the chest, up and down both.
-                double turn = (Math.atan2(z, x) + Math.PI) / (Math.PI * 2), front = o * 3.6 - Math.abs(y) * 1.9 - turn;
-                if (front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.25 ? hot : rgb);
             }
             case Spirit.BLOOM -> {
                 // It flowers: petal after petal of it folds down and out from the chest.
@@ -838,10 +843,7 @@ public final class Focus {
                 }
             }
             case Spirit.DRAGON -> { // (curled up asleep, going round, its head on its tail)
-                for (int i = 34; i >= 0; i--) {
-                    double u = i / 34.0, a = t * 1.6 - u * 8.2, q = r * (0.55 + 0.75 * u), fat = r * 0.36 * Math.pow(1 - u, 0.6);
-                    px.ball(Math.cos(a) * q, 0.09 - 0.16 * u, Math.sin(a) * q, fat, i < 4 ? hot : i % 4 < 2 ? light : body);
-                }
+                curled(px, r, body, light, hot, t, 0);
             }
             case Spirit.BLOOM -> { // (a bud that opens and closes as they breathe)
                 double wide = 0.55 + 0.45 * Math.sin(t * 1.3);
