@@ -116,7 +116,10 @@ public final class KataClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(KataClient::early);
         ClientTickEvents.END_CLIENT_TICK.register(KataClient::tick);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.ActOf.ID,
-            (payload, ctx) -> Parkour.remote(payload.entity(), payload.mode(), payload.side()));
+            (payload, ctx) -> {
+                if (payload.mode() == net.pglol.kata.KataNet.COIL || payload.mode() == net.pglol.kata.KataNet.SPRING) Charge.remote(payload.entity(), payload.mode(), payload.side());
+                else Parkour.remote(payload.entity(), payload.mode(), payload.side());
+            });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Marker::render);
         HudRenderCallback.EVENT.register((c, tick) -> Hud.render(c, tick.getTickDelta(false)));
         HudRenderCallback.EVENT.register(ImpactFrames::render);
@@ -197,6 +200,7 @@ public final class KataClient implements ClientModInitializer {
 
     /** The number keys don't pick hotbar slots any more (no hotbar; they're for moves later). */
     private static void early(MinecraftClient mc) {
+        Charge.tick(mc);
         if (mc.player == null) return;
         if (!KitClient.early(mc) && mc.player.isCreative()) return; // creative builds with Minecraft's own hotbar
         for (KeyBinding k : mc.options.hotbarKeys) while (k.wasPressed()) { }

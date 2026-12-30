@@ -217,6 +217,7 @@ public final class Parkour {
     private static float phase;
     private static long started;
     private static Mode sentMode = Mode.NONE;
+    private static int ticksSinceJump;
     private static int sentSide;
     // Space: a tap grabs; holding it (HOLD ticks) or a second tap within DOUBLE ticks climbs.
     private static final int HOLD = 5, DOUBLE = 8, INTENT = 16;
@@ -852,6 +853,7 @@ public final class Parkour {
             if (p.getVelocity().y > -0.0784) p.setVelocity(p.getVelocity().x, -0.0784, p.getVelocity().z);
         }
 
+        ticksSinceJump++;
         // Tap, hold or double tap.
         pressAge++;
         if (jumpEdge) {
@@ -860,6 +862,10 @@ public final class Parkour {
             intent = twice ? Intent.CLIMB : Intent.GRAB;
             intentAge = 0;
         } else if (jump && pressAge >= HOLD && intent == Intent.GRAB) intent = Intent.CLIMB;
+        if (Charge.fired()) { // (what it's for starts as it goes, not as it was pressed)
+            intent = Charge.force() > 0.4f || intent == Intent.CLIMB ? Intent.CLIMB : Intent.GRAB;
+            intentAge = 0;
+        }
         if (intent != Intent.NONE && ++intentAge > INTENT && !jump) intent = Intent.NONE;
         boolean climbAsk = intent == Intent.CLIMB;
         boolean away = away(p);
@@ -949,16 +955,17 @@ public final class Parkour {
                 if (free || cooldown > 0) break;
                 dir = p.getHorizontalFacing();
                 Vec3d at = p.getPos();
-                boolean justJumped = jumpEdge && lastGround && !ground && p.getVelocity().y > 0.3;
+                boolean justJumped = (jumpEdge && lastGround || Charge.fired() && ticksSinceJump > 2) && !ground && p.getVelocity().y > 0.3;
                 // (Taking off running, whether the jump was a fresh press or held from the last one: a
                 // bunny hop is meant too.)
-                boolean tookOff = lastGround && !ground && p.getVelocity().y > 0.3;
+                boolean tookOff = (lastGround || justJumped) && !ground && p.getVelocity().y > 0.3;
+                if (justJumped) ticksSinceJump = 0;
                 if (tookOff && fwd > 0.1 && p.isSprinting() && !justJumped) Fight.launched(1.0f);
                 // Crouch at a run: a slide. Down low on the hip, carried on by the run's own speed (more for a
                 // moment, then it bleeds away), under anything a crawl fits under.
                 // (Judged by how far you really went last tick: on the ground the game's own velocity is only
                 // about half of it, and a run sat right on the line, so it took a jump first. A fast walk covers
-                // about 0.22 a tick, a run about 0.43.)
+                // about 0.22 a tick, a run about 0.46.)
                 double moved = Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ);
                 // (Just up out of a slide and still pushing on: still running, whatever the sprint flag says, and the
                 // next crouch slides again at once: slides chain back to back as long as there's breath for them.)
@@ -971,7 +978,7 @@ public final class Parkour {
                     Vec3d v = moved > 1e-3 ? new Vec3d(p.getX() - p.prevX, 0, p.getZ() - p.prevZ) : lastVel.horizontalLength() > p.getVelocity().horizontalLength() ? lastVel : p.getVelocity();
                     double hs = Math.hypot(v.x, v.z);
                     slideDir = new Vec3d(v.x / hs, 0, v.z / hs);
-                    slideSpeed = MathHelper.clamp(Math.max(moved, hs) * 1.3, 0.56, 0.95); // (thrown into it: it goes)
+                    slideSpeed = MathHelper.clamp(Math.max(moved, hs) * 1.3, 0.5, 0.85); // (thrown into it: it goes)
                     sneakAge = 99; // (the press is used: one slide for it)
                     Move.crouchOn = false; // (a slide's press is never a crouch left on after it)
                     Move.spend(0.08f); // each slide costs breath: back to back until there's none left
@@ -996,9 +1003,10 @@ public final class Parkour {
                     double hs = Math.hypot(v.x, v.z);
                     if (edge && hs > 0.15) {
                         // (Never slower than the run it came out of: a touch quicker.)
-                        double boost = Math.max(Math.min(0.62, hs * 1.25), Math.min(LEAP_MOST, moved * LEAP_PUSH)) / hs;
-                        p.setVelocity(v.x * boost, v.y + 0.04, v.z * boost);
-                        int trick = moved > 0.4 ? turn(p) : 0;
+                        // Up more than along: as far as it ever went, but longer in the air on the way.
+                        double boost = Math.max(Math.min(0.54, hs * 1.25), Math.min(LEAP_MOST, moved * LEAP_PUSH)) / hs;
+                        p.setVelocity(v.x * boost, v.y + 0.09, v.z * boost);
+                        int trick = moved > 0.36 ? turn(p) : 0;
                         if (trick > 0) {
                             // Out over a drop, and over in the air on the way (then it's a fall like any other).
                             leapWay = new Vec3d(v.x / hs, 0, v.z / hs);
@@ -1006,7 +1014,7 @@ public final class Parkour {
                             vaultTop = groundY;
                             vaultHands = null;
                             vaultRail = false;
-                            p.setVelocity(leapWay.x * vaultSpeed, 0.47, leapWay.z * vaultSpeed);
+                            p.setVelocity(leapWay.x * vaultSpeed, 0.53, leapWay.z * vaultSpeed);
                             set(Mode.VAULT);
                             side = trick;
                             leapOpen = true;
@@ -1014,6 +1022,7 @@ public final class Parkour {
                             break;
                         }
                     }
+                    else if (hs > JUMP_MOST) p.setVelocity(v.x * JUMP_MOST / hs, v.y, v.z * JUMP_MOST / hs); // (a hop on the flat isn't a burst of speed)
                     Fight.launched(edge ? 2.2f : 1.2f);
                 }
                 // Running into something waist high: straight over it (or up onto it if it's deep), no
@@ -1483,6 +1492,7 @@ public final class Parkour {
      * just before touching down turns a merely high one into a caught landing instead.
      */
     private static void brace(ClientPlayerEntity p) {
+        if (Charge.meant(p)) return; // (a jump that was coiled for: it lands on its feet)
         double below = -1;
         for (double d = 0; d <= 16; d += 0.25) {
             if (!empty(p, new Box(p.getX() - 0.25, p.getY() - d - 0.01, p.getZ() - 0.25, p.getX() + 0.25, p.getY() - d, p.getZ() + 0.25))) {
@@ -1575,7 +1585,7 @@ public final class Parkour {
 
     private static void land(ClientPlayerEntity p, double h) {
         // (Off a swing with its speed: meant, and landed into a roll, not dropped limp.)
-        boolean caught = sneakAge <= CATCH_WINDOW || Rigging.carrying();
+        boolean caught = sneakAge <= CATCH_WINDOW || Rigging.carrying() || Charge.meant(p);
         if (h >= FACEPLANT_ALWAYS || (!caught && h >= FACEPLANT_UNCAUGHT)) {
             // Too high: the body goes limp on impact and lands how it lands.
             landRough = 1;
@@ -1714,6 +1724,11 @@ public final class Parkour {
     /** A leap with nowhere across to land (out over a drop, along a wall). */
     private static boolean leapOpen;
 
+    /** Out over a drop, turning in the air or not: what's there to be caught still is. */
+    static boolean leapingOut() {
+        return mode == Mode.VAULT && leapOpen && LeapTurn.is(side);
+    }
+
     /** How this leap goes round (see LeapTurn), or 0: it doesn't, mostly. Never the same twice running. */
     private static int turn(ClientPlayerEntity p) {
         var r = p.getRandom();
@@ -1751,7 +1766,7 @@ public final class Parkour {
         Vec3d over = ahead(at, 1.05);
         if (!empty(p, column(over.x, low + 0.05, over.z, 1.8))) return false;
         boolean thin = empty(p, column(ahead(at, 1.9).x, feet, ahead(at, 1.9).z, 1.8));
-        double speed = Math.max(0.4, Math.max(recentRun, Math.max(lastVel.horizontalLength(), p.getVelocity().horizontalLength())) * 1.05);
+        double speed = Math.max(0.35, Math.max(recentRun, Math.max(lastVel.horizontalLength(), p.getVelocity().horizontalLength())) * 1.05);
         int kind;
         double boxFar = -1;
         if (!thin) {
@@ -1767,7 +1782,7 @@ public final class Parkour {
             Vec3d midTop = ahead(at, Math.max(1, boxFar / 2));
             boolean roomOver = boxFar > 0 && empty(p, column(midTop.x, low + 0.05, midTop.z, 2.1));
             boolean landing = boxFar > 0 && !empty(p, column(ahead(at, boxFar + 1.0).x, feet - 3.2, ahead(at, boxFar + 1.0).z, 3.15));
-            kind = boxFar > 0 && boxFar <= 4.1 && h <= 1.35 && speed > 0.42 && roomOver && landing && Move.mode == Move.Mode.RUN ? VAULT_FLIP : VAULT_STEP;
+            kind = boxFar > 0 && boxFar <= 4.1 && h <= 1.35 && speed > 0.38 && roomOver && landing && Move.mode == Move.Mode.RUN ? VAULT_FLIP : VAULT_STEP;
             // Two deep: dived over on both hands, long and flat (a flip hasn't the length to go round in).
             if (kind == VAULT_FLIP && boxFar <= 3.0) kind = VAULT_KONG;
         }
@@ -1934,7 +1949,9 @@ public final class Parkour {
         // The leap: high enough for the gap, and timed (the same physics the game flies you on) to come
         // down with the whole body over the far edge, a little in past it.
         double rise = landY - at.y;
-        double vy = MathHelper.clamp((jumped ? 0.44 : 0.4) + (land - edge) * 0.025 + Math.max(0, rise) * 0.32, 0.4, 0.66);
+        // (A coiled jump: higher over, the same way across.)
+        double more = jumped ? Charge.force() * 0.16 : 0;
+        double vy = MathHelper.clamp((jumped ? 0.44 : 0.4) + (land - edge) * 0.025 + Math.max(0, rise) * 0.32, 0.4, 0.66) + more;
         int t = airTicks(vy, rise);
         double want = land + 0.42; // (the body's back edge just in over the far edge: feet down on it)
         vaultSpeed = MathHelper.clamp(want / Math.max(4, t), 0.2, 0.66);
@@ -1952,7 +1969,7 @@ public final class Parkour {
                 double most = Math.min(LEAP_MOST, was * LEAP_PUSH);
                 // (Low and long: the speed carries it over, not height.)
                 trick = turn(p);
-                double low = MathHelper.clamp((trick > 0 ? 0.47 : 0.42) + Math.max(0, rise) * 0.32, 0.42, 0.62);
+                double low = MathHelper.clamp((trick > 0 ? 0.5 : jumped ? 0.48 : 0.42) + Math.max(0, rise) * 0.32, 0.42, 0.64) + more;
                 int air = airTicks(low, rise);
                 for (double s = most; s > Math.max(vaultSpeed, 0.36); s -= 0.03) {
                     if (s * air < land + 0.3 || !roomFor(p, at, on, s * air, land, landY)) continue;
@@ -1989,7 +2006,9 @@ public final class Parkour {
     private static Vec3d leapWay = Vec3d.ZERO;
     private static double leapRun;
     /** What a leap adds to the run, and the most it ever goes at (blocks a tick). */
-    private static final double LEAP_PUSH = 1.1, LEAP_MOST = 0.7;
+    private static final double LEAP_PUSH = 1.1, LEAP_MOST = 0.6;
+    /** The most a running jump goes at over level ground: the run's own speed and a little. */
+    private static final double JUMP_MOST = 0.52;
 
     /** Something to stand on right under this point, between these heights. */
     private static boolean floorAt(ClientPlayerEntity p, Vec3d a, double from, double to) {

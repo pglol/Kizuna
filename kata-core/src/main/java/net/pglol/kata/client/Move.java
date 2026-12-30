@@ -11,7 +11,7 @@ import org.lwjgl.glfw.GLFW;
  * How you're moving and how much you have left.
  *
  * Forward alone is a slow, paced walk. Double-tapping forward is a normal walk, and it costs nothing.
- * Holding sprint is a full sprint, twice a normal walk, and it burns stamina. Run dry and you can only
+ * Holding sprint is a full sprint, about one and a half times a normal walk (heavy enough to feel; the jumps carry it), and it burns stamina. Run dry and you can only
  * walk until you've got a quarter back. Stamina comes back while you're not running, after a short
  * breath.
  */
@@ -24,10 +24,10 @@ public final class Move {
      * Ground speeds against Minecraft's walking speed (4.3 m/s):
      *  - W: a slow, paced walk
      *  - double-tap W: a normal walk
-     *  - holding sprint: a full sprint, twice a normal walk
+     *  - holding sprint: a full sprint, about one and a half times a normal walk (heavy enough to feel; the jumps carry it)
      * Minecraft's own sprint is 1.3 times the walk; the factors below take that out.
      */
-    private static final float WALK_SPEED = 0.72f, FAST_SPEED = 1.0f, RUN_SPEED = 2.0f, VANILLA_SPRINT = 1.3f;
+    private static final float WALK_SPEED = 0.72f, FAST_SPEED = 1.0f, RUN_SPEED = 1.55f, VANILLA_SPRINT = 1.3f;
     private static final float DRAIN = 1 / (12f * 20), REGEN = 1 / (5.5f * 20), FAST_REGEN = 1 / (14f * 20);
 
     public static Mode mode = Mode.WALK;

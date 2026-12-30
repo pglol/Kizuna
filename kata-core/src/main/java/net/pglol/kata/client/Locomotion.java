@@ -180,7 +180,7 @@ public final class Locomotion {
             double along = vx * wx + vz * wz;
             double ax = vx - wx * along, az = vz - wz * along;
             // Along: building up (quick from still, slower near a run), or easing down to a slower pace.
-            double k = along < want ? (0.32 - 0.16 * runShare) * grip : 0.22 * grip;
+            double k = along < want ? (0.3 - 0.19 * runShare) * grip : 0.22 * grip;
             along += (want - along) * k;
             // Bunny hops: each jump's push doesn't stack on the last landing (a little over a run, and no
             // more), unless something else gave you that speed (off a chain's swing).

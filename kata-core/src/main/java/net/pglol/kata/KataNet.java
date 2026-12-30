@@ -245,6 +245,8 @@ public final class KataNet {
     static final int LAND_ACT = 8, RAGDOLL_ACT = 10;
     /** Act mode meaning "slammed into a wall"; side carries the speed (twentieths of a block a tick). */
     public static final int IMPACT = 32;
+    /** Act modes meaning "coiling for a jump" (side: 1, or 0 for thought better of it) and "gone" (side: how much was in it, of 60); shown, nothing else. */
+    public static final int COIL = 33, SPRING = 34;
     /** The parkour mode a body stuck stunned against a wall it was knocked into is in (as its number is sent). */
     public static final int SPLATTED = 11;
     /** The parkour mode a run slide is in (as its number is sent). */
@@ -439,6 +441,11 @@ public final class KataNet {
             }
             if (payload.mode() == IMPACT) {
                 KataCore.impact(p, payload.side() / 20.0);
+                return;
+            }
+            if (payload.mode() == COIL || payload.mode() == SPRING) {
+                ActOf of = new ActOf(p.getId(), payload.mode(), Math.max(0, Math.min(60, payload.side())));
+                for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p && ServerPlayNetworking.canSend(other, ActOf.ID)) ServerPlayNetworking.send(other, of);
                 return;
             }
             int mode = Math.max(0, Math.min(23, payload.mode())), side = Math.max(-1, Math.min(63, payload.side())); // (a landing: kind | way << 2 | held 16 | burst 32; a climb over a wall is 5)

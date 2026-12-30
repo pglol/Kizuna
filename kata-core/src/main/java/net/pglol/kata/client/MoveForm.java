@@ -22,7 +22,9 @@ final class MoveForm {
 
     // One leg through a sprint's stride, from its foot coming down: thigh (against the ground's upright) and knee.
     private static final float[] AT = {0, 0.14f, 0.30f, 0.46f, 0.64f, 0.80f, 0.92f, 1};
-    private static final float[] THIGH = {-30, 4, 42, 30, -34, -78, -58, -30}, KNEE = {16, 32, 6, 92, 118, 84, 28, 16};
+    private static final float[] THIGH = {-38, 4, 44, 32, -34, -78, -62, -38}, KNEE = {12, 32, 8, 92, 118, 84, 28, 12};
+    /** The foot's down for this much of those. */
+    private static final float DOWN = 0.30f;
 
     private static float along(float[] v, float u) {
         u -= MathHelper.floor(u);
@@ -51,9 +53,66 @@ final class MoveForm {
 
     // The scrappy run's: a full stride, badly made. The foot slapped down out in front on a nearly straight leg, the back leg
     // dragged through late with the heel hardly picked up.
-    private static final float[] LOW_THIGH = {-40, -8, 30, 36, 8, -34, -56, -46}, LOW_KNEE = {10, 30, 18, 34, 72, 74, 40, 14};
+    private static final float[] LOW_THIGH = {-40, -8, 38, 38, 8, -34, -56, -40}, LOW_KNEE = {10, 30, 10, 34, 72, 74, 40, 10};
     /** How much quicker its steps come. */
     static final float QUICK = 1.06f;
+
+    // The walk's: the heel out in front, rolled over, the knee only as high as it needs.
+    private static final float[] WALK_THIGH = {-32, 2, 36, 26, -12, -36, -40, -32}, WALK_KNEE = {8, 18, 8, 44, 60, 42, 14, 8};
+
+    /**
+     * How much of a stride a foot's down for, so that it stays where it's put: at this speed (blocks a second), this many
+     * strides a second, the body goes as far over it as the leg reaches (out in front to pushed off behind).
+     */
+    private static float down(float speed, float strides, float[] th, float[] kn) {
+        float over = 6 * (sind(th[2]) + sind(th[2] + kn[2]) - sind(th[0]) - sind(th[0] + kn[0])) * 0.9375f / 16;
+        return MathHelper.clamp(over * strides / Math.max(0.5f, speed), 0.11f, 0.48f);
+    }
+
+    /** The walk: a planted step, like the sprint's but smaller. */
+    static void walk(Pose o, float phase, float w, float[] knees, float speed, float strides) {
+        if (w <= 0.001f) return;
+        legs(o, (phase - MathHelper.PI) / (MathHelper.PI * 2), w, knees, WALK_THIGH, WALK_KNEE, down(speed, strides, WALK_THIGH, WALK_KNEE), 0.3f, 0.5f);
+    }
+
+    /** The sprint's legs alone (an NPC's run). */
+    static void sprint(Pose o, float phase, float w, float[] knees, float speed, float strides) {
+        if (w <= 0.001f) return;
+        legs(o, (phase - MathHelper.PI) / (MathHelper.PI * 2), w, knees, THIGH, KNEE, down(speed, strides, THIGH, KNEE), 0.8f, 1.7f);
+    }
+
+    /** Both legs through the stride, and the hips held up on them. Gives back: thighs, how hard each foot's just come down. */
+    private static float[] legs(Pose o, float u, float w, float[] knees, float[] th, float[] kn, float down, float give, float spring) {
+        float lean = o.get(Bone.ROOT, Pose.PITCH), rq = shaped(u, down), lq = shaped(u + 0.5f, down), rl = load(rq), ll = load(lq);
+        float[] r = rq < DOWN ? planted(th, kn, rq, give * rl) : new float[] {along(th, rq), Math.max(2, along(kn, rq))};
+        float[] l = lq < DOWN ? planted(th, kn, lq, give * ll) : new float[] {along(th, lq), Math.max(2, along(kn, lq))};
+        mix(o, Bone.RIGHT_LEG, Pose.PITCH, r[0] - lean, w);
+        mix(o, Bone.LEFT_LEG, Pose.PITCH, l[0] - lean, w);
+        knees[0] = MathHelper.lerp(w, knees[0], r[1]);
+        knees[1] = MathHelper.lerp(w, knees[1], l[1]);
+        // The hips: as high as the leg that's down holds them; between steps, off the one and over to where the next will.
+        float step = u * 2 - MathHelper.floor(u * 2), off = Math.min(1, down * 2), air = off < 1 ? Math.max(0, (step - off) / (1 - off)) : 0;
+        float high = rq < DOWN ? under(r[0], r[1]) : lq < DOWN ? under(l[0], l[1])
+            : MathHelper.lerp(air, under(th[2], kn[2]), under(th[0], kn[0])) + spring * MathHelper.sin(air * MathHelper.PI);
+        o.offset[1] = MathHelper.lerp(w, o.offset[1], 12 * cosd(lean) - high);
+        return new float[] {r[0], l[0], rl, ll};
+    }
+
+    /** Through the stride as it's shaped above, from how far through it is and how much of it the foot's down for. */
+    private static float shaped(float u, float down) {
+        u -= MathHelper.floor(u);
+        return u < down ? u / down * DOWN : DOWN + (u - down) / (1 - down) * (1 - DOWN);
+    }
+
+    /** A planted leg: the foot going back under the hips at an even pace (it's the body that moves), the knee giving as the weight comes on. */
+    private static float[] planted(float[] th, float[] kn, float q, float give) {
+        float x = q / DOWN, t0 = th[0], k0 = kn[0], t1 = th[2], k1 = kn[2];
+        float back = MathHelper.lerp(x, 6 * sind(t0) + 6 * sind(t0 + k0), 6 * sind(t1) + 6 * sind(t1 + k1));
+        float high = MathHelper.lerp(x, under(t0, k0), under(t1, k1)) + 3.2f * x * (1 - x) - give;
+        float far = Math.min(11.95f, (float) Math.sqrt(back * back + high * high));
+        float knee = 2 * (float) Math.toDegrees(Math.acos(far / 12));
+        return new float[] {(float) Math.toDegrees(Math.atan2(back, high)) - knee / 2, knee};
+    }
 
     /** How hard a step's just come down (u: how far through its stride): in at once, let back up through the push. */
     private static float load(float u) {
@@ -66,22 +125,15 @@ final class MoveForm {
      * nobody ever showed them how: upright, flat-footed, the shoulders thrown about and the arms each doing their own thing. Either way each step takes the body's weight: the leg gives
      * under it, the shoulders come down over it, and it's pushed back up.
      */
-    static void run(Pose o, float phase, float w, float[] knees, int look) {
+    static void run(Pose o, float phase, float w, float[] knees, int look, float speed, float strides) {
         if (w <= 0.001f) return;
         boolean low = look == Look.SCRAPPY;
         float u = (low ? phase * QUICK - MathHelper.PI : phase - MathHelper.PI) / (MathHelper.PI * 2);
         if (low) add(o, Bone.ROOT, Pose.PITCH, -9 * w);
         float lean = o.get(Bone.ROOT, Pose.PITCH);
         float[] th = low ? LOW_THIGH : THIGH, kn = low ? LOW_KNEE : KNEE;
-        float rl = load(u), ll = load(u + 0.5f), hit = Math.max(rl, ll), give = low ? 13 : 11;
-        float rt = along(th, u) - give * rl, rk = Math.max(2, along(kn, u)) + give * 2.1f * rl;
-        float lt = along(th, u + 0.5f) - give * ll, lk = Math.max(2, along(kn, u + 0.5f)) + give * 2.1f * ll;
-        mix(o, Bone.RIGHT_LEG, Pose.PITCH, rt - lean, w);
-        mix(o, Bone.LEFT_LEG, Pose.PITCH, lt - lean, w);
-        knees[0] = MathHelper.lerp(w, knees[0], rk);
-        knees[1] = MathHelper.lerp(w, knees[1], lk);
-        float step = u * 2 - MathHelper.floor(u * 2), fly = step > 0.62f ? MathHelper.sin((step - 0.62f) / 0.38f * MathHelper.PI) : 0;
-        o.offset[1] = MathHelper.lerp(w, o.offset[1], 12 * cosd(lean) - Math.max(under(rt, rk), under(lt, lk)) - (low ? 0.9f : 1.4f) * fly);
+        float[] at = legs(o, u, w, knees, th, kn, down(speed, strides * (low ? QUICK : 1), th, kn), low ? 1.1f : 0.8f, low ? 1.0f : 1.7f);
+        float rt = at[0], lt = at[1], rl = at[2], ll = at[3], hit = Math.max(rl, ll);
         o.offset[2] += w * 9 * sind(lean); // (tipped from the feet, the hips would run ahead of them)
         float k = MathHelper.clamp((lt - rt) / 80, -1, 1); // (1: the right leg right out in front)
         if (low) {
@@ -112,7 +164,7 @@ final class MoveForm {
         o.set(Bone.RIGHT_ARM, 34 + 9 * MathHelper.cos(phase), 12, 15).set(Bone.LEFT_ARM, 34 - 9 * MathHelper.cos(phase), -12, -15);
         o.set(Bone.RIGHT_FOREARM, 4, 0, 0).set(Bone.LEFT_FOREARM, 4, 0, 0);
         float[] knees = {0, 0};
-        run(o, phase, 1, knees, look);
+        run(o, phase, 1, knees, look, 9, 1.7f);
         o.set(Bone.RIGHT_SHIN, knees[0], 0, 0).set(Bone.LEFT_SHIN, knees[1], 0, 0);
     }
 

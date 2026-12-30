@@ -859,7 +859,7 @@ public class Dummy extends PathAwareEntity {
 
     private static final double CLINCH_R = 1.2, POCKET_R = 2.4, FRINGE_R = 4.5, OUTSIDE_R = 14;
     /** Movement speeds, blocks a tick (ontology 6). */
-    private static final double WALK = 0.13, JOG = 0.27, RUN = 0.615, DASH = 0.38, BACKSTEP = 0.115, CIRCLE = 0.11; // (backing off facing them is slow, as for a player)
+    private static final double WALK = 0.13, JOG = 0.27, RUN = 0.475, DASH = 0.38, BACKSTEP = 0.115, CIRCLE = 0.11; // (backing off facing them is slow, as for a player)
 
     private Phase phase = Phase.NEUTRAL;
     private int phaseAt, beatAt, lastDist100 = -1;

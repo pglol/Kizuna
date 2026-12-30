@@ -29,6 +29,19 @@ public final class DummyAnim {
     private DummyAnim() {}
 
     private static final class State {
+        /** How much its legs are in a planted stride this frame. */
+        float stepping;
+        private float going;
+        private long goingAt;
+
+        /** How fast it's really going (blocks a second), evened out: it's told where it is in steps. */
+        float going(Dummy d) {
+            long t = System.nanoTime();
+            float now = (float) Math.hypot(d.getX() - d.prevX, d.getZ() - d.prevZ) * 20, dt = goingAt == 0 ? 1 : (t - goingAt) / 1e9f;
+            goingAt = t;
+            return going += (now - going) * Math.min(1, dt * 12);
+        }
+
         long ranAt;
         final float[][] ang = new float[Bone.values().length][3], vel = new float[Bone.values().length][3];
         long last;
@@ -353,6 +366,7 @@ public final class DummyAnim {
             for (float[] v : s.vel) java.util.Arrays.fill(v, 0);
         }
 
+        s.stepping = 0;
         Pose want = target(d, td);
         // Springs (stiffer for arms in a strike).
         boolean striking = d.move() >= 0;
@@ -382,6 +396,13 @@ public final class DummyAnim {
             float f = Math.min(1, dt * 28);
             for (Bone b : Bone.values()) blendTurn(out, s.prev, b, f);
             for (int a = 0; a < 3; a++) out.offset[a] = s.prev.offset[a] + (out.offset[a] - s.prev.offset[a]) * f;
+        }
+        if (s.stepping > 0.01f && !striking) {
+            // (The legs exactly where the stride has them: smoothed, the planted foot would lag, and slide.)
+            for (Bone b : new Bone[] {Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN})
+                out.set(b, Pose.PITCH, MathHelper.lerp(s.stepping, out.get(b, Pose.PITCH), want.get(b, Pose.PITCH)));
+            out.offset[1] = MathHelper.lerp(s.stepping, out.offset[1], want.offset[1]);
+            if (s.stepping > 0.8f) Fluid.striding(d.getId());
         }
         s.prev = out.copy();
         Clips.pose(d, out); // authored animations an addon plays on it
@@ -417,7 +438,9 @@ public final class DummyAnim {
         float w = Math.min(1, speed * 1.4f);
         // (Running only while it really goes at a run: a walk is a walk, whatever was last set.)
         float run = running(d, STATES.get(d.getId())) && speed > 0.55f ? MathHelper.clamp((speed - 0.55f) / 0.25f, 0, 1) : 0;
-        float phase = d.limbAnimator.getPos(td) * 0.6662f;
+        State st = STATES.get(d.getId());
+        float going = st == null ? speed * 5 : st.going(d);
+        float rate = squared && run == 0 ? 1 : MathHelper.lerp(run, Cadence.WALK, Cadence.run(going)), phase = Cadence.phase(d, td, rate);
         float c = MathHelper.cos(phase), sn = MathHelper.sin(phase);
         // Which way it's really going against the way it faces: squared up and going sideways (circling,
         // stepping off the line), the feet side-step (the leading one out, the other closing to it), never a
@@ -446,6 +469,16 @@ public final class DummyAnim {
         o.set(Bone.RIGHT_SHIN, Pose.PITCH, MathHelper.lerp(w, o.get(Bone.RIGHT_SHIN, Pose.PITCH), Math.max(0, sn) * fold + (1 - Math.abs(sn)) * 9));
         o.set(Bone.LEFT_SHIN, Pose.PITCH, MathHelper.lerp(w, o.get(Bone.LEFT_SHIN, Pose.PITCH), Math.max(0, -sn) * fold + (1 - Math.abs(sn)) * 9));
         o.offset[1] += w * (0.5f + 1.2f * run * Math.abs(c));
+        if (!squared) {
+            // A planted foot stays where it's put, as a player's does.
+            float strides = rate * speed * 20 * 0.6662f / (MathHelper.PI * 2);
+            float[] knees = {o.get(Bone.RIGHT_SHIN, Pose.PITCH), o.get(Bone.LEFT_SHIN, Pose.PITCH)};
+            MoveForm.walk(o, phase, w * (1 - run), knees, going, strides);
+            MoveForm.sprint(o, phase, w * run, knees, going, strides);
+            o.set(Bone.RIGHT_SHIN, Pose.PITCH, knees[0]);
+            o.set(Bone.LEFT_SHIN, Pose.PITCH, knees[1]);
+            if (st != null) st.stepping = w;
+        }
         if (run > 0) {
             // The run: arms swept back loose, the chest into it.
             float k = w;

@@ -88,6 +88,13 @@ public final class Rig {
         if (p.moves(Bone.CHEST)) b.translate(0, WAIST_Y / 16f, 0).rotate(euler(p, Bone.CHEST)).translate(0, -WAIST_Y / 16f, 0);
         Vector3f at = new Vector3f(head.pivotX / 16f, head.pivotY / 16f, head.pivotZ / 16f);
         Vector3f moved = b.transformPosition(new Vector3f(at));
+        // The body tipped one way and the head held another: one edge of the head would lift off the shoulders. It settles
+        // down into them by as much as that opens (only for the body's own tip: looking up and down is left as it is).
+        Vector3f down = b.transformDirection(new Vector3f(0, 1, 0));
+        Quaternionf turn = new Quaternionf().rotationZYX(head.roll, head.yaw, head.pitch);
+        float apart = new Vector3f(down).cross(turn.transform(new Vector3f(0, 1, 0))).length(), tipped = (float) Math.sqrt(Math.max(0, 1 - down.y * down.y));
+        float sink = Math.min(2.4f, 4 * Math.min(apart, tipped)) / 16f * (1 - Math.min(1, p.headFollow));
+        moved.add(down.mul(sink));
         m.translate(moved.x - at.x, moved.y - at.y, moved.z - at.z);
         // Turning over (a flip, a roll, a needle): the head goes over with the body, not left upright.
         // Only its pitch and roll: its own turn is still where the player looks.

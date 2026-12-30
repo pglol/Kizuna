@@ -67,6 +67,10 @@ public final class Fluid {
         write(out, b, a.slerp(t, w), np, ny, nr);
     }
 
+    private static boolean leg(Bone b) {
+        return b == Bone.RIGHT_LEG || b == Bone.LEFT_LEG || b == Bone.RIGHT_SHIN || b == Bone.LEFT_SHIN;
+    }
+
     /** Elbows and knees: they only bend one way, so they're just their bend. */
     static boolean hinge(Bone b) {
         return b == Bone.RIGHT_FOREARM || b == Bone.LEFT_FOREARM || b == Bone.RIGHT_SHIN || b == Bone.LEFT_SHIN;
@@ -94,7 +98,7 @@ public final class Fluid {
     private static final float BEND_MIN = -2, BEND_MAX = 155;
     /** A turn this big in one frame is always a join, however fast the bone was going (no swing is that fast). */
     private static final float JUMP_ALWAYS = 60;
-    private static final float JUMP = 12, JUMP_HINGE = 16, JUMP_MOVE = 1.6f, JUMP_ROOT = 30, JUMP_HEAD = 60; // (the body spins fast in a spinning kick: a bigger turn a frame is still motion)
+    private static final float JUMP = 12, JUMP_HINGE = 16, JUMP_MOVE = 1.6f, JUMP_ROOT = 30, JUMP_HEAD = 60, JUMP_STRIDE = 45; // (the body spins fast in a spinning kick: a bigger turn a frame is still motion)
 
     /** The rate the limits above were set at (frames a second): on a slower frame everything turns further. */
     private static final float JUMP_FPS = 120;
@@ -113,6 +117,13 @@ public final class Fluid {
         STRIKING.put(id, new Strike(upper, lower, age, contact));
     }
 
+    /** The bodies whose legs are in a stride this frame: a foot coming down turns a leg as sharply as a cut would, and isn't one. */
+    private static final java.util.Set<Integer> STRIDING = new java.util.HashSet<>();
+
+    public static void striding(int id) {
+        STRIDING.add(id);
+    }
+
     private record Strike(Bone upper, Bone lower, float age, float contact) { }
 
     private static final class Last {
@@ -124,7 +135,7 @@ public final class Fluid {
         /** How far each bone was drawn moving the frame before (degrees): a fast swing isn't a join. */
         final float[] lastStep = new float[LIMBS.length];
         long at;
-        boolean primed;
+        boolean primed, strode;
         /** How long the strike drawn last frame had been going (-1: none). */
         float strikeAge = -1;
 
@@ -162,6 +173,9 @@ public final class Fluid {
         // each: held to the same limits, every kick at 30 was taken for a cut and flattened.
         float slow = MathHelper.clamp(dt * JUMP_FPS, 1, 3);
         Strike strike = STRIKING.remove(id);
+        // (In a stride, and the frame before too: getting into one still joins.)
+        boolean strides = STRIDING.remove(id), stride = strides && l.strode;
+        l.strode = strides;
         // One strike taking over from another, or cut off: always a join, however small. A kick's lean is less than a
         // spinning kick turns in a frame, so by the limits alone the body stood bolt upright between two kicks; this
         // way it rolls out of the one straight into the next.
@@ -177,7 +191,7 @@ public final class Fluid {
                 float step = fresh ? 0 : Math.abs(t - l.bendT[i]);
                 if (fresh) {
                     l.bendOff[i] = l.bendVel[i] = 0;
-                } else if (next || join(step, JUMP_HINGE * slow, l.lastStep[i], slow)) {
+                } else if (next || join(step, (stride && leg(b) ? JUMP_STRIDE : JUMP_HINGE) * slow, l.lastStep[i], slow)) {
                     l.bendOff[i] = l.bendShown[i] - t; // carry on from where it was drawn
                 }
                 float was = l.bendShown[i];
@@ -203,7 +217,7 @@ public final class Fluid {
             } else {
                 Quaternionf was = l.target[i];
                 float jump = (float) Math.toDegrees(2 * Math.acos(MathHelper.clamp(Math.abs(was.dot(q)), 0, 1)));
-                if (next || join(jump, (b == Bone.ROOT ? JUMP_ROOT : b == Bone.HEAD ? JUMP_HEAD : JUMP) * slow, l.lastStep[i], slow)) {
+                if (next || join(jump, (b == Bone.ROOT ? JUMP_ROOT : b == Bone.HEAD ? JUMP_HEAD : stride && leg(b) ? JUMP_STRIDE : JUMP) * slow, l.lastStep[i], slow)) {
                     // A join: the offset that keeps the body where it was drawn, to be worked off from here.
                     Quaternionf o = new Quaternionf(l.shown[i]).mul(new Quaternionf(q).conjugate());
                     if (o.w < 0) o.mul(-1);
@@ -229,7 +243,7 @@ public final class Fluid {
             float t = out.offset[a] + want.get(a);
             if (fresh) l.moveOff[a] = l.moveVel[a] = 0;
             else {
-                if (next || Math.abs(t - l.moveT[a]) > JUMP_MOVE * slow) l.moveOff[a] = l.moveShown[a] - t;
+                if (next || Math.abs(t - l.moveT[a]) > (stride ? 3 : 1) * JUMP_MOVE * slow) l.moveOff[a] = l.moveShown[a] - t;
                 float[] xv = spring(l.moveOff[a], l.moveVel[a], settle, dt);
                 l.moveOff[a] = xv[0];
                 l.moveVel[a] = xv[1];

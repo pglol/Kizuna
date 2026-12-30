@@ -22,7 +22,7 @@
     "FightInputMixin",
     "LookMixin",
     "GravityMixin",
-    "CameraMixin", "FocusMixin",
+    "CameraMixin", "ViewBobMixin", "FocusMixin",
     "NametagMixin",
     "CrouchToggleMixin",
     "HurtTintMixin", "MobHitMixin",

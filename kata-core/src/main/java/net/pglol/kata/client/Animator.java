@@ -82,7 +82,7 @@ public final class Animator {
         double fallSpeed;
         float land, run, fast, crouch, air, gaitW;
         /** Squared up to someone (0..1), and how far the hips are turned to walk off to a side (degrees). */
-        float square, hips;
+        float square, hips, stepping;
         // Hanging: the body as a pendulum under the hands (radians, radians per second).
         float dp, dr, vp, vr, hvR, accR;
         // ...and the legs swinging from the hips a beat behind it (relative to the body).
@@ -301,6 +301,9 @@ public final class Animator {
 
         motion(p, td, s, dt);
         Pose want = target(p, td, s, dt);
+        Parkour.View cv = Parkour.view(p);
+        if (cv.mode() == Parkour.Mode.NONE || cv.mode() == Parkour.Mode.VAULT && (cv.side() == Parkour.VAULT_LEAP || cv.side() == Parkour.VAULT_LEAP_L))
+            Charge.pose(p, want, (float) Math.hypot(s.fwd, s.side), s.leadRight, cv.mode() == Parkour.Mode.NONE);
         Pose overlay = PoseStore.of(p);
         if (overlay != null) add(want, overlay);
         // Fighting: the guard comes up through the springs like any pose.
@@ -340,6 +343,13 @@ public final class Animator {
                 s.offVel[a] += acc * h;
                 s.off[a] += s.offVel[a] * h;
             }
+        }
+        // Walking and running, the legs are exactly where the stride has them: smoothed, the planted foot would lag, and slide.
+        float exact = s.stepping * s.gaitW * (1 - s.air);
+        if (exact > 0.01f) {
+            if (exact > 0.8f) Fluid.striding(p.getId());
+            for (Bone b : new Bone[] {Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN}) s.ang[b.ordinal()][0] = MathHelper.lerp(exact, s.ang[b.ordinal()][0], want.get(b, 0));
+            s.off[1] = MathHelper.lerp(exact, s.off[1], want.offset[1]);
         }
         for (Bone b : Bone.values()) for (int a = 0; a < 3; a++) s.shown.set(b, a, s.ang[b.ordinal()][a]);
         System.arraycopy(s.off, 0, s.shown.offset, 0, 3);
@@ -851,7 +861,7 @@ public final class Animator {
         int id = p.getId();
         float sinkWas = out.offset[1];
         float speed = MathHelper.clamp(p.limbAnimator.getSpeed(td) * 1.6f, 0, 1);
-        float phase = p.limbAnimator.getPos(td) * 0.6662f;
+        float phase = Cadence.phase(p, td);
         float c = MathHelper.cos(phase), sn = MathHelper.sin(phase);
         float hl = Fight.hurt(id, 0), hr = Fight.hurt(id, 1);
         boolean lBad = (m & 1) != 0, rBad = (m & 2) != 0;
@@ -1054,7 +1064,6 @@ public final class Animator {
         boolean special = p.hasVehicle() || p.isFallFlying() || p.isSwimming() || (p.isInSwimmingPose() && !net.pglol.kata.KataNet.sliding(p)) || p.getAbilities().flying;
         o.gait = !special;
 
-        float limb = p.limbAnimator.getPos(td);
         float speed = MathHelper.clamp(p.limbAnimator.getSpeed(td), 0, 1.2f);
         s.gaitW = approach(s.gaitW, special ? 0 : Math.min(1, speed), dt * 6);
         // In the air the stride stops and the jump pose takes over (quick in, so it reads on take-off).
@@ -1117,11 +1126,13 @@ public final class Animator {
         sideK *= s.square;
 
         boolean free = !special && !p.isTouchingWater() && Parkour.view(p).mode() == Parkour.Mode.NONE;
-        if (s.dig.show < 0.05f && s.dig.slam <= 0) s.dig.right = MathHelper.cos(limb * 0.6662f) < 0; // (whichever foot's in front digs in)
+        if (s.dig.show < 0.05f && s.dig.slam <= 0) s.dig.right = MathHelper.cos(Cadence.phase(p, td)) < 0; // (whichever foot's in front digs in)
         MoveForm.dig(s.dig, dt, mv, ground, free && !Fight.engagedOf(p), md == Move.Mode.RUN, (float) Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) * 20);
 
         // ---- Gait ----
-        float phase = limb * 0.6662f;
+        // (Squared up to someone the feet stay as quick as they were: that's footwork, not a run.)
+        float rate = MathHelper.lerp(s.square * (1 - run), MathHelper.lerp(run, MathHelper.lerp(fast, Cadence.WALK, Cadence.FAST), Cadence.run(mv)), 1);
+        float phase = Cadence.phase(p, td, rate);
         float c = MathHelper.cos(phase), sn = MathHelper.sin(phase);
         // Your footsteps: each time a foot comes down in the stride as drawn (heel strike, the leg at the
         // front of its swing), not Minecraft's own count of distance.
@@ -1205,7 +1216,7 @@ public final class Animator {
         o.set(Bone.CHEST, Pose.ROLL, w * sn * (1.2f + 2.8f * fast + 4.5f * run));
         o.set(Bone.HEAD, Pose.ROLL, -w * sn * run * 3);
         // Pushing forward: shoulders hunched over it.
-        o.set(Bone.CHEST, Pose.PITCH, w * (5 * fast + 16 * run));
+        o.set(Bone.CHEST, Pose.PITCH, w * (5 * fast + 10 * run));
 
         // Side-stepping is the whole body: the hips carried over the planted foot and on to the next, the
         // body dipping as the feet close, leaning into the way it's going (the shoulders kept nearer
@@ -1223,14 +1234,14 @@ public final class Animator {
             add(o, leadArm, Pose.PITCH, -sideAbs * 12);
         }
         // Momentum: lean with speed and into speeding up, back when stopping or backpedalling; bank into turns.
-        float lean = w * (1.5f + 5 * fast + 17 * run) - backK * w * 5 + MathHelper.clamp(s.accFwd * 0.7f, -5, 5 + 6 * run);
+        float lean = w * (1.5f + 5 * fast + 13 * run) - backK * w * 5 + MathHelper.clamp(s.accFwd * 0.7f, -5, 5 + 3 * run);
         o.set(Bone.ROOT, Pose.PITCH, lean);
         // Strafing leans into the way they're going (more as they set off), turning banks into the turn.
         float bank = -11 * (float) Math.tanh(s.turning / 130) * w * (0.4f + 0.6f * run) + turned * w * 5 + MathHelper.clamp(s.accSide * 0.4f, -3, 3);
         add(o, Bone.ROOT, Pose.ROLL, bank);
         // The shoulders go into it first and furthest: the inside one dropped, the outside one coming round; the eyes stay level.
         // The inside shoulder tucks down and in, elbow to the ribs; an ordinary turn already shows it, a hard one hardly goes further.
-        float dip = (30 * (float) Math.tanh(s.turning / 95) - sideK * 12 * run) * w * (0.3f + 0.2f * fast + 0.7f * run) * (1 - 0.5f * sideAbs);
+        float dip = (17 * (float) Math.tanh(s.turning / 95) - sideK * 8 * run) * w * (0.3f + 0.2f * fast + 0.7f * run) * (1 - 0.5f * sideAbs);
         add(o, Bone.CHEST, Pose.ROLL, -dip);
         add(o, Bone.CHEST, Pose.YAW, dip * 0.75f);
         add(o, Bone.CHEST, Pose.PITCH, Math.abs(dip) * 0.2f);
@@ -1243,7 +1254,10 @@ public final class Animator {
         add(o, Bone.CHEST, Pose.YAW, -s.hips * 0.62f * w);
         // The sprint's own stride, and digging in to stop or turn round.
         float[] knees = {rKnee, lKnee};
-        MoveForm.run(o, phase, run * w * (1 - sideAbs) * (1 - backK) * (1 - s.crouch), knees, Look.of(p, Look.RUN));
+        float strides = rate * speed * 20 * 0.6662f / (MathHelper.PI * 2); // (a second)
+        s.stepping = (1 - s.square * (1 - run)) * (1 - backK) * (1 - s.crouch);
+        MoveForm.walk(o, phase, (1 - run) * w * s.stepping, knees, mv, strides);
+        MoveForm.run(o, phase, run * w * (1 - sideAbs) * (1 - backK) * (1 - s.crouch), knees, Look.of(p, Look.RUN), mv, strides);
         rKnee = knees[0];
         lKnee = knees[1];
 

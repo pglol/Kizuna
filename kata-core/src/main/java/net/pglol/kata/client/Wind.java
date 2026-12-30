@@ -56,6 +56,13 @@ public final class Wind {
         if (n != null) ring(e.getPos().add(0, 0.7, 0).subtract(n.multiply(0.24)), n, go);
     }
 
+    /** Sprung up off the ground: a few drawn up after the body, and the air kicked out flat round the feet. */
+    static void spring(Entity e, Vec3d go, float much) {
+        int n = 2 + Math.round(3 * much);
+        for (int i = 0; i < n; i++) stream(e, go.normalize(), i / (float) n, r(0.2f, 0.36f), r(0.35f, 0.55f), i % 2 == 0 ? 0.045f : 0.028f, r(0.25f, 0.42f), 0.15f, r(1, 3), 0);
+        if (much > 0.5f) ring(e.getPos().add(0, 0.12, 0), new Vec3d(0, 1, 0), Vec3d.ZERO);
+    }
+
     /** A quick one along the ground: a few flat strands off the body's edges, gone almost at once. */
     static void dash(Entity e, Vec3d go) {
         for (int i = 0; i < 6; i++) stream(e, go.normalize(), i / 6f, r(0.14f, 0.24f), r(0.26f, 0.42f), i % 2 == 0 ? 0.05f : 0.032f, r(0.3f, 0.5f), 0.1f, r(1, 2.5f), 0);
@@ -132,7 +139,8 @@ public final class Wind {
 
     /** Air knocked out along a wall: arcs of a ring opening, each a different length, a little of the launch in them. */
     private static void ring(Vec3d c, Vec3d n, Vec3d go) {
-        Vec3d u = new Vec3d(-n.z, 0, n.x), v = new Vec3d(0, 1, 0);
+        boolean flat = Math.abs(n.y) > 0.9;
+        Vec3d u = flat ? new Vec3d(1, 0, 0) : new Vec3d(-n.z, 0, n.x), v = flat ? new Vec3d(0, 0, 1) : new Vec3d(0, 1, 0);
         long now = System.nanoTime();
         for (int k = 0; k < 6; k++) {
             Strand s = new Strand();

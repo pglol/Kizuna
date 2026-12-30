@@ -228,7 +228,7 @@ public final class Rigging {
         if (cooldown > 0) cooldown--;
         boolean free = p.getAbilities().flying || p.isSpectator() || p.hasVehicle() || p.isTouchingWater() || p.isFallFlying() || p.isDead()
             || Parkour.view(p).mode() == Parkour.Mode.RAGDOLL || Parkour.splatted() || Grip.involved()
-            || (mode == Mode.NONE && Parkour.view(p).mode() != Parkour.Mode.NONE && Parkour.view(p).mode() != Parkour.Mode.LAND) || Meditate.local;
+            || (mode == Mode.NONE && !Parkour.leapingOut() && Parkour.view(p).mode() != Parkour.Mode.NONE && Parkour.view(p).mode() != Parkour.Mode.LAND) || Meditate.local;
         if (free) {
             if (mode != Mode.NONE) leave(p, Vec3d.ZERO);
             return false;
