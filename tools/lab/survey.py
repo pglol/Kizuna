@@ -1,7 +1,7 @@
 """Measures the town as it's built: reads the world's own files, and says how much room there is, block by block.
 python survey.py [world] [out.png]"""
 import sys, zlib, gzip, struct, pathlib, numpy as np, cv2
-MIN, P, R, LOT, G, N = -206, 100, 13, 87, 64, 413
+MIN, P, R, LOT, G, N = -260, 124, 25, 99, 64, 521
 WORLD = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path.home() / 'kata-lab/server/town/dimensions/kata_core/town'
 Y0, YN = 60, 144
 

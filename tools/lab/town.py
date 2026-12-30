@@ -40,12 +40,12 @@ def stand(a):
     say('tag @e[tag=kata_ally] add star', D + 'tp @e[tag=star] -43.5 64 0.5', 'execute as LabA at LabA run kata crew tetsu 4 1 @e[tag=star,limit=1]'); a.wait(16); clean()
 def walk(a):
     """Down the pavement past the school and the shops."""
-    go(20, 64.5, 5.5, -90); a.wait(9); a.down('w'); a.wait(9); a.up('w'); a.wait(1)
+    go(26, 64.5, 10.5, -90); a.wait(9); a.down('w'); a.wait(9); a.up('w'); a.wait(1)
 def yard(a):
-    go(-43.5, 64, -46, -20); a.wait(2.5); a.down('w'); a.wait(1.2); a.up('w'); a.wait(2)
+    go(-55.5, 64, -58, -20); a.wait(2.5); a.down('w'); a.wait(1.2); a.up('w'); a.wait(2)
 def talk(a):
     """Up to the Budokan's steward, and a word."""
-    go(-52.5, 64.5, 3.4, 0, 0); a.wait(3); a.tap('f', then=2.6); a.tap('1', then=0.2); a.wait(3); a.tap('1', then=1)
+    go(-64.5, 64.5, 8.4, 0, 0); a.wait(3); a.tap('f', then=2.6); a.tap('1', then=0.2); a.wait(3); a.tap('1', then=1)
 def cover(a):
     """Back to a wall in the street: along it, at its end, leaning out, along to the other end, then a low one."""
     camera(2.4, 1.0, -1.9); a.wait(2)  # (a reload holds the server up a moment)
@@ -86,7 +86,7 @@ def hurled(a):
 def budokan(a):
     """Round the Budokan, floating (on foot the mat opens its menu): lobby, over the mat, mat level, the stands, the way in."""
     say('gamemode spectator LabA')
-    for x, y, z, yaw, pitch in ((-50, 67, 80, 180, 5), (-50, 74, 66, 180, 35), (-50, 66, 60, 180, 5), (-68, 74, 50, -90, 25), (-50, 66, 40, 0, 5), (-42, 66, 78, 120, 5)):
+    for x, y, z, yaw, pitch in ((-62, 67, 92, 180, 5), (-62, 74, 78, 180, 35), (-62, 66, 72, 180, 5), (-80, 74, 62, -90, 25), (-62, 66, 52, 0, 5), (-54, 66, 90, 120, 5)):
         go(x, y, z, yaw, pitch); a.wait(1.7)
     say('gamemode adventure LabA')
 def bout(a, card=None, most=27):
@@ -94,7 +94,7 @@ def bout(a, card=None, most=27):
     def on(fx, fy):
         x, y, w, h = a.rect(); play.u.SetCursorPos(int(x + w * fx), int(y + h * fy)); a.wait(0.15); a.tap('left', then=0.35)
     log = lab.LAB / 'server' / 'out.log'; over = lambda: log.read_text(errors='ignore').count('Bout on budokan')
-    camera(-6, 4.5, 6); go(-49.5, 66, 55, 180, 8); a.wait(2.0); a.tap('v'); a.wait(2.0)
+    camera(-6, 4.5, 6); go(-61.5, 66, 67, 180, 8); a.wait(2.0); a.tap('v'); a.wait(2.0)
     if card: a.wait(0.8); on(*card)
     on(0.558, 0.667); on(0.5, 0.915); a.wait(2.6); a.tap('v'); a.wait(3.2)
     t, had = time.time(), over()
@@ -111,12 +111,12 @@ def mash(a, secs):
     t = time.time()
     while time.time() - t < secs: a.down('w'); a.wait(0.12); a.up('w'); click(a, then=0.22)
     a.release()
-def onmat(a): say('gamemode adventure LabA', 'kata dummies clear'); go(-49.5, 66, 54, 180, 8); a.wait(1.8); a.tap('v'); a.wait(2.4)
+def onmat(a): say('gamemode adventure LabA', 'kata dummies clear'); go(-61.5, 66, 66, 180, 8); a.wait(1.8); a.tap('v'); a.wait(2.4)
 def survive(a):
     """Survival on the Budokan's mat, both of them in it: only LabA fights."""
     b = OTHER[0]; camera(-6, 5, 6); onmat(a); at(a, .795, .447); MARKS.append(('card', time.time())); at(a, .5, .839)
     say('gamemode adventure LabB', D + 'tp LabB -46 66 52 180 5'); a.wait(9); MARKS.append(('gathered', time.time())); a.wait(3.5); MARKS.append(('fight', time.time())); mash(a, 40)
-    MARKS.append(('left', time.time())); a.wait(0.5); say('execute as LabA run tapout', 'execute as LabB run tapout'); a.wait(7); say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); go(-50, 66, 78); a.wait(2)
+    MARKS.append(('left', time.time())); a.wait(0.5); say('execute as LabA run tapout', 'execute as LabB run tapout'); a.wait(7); say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); go(-62, 66, 90); a.wait(2)
 def teams(a):
     """A custom game: best of three, LabB steps on, slides over to LabA's side; two bots against them."""
     b = OTHER[0]; onmat(a); at(a, .598, .447); at(a, .5, .619); MARKS.append(('card', time.time())); a.wait(0.8); at(a, .5, .839); a.wait(0.8)
@@ -124,7 +124,7 @@ def teams(a):
     a.wait(2); MARKS.append(('ready', time.time())); a.tap(LOCK); a.wait(3.4); MARKS.append(('fight', time.time())); a.wait(0.8)
     # (at LabB, their own side, close: the lock key, and nothing to take)
     a.tap(LOCK); say('execute at LabB run tp LabA ~ ~ ~2 180 5'); a.wait(0.3); MARKS.append(('mate', time.time())); a.tap(LOCK); a.wait(1); a.tap(LOCK); mash(a, 18); MARKS.append(('end', time.time())); a.wait(1); say('execute as LabA run tapout', 'execute as LabB run tapout'); a.wait(2.2); MARKS.append(('over', time.time())); a.wait(4.8); a.tap(LOCK); a.wait(1)
-    say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); go(-50, 66, 78); a.wait(2)
+    say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB'); go(-62, 66, 90); a.wait(2)
 LOCK = 'r'
 def ungiven(a):
     """What an op gives and takes: V held with nothing given, given (out), taken while it's out, V tapped (a bow)."""
@@ -257,8 +257,8 @@ def focus(a):
     MARKS.append(('range', time.time())); a.tap('side', then=2.4); a.turn(50, 0, 1.0); a.turn(-100, 0, 1.6); a.wait(2.6)
     MARKS.append(('held', time.time())); a.down('side'); a.wait(2.2); a.tap('v', s=0.4, then=0); a.wait(2); a.up('side'); a.wait(2.5); a.tap('v', s=0.4, then=0); a.wait(4)
     say(D + 'fill -36 64 -4 -36 67 1 minecraft:air', D + 'setblock -39 64 4 minecraft:air', 'kata dummies clear', D + 'kill @e[type=item]', D + 'kill @e[type=kata_core:dummy,x=-39,y=60,z=-5,dx=8,dy=10,dz=10]')
-    go(CX + 22.5, 84, CZ + 14.3, -83, 10); a.wait(3.5); MARKS.append(('roof', time.time())); a.tap('side', then=1.8); a.down('w'); a.wait(1.75); a.release(); a.wait(3.5)
-    go(-43.5, 64, -44, 180, 2); a.wait(4); MARKS.append(('street', time.time())); a.tap('side', then=2.2); a.turn(80, 0, 1.6); a.wait(2.5); camera()
+    go(cx(22.5), 84, cz(14.3), -83, 10); a.wait(3.5); MARKS.append(('roof', time.time())); a.tap('side', then=1.8); a.down('w'); a.wait(1.75); a.release(); a.wait(3.5)
+    go(-55.5, 64, -56, 180, 2); a.wait(4); MARKS.append(('street', time.time())); a.tap('side', then=2.2); a.turn(80, 0, 1.6); a.wait(2.5); camera()
 def opening(a):
     """Every aura let out and put away again in Focus, on the pavement by a lamp."""
     go(-43.4, 64, 0.5, -60, 6); a.wait(3); camera(1.5, 0.3, 3.0); a.wait(0.5)
@@ -330,6 +330,23 @@ def guards(a):
     MARKS.append(('trade', time.time()))
     for _ in range(40): click(a, then=0.28)
     camera()
+def space(a):
+    """The town for its room: from high up, then down each kind of street at eye height, on the pavement and over the road (GRID: pitch and street width, as Town has them)."""
+    p, r = map(int, (os.environ.get('GRID') or '124 25').split()); lo = -((4 * p + r) // 2); X = lambda i, d=0: lo + r + i * p + d; m = r // 2
+    say('gamemode spectator LabA')
+    for name, x, y, z, yaw, pitch in (
+        ('above', 0, 235, 175, 180, 52), ('north', X(1, 43), 130, X(0, 150), 180, 48), ('homes', X(0, 43), 112, X(3, 40), 180, 62), ('shops', X(2, 43), 112, X(2, 118), 180, 50),
+        ('crossing', X(1) - m, 74, X(1, -m) + 22, 180, 20), ('pavement', X(2, 5), 65.7, X(1) - 3, 90, 2), ('home street', X(0, 87) + 3, 65.7, X(2, 70), 180, 0), ('home road', X(0, 87) + m, 65.5, X(2, 80), 180, 0),
+        ('downtown', X(0, 30), 65.7, X(0, 87) + 3, -140, -6), ('tower square', X(0, 28), 65.7, X(0, 45), -20, -8), ('shop street', X(2) - 3, 65.7, X(2, 75), 180, 0), ('old centre', X(2, 40), 65.7, X(0) - 3, 90, 0),
+        ('alley', X(2, 4), 65.7, X(0, 20), -90, 0), ('school', X(1, 50), 65.7, X(1, 45), 180, -6)):
+        go(x + .5, y, z + .5, yaw, pitch); a.wait(2.4 if y > 100 else 1.8); MARKS.append((name.replace(' ', '_'), time.time())); a.wait(.5)
+    say('gamemode adventure LabA'); go(*STREET)
+def stroll(a):
+    """At a run down the pavement: past the school's gate, along the shops, up the old centre's front, and down the arcade."""
+    say('execute as LabA run story skip'); a.wait(1.5); camera(2.6, 1.5, 3.2)
+    for name, x, z, yaw in (('gate', -22, -10.2, 90), ('shops', 40, 10.2, -90), ('front', 111, cz(0) - 1.7, 90), ('arcade', 108, cz(42) + 1.5, 90), ('lane', cx(51) + 1.5, cz(2), 0)):
+        go(x, 64.6, z, yaw, 3); a.wait(1.2); bring((x, 64.6, z)); a.enter(); a.wait(.3); MARKS.append((name, time.time())); a.down('w', 'shift'); a.wait(4.6); a.release(); a.wait(.5)
+    camera(); go(*STREET)
 def mashed(a):
     """The dodge key mashed with nothing coming (how many go?), then blow after blow into a good one: how often is LabA left open?"""
     say('kata dummies clear'); go(-43.4, 64, 0.5, -90, 6); a.wait(.8); f = max((lab.LAB / 'LabA/kata_trace').glob('anom*'), key=lambda x: x.stat().st_mtime).open(errors='ignore'); f.seek(0, 2); t = time.time(); MARKS.append(('mashed', t))
@@ -371,7 +388,7 @@ def slipped(a):
     print('dodges', n, 'slipped', len(slips), got, 'hit in all', sum(w.startswith('HIT') and '(you)' in w for _, w in log), flush=True); camera()
 def sense(a):
     """A burst in the school yard, by the ones who stand about there: they stop, look, and back away; and once let go of, there's no more of it."""
-    go(-66.5, 64, -56.5, -60, 6); a.wait(4); camera(-2.5, 1.4, 6.5); a.wait(1.5); a.type('/aura void'); a.type('/aura violet'); a.wait(0.3); MARKS.append(('sense', time.time()))
+    go(-78.5, 64, -68.5, -60, 6); a.wait(4); camera(-2.5, 1.4, 6.5); a.wait(1.5); a.type('/aura void'); a.type('/aura violet'); a.wait(0.3); MARKS.append(('sense', time.time()))
     a.down('v'); a.wait(1.0); a.down('shift'); a.wait(3.5); a.up('shift'); a.up('v'); a.wait(2.5); camera()
 def bow(a):
     """A bow, seen from the front."""
@@ -465,17 +482,21 @@ def drops(a):
     camera(); go(*STREET); say(*[D + c for c in ('fill -50 105 -40 -34 105 -40 air', 'fill -42 101 -20 -42 112 -20 air')])
 VIEWS = [(100, 112, -90, 130, 25), (0, 95, -92, 180, 20), (50, 118, -100, 180, 35), (0, 66, -100, 180, -10), (88, 66, -150.5, 90, -5), (48, 66, -150.5, 90, -5), (50, 66, -199, 0, -15), (86, 93.5, -178, 90, 12),
     (56, 90, -186, 90, 15), (32, 86, -170, 180, 5), (31, 86, -168, 200, 20), (12, 82, -139, 90, 5), (-14, 82, -122, 0, 0), (-45, 100, -110, 270, 30), (84, 88.6, -189, 0, 15), (33, 66, -174, 270, 0)]
+def moved(v):
+    """A place noted down when the grid was 100 (13 of street), where it is now it's 124 (25)."""
+    def m(c): i, o = divmod(c + 206, 100); return -260 + 124 * i + (o * 25 / 13 if o < 13 else 25 + (o - 13) * 99 / 87)
+    return (m(v[0]), v[1], m(v[2]), *v[3:])
 def city(a):
     """Round the new blocks, one look after another (spectating)."""
     say('gamemode spectator LabA'); a.wait(0.3)
-    for v in VIEWS: go(*v); a.wait(1.5)
+    for v in VIEWS: go(*moved(v)); a.wait(1.5)
     say('gamemode survival LabA'); go(*STREET)
 # Every way up and over that TownWays lays, one look each.
 WAYS = [(-85, 112, -92, 135, 25), (-99, 66, -118, 110, -5), (-98, 88, -92, 180, 5), (104, 98, -118, 180, 12), (-99, 70, -124, 180, 0), (100, 69, -40, 180, 0), (-170, 70, -99, 90, 0), (55, 70, -99, 90, 0), (-98, 66, -187, -90, 0), (-86, 65, -188.5, 80, -35), (-74, 190, -172, 135, 25),
         (-18, 74, 3, 33, 5), (193, 74, -159, 129, 5), (167, 72, -57, 129, 5), (121, 71, 59, -129, 5), (-1, 71, -73, -129, 0), (-101, 73, -39, -129, 5), (-145, 74, -125, 143, 5), (-82, 67, -173, -90, 10), (-116, 66, -121, 100, 0), (-60, 150, -60, 140, 25)]
 def ways(a):
     say('gamemode spectator LabA'); a.wait(0.3)
-    for v in WAYS: go(*v); a.wait(1.4)
+    for v in WAYS: go(*moved(v)); a.wait(1.4)
     say('gamemode survival LabA'); go(*STREET)
 # Your Look, as a player would go through it: MENU is where to click, in the window's own pixels ("x,y x,y ...").
 def menu(a):
@@ -499,19 +520,23 @@ def climbs(a):
     def up(name, frm, yaw, there, most, then=()):
         go(*frm, yaw, 0); a.wait(1.2); bring(frm); past(a, lambda p: abs(p[0] - frm[0]) + abs(p[2] - frm[2]) < 1.5, 2); MARKS.append((name, time.time())); a.tap('f', then=.4) if then else None; a.down('w'); ok = past(a, there, most); a.release(); a.wait(.5); j = where(); print(name, 'OK' if ok and there(j) else 'MISSED', [round(v, 1) for v in j], flush=True)
     only = os.environ.get('CLIMBS', '').split(); r = lambda n: not only or n in only
-    if r('gym'): up('gym', (10.5, 64, -82.5), -90, lambda p: p[1] > 74.9 and p[0] > 11, 9)
-    if r('hut'): up('hut', (-158.5, 96, -187.5), 90, lambda p: p[1] > 103.9 and p[0] < -160.2, 8)
-    if r('plant'): up('plant', (-163.2, 64, -186.5), -90, lambda p: p[0] > -160, 4, True)
-    if r('scaffold'): up('scaffold', (-133.5, 64, -116.5), -90, lambda p: p[1] > 67.9 and p[0] > -133, 5)
-    if r('hoist'): up('hoist', (-109.5, 96, -129.5), -90, lambda p: p[1] > 103.9, 8)
-    if r('steel'): up('steel', (-124.5, 84, -126.5), 90, lambda p: p[1] > 87.9 and p[0] < -125, 5)
-    if r('bridge'): leg(a, 'bridge', (-115, 64, -136.5), -90, [], lambda p: p[0] > -95 and p[1] > 68.9, 6)
+    if r('gym'): up('gym', (6.5, 64, -94.5), -90, lambda p: p[1] > 74.9 and p[0] > 7, 9)
+    if r('hut'): up('hut', (-194.5, 96, -229.5), 90, lambda p: p[1] > 103.9 and p[0] < -196.2, 8)
+    if r('plant'): up('plant', (-199.2, 64, -228.5), -90, lambda p: p[0] > -196, 4, True)
+    if r('scaffold'): up('scaffold', (-163.5, 64, -146.5), -90, lambda p: p[1] > 67.9 and p[0] > -163, 5)
+    if r('hoist'): up('hoist', (-139.5, 96, -159.5), -90, lambda p: p[1] > 103.9, 8)
+    if r('steel'): up('steel', (-154.5, 84, -156.5), 90, lambda p: p[1] > 87.9 and p[0] < -155, 5)
+    if r('bridge'): leg(a, 'bridge', (-146, 64, -168.5), -90, [], lambda p: p[0] > -114 and p[1] > 68.9, 8)
     camera()
 # The other screen brought along to where LabA has gone (a watcher more than a few chunks off loses the camera it rides).
 def bring(at=None):
     x, y, z = at or where() or STREET; say('execute as LabB run spectate', D + f'tp LabB {x} {y + 2} {z + 3}'); time.sleep(2); say(D + 'spectate @e[tag=cam,limit=1] LabB'); time.sleep(.4)
 # The run to school, a roof at a time (x, z of lots as TownCity has them): where from, facing, what's pressed, where it should get to.
-CX, WX, CZ = 7, -93, -193
+LANES = ((15, 18, 3), (33, 37, 3), (50, 53, 3), (68, 72, 3)), ((18, 21, 4), (38, 47, 4), (64, 67, 4))
+def spread(o, lanes): return o + sum(by * min(1, max(0, (o - p) / (q - p))) for p, q, by in lanes)
+def cx(o): return 13 + spread(o, LANES[0])     # the east block of the old centre
+def wx(o): return -111 + spread(o, LANES[0])   # the west one
+def cz(o): return -235 + spread(o, LANES[1])
 def leg(a, name, frm, yaw, keys, there, most=5):
     go(*frm, yaw, 5); a.wait(1.0); past(a, lambda p: abs(p[0] - frm[0]) + abs(p[2] - frm[2]) < 1.5, 2)
     a.down('w', 'shift')
@@ -522,29 +547,29 @@ def leg(a, name, frm, yaw, keys, there, most=5):
 def legs(a, only=None):
     r = lambda n: only is None or n in only
     say('execute as LabA run story'); a.wait(1.6)
-    if r('jump'): leg(a, 'jump', (CX + 78.5, 92, CZ + 14.5), 90, [(lambda p: p[0] < CX + 74.2, 'space', .08)], lambda p: p[0] < CX + 67.5 and 87.5 < p[1] < 89.5)
-    if r('vault'): leg(a, 'vault', (CX + 66.5, 88, CZ + 9.5), 90, [], lambda p: p[0] < CX + 56.5 and p[1] > 87.5)
-    if r('climb'): leg(a, 'climb', (CX + 54.8, 88, CZ + 9.5), 90, [(lambda p: p[0] < CX + 51.8, 'space', .1)], lambda p: p[0] < CX + 49.5 and p[1] > 91.5)
-    if r('slide'): leg(a, 'slide', (CX + 48.5, 92, CZ + 9.5), 90, [(lambda p: p[0] < CX + 46.4, 'ctrl', .7)], lambda p: p[0] < CX + 42.5 and p[1] > 91.5)
-    if r('drop'): leg(a, 'drop', (CX + 42, 92, CZ + 9.5), 90, [(lambda p: p[0] < CX + 38.8, 'space', .08), (lambda p: p[1] < 88.4, 'ctrl', .4)], lambda p: p[0] < CX + 32.5 and 83.5 < p[1] < 85.5)
-    if r('alley'): leg(a, 'alley', (CX + 30, 84, CZ + 6.5), 0, [(lambda p: p[2] > CZ + 17.2, 'space', .08)], lambda p: p[2] > CZ + 22 and p[1] > 83.5)
-    if r('wall'): leg(a, 'wall', (CX + 27.6, 84, CZ + 26.5), -4, [(lambda p: p[2] > CZ + 36.8, 'space', .08)], lambda p: p[2] > CZ + 48 and p[1] > 79.5); a.wait(1.4); print('  rolled to', where(), flush=True)
-    if r('next'): leg(a, 'next', (CX + 24.5, 80, CZ + 55.5), 90, [(lambda p: p[0] < CX + 19.8, 'space', .08)], lambda p: p[0] < CX + 14.8 and p[1] > 79.5)
-    if r('chain'): leg(a, 'chain', (CX + 13, 80, CZ + 55.5), 90, [(lambda p: p[0] < 6.9, 'space', .08), (lambda p: p[0] < -1.4, 'space', .08)], lambda p: p[0] < -5 and p[1] > 79.5)
-    if r('pipe'): leg(a, 'pipe', (WX + 79.5, 80, CZ + 55.5), 0, [(lambda p: p[2] > CZ + 63.2, 'space', .08)], lambda p: p[2] > CZ + 68 and p[1] > 79.5)
-    if r('two'): leg(a, 'two', (WX + 79.5, 80, CZ + 69.5), 0, [(lambda p: p[2] > CZ + 86.3, 'space', .08), (lambda p: p[2] > -99.6, 'space', .08), (lambda p: p[2] > -91.4, 'space', .08)], lambda p: p[2] > -88 and p[1] > 78.5, 6)
-def route(a): go(CX + 78.5, 92, CZ + 14.5, 90, 5); a.wait(1); camera(5, 3, 3); bring(); a.enter(); legs(a, os.environ.get('LEGS', '').split() or None); camera()
+    if r('jump'): leg(a, 'jump', (cx(78.5), 92, cz(14.5)), 90, [(lambda p: p[0] < cx(73) - 1.8, 'space', .08)], lambda p: p[0] < cx(67.5) and 87.5 < p[1] < 89.5)
+    if r('vault'): leg(a, 'vault', (cx(66.5), 88, cz(9.5)), 90, [], lambda p: p[0] < cx(56.5) and p[1] > 87.5)
+    if r('climb'): leg(a, 'climb', (cx(54.8), 88, cz(9.5)), 90, [(lambda p: p[0] < cx(51.8), 'space', .1)], lambda p: p[0] < cx(49.5) and p[1] > 91.5)
+    if r('slide'): leg(a, 'slide', (cx(48.5), 92, cz(9.5)), 90, [(lambda p: p[0] < cx(46.4), 'ctrl', .7)], lambda p: p[0] < cx(42.5) and p[1] > 91.5)
+    if r('drop'): leg(a, 'drop', (cx(42), 92, cz(9.5)), 90, [(lambda p: p[0] < cx(38) - 2.2, 'space', .08), (lambda p: p[1] < 88.4, 'ctrl', .4)], lambda p: p[0] < cx(32.5) and 83.5 < p[1] < 85.5)
+    if r('alley'): leg(a, 'alley', (cx(30), 84, cz(6.5)), 0, [(lambda p: p[2] > cz(17) + 2.2, 'space', .08)], lambda p: p[2] > cz(22) and p[1] > 83.5)
+    if r('wall'): leg(a, 'wall', (cx(27.6), 84, cz(26.5)), -4, [(lambda p: p[2] > cz(37) + 1.8, 'space', .08)], lambda p: p[2] > cz(48) and p[1] > 79.5); a.wait(1.4); print('  rolled to', where(), flush=True)
+    if r('next'): leg(a, 'next', (cx(24.5), 80, cz(55.5)), 90, [(lambda p: p[0] < cx(19) - 1.2, 'space', .08)], lambda p: p[0] < cx(14.8) and p[1] > 79.5)
+    if r('chain'): leg(a, 'chain', (cx(13), 80, cz(55.5)), 90, [(lambda p: p[0] < 6.9, 'space', .08), (lambda p: p[0] < -1.4, 'space', .08)], lambda p: p[0] < -5 and p[1] > 79.5)
+    if r('pipe'): leg(a, 'pipe', (wx(79.5), 80, cz(55.5)), 0, [(lambda p: p[2] > cz(63) + 2.2, 'space', .08)], lambda p: p[2] > cz(68) and p[1] > 79.5)
+    if r('two'): leg(a, 'two', (wx(79.5), 80, cz(69.5)), 0, [(lambda p: p[2] > -118.7, 'space', .08), (lambda p: p[2] > -111.6, 'space', .08), (lambda p: p[2] > -103.4, 'space', .08)], lambda p: p[2] > -100 and p[1] > 78.5, 6)
+def route(a): go(cx(78.5), 92, cz(14.5), 90, 5); a.wait(1); camera(5, 3, 3); bring(); a.enter(); legs(a, os.environ.get('LEGS', '').split() or None); camera()
 # Home: the room as the story opens, looking about it.
 def home(a):
-    say('execute as LabA run story'); a.wait(1.2); x, y, z = CX + 77.5, 88, CZ + 8
+    say('execute as LabA run story'); a.wait(1.2); x, y, z = cx(77.5), 88, cz(8)
     for yaw in (20, 110, 200, 290): go(x, y, z, yaw, 8); a.wait(1)
 # Every leap a flip: the gap between C1 and C0 over and over, then the drop from A2 to A1.
 def flips(a):
-    go(CX + 24.5, 80, CZ + 55.5, 90, 5); a.wait(1.2); camera(-1, 1, 6); bring(); a.enter(); a.wait(.4); a.type('/kfx flips always'); a.wait(.5)
+    go(cx(24.5), 80, cz(55.5), 90, 5); a.wait(1.2); camera(-1, 1, 6); bring(); a.enter(); a.wait(.4); a.type('/kfx flips always'); a.wait(.5)
     if os.environ.get('LIT'): a.type('/aura ' + os.environ['LIT']); a.tap('v', s=0.4, then=0.8)
-    for n in range(3): leg(a, 'flip%d' % n, (CX + 24.5, 80, CZ + 55.5), 90, [(lambda p: p[0] < CX + 20.6, 'space', .08)], lambda p: p[0] < CX + 14.8 and p[1] > 79.5, 2)
+    for n in range(3): leg(a, 'flip%d' % n, (cx(24.5), 80, cz(55.5)), 90, [(lambda p: p[0] < cx(19) - .4, 'space', .08)], lambda p: p[0] < cx(14.8) and p[1] > 79.5, 2)
     camera(-5, 1, 1)
-    for n in range(3): leg(a, 'wall%d' % n, (CX + 27.9, 84, CZ + 26.5), -2, [(lambda p: p[2] > CZ + 35.6, 'space', .08)], lambda p: p[2] > CZ + 48 and p[1] > 79.5, 3)
+    for n in range(3): leg(a, 'wall%d' % n, (cx(27.9), 84, cz(26.5)), -2, [(lambda p: p[2] > cz(37) + .6, 'space', .08)], lambda p: p[2] > cz(48) and p[1] > 79.5, 3)
     a.type('/kfx flips rare'); camera()
 # Vaults with little or nothing behind them, on a platform of its own in the air (y 120): a wall with floor to 2, 4 and 12 past it, one right on the edge, a rail on the edge.
 def vaults(a):
@@ -588,7 +613,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, space, stroll, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
