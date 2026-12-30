@@ -21,7 +21,7 @@ final class TownWorks {
 
     static void plan(boolean clear) {
         if (clear) {
-            int c0 = Math.floorDiv(-(MAX + 4 + WILD) - 8, 16), c1 = Math.floorDiv(MAX + 4 + WILD + 8, 16);
+            int c0 = Math.floorDiv(FAR0, 16), c1 = Math.floorDiv(FAR1, 16);
             for (int cx = c0; cx <= c1; cx++)
                 for (int cz = c0; cz <= c1; cz++) {
                     int a = cx, b = cz;
@@ -2378,6 +2378,8 @@ final class TownWorks {
 
     /** How far the land runs past the town's edge. */
     static final int WILD = 176;
+    /** The outermost blocks anything's built (or cleared) at. */
+    static final int FAR0 = -(MAX + 4 + WILD) - 8, FAR1 = MAX + 4 + WILD + 8;
 
     private static double hash(int x, int z) {
         long h = x * 341873128712L + z * 132897987541L + 0x9E3779B97F4A7C15L;

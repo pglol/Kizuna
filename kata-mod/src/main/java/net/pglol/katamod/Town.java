@@ -33,6 +33,7 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
 import net.minecraft.text.Text;
@@ -41,6 +42,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.World;
@@ -101,6 +103,7 @@ public final class Town {
             JOBS.clear();
             building = false;
             ready = false;
+            letGo();
             w = null;
             server = null;
         });
@@ -187,6 +190,7 @@ public final class Town {
         ready = false;
         // Whatever's been built by hand is saved first and laid back on top at the end.
         if (clear && TownEdits.count() > 0) TownEdits.export(w);
+        hold();
         TownWorks.plan(clear);
         MinecraftServer srv = server;
         ServerWorld tw = w;
@@ -209,6 +213,7 @@ public final class Town {
     private static void finish() {
         building = false;
         ready = true;
+        letGo();
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(file, String.valueOf(VERSION), StandardCharsets.UTF_8);
@@ -277,8 +282,69 @@ public final class Town {
         }
     }
 
+    // The whole town's chunks are kept loaded while it's built, asked for up front and never waited on: writing into one
+    // that isn't there makes the server stand still until it is, and with a chunk mod (C2ME) that could be for good.
+    // Only as loaded (not ticking), so nothing flows, falls or grows in them meanwhile.
+    private static final ChunkTicketType<ChunkPos> HOLD = ChunkTicketType.create("kata_town_build", java.util.Comparator.comparingLong(ChunkPos::toLong));
+    private static final int HOLD_LEVEL = 0;
+    /** The chunks still to be asked for, those asked for and not in yet, and all that are held. */
+    private static final ArrayDeque<ChunkPos> ASK = new ArrayDeque<>(), COMING = new ArrayDeque<>();
+    private static final ArrayList<ChunkPos> HELD = new ArrayList<>();
+    private static long cameAt, tickedAt;
+
+    private static void hold() {
+        letGo();
+        int c0 = Math.floorDiv(TownWorks.FAR0, 16) - 1, c1 = Math.floorDiv(TownWorks.FAR1, 16) + 1;
+        for (int cx = c0; cx <= c1; cx++) for (int cz = c0; cz <= c1; cz++) ASK.add(new ChunkPos(cx, cz));
+        cameAt = System.nanoTime();
+    }
+
+    private static void letGo() {
+        if (w != null) for (ChunkPos c : HELD) w.getChunkManager().removeTicket(HOLD, c, HOLD_LEVEL, c);
+        HELD.clear();
+        ASK.clear();
+        COMING.clear();
+    }
+
+    /** Every chunk of it is in: asks for a few more each tick, and looks (without waiting) at what's come. */
+    private static boolean held() {
+        if (ASK.isEmpty() && COMING.isEmpty()) return true;
+        var cm = w.getChunkManager();
+        long now = System.nanoTime();
+        for (int n = COMING.size(); n > 0; n--) {
+            ChunkPos c = COMING.poll();
+            if (cm.getWorldChunk(c.x, c.z) != null) cameAt = now;
+            else COMING.add(c);
+        }
+        while (!ASK.isEmpty() && COMING.size() < 256) {
+            ChunkPos c = ASK.poll();
+            cm.addTicket(HOLD, c, HOLD_LEVEL, c);
+            HELD.add(c);
+            COMING.add(c);
+        }
+        if (now - cameAt > 20_000_000_000L && !COMING.isEmpty()) {
+            // Nothing's come for a good while: asked for again.
+            KataCore.LOG.warn("{} chunks of the town are slow to load; asking again", COMING.size());
+            for (ChunkPos c : COMING) {
+                cm.removeTicket(HOLD, c, HOLD_LEVEL, c);
+                HELD.remove(c);
+                ASK.add(c);
+            }
+            COMING.clear();
+            cameAt = now;
+        }
+        return ASK.isEmpty() && COMING.isEmpty();
+    }
+
     private static void build(MinecraftServer s) {
-        long end = System.nanoTime() + (s.getCurrentPlayerCount() == 0 ? 45_000_000L : 18_000_000L);
+        long begin = System.nanoTime(), took = begin - tickedAt;
+        tickedAt = begin;
+        if (!held()) {
+            note(s, HELD.size() - COMING.size(), ASK.size() + HELD.size());
+            return;
+        }
+        // A server that's already behind gets the smaller share taken out of it.
+        long end = begin + (took > 75_000_000L ? 6_000_000L : s.getCurrentPlayerCount() == 0 ? 40_000_000L : 18_000_000L);
         BlockPos.Mutable m = new BlockPos.Mutable();
         while (System.nanoTime() < end) {
             if (head < POS.size()) {
@@ -321,12 +387,16 @@ public final class Town {
             }
             jobsDone++;
         }
+        note(s, 0, 0);
+    }
+
+    /** How it's going, to whoever's on (loading: how many of its chunks are in). */
+    private static void note(MinecraftServer s, int in, int of) {
         long now = System.currentTimeMillis();
-        if (now - lastNote > 3000) {
-            lastNote = now;
-            Text t = Text.literal("Building the town... " + percent() + "%").formatted(Formatting.GRAY);
-            for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) p.sendMessage(t, true);
-        }
+        if (now - lastNote <= 3000) return;
+        lastNote = now;
+        Text t = Text.literal(of > 0 ? "Loading the town... " + in * 100 / of + "%" : "Building the town... " + percent() + "%").formatted(Formatting.GRAY);
+        for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) p.sendMessage(t, true);
     }
 
     /** Wipe one chunk back to bare ground (a rebuild): only sections with anything in them are looked at. */
