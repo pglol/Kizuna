@@ -491,6 +491,40 @@ def city(a):
     say('gamemode spectator LabA'); a.wait(0.3)
     for v in VIEWS: go(*moved(v)); a.wait(1.5)
     say('gamemode survival LabA'); go(*STREET)
+# The buildings, up close: the old centre's street front, a side wall, an alley, over the arcade, the houses, the flats, the shops, the towers, the school.
+FRONTS = lambda: [(cx(26), 74, -250, 0, -4), (cx(76), 70, -249, 20, -8), (cx(52), 84, cz(-12), -60, 8), (cx(35), 66, cz(20) , 0, -40), (cx(43), 80, cz(43), 90, -8), (cx(60), 66, cz(86) + 14, 180, -14),
+    (wx(60), 70, cz(86) + 14, 180, -8), (-150, 72, -249, 130, -6), (-190, 90, -249, 0, 10), (-160, 70, -120, 45, 2), (0, 72, -90, 200, 4), (150, 70, 118, 160, 6), (150, 72, 240, -20, 4), (-140, 70, 118, 150, 6),
+    (-172, 67, -119, -25, 2), (-190, 73, -122, 20, 14), (-201, 65.6, -115.5, 0, 0), (148, 72, 122, -35, 2), (240, 74, 150, 105, 2), (-55, 68, -58, 170, -4), (120, 67, 60, 90, 0), (cx(35), 72, -245, 45, -5)]
+def fronts(a):
+    """The buildings' faces, one look after another (spectating)."""
+    say('gamemode spectator LabA'); a.wait(0.3)
+    for v in FRONTS()[int(os.environ.get('FROM', 0)):]: go(*v); a.wait(1.6)
+    say('gamemode survival LabA'); go(*STREET)
+# Straight off a roof and down the wall: {name: (x, feet, z, facing)}, five or so in from the edge.
+WALLS = lambda: {'office': (-217.5, 120, -227.5, 180), 'kizuna': (-86.5, 184, -227.5, 180), 'front': (cx(26), 84, cz(7), 180), 'side': (cx(9), 88, cz(4), -90), 'tiled': (cx(27), 84, cz(11), -90), 'services': (cx(27), 84, cz(14.5), -90), 'school': (-81.5, 79, -91.5, 0), 'flats': (164.5, 88, 150.3, 90)}
+def rundown(a):
+    """Off roofs at a sprint, looking down: down the wall on your feet, all the way, and out of it on the street."""
+    camera(5, 1, 3)
+    for name, (x, y, z, yaw) in WALLS().items():
+        if os.environ.get('WALLS') and name not in os.environ['WALLS'].split(): continue
+        go(x, y, z, yaw, 48); bring((x, y, z)); a.enter(); MARKS.append((name, time.time())); a.down('w', 'shift'); t = time.time(); rows = []
+        while time.time() - t < 9:
+            j = where(); rows.append((round(time.time() - t, 1), *(round(v, 1) for v in j)))
+            if j[1] < 66: break
+            time.sleep(0.1)
+        a.wait(0.5); a.release(); a.wait(0.8); print(name, 'down' if where()[1] < 67 else 'STUCK', rows[::5][:14], rows[-1], flush=True)
+    camera()
+def mydeck(a):
+    """A deck of flips, spins and flying kicks, thrown with three on LabA: what's thrown has to be what's in it. Then the air row, at one."""
+    import subprocess, sys
+    subprocess.run([sys.executable, 'deck.py', 'style', 'tenkyaku']); (lab.LAB / 'LabA/kata_trace/command').write_text('deck'); go(*STREET); a.wait(0.8)
+    say(*[D + f'summon kata_core:dummy {STREET[0] + x} 64 {STREET[2] + z}' for x, z in ((3, 0), (2.4, 2.2), (2.4, -2.2))]); go(*STREET[:3], -90, 6); a.wait(1); MARKS.append(('crowd', time.time()))
+    for _ in range(9): click(a, then=0.75)
+    held(a); a.wait(0.5); held(a); a.wait(1); say('kata dummies clear', D + f'summon kata_core:dummy {STREET[0] + 3} 64 {STREET[2]}'); go(*STREET[:3], -90, 6); a.wait(0.8); MARKS.append(('air', time.time()))
+    a.down('space'); a.tap('left', s=0.04, then=0.1); a.up('space')
+    for _ in range(5): a.wait(0.3); a.tap('left', s=0.04, then=0)
+    a.wait(2); say('kata dummies clear')
+    subprocess.run([sys.executable, 'deck.py', 'style', 'taijutsu']); (lab.LAB / 'LabA/kata_trace/command').write_text('deck')
 # Every way up and over that TownWays lays, one look each.
 WAYS = [(-85, 112, -92, 135, 25), (-99, 66, -118, 110, -5), (-98, 88, -92, 180, 5), (104, 98, -118, 180, 12), (-99, 70, -124, 180, 0), (100, 69, -40, 180, 0), (-170, 70, -99, 90, 0), (55, 70, -99, 90, 0), (-98, 66, -187, -90, 0), (-86, 65, -188.5, 80, -35), (-74, 190, -172, 135, 25),
         (-18, 74, 3, 33, 5), (193, 74, -159, 129, 5), (167, 72, -57, 129, 5), (121, 71, 59, -129, 5), (-1, 71, -73, -129, 0), (-101, 73, -39, -129, 5), (-145, 74, -125, 143, 5), (-82, 67, -173, -90, 10), (-116, 66, -121, 100, 0), (-60, 150, -60, 140, 25)]
@@ -613,7 +647,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, space, stroll, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (fronts, rundown, mydeck, hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, space, stroll, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []
