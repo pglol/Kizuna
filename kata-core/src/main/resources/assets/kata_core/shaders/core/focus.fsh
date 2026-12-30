@@ -80,8 +80,8 @@ void main() {
     vec3 f = fract(mid), rim = step(f, vec3(1.01 / size)) + step(1.0 - 1.01 / size, f);
     rim *= 1.0 - side;
     float edge = min(1.0, rim.x + rim.y + rim.z), corner = step(1.5, rim.x + rim.y + rim.z), since = Wave.x - r;
-    if (since > 0.0) lit = max(lit, max(edge * step(hash(cell + 7.0), 0.9 * exp(-since * 0.28)) * 0.42, corner * step(since, 16.0) * 0.6));
-    lit *= Wave.z * step(r, 34.0);
+    if (since > 0.0) lit = max(lit, max(edge * step(hash(cell + 7.0), 0.9 * exp(-since * 0.22)) * 0.42, corner * step(since, 20.0) * 0.6));
+    lit *= Wave.z * step(r, 42.0);
     o = mix(o, lit > 0.85 ? mix(High, vec3(1.0), 0.6) : lit > 0.5 ? High : mix(Low, High, 0.55), step(0.02, lit) * (0.35 + 0.65 * lit));
 
     // What it found, answering.

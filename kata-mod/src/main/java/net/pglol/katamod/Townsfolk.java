@@ -103,7 +103,7 @@ final class Townsfolk {
     /** Those with a name and a place, near someone focusing: who they are and what (see TownFocus). */
     static void known(ServerPlayerEntity p, java.util.function.Consumer<net.pglol.kata.api.KataApi.Mark> out) {
         for (Post o : POSTS) {
-            if (o.here == null || o.here.isRemoved() || o.role.isEmpty() || o.here.squaredDistanceTo(p) > 32 * 32) continue;
+            if (o.here == null || o.here.isRemoved() || o.role.isEmpty() || o.here.squaredDistanceTo(p) > 40 * 40) continue;
             String what = o.who.crew() != null ? "不良" : switch (o.role) {
                 case "Student" -> "生徒";
                 case "Teacher" -> "先生";

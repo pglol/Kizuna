@@ -53,10 +53,10 @@ import java.util.Map;
 public final class Focus {
     private Focus() {}
 
-    /** How far it reaches, how fast it goes (blocks, a second), how long it's kept up after the last pulse (seconds). */
     /** How far an ordinary soul is felt through a wall (blocks). */
-    private static final double SOUL = 11;
-    private static final float REACH = 32, SPEED = 21, LAST = 6.5f, AGAIN = 2.1f;
+    private static final double SOUL = 13;
+    /** How far it reaches, how fast it goes (blocks, a second), how long it's kept up after the last pulse (seconds). */
+    private static final float REACH = 40, SPEED = 27, LAST = 6.5f, AGAIN = 2.1f;
 
     private static KeyBinding key;
     private static ShaderProgram program;

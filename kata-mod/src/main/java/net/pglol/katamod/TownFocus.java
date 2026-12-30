@@ -111,7 +111,7 @@ final class TownFocus {
         int have = HAVE.getOrDefault(p.getUuid(), 0);
         Keepsake[] all = keepsakes();
         for (int i = 0; i < all.length; i++)
-            if ((have >> i & 1) == 0 && all[i].at.squaredDistanceTo(p.getPos()) < 34 * 34) out.accept(new Mark(Mark.HIDDEN, all[i].at, KIZUNA, all[i].name, "形見"));
+            if ((have >> i & 1) == 0 && all[i].at.squaredDistanceTo(p.getPos()) < 42 * 42) out.accept(new Mark(Mark.HIDDEN, all[i].at, KIZUNA, all[i].name, "形見"));
         Townsfolk.known(p, out);
     }
 
