@@ -1226,6 +1226,32 @@ public final class Ragdoll {
         carry(new Vec3d(err.x * k, ey, err.z * k));
     }
 
+    /** Thrown, and flying on its own here till their game's word of it catches up (since when; 0: not), and where they were. */
+    private long launched;
+    private Vec3d launchedFrom;
+
+    void launch(Vec3d v) {
+        impulse(v);
+        launched = System.nanoTime();
+        launchedFrom = null;
+    }
+
+    /** Someone else's body, theirs now `at`: is it still ahead of what's been heard of it? Once it isn't, it's carried again. */
+    boolean ahead(Vec3d at) {
+        if (launched == 0) return false;
+        if (launchedFrom == null) launchedFrom = at;
+        if (at.squaredDistanceTo(launchedFrom) < 0.8 * 0.8 && System.nanoTime() - launched < 600_000_000L) return true;
+        // (what carries it from here is where they go: the speed it had of its own comes off, or it'd go twice as fast)
+        launched = 0;
+        measure();
+        for (int i = 0; i < N; i++) {
+            px[i] += mvx;
+            py[i] += mvy;
+            pz[i] += mvz;
+        }
+        return false;
+    }
+
     /** Held by the head at this point (null: let go). While held it stays down, however still it lies. */
     public void headAt(Vec3d at) {
         pinHead = at;

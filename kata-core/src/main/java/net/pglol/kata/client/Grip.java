@@ -412,7 +412,9 @@ public final class Grip {
     }
 
     private static int dragger(int id) {
-        for (var en : HOLDS.entrySet()) if (en.getValue().held == id && en.getValue().phase == Grapple.DRAG) return en.getKey();
+        var w = MinecraftClient.getInstance().world;
+        // (one who's gone from here holds nobody)
+        for (var en : HOLDS.entrySet()) if (en.getValue().held == id && en.getValue().phase == Grapple.DRAG && w != null && w.getEntityById(en.getKey()) != null) return en.getKey();
         return -1;
     }
 

@@ -1241,7 +1241,9 @@ public final class Fight {
         // up where you lie; or, with someone on top of you, rolled out from under them to the side.
         boolean tapped = false; // (every press counts, also one over between two ticks)
         while (mc.options.jumpKey.wasPressed()) tapped = mc.currentScreen == null;
-        if (!limp(p)) rollAsked = 0;
+        // Hung from somebody's hand: limp, whatever it was doing (a roll or getting up gone into as the hand closed on it), as everyone else sees it.
+        if (Grip.dragged() && !limp(p)) Parkour.knockdown(p, new Vec3d(0, 0.05, 0));
+        if (!limp(p) || Grip.dragged()) rollAsked = 0;
         else {
             Ragdoll rd = Ragdoll.of(p);
             boolean under = Pummels.under(p.getId());
@@ -3946,7 +3948,13 @@ public final class Fight {
                     POISE_AT.put(entity, clock());
                 }
             }
-            case KataNet.KNOCKDOWN -> MOVES.remove(entity);
+            case KataNet.KNOCKDOWN -> {
+                MOVES.remove(entity);
+                // Thrown: it leaves the hand here as it's thrown, not when word comes back from their game that it's gone.
+                Ragdoll r = mc.world != null && mc.world.getEntityById(entity) instanceof PlayerEntity pe ? Ragdoll.of(pe) : null;
+                Vec3d v = Fighting.unpackVelocity(a);
+                if (r != null && v.horizontalLength() > 0.6) r.launch(v);
+            }
             case KataNet.WINDUP, KataNet.STRIKE -> {
                 // Seen from its start (the wind-up is relayed); the landing of a move already showing
                 // doesn't restart it.

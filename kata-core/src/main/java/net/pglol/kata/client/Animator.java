@@ -230,7 +230,7 @@ public final class Animator {
         // while), whatever else was said in passing (letting go of a chain says "nothing", mid-fall too).
         short[] latest = local ? null : Ragdoll.latest(p.getId());
         boolean theyLie = latest != null && latest[latest.length - 1] < 0 && (rv.mode() == Parkour.Mode.NONE || rv.mode() == Parkour.Mode.RAGDOLL) && Rigging.of(p) == Rigging.Mode.NONE;
-        boolean lies = rv.mode() == Parkour.Mode.RAGDOLL || theyLie;
+        boolean lies = rv.mode() == Parkour.Mode.RAGDOLL || theyLie || Grip.isDragged(p.getId()); // (hung from a hand, it's limp whatever they've said)
         if (theyLie && s.ragdolled) {
             if (live == null || live.finished()) s.ragdolled = false; // stood up here too soon, or down again: from the top
             else if (live.resting()) live.backDown();
@@ -259,12 +259,13 @@ public final class Animator {
                     Vec3d at = p.getLerpedPos(td);
                     // Dragged: their body hangs from the holder's hand (the pin): it isn't carried along too.
                     boolean draggedNow = Grip.isDragged(p.getId());
-                    if (!draggedNow) r.follow(at, s.carried, dt);
+                    boolean ahead = !draggedNow && r.ahead(at);
+                    if (!draggedNow && !ahead) r.follow(at, s.carried, dt);
                     s.carried = at;
                     // Lying exactly as it does for them: pulled onto their game's own points.
                     short[] theirs = Ragdoll.heardFor(p.getId());
                     r.followsOwner = true;
-                    if (theirs != null && !draggedNow) {
+                    if (theirs != null && !draggedNow && !ahead) {
                         r.match(theirs, at, Math.min(1, dt * 12));
                         if (theirs.length > Ragdoll.N * 3 && theirs[Ragdoll.N * 3] >= 0) r.upAs(theirs[Ragdoll.N * 3]); // theirs is getting up
                     } else if (s.ragdollSince != 0 && System.nanoTime() - s.ragdollSince > 3_000_000_000L) r.followsOwner = false; // nothing heard: its own way

@@ -261,6 +261,10 @@ public final class Grapple {
             THROWN.put(t.getId(), new Thrown(p, t, p.getServer() == null ? 0 : p.getServer().getTicks() + 30));
             t.timeUntilRegen = 0;
             t.damage(p instanceof ServerPlayerEntity sp ? p.getDamageSources().playerAttack(sp) : p.getDamageSources().mobAttack(p), 1f + 1.5f * k);
+            if (t instanceof ServerPlayerEntity) { // (their own game flies them: nothing said over the top of the throw)
+                t.setVelocity(Vec3d.ZERO);
+                t.velocityModified = false;
+            }
         } else {
             Vec3d away = new Vec3d(look.x, 0, look.z).normalize().multiply(0.7).add(0, 0.2, 0);
             t.setVelocity(away);

@@ -24,7 +24,7 @@ The rules every fighter (player or NPC) is held to. Code: `kata-core/.../Fightin
 
 ## Timing
 - Hit-stop on contact; a landed light flows into the next pressed one through its recovery (hit-confirm).
-- **A perfect dodge** (timed so the blow meets nothing, or steps you clear of it) leaves them open for 0.8 s: no strike, guard
+- **A perfect dodge** (timed so the blow meets nothing, or steps you clear of it) leaves them open for 0.6 s: no strike, guard
   or dodge, and your answer can't be clashed with. An NPC that slips yours leaves you open for about half that.
 - One dodge every 0.5 s, unless it slipped something: then the next is there at once.
 - A dodge can cut a strike's recovery short (a little breath); so can raising the guard after its last hit.

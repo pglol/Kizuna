@@ -1528,7 +1528,7 @@ public final class Parkour {
      * not on the ground).
      */
     static boolean techRoll(ClientPlayerEntity p, Vec3d wish) {
-        if (mode != Mode.RAGDOLL || wish.lengthSquared() < 1e-4) return false;
+        if (mode != Mode.RAGDOLL || Grip.dragged() || wish.lengthSquared() < 1e-4) return false;
         Ragdoll r = Ragdoll.of(p);
         if (r == null || r.inWater()) return false; // (on the floor or as good as: see Fight)
         Vec3d pel = r.pelvis();
@@ -2536,6 +2536,8 @@ public final class Parkour {
             // Already down: knocked flying again (thrown out of a drag: the limp body goes with it).
             Ragdoll r = Ragdoll.of(p);
             r.impulse(v);
+            sentOff = SENT;
+            p.setVelocity(Vec3d.ZERO);
             stoodUp = false;
             limpHang = null;
             combatFlight = 40; // a new flight (a throw out of a hold): a wall can stop it
@@ -2545,7 +2547,7 @@ public final class Parkour {
         }
         airVel = v;
         p.setVelocity(v);
-        sentOff = true;
+        sentOff = SENT;
         combatDown = true; // a fight's knockdown: up again quickly
         combatFlight = 40; // and a wall in the way stops you dead against it
         knockVel = v;
@@ -2563,7 +2565,12 @@ public final class Parkour {
 
     private static int combatFlight, splatEnd, embedT;
     /** Just knocked flying: the speed you have is the body's already (it starts out with it), not another blow on top. */
-    private static boolean sentOff;
+    private static int sentOff;
+    /**
+     * And for this many ticks after: what the server says its speed is comes a tick or two behind (the drag's last pull, the
+     * knock of the throw's own damage), and taken for another blow it stopped a thrown body short.
+     */
+    private static final int SENT = 6;
 
     /** Slammed into the ground by a hold: stuck in it once the body hits it. */
     static void embed() {
@@ -3117,8 +3124,8 @@ public final class Parkour {
                 // Any sideways speed here came from outside (we hold it at zero): a hit while you're down.
                 // It goes into the body, which goes flying again.
                 Vec3d hitV = p.getVelocity();
-                if (r != null && sentOff) {
-                    sentOff = false;
+                if (r != null && sentOff > 0) {
+                    sentOff--;
                     hitV = Vec3d.ZERO;
                 }
                 // (Dragged: that's the server pulling you along to the hand that holds you, not a hit; the
