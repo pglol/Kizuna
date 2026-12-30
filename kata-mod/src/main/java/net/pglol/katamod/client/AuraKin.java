@@ -99,7 +99,7 @@ final class AuraKin {
                 long own = n * 613L + i * 31L + j * 1009L;
                 double off = loose ? 0.06 + 0.2 * Math.abs(Math.sin(t * (5 + 4 * hash(own)) + 40 * hash(own + 1))) * (0.5 + charge + jump) : 0.04 + 0.025 * Math.sin(t * 38 + f * 20) + (0.2 * jump + 0.08 * arm) * hash(own);
                 Vec3d p = Aura.off(o, a, y, off * big).subtract(at).add(l.blow.multiply(loose ? 0.8 : 0.15));
-                if (p.y > 0.02) px.put(p.x, p.y, p.z, loose ? light(c) : f < line * 0.35 ? hot(c) : f < line * 0.75 ? light(c) : BODY[c]);
+                if (p.y > AuraForms.low) px.put(p.x, p.y, p.z, loose ? light(c) : f < line * 0.35 ? hot(c) : f < line * 0.75 ? light(c) : BODY[c]);
             }
         }
         if (floor && l.run < 0.5) plate(px, l, (0.85 + 0.25 * tall + 0.35 * charge + 0.3 * Aura.felt(l, Spirit.RESONANCE)) * big, 0.2, c, t, 1);
@@ -136,8 +136,8 @@ final class AuraKin {
             if (l.run > 0.02) {
                 // (flat out they're strung out behind, a long skein of them, low over the shoulder)
                 double u = lag / 3.3;
-                Vec3d side = new Vec3d(-l.heading.z, 0, l.heading.x);
-                p = p.lerp(l.heading.multiply((0.4 - 3.4 * u) * big).add(side.multiply((0.55 * Math.sin(u * 5 - t * 4) + 0.35 * w) * big)).add(0, (1.1 + 0.35 * Math.sin(u * 7 - t * 5 + w)) * big, 0), l.run * (1 - b));
+                Vec3d side = l.across, over = Aura.over(l);
+                p = p.lerp(l.heading.multiply((0.4 - 3.4 * u) * big).add(side.multiply((0.55 * Math.sin(u * 5 - t * 4) + 0.35 * w) * big)).add(over.multiply((0.15 + 0.35 * Math.sin(u * 7 - t * 5 + w)) * big)).add(0, 0.95 * big, 0), l.run * (1 - b));
                 go = go.lerp(l.heading, l.run);
             }
             if (l.hit > 0.02) {
@@ -164,7 +164,7 @@ final class AuraKin {
                 p = p.lerp(q, ease(l.loose.out * 1.35 - 0.35 * hash(id + k * 13L)));
                 if (l.loose.out > 0.6) go = new Vec3d(-Math.sin(a), 0, Math.cos(a));
             }
-            if (p.y < 0.05) p = new Vec3d(p.x, 0.05 + 0.1 * hash(k), p.z);
+            if (p.y < AuraForms.low + 0.03) p = new Vec3d(p.x, AuraForms.low + 0.03 + 0.1 * hash(k), p.z);
             wing(px, p, go, t * (11 + 5 * hash(id + k)) + k, b > 0.4 || k % 4 == 0 ? 2 : 1, Math.abs(fold) > 0.86 ? hot : fold > 0.1 ? light : fold > -0.55 ? full : deep);
         }
     }
@@ -187,7 +187,7 @@ final class AuraKin {
         Vec3d s = turned(d, 0).multiply(g);
         for (double x = 0; x < len; x += g * 0.85) {
             double u = x / len, w = fat * Math.pow(1 - u, 1.7), y = o.y + d.y * x;
-            if (y < 0.02) continue;
+            if (y < AuraForms.low) continue;
             px.ball(o.x + d.x * x, y, o.z + d.z * x, w, u > 0.86 ? hot(c) : u > 0.66 ? light(c) : u > 0.45 ? sheen : black);
             if (w > g) px.put(o.x + d.x * x + s.x * (w / g + 0.4), y + s.y * (w / g + 0.4), o.z + d.z * x + s.z * (w / g + 0.4), light(c));
         }

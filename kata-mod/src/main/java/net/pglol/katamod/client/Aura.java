@@ -93,7 +93,8 @@ public final class Aura extends Spirit {
         /** How far it has come out of the flame in the chest (0..1): what Focus shows of it opening and closing. */
         double open;
         /** The dragon: how much of it is out of the chest (0..1), and how far it's gone round them. */
-        double coil, wound;
+        double under, coil, wound, born = -1e9, home = 1e9;
+        boolean loosed;
         /** What a fight has stirred up in it (AuraFight), and the hands and feet that are carrying it, as they are just now. */
         final AuraFight.Stirred fight = new AuraFight.Stirred();
         final Vec3d[][] used = new Vec3d[4][];
@@ -105,7 +106,8 @@ public final class Aura extends Spirit {
         int end = Ragdoll.RH;
         long struck;
         Vec3d[] limb;
-        Vec3d heading = new Vec3d(1, 0, 0);
+        /** Which way they're going, up and down as well as along, and (with `run`, how much it shows) what's across that, level; `going`: the two, eased. */
+        Vec3d heading = new Vec3d(1, 0, 0), across = new Vec3d(0, 0, 1), going3 = Vec3d.ZERO;
         Pixels px;
         Vec3d mid;
         int crest;
@@ -478,8 +480,7 @@ public final class Aura extends Spirit {
             }
             l.level += ((shows ? 1 : 0) - l.level) * (1 - (float) Math.exp(-dt * (shows ? 11 : 3.2)));
             l.open = MathHelper.clamp(l.open + (shows ? 1.7 : -1.6) * dt, 0, 1);
-            l.coil = MathHelper.clamp(l.coil + (here ? 1 / 1.05 : -1 / 0.6) * dt, 0, 1);
-            l.wound += dt * (2.3 + 1.6 * l.fight.charge + 1.5 * l.push + 2.2 * l.burst);
+            AuraForms.fly(l, here, dt, Math.toRadians(e.bodyYaw + 90));
             AuraFight.tick(l, dt, now);
             AuraKin.note(l, now);
             for (int i = 0; i < 4; i++) l.used[i] = l.fight.heat[i] > 0.1 ? limb(e.getId(), AuraFight.ENDS[i]) : null;
@@ -607,15 +608,25 @@ public final class Aura extends Spirit {
             if (l.at != null && dt > 0) {
                 Vec3d v = at.subtract(l.at).multiply(1 / dt);
                 double fast = v.horizontalLength();
-                boolean flat = fast > 4.6 && fast < 30 && e.isSprinting();
-                l.run += ((flat ? 1 : 0) - l.run) * (1 - Math.exp(-dt * (flat ? 9 : 5)));
-                if (fast > 2 && fast < 30) {
-                    Vec3d go = l.heading.lerp(new Vec3d(v.x / fast, 0, v.z / fast), 1 - Math.exp(-dt * 12));
-                    if (go.lengthSquared() > 0.05) l.heading = go.normalize();
+                // On the floor it's a run that draws it out; off it, any going at all, whichever way that is: up, down or along.
+                double all = v.length();
+                Vec3d go = Vec3d.ZERO;
+                if (all < 70) {
+                    if (e.isOnGround() || e.hasVehicle()) go = fast > 4.6 && e.isSprinting() ? new Vec3d(v.x / fast, 0, v.z / fast) : go;
+                    else go = v.multiply(MathHelper.clamp((all - 2) / 4.5, 0, 1) / Math.max(1e-6, all));
                 }
+                // (turned over at the top of a jump, it goes through nothing on the way)
+                l.going3 = l.going3.lerp(go, 1 - Math.exp(-dt * (go.lengthSquared() > l.going3.lengthSquared() ? 9 : 6)));
+                l.run = Math.min(1, l.going3.length());
+                if (l.run > 0.01) l.heading = l.going3.normalize();
+                double level = l.heading.horizontalLength();
+                if (level > 0.2) l.across = l.across.lerp(new Vec3d(-l.heading.z / level, 0, l.heading.x / level), 1 - Math.exp(-dt * 16));
+                l.across = l.across.lengthSquared() < 0.01 ? new Vec3d(-l.heading.z, 0, l.heading.x) : l.across;
+                l.across = l.across.subtract(l.heading.multiply(l.across.dotProduct(l.heading))).normalize();
                 if (v.lengthSquared() < 1600) l.blow = l.blow.lerp(v.multiply(-0.11), 1 - Math.exp(-dt * 7));
             }
             l.at = at;
+            l.under = l.floor || l.run < 0.02 ? 0 : room(e, at);
             boolean striking = now - l.struck < 90_000_000L;
             l.hit += ((striking ? 1 : 0) - l.hit) * (1 - Math.exp(-dt * (striking ? 20 : 4.2)));
             l.limb = l.hit < 0.02 ? null : limb(e.getId(), l.end);
@@ -624,7 +635,25 @@ public final class Aura extends Spirit {
         }
     }
 
+    /** How far under their feet the floor is (blocks, 6 at most): off it, there's that much further down for all of this to go. */
+    private static double room(LivingEntity e, Vec3d at) {
+        var hit = e.getWorld().raycast(new net.minecraft.world.RaycastContext(at.add(0, 0.1, 0), at.add(0, -6, 0), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, e));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS ? 6 : Math.max(0, at.y - hit.getPos().y);
+    }
+
+    /** What's over and under the way they're going (straight up, if that's level). */
+    static Vec3d over(Lit l) {
+        return l.across.crossProduct(l.heading);
+    }
+
+    /** How far behind the middle of them that is (from the feet), going the way they are: up and down there's more of them to be behind. */
+    static double rear(Lit l, double x, double y, double z, double big) {
+        double r = -(x * l.heading.x + (y - 0.95 * big) * l.heading.y + z * l.heading.z);
+        return r / (1 + 0.9 * Math.abs(l.heading.y));
+    }
+
     private static void draw(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam, LivingEntity e, Lit l, Vec3d at, long now, boolean me) {
+        AuraForms.low = 0.02 - l.under;
         int style = Math.min(STYLES.length - 1, Spirit.it.form(e)), c = colour(e);
         float s = (now - l.since) / 1e9f;
         // Let out: it goes up tall and wide in a frame or two, sinks past where it'll be, and settles there.
@@ -1093,7 +1122,7 @@ public final class Aura extends Spirit {
                 heat += 0.7 * felt(l, CINDER) + 0.7 * arm + 0.5 * l.swell + 0.5 * l.push + 0.25 * l.run - (l.limb == null ? 0 : 0.5 * l.hit * (1 - arm));
                 double len = (heat - 0.42) * (0.3 + 0.16 * hash(id + 3) + 0.2 * arm + 0.16 * l.run) * (0.85 + 0.15 * Math.sin(t * 6 + k)) * tall * big;
                 if (len < g) continue;
-                Vec3d out = p.subtract(o.c()).subtract(o.ay().multiply(y * o.hy())).normalize(), lean = l.blow.multiply(0.7);
+                Vec3d out = p.subtract(o.c()).subtract(o.ay().multiply(y * o.hy())).normalize(), lean = l.blow.multiply(0.7).add(0, -0.9 * l.run * Math.max(0, l.heading.y), 0);
                 if (l.limb != null) lean = lean.add(l.limb[0].subtract(l.limb[2]).multiply(1.4 * arm));
                 double w = 0.055 * Math.min(1, len / 0.16);
                 for (int i = 0; i * g * 0.9 < len; i++) {
@@ -1564,11 +1593,13 @@ public final class Aura extends Spirit {
                 }
                 if (l.run > 0.02) {
                     // Flat out it's drawn thin over the front of them and off the back into a swallow's tail.
-                    double rx = b.x - at.x, rz = b.z - at.z, rear = -(rx * l.heading.x + rz * l.heading.z), side = rx * -l.heading.z + rz * l.heading.x, f = MathHelper.clamp((rear + 0.05) / 0.42, 0, 1) * l.run;
+                    double rx = b.x - at.x, ry = b.y - at.y - 0.95 * big, rz = b.z - at.z, steep = Math.abs(l.heading.y), side = rx * l.across.x + ry * l.across.y + rz * l.across.z, f = MathHelper.clamp((rear(l, rx, b.y - at.y, rz, big) + 0.05) / 0.42, 0, 1) * l.run;
+                    Vec3d over = over(l);
+                    double lift = rx * over.x + ry * over.y + rz * over.z, up = (MathHelper.lerp(steep, high > 0.75 ? 0.25 : -0.4, Math.signum(lift) * 0.14) * big - lift) * f * f * 0.8;
                     double far = f * f * (0.75 + 0.15 * Math.sin(t * 9 + high * 5)) * (0.45 + 0.55 * h), to = (Math.signum(side) * 0.34 * big - side) * f * 0.85;
-                    b.x += -l.heading.x * far - l.heading.z * to;
-                    b.z += -l.heading.z * far + l.heading.x * to;
-                    b.y += (at.y + (high > 0.75 ? 1.2 : 0.55) * big - b.y) * f * f * 0.8;
+                    b.x += -l.heading.x * far + l.across.x * to + over.x * up;
+                    b.y += -l.heading.y * far + l.across.y * to + over.y * up;
+                    b.z += -l.heading.z * far + l.across.z * to + over.z * up;
                 }
                 around(b, body, 0.01);
                 px.put(b.x - at.x, b.y - at.y, b.z - at.z, wave > 0.85 || arm > 0.3 && ring > 0.6 ? hot : wave > 0.3 || arm > 0.3 && ring > 0 ? light : wave > -0.35 ? BODY[c] : dim);
@@ -1612,7 +1643,7 @@ public final class Aura extends Spirit {
                 Vec3d here = off(o, from + way * u + 1.2 * kr, MathHelper.clamp(down * (1 - 2 * u) + 0.7 * ky, -1, 1), 0.02 + 0.09 * Math.abs(kr) * wide).subtract(at);
                 // (whipped off behind as they go, the end of it first)
                 double off = u * u * l.run, lag = u * u;
-                double x = here.x + blow.x * lag - l.heading.x * 0.9 * off, y = here.y + blow.y * lag + 0.3 * ky * off, z = here.z + blow.z * lag - l.heading.z * 0.9 * off;
+                double x = here.x + blow.x * lag - l.heading.x * 0.9 * off, y = here.y + blow.y * lag + 0.3 * ky * off - l.heading.y * 0.9 * off, z = here.z + blow.z * lag - l.heading.z * 0.9 * off;
                 if (on) {
                     // Striking: wound round the limb and running down it to the end.
                     Vec3d to = along(l.limb, 0.08 + 0.86 * u), line = l.limb[2].subtract(l.limb[0]), sd = line.crossProduct(new Vec3d(0, 1, 0));
@@ -1774,6 +1805,7 @@ public final class Aura extends Spirit {
             double t2 = System.nanoTime() / 1e9 % 10000;
             Vec3d heart = new Vec3d(0, 1.25, 0);
             SHOWN.clear();
+            AuraForms.low = 0.02;
             if (style == VOID) AuraForms.hole(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
             else if (style == INFINITY) AuraForms.endless(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
             else if (style == DRAGON) {

@@ -145,11 +145,11 @@ final class AuraFight {
     }
 
     private static void put(Pixels px, Vec3d p, int rgb) {
-        if (p.y > 0.02) px.put(p.x, p.y, p.z, rgb);
+        if (p.y > AuraForms.low) px.put(p.x, p.y, p.z, rgb);
     }
 
     private static void ball(Pixels px, Vec3d p, double r, int rgb) {
-        if (p.y > 0.02) px.ball(p.x, p.y, p.z, r, rgb);
+        if (p.y > AuraForms.low) px.ball(p.x, p.y, p.z, r, rgb);
     }
 
     static void draw(Pixels px, Lit l, Vec3d at, int style, int c, double t, double big, long now) {
