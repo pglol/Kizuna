@@ -47,7 +47,7 @@ import java.util.UUID;
 public final class Auras {
     private Auras() {}
 
-    private static final String[] STYLES = {"blaze", "shroud", "night", "cinder", "storm", "void", "infinity", "dragon", "bloom"};
+    private static final String[] STYLES = {"blaze", "shroud", "night", "cinder", "storm", "void", "infinity", "dragon", "bloom", "resonance", "murmur", "lodestone"};
     private static final int ALL = (1 << STYLES.length) - 1;
 
     /** To a player: the styles they've been given, a bit each. */

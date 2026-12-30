@@ -259,9 +259,10 @@ final class AuraForms {
      */
     static void coil(Pixels px, Lit l, Vec3d at, Vec3d heart, int c, double t, double tall, double big, long id) {
         l.kind = Spirit.DRAGON;
-        double felt = Aura.felt(l, Spirit.DRAGON), out = l == Aura.MODEL ? 1 : l.coil, b = l.burst * (0.75 + 0.25 * l.push);
-        double grand = l.on ? Math.sin(Math.PI * clamp((out - 0.15) / 0.85)) : 0, wide = 0.55 * grand + 1.15 * b, grown = 1 + 0.35 * grand + 1.5 * b;
+        double felt = Aura.felt(l, Spirit.DRAGON), out = l == Aura.MODEL ? 1 : l.coil, b = l.burst * (0.75 + 0.25 * l.push) * (1 + 0.25 * l.fight.fed);
+        double grand = l.on ? Math.sin(Math.PI * clamp((out - 0.15) / 0.85)) : 0, wide = 0.55 * grand + 1.15 * b, grown = 1 + 0.35 * grand + 1.5 * b + 0.35 * l.fight.charge;
         double turns = 9.4 + 1.6 * b, long_ = turns * (0.64 + wide) * big + 5 * l.loose.out + 0.6 * big;
+        double sent = (System.nanoTime() - l.fight.sentAt) / 1e9 / 0.7, gone = l.fight.sentAt == 0 || sent > 1 ? 0 : Math.sin(Math.PI * Math.pow(sent, 0.7)), reach = 2.9 * (0.5 + 0.6 * l.fight.sent) * gone * big;
         Path path = u -> {
             // (how long that much of it has been out of the chest)
             double been = l.on || l == Aura.MODEL ? out * 1.35 - u : u - 1 + out * 1.35;
@@ -275,7 +276,15 @@ final class AuraForms {
                 Vec3d side = new Vec3d(-l.heading.z, 0, l.heading.x), fly = l.heading.multiply((0.55 - 2.9 * u) * big).add(side.multiply((0.62 - 0.35 * u + 0.16 * Math.sin(a)) * big)).add(0, (1.12 + 0.17 * Math.cos(a)) * big, 0);
                 p = p.lerp(fly, l.run * (1 - b));
             }
-            if (l.limb != null) p = p.lerp(wound(l, at, 1.22 - 1.25 * u, t * 9 - u * 13, 0.19 * big), l.hit * (1 - 0.3 * u) * (1 - b));
+            double down = u * long_;
+            if (l.limb != null) {
+                // A blow: it's its head that's thrown. On past the fist, and the neck of it lying along the whole line that took; then down the arm, and home.
+                Vec3d arm = wound(l, at, 1.22 - 1.25 * u, t * 9 - u * 13, 0.19 * big), line = AuraFight.back(l, Math.max(0, down - 0.4));
+                if (line != null) arm = arm.lerp(line.subtract(at).add(l.fight.way.multiply(Math.max(0, 0.4 - down))), ease((1.9 - down) / 0.7));
+                p = p.lerp(arm, l.hit * (1 - 0.3 * u) * (1 - b));
+            }
+            // (and with a heavy it goes on out by itself, jaws first, and is back)
+            if (gone > 0) p = p.lerp(l.fight.from.subtract(at).add(l.fight.way.multiply(reach - down)), Math.min(1, gone * 1.6) * ease((reach + 0.5 - down) / 0.6));
             // (it's got hold of somebody: see AuraReach.hunt)
             if (l.loose.out > 0) p = p.lerp(gripped(l, at, u, p), l.loose.out * ease((0.78 - u) / 0.4));
             return been < 0.35 ? heart.lerp(p, ease(been / 0.35)) : p;
@@ -314,8 +323,8 @@ final class AuraForms {
         for (int n = 0; n < 15; n++) {
             double life = t / (0.28 + 0.14 * hash(id + n)) + hash(id + n * 3L), q = frac(life), a = n * 2.399963;
             long own = id + n * 131L + (long) life * 7919L;
-            double w = 0.34 * Math.sqrt(hash(own)), far = (0.5 + 1.8 * hash(own + 1)) * b * big, x = 0.1 + far * (1 - Math.pow(1 - q, 2));
-            jet(px, mouth, to.add(f[0].multiply(Math.cos(a) * w)).add(f[1].multiply(Math.sin(a) * w)).normalize(), Math.max(0, x - 0.55 * big), x, (0.06 + 0.12 * q) * big, 0.06, c);
+            double w = 0.34 * Math.sqrt(hash(own)), far = (1.0 + 2.3 * hash(own + 1)) * b * big, x = 0.1 + far * (1 - Math.pow(1 - q, 2));
+            jet(px, mouth, to.add(f[0].multiply(Math.cos(a) * w)).add(f[1].multiply(Math.sin(a) * w)).normalize(), Math.max(0, x - 0.55 * big), x, (0.09 + 0.14 * q) * big, 0.04, c);
         }
     }
 
@@ -353,7 +362,7 @@ final class AuraForms {
     }
 
     /** Five petals, open, facing that way. */
-    private static void flower(Pixels px, Vec3d o, Vec3d n, double r, double turn, int c) {
+    static void flower(Pixels px, Vec3d o, Vec3d n, double r, double turn, int c) {
         double g = px.g;
         Vec3d[] f = frame(n);
         for (double x = -r; x <= r; x += g * 0.85) for (double y = -r; y <= r; y += g * 0.85) {
@@ -420,7 +429,7 @@ final class AuraForms {
     // `v` seconds of it so far, `k` how hard (0..1). Everything in it leaves the chest and goes outward.
 
     /** A flame driven out: from here, that way, from `a` to `b` along it, fat in the middle, bending up as it slows. */
-    private static void jet(Pixels px, Vec3d h, Vec3d d, double a, double b, double fat, double rise, int c) {
+    static void jet(Pixels px, Vec3d h, Vec3d d, double a, double b, double fat, double rise, int c) {
         double g = px.g;
         for (double x = a; x < b; x += g * 0.85) {
             double u = (x - a) / Math.max(0.01, b - a), w = fat * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * u)), 0.8), y = h.y + d.y * x + rise * x * x;

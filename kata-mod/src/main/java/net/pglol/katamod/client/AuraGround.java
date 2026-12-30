@@ -141,15 +141,15 @@ final class AuraGround {
             step(b, w, at.add(side), v, run, l, now, big);
         }
         // A heavy: it runs out over the floor the way it's thrown.
-        if (now - l.struck < 60_000_000L && l.swell > 0.35 && l.limb != null && now - b.heavy > 700_000_000L) {
+        if (now - l.struck < 60_000_000L && now - l.fight.loaded < 700_000_000L && l.limb != null && now - b.heavy > 700_000_000L) {
             b.heavy = now;
             Vec3d d = l.limb[2].subtract(at);
             split(b, w, at, 3, 2.9 * big, 0.1, Math.atan2(d.z, d.x), 3.4, 13, now);
         }
         // Forced out: the whole of the ground round them, and again wherever they've got to.
-        if (l.burst > 0.4 && (b.burst == null || b.burst.squaredDistanceTo(at) > 1.1 * 1.1)) {
+        if (l.burst > 0.4 && (b.burst == null || b.burst.squaredDistanceTo(at) > 1.9 * 1.9)) {
+            split(b, w, at, b.burst == null ? 8 : 5, 2.6 * big, 0.12, Double.NaN, 4.2, 8, now);
             b.burst = at;
-            split(b, w, at, 9, 2.7 * big, 0.13, Double.NaN, 5, 8, now);
         }
         if (l.burst < 0.1) b.burst = null;
     }
@@ -193,7 +193,7 @@ final class AuraGround {
                 // Fire stands in it while it's hot, taller where it's wider.
                 long lick = s.seed + n * 131L;
                 double tall = (heat - 0.55) * (0.16 + 2.4 * k.wide) * (0.55 + 0.45 * Math.sin(t * 13 + hash(lick) * 30)) * big;
-                if (hash(lick + 1) < 0.55) for (double h = 0; h < tall; h += g * 0.85) {
+                if (hash(lick + 1) < 0.34) for (double h = 0; h < tall; h += g * 0.85) {
                     double q = h / tall, wag = 0.05 * q * Math.sin(t * 8 - q * 4 + n);
                     px.ball(s.at.x - base.x + k.x1 + wag, y + h, s.at.z - base.z + k.z1 + wag, 0.045 * (1 - q), q < 0.35 ? hot : q < 0.7 ? light : full);
                 }

@@ -63,6 +63,8 @@ final class AuraReach {
         int hunted = -1;
         long shut;
         Vec3d shutAt;
+        /** Where the nearest of anyone is (the middle of them), if they're near at all. */
+        Vec3d nearest;
     }
 
     private static double some(Loose o) {
@@ -147,7 +149,13 @@ final class AuraReach {
         }
         if (style == Spirit.SHROUD && out && l.floor) for (LivingEntity x : o.near) splash(px, x, l, at, o.base, c, big, now, td);
         if (style == Spirit.INFINITY && out) for (LivingEntity x : o.near) press(px, x, l, o, at, heart, c, dt, now, td);
-        if (style == Spirit.DRAGON) hunt(o, l, at, dt, out, now, td, c, big);
+        if (style == Spirit.RESONANCE && out) for (LivingEntity x : o.near) ringing(px, x, l, at, o.base, c, big, now, td);
+        o.nearest = null;
+        for (LivingEntity x : o.near) {
+            Vec3d mid = x.getLerpedPos(td).add(0, x.getHeight() * 0.62, 0);
+            if (o.nearest == null || mid.squaredDistanceTo(at) < o.nearest.squaredDistanceTo(at)) o.nearest = mid;
+        }
+        if (style == Spirit.DRAGON || style == Spirit.MURMUR) hunt(o, l, at, dt, out, now, td, c, big, style);
         Vec3d eye = cam.subtract(o.base);
         px.thin((x, y, z) -> eye.squaredDistanceTo(x, y, z) < 0.5 ? 0 : 1); // (never in your own face)
         px.draw(vc, m, o.base.subtract(cam), -1, 1, 0.4f);
@@ -472,6 +480,26 @@ final class AuraReach {
         }
     }
 
+    /** Resonance: each note goes out from them; and as it gets to somebody it rings in them too, the side of them it came to: the same figure, a moment, in grains. */
+    private static void ringing(Pixels px, LivingEntity x, Lit l, Vec3d at, Vec3d base, int c, double big, long now, float td) {
+        double off = x.getLerpedPos(td).distanceTo(at), s = (now - (l.burst > 0.3 ? l.noteAt : Math.max(l.kickAt, l.fight.sentAt))) / 1e9 - Math.max(0, off - 0.6) / 7;
+        if (s < 0 || s > 0.6 || off > 4) return;
+        double q = s / 0.6, g = px.g;
+        int hot = mix(EDGE[c], 0xFFFFFF, 0.55f), light = mix(BODY[c], EDGE[c], 0.6f);
+        for (Hitbox.Box b : Hitbox.of(x, td)) {
+            int as = (int) (4 * (b.hx() + b.hz()) / g), vs = (int) (2 * b.hy() / g);
+            for (int i = 0; i < as; i++) for (int j = 0; j <= vs; j++) {
+                double a = Math.PI * 2 * i / as, y = 2.0 * j / Math.max(1, vs) - 1;
+                Vec3d p = Aura.off(b, a, y, 0.02);
+                if (p.subtract(b.c()).subtract(b.ay().multiply(y * b.hy())).dotProduct(at.subtract(p)) < 0) continue;
+                double wave = Math.abs(Math.cos(p.distanceTo(at.add(0, 1.2 * big, 0)) * 26 - s * 30));
+                if (wave > 0.42 * (1 - q)) continue;
+                Vec3d w = p.add(p.subtract(b.c()).normalize().multiply(0.1 * hash(i * 31L + j) * Math.sin(Math.PI * q))).subtract(base);
+                px.put(w.x, w.y, w.z, wave < 0.14 ? hot : light);
+            }
+        }
+    }
+
     /** How long it keeps hold (s), and when in that it closes on them. */
     private static final double HOLDS = 1.35, SHUTS = 0.42;
 
@@ -480,7 +508,7 @@ final class AuraReach {
      * them, round them, and it shuts on them, hard enough that the floor and the air know it; it holds a moment, and it's gone back
      * (AuraForms.coil draws it). It never lets go of who it belongs to, and it's only ever on one of them.
      */
-    private static void hunt(Loose o, Lit l, Vec3d at, double dt, boolean out, long now, float td, int c, double big) {
+    private static void hunt(Loose o, Lit l, Vec3d at, double dt, boolean out, long now, float td, int c, double big, int style) {
         o.rest = Math.max(0, o.rest - dt);
         LivingEntity still = null, best = null;
         double least = 9;
@@ -491,7 +519,7 @@ final class AuraReach {
             if (!out || was == null || dt <= 0 || o.hunted != -1) continue;
             double fast = p.subtract(was).length() / dt, far = p.distanceTo(at);
             boolean hurt = x.hurtTime > 4 && fought, stirs = fast > 2.2 && fast < 40 || x.handSwinging || x.hurtTime > 4;
-            if (o.rest > (hurt ? 0.9 : 0) || far > (hurt || stirs ? 3.4 : 1.9) || far >= least) continue;
+            if (o.rest > (hurt ? 2.4 : stirs ? 1.5 : 0) || far > (hurt || stirs ? 3.4 : 2.7) || far >= least) continue;
             least = far;
             best = x;
         }
@@ -516,7 +544,7 @@ final class AuraReach {
         }
         if (o.hunted != -1 && (still == null || !out || s > HOLDS || o.prey.distanceTo(at) > FAR)) {
             o.hunted = -1;
-            o.rest = 1.5;
+            o.rest = 3; // (sooner for whoever moves, and sooner still for whoever's been hit)
         }
         boolean has = o.hunted != -1;
         o.out += ((has ? 1 : 0) - o.out) * (1 - Math.exp(-dt * (has ? 11 : 4.5)));
@@ -525,6 +553,7 @@ final class AuraReach {
         o.tight += ((has && s > SHUTS ? 1 : 0) - o.tight) * (1 - Math.exp(-dt * (has ? 26 : 6)));
         if (has && was < 0.5 && o.tight >= 0.5) {
             o.shut = now;
+            if (style == Spirit.MURMUR) return; // (they've only come to look)
             o.shutAt = o.prey;
             var me = MinecraftClient.getInstance().player;
             if (me != null) {

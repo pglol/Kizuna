@@ -297,6 +297,52 @@ def flood(a):
             say(D + f'tp LabB {-43.4 - far} 64 0.5 -90 0'); a.wait(0.6); a.tap('v', s=0.4, then=0.8); b.enter(); b.tap('side', then=0.5); a.enter(); MARKS.append((f'flood {look} {far}', time.time()))
             a.down('v', 'shift'); a.wait(3.0); a.up('v'); a.up('shift'); a.wait(1.6); a.tap('v', s=0.4, then=0.8); a.wait(1.5)
     say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB')
+def kinetic(a):
+    """Every aura in a fight: let out, a string, the same again (it's built up by then), a held heavy, then left alone, and put away."""
+    camera(-1.6, 1.0, 3.2)
+    for k in (os.environ.get('AURAS') or 'blaze:gold dragon:jade').split():
+        look, tint = k.split(':'); a.type('/aura ' + look); a.type('/aura ' + tint); fresh(a); a.tap('v', s=0.4, then=1.4); a.tap('r', then=0.3); MARKS.append((k, time.time()))
+        for _ in range(9): click(a, then=0.36)
+        held(a); a.wait(0.8); a.tap('r', then=0.1); a.tap('v', s=0.4, then=1.0)
+    say('kata dummies clear'); camera()
+def cracks(a):
+    """Cinder over the pavement: walked, run, jumped, a burst walked about in."""
+    go(-46, 64, 0.5, 90, 14); camera(1.6, 2.6, 4.0); a.type('/aura cinder'); a.type('/aura ember'); a.wait(1); a.tap('v', s=0.4, then=1.2)
+    MARKS.append(('walk', time.time())); a.down('w'); a.wait(2.2); a.up('w'); a.wait(0.8); MARKS.append(('run', time.time())); a.down('shift', 'w'); a.wait(1.7); a.release(); a.wait(1.0)
+    a.turn(180, 0, 0.4); MARKS.append(('jump', time.time())); a.tap('space', then=1.6); MARKS.append(('burst', time.time())); a.down('v', 'shift'); a.wait(1.4); a.down('w'); a.wait(1.6); a.release(); a.wait(2.0); a.tap('v', s=0.4, then=0.6); camera()
+def faroff(a):
+    """LabB in Focus, walking across, while LabA bursts: near, then a long way down the street. Is the light on them, and does it stay there?"""
+    b = OTHER[0]; go(-43.4, 64, 0.5, 90, 0); say('gamemode adventure LabB'); look, c = (os.environ.get('AURAS') or 'blaze:gold').split()[0].split(':'); a.enter(); a.type('/aura ' + look); a.type('/aura ' + c)
+    for far in map(int, (os.environ.get('FAR') or '9 45 75').split()):
+        say(D + f'tp LabB {-43.4 - far} 64 0.5 -90 0'); a.enter(); a.wait(1.5); a.tap('v', s=0.4, then=0.9); a.down('v', 'shift'); a.wait(0.9)
+        b.front(); [b._key(k, True) for k in ('v',)]; b.tap('side', then=1.0); MARKS.append((f'far{far}', time.time())); b.down('w'); b.wait(1.4); b.up('w'); b.down('s'); b.wait(1.2); b.release()
+        for k in ('v', 'shift'): a._key(k, False)
+        a.held.clear(); b._key('v', False); b.wait(3.0); a.enter(); a.tap('v', s=0.4, then=1.0); a.wait(1.0)
+    say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB')
+def rolls(a):
+    """Locked on to one, put on the floor, and up out of it by a roll each way: does all of them go over?"""
+    camera(1.8, 1.0, 2.6)
+    for k in ('w', 'a', 's', 'd', 'wa', 'sd'):
+        a.release(); say('kata dummies clear', 'effect give LabA minecraft:instant_health 1 10 true'); go(-49, 64, 0.5, 90, 6); a.wait(0.5); say(D + 'summon kata_core:dummy -51.6 64 0.5 {NoAI:1b,Rotation:[-90f,0f]}'); a.wait(1.0); a.tap('r', then=0.5)
+        say('execute as LabA at LabA run kata pummel me'); a.wait(1.1); MARKS.append(('roll ' + k, time.time())); a.down(*k); a.tap('space', then=0.4); a.up(*k); a.wait(1.2)
+    say('kata dummies clear'); camera()
+def players(a):
+    """One player caught, held and thrown by the other, who presses space the whole while: how far do they go, and are they limp on both screens?"""
+    b = OTHER[0]; say('kata dummies clear', 'gamemode adventure LabB', 'effect give LabB minecraft:resistance 600 4 true')
+    for n in range(int(os.environ.get('TIMES') or 2)):
+        say('effect give LabB minecraft:instant_health 1 10 true', D + 'tp LabA -49 64 0.5 90 6', D + 'tp LabB -50.3 64 0.5 -90 0'); a.enter(); a.wait(1.2)
+        a.down('right'); a.wait(0.12); a.tap('left', s=0.04, then=0.35); a.up('right'); a.wait(0.25)
+        for _ in range(3): a.tap('left', then=0.55)
+        a.tap('g', then=0.5); MARKS.append((f'held{n}', time.time())); say('data get entity LabB Pos')
+        b.front(); [b.tap('space', then=0.12) for _ in range(5)]; a.front(); a.wait(0.2)
+        go(-49, 64, 0.5, 90, 6); a.wait(0.7); say('say FROM', 'data get entity LabB Pos'); MARKS.append((f'throw{n}', time.time())); toss(a); a.wait(3.2); say('say TO', 'data get entity LabB Pos'); a.wait(0.4)
+    say('gamemode spectator LabB', D + 'spectate @e[tag=cam,limit=1] LabB')
+def npcthrow(a):
+    """The same throw as players', of a dummy: how far does it go?"""
+    d = D + 'data get entity @e[name="Training dummy",limit=1] Pos'
+    for n in range(int(os.environ.get('TIMES') or 2)):
+        grab(a); say('say FROM', d); MARKS.append((f'npc{n}', time.time())); toss(a); a.wait(3.2); say('say TO', d); a.wait(0.4)
+    say('kata dummies clear')
 def eggs(a):
     """A crew leader and two of theirs stood about, looked at plainly, then in Focus; then set on LabA."""
     go(-43.4, 64, 0.5, -90, 4); say('kata dummies clear'); a.wait(0.5); say('execute as LabA at LabA run kata crew sabi 3 2'); a.wait(0.4); MARKS.append(('leader', time.time())); a.down('s'); a.wait(1); a.up('s'); MARKS.append(('eggs', time.time())); a.down('side'); a.wait(4); a.up('side'); a.wait(2); clean()
@@ -705,7 +751,7 @@ def treads(a):
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.tap('ctrl', s=.08, then=0); a.wait(1.2); print('under', where(), flush=True)
     go(-42.5, 114.2, -33.5, 0, 12); a.wait(1); a.down('w'); a.tap('space', s=.08, then=0); a.wait(.4); print('off the side', where(), flush=True); a.release(); a.wait(.4)
     camera(); go(*STREET); say(D + 'fill -50 100 -72 -34 124 -20 air', D + 'forceload remove -52 -72 -32 -20')
-SCENES = {f.__name__: f for f in (pace, charge, edges, launch, fronts, rundown, mydeck, hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, space, stroll, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
+SCENES = {f.__name__: f for f in (npcthrow, kinetic, cracks, faroff, rolls, players, pace, charge, edges, launch, fronts, rundown, mydeck, hands, slip, runs, chase, floored, spam, runpunch, pummel, rollout, jumped, stand, walk, yard, talk, comeback, cover, thrown, hurled, air, budokan, bout, survive, teams, ungiven, again, lines, frames, aura, focus, opening, push, wild, flood, eggs, seats, soulfall, duel, ranks, guards, space, stroll, mashed, slipped, sense, ways, souls, tints, climbs, menu, reach, bow, finish, swing, spans, sway, falls, drops, city, route, flips, home, vaults, ledges, arts, treads, slams)}
 
 def sheet(run, name, t0, t1, n=24, half='B', cols=4, w=480):
     out = lab.LAB / 'runs' / run; v = cv2.VideoCapture(str(out / 'raw.mp4')); fps = v.get(5); t = []

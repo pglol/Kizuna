@@ -674,6 +674,21 @@ public final class Focus {
                 double front = (o - own * 0.6) * 3.4 * (1.15 - 0.55 * petal * petal) - far;
                 if (o > 0.97 || front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.12 && o <= 0.97 ? hot : rgb);
             }
+            case Spirit.RESONANCE -> {
+                // It rings: line after line of it going out from the chest, closer and closer together, till it's all there.
+                double front = o * 3 - far, band = far * 5 - o * 9;
+                if (o > 0.97 || front > 0 && band - Math.floor(band) < 0.2 + 0.8 * o * o) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.12 && o <= 0.97 ? hot : rgb);
+            }
+            case Spirit.MURMUR -> {
+                // They fly up out of there, a few and then all of them, round, and each to its place.
+                double q = ease((o - 0.55 * Pixels.hash(lump)) / 0.45), turn = (1 - q) * 3.5, ca = Math.cos(turn), sa = Math.sin(turn);
+                if (q > 0) to.put(chest.x + (x * ca - z * sa) * q, chest.y + y * q + 0.5 * Math.sin(Math.PI * q), chest.z + (x * sa + z * ca) * q, q < 0.6 ? hot : rgb);
+            }
+            case Spirit.LODESTONE -> {
+                // It creeps: black, over all of them from the chest, its edge all points.
+                double front = o * 3 - 0.2 - far + 0.35 * Math.pow(Pixels.hash(lump), 3);
+                if (front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.08 ? light : rgb);
+            }
             default -> {
                 // It flashes in and out, further from the chest every time, till it stays.
                 double q = Pixels.hash(lump + (long) (o * 13) * 131);
@@ -852,6 +867,27 @@ public final class Focus {
                     for (double d = -side; d <= side; d += g * 0.8) px.put(Math.cos(a) * out - Math.sin(a) * d, up, Math.sin(a) * out + Math.cos(a) * d, u > 0.75 ? hot : u > 0.35 ? light : body);
                 }
                 px.ball(0, -0.03, 0, g, hot);
+            }
+            case Spirit.RESONANCE -> { // (a plate of sand no bigger than a coin, humming, and its figure changing)
+                double n = 2 + Math.floor(t * 0.5) % 3, m = n + 1 + Math.floor(t * 0.5) % 2, q = r * 1.9;
+                for (double x = -q; x <= q; x += g * 0.6) for (double z = -q; z <= q; z += g * 0.6) {
+                    double f = Math.abs(Math.cos(n * Math.PI * x / q) * Math.cos(m * Math.PI * z / q) - Math.cos(m * Math.PI * x / q) * Math.cos(n * Math.PI * z / q));
+                    if (x * x + z * z < q * q && f < 0.3) px.put(x, 0.02 + 0.35 * z + 0.012 * Math.sin(t * 40 + x * 90), z, f < 0.1 ? hot : f < 0.2 ? light : body);
+                }
+            }
+            case Spirit.MURMUR -> { // (a knot of them, never still, folding through itself)
+                for (int k = 0; k < 54; k++) {
+                    double a = t * 2.6 - Pixels.hash(k) * 4.5, w = (Pixels.hash(k * 3L) - 0.5) * 0.11, q = r * (1.05 + 0.4 * Math.sin(a * 1.7));
+                    px.put(Math.cos(a) * q, 0.03 + 0.09 * Math.sin(a * 0.7) + w * Math.sin(a * 1.9), Math.sin(a) * q, Math.sin(a * 1.9) > 0.7 ? hot : k % 3 == 0 ? body : light);
+                }
+            }
+            case Spirit.LODESTONE -> { // (a black drop, that bristles and lies down again)
+                int black = mix(body, 0x07070C, 0.7f);
+                px.ball(0, 0.02, 0, r * 0.62, black);
+                for (int k = 0; k < 26; k++) {
+                    double up = 1 - 2 * (k + 0.5) / 26, w = Math.sqrt(1 - up * up), a = k * 2.399963, len = r * (0.75 + 0.75 * Math.pow(Math.max(0, Math.sin(t * 2.2 - up * 2)), 2));
+                    for (double d = r * 0.5; d < len; d += g * 0.8) px.put(Math.cos(a) * w * d, 0.02 + up * d, Math.sin(a) * w * d, d > len - g ? hot : d > len - g * 2 ? light : black);
+                }
             }
             default -> { // (a small whirl standing in it)
                 for (int i = 0; i < 46; i++) {
