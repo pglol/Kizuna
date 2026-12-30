@@ -23,7 +23,7 @@ public final class Look {
     private Look() {
     }
 
-    public static final int STRIKES = 0, DODGE = 1, TRAIL = 2, IMPACT = 3, RUN = 4, AURA = 5, TINT = 6, PARTS = 7;
+    public static final int DODGE = 0, TRAIL = 1, IMPACT = 2, RUN = 3, AURA = 4, TINT = 5, PARTS = 6;
     public static final int CLASSIC = 0, BRAWLER = 1, WHIRLWIND = 2, HEAVENLY = 3, KINDS = 4;
     /** Only for the dodge: gone from sight, and back off the line. */
     public static final int VANISH = 4;
@@ -32,10 +32,9 @@ public final class Look {
     public static final int SWEPT = 0, SCRAPPY = 1;
     private static final String[] RUNS = {"Swept back", "Scrappy"};
 
-    static final String[] PART = {"Strikes", "Dodge", "Trail", "Impact", "Run", "Aura", "Soul colour"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
-    private static final String[] KEY = {"strikes", "dodge", "trail", "impact", "run", "aura", "aura colour"};
+    static final String[] PART = {"Dodge", "Trail", "Impact", "Run", "Aura", "Soul colour"}, KIND = {"Classic", "Brawler", "Whirlwind", "Heavenly", "Vanish"};
+    private static final String[] KEY = {"dodge", "trail", "impact", "run", "aura", "aura colour"};
     static final String[][] ABOUT = {
-        {"As each move is made", "Fists tight by the chin", "Arms thrown wide like wings", "Hands hung low, the legs do it all"},
         {"A slip, a duck, a lean", "Dropped low and rolled under it", "Twirled off its line", "Laid right back, or skipped aside", "Slip a strike and you're gone"},
         {"A thin pale ribbon, on the big ones", "A short hot streak", "Long strands of wind", "One wide golden cut"},
         {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"},
@@ -54,7 +53,7 @@ public final class Look {
         if (!(e instanceof PlayerEntity)) return CLASSIC;
         var me = MinecraftClient.getInstance().player;
         if (me != null && me.getId() == e.getId()) return mine(part);
-        int all = OTHERS.getOrDefault(e.getId(), 0), k = all >> (part + 1) * 3 & 7; // (the lowest three bits were a stance once)
+        int all = OTHERS.getOrDefault(e.getId(), 0), k = all >> (part + 2) * 3 & 7; // (the lowest six bits were a stance and a way of striking once: those are the style's and the move's own)
         if (part >= AURA) k |= (all >> 24 + part - AURA & 1) << 3; // (there are more than eight of these: the rest of it's kept above)
         return k < kinds(part) ? k : CLASSIC;
     }
@@ -89,7 +88,7 @@ public final class Look {
     static void send() {
         load();
         int packed = 0;
-        for (int i = 0; i < PARTS; i++) packed |= (mine[i] & 7) << (i + 1) * 3 | (i >= AURA ? mine[i] >> 3 << 24 + i - AURA : 0);
+        for (int i = 0; i < PARTS; i++) packed |= (mine[i] & 7) << (i + 2) * 3 | (i >= AURA ? mine[i] >> 3 << 24 + i - AURA : 0);
         Fight.send(KataNet.LOOK, packed, 0);
     }
 

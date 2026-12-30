@@ -285,17 +285,6 @@ public final class Fight {
     /** The air string's last strike, the kick-off (see begin). */
     private static boolean kickoff;
 
-    /** The kick-off: your deck's own air finisher, or else one at random: the backflip kick, the corkscrew, the whirl kick. */
-    private static Move kickoffMove() {
-        Move own = Deck.pick(Fighting.AIR, false, 2);
-        if (own != null && own.role() == Fighting.Role.FINISHER) return own; // the one in your deck
-        String[][] options = {{"tenkyaku", "falling_moon"}, {"tenkyaku", "air_corkscrew"}, {"taijutsu", "whirl_kick"}};
-        String[] o = options[(int) (Math.random() * options.length)];
-        Fighting.Style s = Fighting.style(o[0]);
-        if (s == null) return null;
-        int i = s.index(o[1]);
-        return i < 0 ? null : s.move(i);
-    }
     /** A jump held back a moment in a fight (space might be the start of a launcher), and when. */
     private static long jumpDeferAt;
     private static boolean jumpBypass;
@@ -1888,7 +1877,6 @@ public final class Fight {
         lastBegin = clock();
         launcher = launcherNext;
         launcherNext = false;
-        if (!launcher && m != null && p.isOnGround() && !Fighting.offRun(m) && crowd(p) >= 2) m = Fighting.planted(m, chain); // a brawl: planted, hard, no flying about
         // Holding on to something: the strike that fits it (a swing kick hanging, nothing that leaves a rope).
         String what = m == null ? "nothing" : m.id() + (m.heavy() ? String.format(java.util.Locale.ROOT, " heavy %.2f", power) : "");
         if (Rigging.active()) {
@@ -1923,13 +1911,11 @@ public final class Fight {
         }
         if (m.from() == Fighting.From.AIR) {
             if (airUsed && !airLanded && !m.heavy()) { strikeNote(p, what + " refused: one air strike per jump"); return; } // one per jump, unless the last one landed (the smash always can)
-            // Three to a string (the three air slots); the third is the kick-off: a backflip kick (or a
-            // corkscrew, a whirl kick) that drives them away out of it and springs you back off them.
+            // Three to a string (the three air slots, as they're set in your deck); the third, whatever it is, is the
+            // kick-off: it drives them away out of it and springs you back off them.
             if (!m.heavy() && airStrikes >= 3) { strikeNote(p, what + " refused: three air strikes used"); return; }
             kickoff = false;
             if (!m.heavy() && airStrikes == 2) {
-                Move fin = kickoffMove();
-                if (fin != null) m = fin;
                 kickoff = true;
             }
             if (!m.heavy()) airStrikes++;
@@ -3286,13 +3272,13 @@ public final class Fight {
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
         int step = cur != null || secs(lastEnd) <= 0.55f ? chain : 0;
         Move m = Deck.pick(p != null ? row(p) : stance, false, step);
-        return p != null && p.isOnGround() && crowd(p) >= 2 ? Fighting.planted(m, step) : m;
+        return m;
     }
 
     public static Move nextHeavy() {
         ClientPlayerEntity p = MinecraftClient.getInstance().player;
         Move m = Deck.pick(p != null ? row(p) : stance, true, 0);
-        return p != null && p.isOnGround() && crowd(p) >= 2 ? Fighting.planted(m, chain) : m;
+        return m;
     }
 
     public static boolean chargingHeavy() {
@@ -4575,14 +4561,12 @@ public final class Fight {
                 if (wind <= 0) trail(p.getId(), m.path() == Path.ELBOW ? right ? Ragdoll.RE : Ragdoll.LE : right ? Ragdoll.RH : Ragdoll.LH, m);
                 handEnds(p, out, right, td, pos, bodyYaw);
             }
-            StyleForm.carry(Look.of(p, Look.STRIKES), out, m, k);
             if (mine(p) && cur != null) limbTd = td;
             return;
         }
 
         if (m.leg()) {
             kick(p, out, m, k, right, out_, sign, mass, aim, pos, bodyYaw);
-            StyleForm.carry(Look.of(p, Look.STRIKES), out, m, k);
             if (mine(p) && cur != null) limbTd = td;
             return;
         }

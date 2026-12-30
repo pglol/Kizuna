@@ -240,7 +240,7 @@ public final class Fighting {
     private static final String[] BRAWL = {"straight", "lead_hook", "lead_elbow", "rear_hook", "front_kick", "uppercut"}, BRAWL_HEAVY = {"overhand", "driving_palm", "push_kick"};
 
     /**
-     * Several on you, there's no room for showing off: a strike that leaves the floor or turns its back on them (a
+     * For NPCs (a player's moves are the ones in their deck, always). Several on you, there's no room for showing off: a strike that leaves the floor or turns its back on them (a
      * flip, a hop, a spin, a dropkick) is a planted one in its place, thrown from where you stand. Any other: itself.
      */
     public static Move planted(Move m, int step) {

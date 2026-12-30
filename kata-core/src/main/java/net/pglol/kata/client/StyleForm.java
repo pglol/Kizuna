@@ -1,15 +1,12 @@
 package net.pglol.kata.client;
 
 import net.minecraft.util.math.MathHelper;
-import net.pglol.kata.Fighting;
-import net.pglol.kata.Fighting.Move;
-import net.pglol.kata.Fighting.Path;
 import net.pglol.kata.rig.Bone;
 import net.pglol.kata.rig.Pose;
 
 /**
  * What each look a player can pick (see Look) does with the body, whatever style they fight in and whatever they're
- * throwing: the rest of it behind a strike, how it gets out of the way, and the colour of the light it leaves. How it
+ * throwing: how it gets out of the way, and the colour of the light it leaves. (A strike is always the move's own shape.) How it
  * stands and never stands still (alive) goes by the style they fight in instead (see Fight.stanceForm).
  *
  * Brawler: hunched over its fists, always weaving, short and hot. Whirlwind: open palms going round, twirled off a
@@ -68,29 +65,6 @@ final class StyleForm {
                 add(g, Bone.RIGHT_ARM, Pose.PITCH, 5 * flick);
                 add(g, Bone.LEFT_ARM, Pose.PITCH, -5 * flick);
             }
-            default -> { }
-        }
-    }
-
-    /** Behind a kick, the rest of it: k how far out it is (negative loading). */
-    static void carry(int look, Pose out, Move m, float k) {
-        if (!m.leg() || m.path() == Path.KNEE || m.path() == Path.DROPKICK || Fighting.flip(m) != 0) return;
-        float w = Math.min(1, Math.abs(k) * 1.5f);
-        w = w * w * (3 - 2 * w);
-        switch (look) {
-            case Look.BRAWLER -> { // the fists never leave the chin, the shoulders up round them
-                Fluid.toward(out, Bone.RIGHT_ARM, 0.85f * w, -64, -16, 6);
-                Fluid.toward(out, Bone.LEFT_ARM, 0.85f * w, -64, 16, -6);
-                Fluid.toward(out, Bone.RIGHT_FOREARM, 0.85f * w, 118, 0, 0);
-                Fluid.toward(out, Bone.LEFT_FOREARM, 0.85f * w, 118, 0, 0);
-            }
-            case Look.HEAVENLY -> { // the hands stay home: hung down behind the hips, nothing to do with it
-                Fluid.toward(out, Bone.RIGHT_ARM, w, 30, 0, 17);
-                Fluid.toward(out, Bone.LEFT_ARM, w, 30, 0, -17);
-                Fluid.toward(out, Bone.RIGHT_FOREARM, w, 16, 0, 0);
-                Fluid.toward(out, Bone.LEFT_FOREARM, w, 16, 0, 0);
-            }
-            case Look.WHIRLWIND -> wings(out, w, -14, 74, 10);
             default -> { }
         }
     }
