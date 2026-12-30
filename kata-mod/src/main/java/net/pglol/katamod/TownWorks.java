@@ -513,10 +513,10 @@ final class TownWorks {
     private static final Style[] STYLES = {
         new Style(s(Blocks.LIGHT_GRAY_CONCRETE), s(Blocks.SMOOTH_STONE), s(Blocks.LIGHT_BLUE_STAINED_GLASS), s(Blocks.GRAY_CONCRETE), s(Blocks.SMOOTH_STONE), Blocks.SMOOTH_STONE_SLAB, 4, false),
         new Style(s(Blocks.POLISHED_BLACKSTONE), s(Blocks.POLISHED_BLACKSTONE_BRICKS), s(Blocks.GRAY_STAINED_GLASS), s(Blocks.GRAY_CONCRETE), s(Blocks.POLISHED_BLACKSTONE), Blocks.POLISHED_BLACKSTONE_SLAB, 3, false),
-        new Style(s(Blocks.BRICKS), s(Blocks.STONE_BRICKS), s(Blocks.GLASS), s(Blocks.GRAY_CONCRETE), s(Blocks.STONE_BRICKS), Blocks.STONE_BRICK_SLAB, 3, true),
+        new Style(s(Blocks.MUD_BRICKS), s(Blocks.PACKED_MUD), s(Blocks.LIGHT_BLUE_STAINED_GLASS), s(Blocks.GRAY_CONCRETE), s(Blocks.MUD_BRICKS), Blocks.MUD_BRICK_SLAB, 4, true),
         new Style(s(Blocks.WHITE_CONCRETE), s(Blocks.WHITE_CONCRETE), s(Blocks.GRAY_STAINED_GLASS), s(Blocks.LIGHT_GRAY_CONCRETE), s(Blocks.WHITE_CONCRETE), Blocks.SMOOTH_QUARTZ_SLAB, 6, true),
-        new Style(s(Blocks.WAXED_OXIDIZED_CUT_COPPER), s(Blocks.WAXED_OXIDIZED_CUT_COPPER), s(Blocks.CYAN_STAINED_GLASS), s(Blocks.GRAY_CONCRETE), s(Blocks.WAXED_OXIDIZED_CUT_COPPER), Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB, 4, false),
-        new Style(s(Blocks.TUFF_BRICKS), s(Blocks.POLISHED_TUFF), s(Blocks.BROWN_STAINED_GLASS), s(Blocks.GRAY_CONCRETE), s(Blocks.TUFF_BRICKS), Blocks.TUFF_BRICK_SLAB, 3, true),
+        new Style(s(Blocks.QUARTZ_BRICKS), s(Blocks.SMOOTH_QUARTZ), s(Blocks.CYAN_STAINED_GLASS), s(Blocks.LIGHT_GRAY_CONCRETE), s(Blocks.SMOOTH_QUARTZ), Blocks.SMOOTH_QUARTZ_SLAB, 4, false),
+        new Style(s(Blocks.TUFF_BRICKS), s(Blocks.POLISHED_TUFF), s(Blocks.GRAY_STAINED_GLASS), s(Blocks.GRAY_CONCRETE), s(Blocks.TUFF_BRICKS), Blocks.TUFF_BRICK_SLAB, 3, true),
     };
 
     private static final int[] HEIGHTS = {24, 32, 40, 48, 56, 64, 72, 84, 96};
@@ -662,7 +662,7 @@ final class TownWorks {
 
     /**
      * An office tower: floors every 4 blocks with a ladder up the core to a roof hatch, doors in the
-     * middle of every side, window sills to climb on some faces, maybe a fire escape on the east face,
+     * middle of every side, maybe a fire escape on the east face, a way up the south one, the rest flush,
      * and things on the roof (or a helipad / garden).
      */
     static void tower(int x0, int z0, int wx, int wz, int h, Style st, long seed, int roofKind) {
@@ -672,17 +672,12 @@ final class TownWorks {
         // Apron.
         box(x0 - 1, G - 1, z0 - 1, x1 + 1, G - 1, z1 + 1, s(Blocks.POLISHED_ANDESITE));
         // Shell.
-        // Glass is set one block in from the face, so every floor line is a ledge and every window a recess.
+        // All in one plane, glass and piers and floor lines, with nothing sticking out of it: a wall you can go all the way down on your feet.
+        // The bays are the same from both ends in; the two sides have a solid strip up the middle, where the lifts and the stairs are.
         for (int y = base + 1; y <= top; y++) {
             int fy = (y - base) % 4;
-            for (int x = x0; x <= x1; x++) {
-                face(x, y, z0, x, z0 + 1, shell(st, fy, x - x0, x == x0 || x == x1), st);
-                face(x, y, z1, x, z1 - 1, shell(st, fy, x - x0, x == x0 || x == x1), st);
-            }
-            for (int z = z0 + 1; z < z1; z++) {
-                face(x0, y, z, x0 + 1, z, shell(st, fy, z - z0, false), st);
-                face(x1, y, z, x1 - 1, z, shell(st, fy, z - z0, false), st);
-            }
+            for (int x = x0; x <= x1; x++) for (int z : new int[] {z0, z1}) set(x, y, z, shell(st, fy, Math.min(x - x0, x1 - x), false));
+            for (int z = z0 + 1; z < z1; z++) for (int x : new int[] {x0, x1}) set(x, y, z, shell(st, fy, Math.min(z - z0, z1 - z), Math.abs(z - zm) <= 3));
         }
         // Floors, with lights set into each ceiling; the roof.
         for (int f = 0; f <= floors; f++) {
@@ -694,8 +689,8 @@ final class TownWorks {
                     set(x, y, z, light ? s(Blocks.SEA_LANTERN) : fl);
                 }
         }
-        // A parapet round the roof.
-        walls(x0, top + 1, z0, x1, top + 1, z1, st.parapet());
+        // A low edge round the roof.
+        walls(x0, top + 1, z0, x1, top + 1, z1, slab(st.ledge(), false));
         // Doors on every side.
         box(xm - 1, base + 1, z0, xm, base + 3, z0 + 1, AIR);
         box(xm - 1, base + 1, z1 - 1, xm, base + 3, z1, AIR);
@@ -715,16 +710,6 @@ final class TownWorks {
         set(xm, top + 3, zm + 1, st.frame());
         set(xm, top + 2, zm, facing(Blocks.LADDER, Direction.SOUTH));
         set(xm, top + 2, zm - 1, st.frame());
-        // Sills to climb, on a face or two.
-        boolean[] face = {r.nextBoolean(), r.nextBoolean(), r.nextInt(3) == 0, r.nextInt(3) == 0};
-        BlockState sill = slab(st.ledge(), true);
-        for (int f = 1; f < floors; f++) {
-            int y = base + 4 * f;
-            if (face[0]) box(x0, y, z0 - 1, x1, y, z0 - 1, sill);
-            if (face[1]) box(x0, y, z1 + 1, x1, y, z1 + 1, sill);
-            if (face[2]) box(x0 - 1, y, z0, x0 - 1, y, z1, sill);
-            if (face[3] && floors < 6) box(x1 + 1, y, z0, x1 + 1, y, z1, sill);
-        }
         // A fire escape up the east face.
         if (floors >= 4 && r.nextInt(3) > 0) fireEscape(x1, zm, base, floors, top, st);
         // A route of wooden lips up the south face, from a crate at the foot to the roof.
@@ -737,17 +722,11 @@ final class TownWorks {
         else roofProps(x0, z0, wx, wz, top, r);
     }
 
-    /** A cell of a tower's face: windows go one block in (the face cell left open), the rest on the face. */
-    private static void face(int x, int y, int z, int ix, int iz, BlockState b, Style st) {
-        if (b == st.pane()) {
-            set(x, y, z, AIR);
-            set(ix, y, iz, b);
-        } else set(x, y, z, b);
-    }
-
-    private static BlockState shell(Style st, int fy, int along, boolean corner) {
+    /** A tower's face, `in` blocks in from the nearer corner. */
+    private static BlockState shell(Style st, int fy, int in, boolean core) {
+        if (core) return st.frame();
         if (fy == 0) return st.band();
-        if (corner || along % st.bay() == 0) return st.frame();
+        if (in <= 1 || (in - 1) % st.bay() == 0) return st.frame();
         if (st.ribbon() && fy == 1) return st.frame();
         return st.pane();
     }
@@ -1467,16 +1446,17 @@ final class TownWorks {
         int len = (toCourt.getAxis() == Direction.Axis.Z ? bx - ax : bz - az) + 1;
         int dep = (toCourt.getAxis() == Direction.Axis.Z ? bz - az : bx - ax) + 1;
         int base = G - 1, top = base + 15;
-        BlockState wallB = s(Blocks.WHITE_TERRACOTTA), band = s(Blocks.LIGHT_GRAY_CONCRETE), pane = s(Blocks.GLASS);
+        BlockState wallB = s(Blocks.SMOOTH_QUARTZ), band = s(Blocks.LIGHT_GRAY_CONCRETE), pane = s(Blocks.GLASS);
         for (int y = base + 1; y <= top; y++) {
             int fy = (y - base) % 5;
             for (int u = 0; u < len; u++)
                 for (int v : new int[] {0, dep - 1}) {
-                    boolean pillar = u == 0 || u == len - 1 || u % 4 == 0;
+                    int e = Math.min(u, len - 1 - u);
+                    boolean pillar = e == 0 || e % 4 == 0; // (the same from both ends in)
                     ls(u, y, v, fy == 0 ? band : pillar ? wallB : (fy == 2 || fy == 3) ? pane : wallB);
                 }
             for (int v = 1; v < dep - 1; v++)
-                for (int u : new int[] {0, len - 1}) ls(u, y, v, fy == 0 ? band : (fy == 2 || fy == 3) && v % 4 != 0 ? pane : wallB);
+                for (int u : new int[] {0, len - 1}) ls(u, y, v, fy == 0 ? band : wallB); // (the ends are blank)
         }
         for (int f = 0; f <= 3; f++) {
             int y = base + 5 * f;
@@ -1510,6 +1490,7 @@ final class TownWorks {
         lwalls(0, top + 1, 0, len - 1, top + 2, dep - 1, s(Blocks.IRON_BARS));
         climb(fx(3, 0), fz(3, 0), front, top + 1, 4);
         lbox(2, top + 1, 0, 9, top + 2, 0, AIR);
+        lbox(len - 23, top + 1, 0, len - 17, top + 2, 0, AIR); // (and a gap further along, over a bare wall: the quick way down)
         if (entrance) {
             int mu = len / 2;
             lbox(mu - 2, base + 1, 0, mu + 1, base + 3, 0, AIR);
@@ -1538,7 +1519,7 @@ final class TownWorks {
                     if (x != x0 && x != x0 + 6 && z != z0 && z != z0 + 6) continue;
                     boolean corner = (x == x0 || x == x0 + 6) && (z == z0 || z == z0 + 6);
                     boolean bell = y >= top - 3 && y <= top - 1 && !corner && (x == x0 + 3 || z == z0 + 3 || x == x0 + 2 || x == x0 + 4 || z == z0 + 2 || z == z0 + 4);
-                    set(x, y, z, corner ? s(Blocks.QUARTZ_PILLAR) : bell ? AIR : s(Blocks.WHITE_TERRACOTTA));
+                    set(x, y, z, corner ? s(Blocks.QUARTZ_PILLAR) : bell ? AIR : s(Blocks.SMOOTH_QUARTZ));
                 }
         // Clock faces.
         int cy = roof + 9, mx = x0 + 3, mz = z0 + 3;
@@ -1582,8 +1563,9 @@ final class TownWorks {
                 for (int z = z0; z <= z1; z++) {
                     if (x != x0 && x != x1 && z != z0 && z != z1) continue;
                     int along = (z == z0 || z == z1) ? x - x0 : z - z0;
-                    boolean win = y >= base + 6 && y <= base + 8 && along % 4 != 0;
-                    set(x, y, z, y <= base + 1 ? s(Blocks.STONE_BRICKS) : win ? s(Blocks.GLASS) : s(Blocks.WHITE_TERRACOTTA));
+                    int in = Math.min(along, ((z == z0 || z == z1) ? wx : wz) - 1 - along);
+                    boolean win = y >= base + 6 && y <= base + 8 && in > 1 && (in - 1) % 4 != 0;
+                    set(x, y, z, y <= base + 1 ? s(Blocks.STONE_BRICKS) : win ? s(Blocks.GLASS) : s(Blocks.SMOOTH_QUARTZ));
                 }
         // The arch, along x, with its ends closed.
         int[] hgt = new int[wz];
@@ -1595,8 +1577,8 @@ final class TownWorks {
             int lo = Math.min(hgt[dz], Math.min(dz > 0 ? hgt[dz - 1] : hgt[dz], dz < wz - 1 ? hgt[dz + 1] : hgt[dz]));
             for (int k = lo; k <= hgt[dz]; k++) box(x0, top + 1 + k, z0 + dz, x1, top + 1 + k, z0 + dz, s(Blocks.GREEN_TERRACOTTA));
             for (int k = 0; k < lo; k++) {
-                set(x0, top + 1 + k, z0 + dz, s(Blocks.WHITE_TERRACOTTA));
-                set(x1, top + 1 + k, z0 + dz, s(Blocks.WHITE_TERRACOTTA));
+                set(x0, top + 1 + k, z0 + dz, s(Blocks.SMOOTH_QUARTZ));
+                set(x1, top + 1 + k, z0 + dz, s(Blocks.SMOOTH_QUARTZ));
             }
         }
         // Court lines, hoops at both ends, a stage at the east end.
@@ -1882,11 +1864,7 @@ final class TownWorks {
         ls(6, base + 5, 1, facing(Blocks.DARK_OAK_WALL_SIGN, front));
         sign(fx(6, 1), base + 5, fz(6, 1), Blocks.DARK_OAK_WALL_SIGN, front, sh.a(), sh.b(), "", "Open");
         if (tall) {
-            for (int u = 3; u <= 9; u += 3) ls(u, base + 7, 2, s(Blocks.GLASS));
-            for (int v = 5; v <= 11; v += 3) {
-                ls(1, base + 7, v, s(Blocks.GLASS));
-                ls(11, base + 7, v, s(Blocks.GLASS));
-            }
+            for (int u = 3; u <= 9; u++) if (u != 6) lbox(u, base + 7, 2, u, base + 8, 2, s(seed % 2 == 0 ? Blocks.WHITE_STAINED_GLASS : Blocks.LIGHT_GRAY_STAINED_GLASS)); // (they live over it)
             lbox(2, base + 5, 3, 10, base + 5, 12, s(Blocks.SPRUCE_PLANKS));
             ls(6, base + 5, 8, s(Blocks.SEA_LANTERN));
         }
@@ -1984,12 +1962,13 @@ final class TownWorks {
 
     // ================================================================== neighbourhoods and dojos
 
-    private static final Block[] H_WALL = {Blocks.WHITE_CONCRETE, Blocks.WHITE_TERRACOTTA, Blocks.LIGHT_GRAY_CONCRETE, Blocks.BIRCH_PLANKS, Blocks.SMOOTH_SANDSTONE, Blocks.CALCITE, Blocks.SPRUCE_PLANKS, Blocks.LIGHT_BLUE_TERRACOTTA};
-    private static final Block[] H_ROOF = {Blocks.DEEPSLATE_TILE_STAIRS, Blocks.DARK_OAK_STAIRS, Blocks.BRICK_STAIRS, Blocks.PRISMARINE_BRICK_STAIRS, Blocks.RED_NETHER_BRICK_STAIRS, Blocks.MUD_BRICK_STAIRS, Blocks.SPRUCE_STAIRS, Blocks.STONE_BRICK_STAIRS};
-    private static final Block[] H_RIDGE = {Blocks.DEEPSLATE_TILES, Blocks.DARK_OAK_PLANKS, Blocks.BRICKS, Blocks.PRISMARINE_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.MUD_BRICKS, Blocks.SPRUCE_PLANKS, Blocks.STONE_BRICKS};
-    private static final Block[] H_POST = {Blocks.STRIPPED_DARK_OAK_LOG, Blocks.STRIPPED_SPRUCE_LOG, Blocks.STRIPPED_OAK_LOG, Blocks.DARK_OAK_LOG};
-    private static final Block[] H_DOOR = {Blocks.OAK_DOOR, Blocks.SPRUCE_DOOR, Blocks.DARK_OAK_DOOR, Blocks.BIRCH_DOOR};
-    private static final Block[] H_FENCE = {Blocks.OAK_FENCE, Blocks.SPRUCE_FENCE, Blocks.DARK_OAK_FENCE, Blocks.BIRCH_FENCE};
+    /** Roof tiles, as slabs: slate grey, black, blue-green, brown, and the red-brown ones from the west coast. */
+    private static final Block[] H_TILE = {Blocks.DEEPSLATE_TILE_SLAB, Blocks.POLISHED_BLACKSTONE_SLAB, Blocks.DARK_PRISMARINE_SLAB, Blocks.NETHER_BRICK_SLAB, Blocks.BRICK_SLAB, Blocks.DEEPSLATE_TILE_SLAB};
+    /** New houses: {upstairs, downstairs}, in panels. */
+    private static final Block[][] H_NEW = {{Blocks.WHITE_CONCRETE, Blocks.GRAY_CONCRETE}, {Blocks.SMOOTH_QUARTZ, Blocks.STRIPPED_SPRUCE_WOOD}, {Blocks.LIGHT_GRAY_CONCRETE, Blocks.WHITE_CONCRETE}, {Blocks.SMOOTH_SANDSTONE, Blocks.MUD_BRICKS}, {Blocks.WHITE_CONCRETE, Blocks.BROWN_TERRACOTTA}};
+    private static final Block[] H_OLD = {Blocks.DARK_OAK_PLANKS, Blocks.SPRUCE_PLANKS};
+    private static final Block[] H_DOOR = {Blocks.SPRUCE_DOOR, Blocks.DARK_OAK_DOOR, Blocks.BIRCH_DOOR};
+    private static final String[][] H_NAME = {{"佐藤", "Sato"}, {"鈴木", "Suzuki"}, {"高橋", "Takahashi"}, {"田中", "Tanaka"}, {"伊藤", "Ito"}, {"渡辺", "Watanabe"}, {"山本", "Yamamoto"}, {"小林", "Kobayashi"}, {"加藤", "Kato"}, {"吉田", "Yoshida"}};
 
     /**
      * A neighbourhood block: houses facing the streets all round, the dojo compound in the middle,
@@ -2036,53 +2015,73 @@ final class TownWorks {
         JOBS.add(() -> corners(x0, z0, seed + 9));
     }
 
-    /** A house on its plot (13+ wide, 16 deep) facing the street: front garden, one or two floors, a gable roof. */
+    /**
+     * A house on its plot (13+ wide, 16 deep) facing the street, behind a low block wall. An old one: dark boards below, plaster above, posts showing, a
+     * tiled lean-to over a step to sit on. Or a new one: panels in two colours and a balcony upstairs. Either way a low tiled roof with deep eaves,
+     * hipped or gabled, shallow enough to run over.
+     */
     static void house(int[] rc, Direction f, long seed) {
         Random r = new Random(seed);
         frame(f, rc[0], rc[1], rc[2], rc[3]);
-        int wallI = r.nextInt(H_WALL.length), roofI = r.nextInt(H_ROOF.length);
-        BlockState wallB = s(H_WALL[wallI]);
-        BlockState post = axis(H_POST[r.nextInt(H_POST.length)], Direction.Axis.Y);
-        Block roof = H_ROOF[roofI];
-        Block doorB = H_DOOR[r.nextInt(H_DOOR.length)];
-        int floors = r.nextInt(10) < 7 ? 2 : 1;
-        int base = G - 1, top = base + 4 * floors - 1;
-        // Front garden: a path to the door, a fence with a gap, maybe a tree.
+        boolean old = r.nextInt(5) < 3, hip = r.nextBoolean();
+        Block tile = H_TILE[r.nextInt(H_TILE.length)], doorB = H_DOOR[r.nextInt(H_DOOR.length)], boards = H_OLD[r.nextInt(H_OLD.length)];
+        Block[] panels = H_NEW[r.nextInt(H_NEW.length)];
+        BlockState low = s(old ? boards : panels[1]), high = s(old ? r.nextBoolean() ? Blocks.WHITE_CONCRETE : Blocks.CALCITE : panels[0]);
+        BlockState post = axis(Blocks.STRIPPED_DARK_OAK_LOG, Direction.Axis.Y), beam = s(old ? Blocks.DARK_OAK_PLANKS : panels[0]);
+        int floors = r.nextInt(10) < 7 ? 2 : 1, base = G - 1, top = base + 4 * floors - 1;
+        // The garden in front: stepping stones to the door, the wall along the pavement with a gap for the gate.
         lbox(0, base, 0, 12, base, 3, s(Blocks.GRASS_BLOCK));
-        lbox(6, base, 0, 6, base, 3, s(Blocks.SMOOTH_STONE));
-        Block fence = H_FENCE[r.nextInt(H_FENCE.length)];
-        for (int u = 0; u <= 12; u++) if (u != 6) ls(u, G, 0, s(fence));
-        if (r.nextBoolean()) tree(fx(10, 2), fz(10, 2), r.nextInt(3) == 0 ? 2 : r.nextInt(2), r);
-        else {
-            ls(2, G, 2, leaves(Blocks.AZALEA_LEAVES));
-            ls(3, G, 2, leaves(Blocks.FLOWERING_AZALEA_LEAVES));
-        }
-        // Body.
+        lbox(5, base, 0, 7, base, 3, s(old ? Blocks.STONE_BRICKS : Blocks.SMOOTH_STONE));
+        BlockState fence = switch (r.nextInt(4)) {
+            case 0 -> leaves(Blocks.SPRUCE_LEAVES); // (or a clipped hedge)
+            case 1 -> s(Blocks.STONE_BRICKS);
+            default -> s(Blocks.LIGHT_GRAY_CONCRETE);
+        };
+        for (int u = 0; u <= 12; u++) if (u < 5 || u > 7) ls(u, G, 0, fence);
+        if (old || floors == 1) tree(fx(11, 2), fz(11, 2), r.nextInt(3) == 0 ? 2 : r.nextInt(2), r);
+        ls(1, G, 2, leaves(Blocks.AZALEA_LEAVES));
+        ls(2, G, 1, leaves(r.nextBoolean() ? Blocks.FLOWERING_AZALEA_LEAVES : Blocks.AZALEA_LEAVES));
+        // The body: 2-10 across, 4-13 back. Downstairs the windows are doors onto the garden; upstairs they sit under the eaves.
         lbox(2, base, 4, 10, base, 13, s(Blocks.OAK_PLANKS));
         for (int y = base + 1; y <= top; y++) {
             int fy = (y - base) % 4;
+            boolean up = y > base + 4;
             for (int u = 2; u <= 10; u++)
                 for (int v = 4; v <= 13; v++) {
-                    boolean edgeU = u == 2 || u == 10, edgeV = v == 4 || v == 13;
-                    if (!edgeU && !edgeV) continue;
+                    boolean eu = u == 2 || u == 10, ev = v == 4 || v == 13;
+                    if (!eu && !ev) continue;
+                    boolean tall = up ? fy >= 2 : fy <= 2;
+                    boolean front4 = v == 4 && (u == 3 || u == 4 || u == 8 || u == 9), back13 = v == 13 && (up || fy == 2) && (u == 4 || u == 5 || u == 7 || u == 8);
+                    boolean left2 = u == 2 && !ev && (v == 6 || v == 7) && (up || fy == 2); // (the side with the way up it stays bare)
                     BlockState b;
-                    if (edgeU && edgeV) b = post;
-                    else if (fy == 0) b = s(H_RIDGE[roofI]);
-                    else if ((fy == 1 || fy == 2) && ((edgeV && (u == 3 || u == 4 || u == 8 || u == 9)) || (edgeU && (v == 6 || v == 7 || v == 10 || v == 11)))) b = s(Blocks.GLASS);
-                    else b = wallB;
+                    if (fy == 0) b = beam;
+                    else if (tall && (front4 || back13 || left2)) b = s(back13 || Math.floorMod(seed + u / 6 + y / 4, 3) == 0 ? Blocks.WHITE_STAINED_GLASS : Blocks.LIGHT_GRAY_STAINED_GLASS);
+                    else if (old && (eu && ev || up && ev && u == 6)) b = post;
+                    else b = up || floors == 1 && fy == 3 ? high : low;
                     ls(u, y, v, b);
                 }
         }
-        ls(6, base + 1, 4, AIR);
-        ls(6, base + 2, 4, AIR);
-        set(fx(6, 4), base + 1, fz(6, 4), doorB.getDefaultState().with(net.minecraft.block.DoorBlock.FACING, front.getOpposite())
-            .with(net.minecraft.block.DoorBlock.HALF, net.minecraft.block.enums.DoubleBlockHalf.LOWER));
-        set(fx(6, 4), base + 2, fz(6, 4), doorB.getDefaultState().with(net.minecraft.block.DoorBlock.FACING, front.getOpposite())
-            .with(net.minecraft.block.DoorBlock.HALF, net.minecraft.block.enums.DoubleBlockHalf.UPPER));
-        ls(6, base + 3, 3, lantern(true));
-        ls(6, base + 4, 3, slab(Blocks.SMOOTH_STONE_SLAB, false));
-        lbox(5, base + 4, 3, 7, base + 4, 3, slab(Blocks.SMOOTH_STONE_SLAB, false));
-        // Upper floor, ceiling with a light, a ladder in the back corner.
+        door(fx(6, 4), base + 1, fz(6, 4), doorB, front.getOpposite());
+        String[] who = H_NAME[r.nextInt(H_NAME.length)];
+        sign(fx(7, 3), base + 2, fz(7, 3), Blocks.DARK_OAK_WALL_SIGN, front, "", who[0], who[1]);
+        ls(5, base + 3, 3, lantern(true));
+        if (old) {
+            // A strip of roof over the front at the first floor, and the boards under it.
+            lbox(1, base + 4, 3, 11, base + 4, 3, slab(tile, false));
+            for (int u : new int[] {2, 3, 4, 8, 9, 10}) ls(u, G, 3, slab(Blocks.SPRUCE_SLAB, false));
+        } else {
+            lbox(4, base + 4, 3, 8, base + 4, 3, slab(Blocks.SMOOTH_STONE_SLAB, false));
+            if (floors == 2) {
+                // The balcony, washing out on it.
+                lbox(2, base + 4, 2, 10, base + 4, 3, s(Blocks.SMOOTH_STONE));
+                lbox(2, base + 5, 2, 10, base + 5, 2, low);
+                lbox(2, base + 5, 3, 2, base + 5, 3, low);
+                lbox(10, base + 5, 3, 10, base + 5, 3, low);
+                if (r.nextBoolean()) lbox(3, base + 5, 2, 4, base + 5, 2, s(r.nextBoolean() ? Blocks.WHITE_WOOL : Blocks.LIGHT_BLUE_WOOL));
+                lbox(8, base + 5, 4, 9, base + 6, 4, s(Blocks.LIGHT_GRAY_STAINED_GLASS));
+            }
+        }
+        // Upstairs, the ceilings with their lights, a ladder in the back corner.
         if (floors == 2) {
             lbox(3, base + 4, 5, 9, base + 4, 12, s(Blocks.OAK_PLANKS));
             ls(6, base + 4, 8, s(Blocks.SEA_LANTERN));
@@ -2090,28 +2089,29 @@ final class TownWorks {
         }
         lbox(3, top, 5, 9, top, 12, s(Blocks.SPRUCE_PLANKS));
         ls(6, top, 8, s(Blocks.SEA_LANTERN));
-        // Gable roof, ridge running front to back.
+        // The roof: half a block up for every block in, a block of eaves all round.
         int rb = top + 1;
-        for (int k = 0; k <= 5; k++) {
-            int y = rb + k;
+        BlockState full = tile.getDefaultState().with(net.minecraft.block.SlabBlock.TYPE, net.minecraft.block.enums.SlabType.DOUBLE);
+        for (int u = 1; u <= 11; u++)
             for (int v = 3; v <= 14; v++) {
-                if (1 + k < 11 - k) {
-                    ls(1 + k, y, v, stair(roof, right, false));
-                    ls(11 - k, y, v, stair(roof, left(), false));
-                } else ls(6, y, v, s(H_RIDGE[roofI]));
+                int k = Math.min(u - 1, 11 - u);
+                if (hip) k = Math.min(k, Math.min(v - 3, 14 - v));
+                ls(u, rb + k / 2, v, k % 2 == 0 ? slab(tile, false) : full);
+                if (!hip && (v == 4 || v == 13)) for (int y = rb; y < rb + k / 2; y++) ls(u, y, v, high);
+                if (k == 5) ls(u, rb + 3, v, slab(tile, false)); // (the ridge)
             }
-            for (int u = 2 + k; u <= 10 - k; u++) {
-                if (u == 1 + k || u == 11 - k) continue;
-                ls(u, y, 4, wallB);
-                ls(u, y, 13, wallB);
-            }
-        }
-        ls(6, rb + 2, 4, s(Blocks.GLASS));
-        // A rain barrel and a woodpile by the side wall, lips up to the eaves.
+        // Round the back: the air conditioner, and the gas.
+        ls(8, G, 14, s(Blocks.WHITE_CONCRETE));
+        ls(9, G, 14, s(Blocks.LIGHT_GRAY_CONCRETE));
+        ls(3, G, 14, s(Blocks.LIGHT_GRAY_CONCRETE));
+        // Lips up the side wall to the eaves.
         climb(fx(10, 7), fz(10, 7), right, top + 1);
-        // A kitchen table and a bed-ish corner, so the windows show something.
-        ls(8, base + 1, 7, slab(Blocks.SPRUCE_SLAB, true));
-        ls(8, base + 1, 11, s(Blocks.RED_WOOL));
+        // A low table on straw mats, bedding, so the windows show something.
+        lbox(3, base, 5, 9, base, 9, s(Blocks.BAMBOO_MOSAIC));
+        ls(8, base + 1, 7, slab(Blocks.SPRUCE_SLAB, false));
+        ls(4, base + 1, 7, slab(Blocks.SPRUCE_SLAB, false));
+        ls(8, base + 1, 11, s(Blocks.BOOKSHELF));
+        if (floors == 2) lbox(8, base + 5, 11, 9, base + 5, 11, slab(Blocks.SMOOTH_QUARTZ_SLAB, false));
     }
 
     /** An apartment block along a side: balconies to the street, a stairwell to the roof, a water tank. */
@@ -2131,7 +2131,7 @@ final class TownWorks {
                     BlockState b;
                     if (fy == 0) b = s(Blocks.SMOOTH_STONE);
                     else if (unitEdge || edgeU) b = wallA;
-                    else if (edgeV && (fy == 1 || fy == 2) && u % 7 >= 2 && u % 7 <= 5) b = s(Blocks.GLASS);
+                    else if (v == 3 ? fy <= 2 && u % 7 >= 2 && u % 7 <= 5 : v == 14 && (fy == 2 || fy == 3) && (u % 7 == 3 || u % 7 == 4)) b = s((u / 7 * 5 + (y - base) / 4 * 3) % 4 == 0 ? Blocks.WHITE_STAINED_GLASS : Blocks.LIGHT_GRAY_STAINED_GLASS);
                     else b = wallB;
                     ls(u, y, v, b);
                 }
@@ -2143,14 +2143,25 @@ final class TownWorks {
             if (fl > 0 && fl < floors) {
                 // Balconies.
                 lbox(1, y, 1, len - 2, y, 2, s(Blocks.SMOOTH_STONE));
-                for (int u = 1; u < len - 1; u++) ls(u, y + 1, 1, u % 7 == 0 ? wallA : s(Blocks.IRON_BARS));
+                for (int u = 1; u < len - 1; u++) ls(u, y + 1, 1, u % 7 == 0 ? wallA : wallB);
                 for (int u = 7; u < len - 1; u += 7) lbox(u, y + 1, 1, u, y + 3, 2, wallA);
-                for (int u = 3; u < len - 1; u += 7) if (r.nextInt(3) == 0) ls(u, y + 1, 2, s(Blocks.FLOWER_POT));
+                for (int u = 3; u < len - 1; u += 7) switch (r.nextInt(5)) {
+                    case 0 -> ls(u, y + 1, 2, s(Blocks.FLOWER_POT));
+                    case 1 -> lbox(u, y + 1, 1, u + 1, y + 1, 1, s(r.nextBoolean() ? Blocks.WHITE_WOOL : Blocks.PINK_WOOL)); // (bedding out to air)
+                    case 2 -> ls(u + 2, y + 1, 2, s(Blocks.LIGHT_GRAY_CONCRETE)); // (an air conditioner)
+                    default -> { }
+                }
             }
             if (fl < floors) for (int u = 7; u < len - 1; u += 7) {
                 lbox(u, y + 1, 4, u, y + 3, 13, wallA);
                 lbox(u, y + 1, 9, u, y + 2, 10, AIR);
             }
+        }
+        // The block's number, big, at the top of both ends.
+        int[] num = new int[][] {{2, 6, 2, 2, 7}, {7, 1, 7, 4, 7}, {7, 1, 7, 1, 7}}[(int) Math.floorMod(seed, 3L)];
+        for (int row = 0; row < 5; row++) for (int c = 0; c < 3; c++) if ((num[row] >> 2 - c & 1) != 0) {
+            ls(0, top - 2 - row, 8 + c, s(Blocks.GRAY_CONCRETE));
+            ls(len - 1, top - 2 - row, 10 - c, s(Blocks.GRAY_CONCRETE));
         }
         // Lobby door; the stairwell at the left end, all the way to the roof.
         int mu = len / 2;

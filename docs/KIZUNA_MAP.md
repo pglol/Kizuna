@@ -48,8 +48,19 @@ Up top: the Budokan's roof is 65 clear, the garage's 20, the school's wings 13, 
 | Stairs in the back of a building | Most of the old centre: in at the back door | Its roof |
 | Staff door, plant room, ladder shaft | West side, north end, of Kizuna Tower and each tower downtown | A hut on the roof; off the ladder at any floor |
 | Caged ladder | Budokan (2), Ishikawa, Onoda, the rail sheds (2), the gym, the school's west wing, the garage | The roof |
-| Pipes, air conditioners, sills | Old centre, houses, towers | The roof |
+| Pipes, air conditioners, ledges | Old centre, houses, towers | The roof |
 | Footbridges | Fourteen, over every main street | Over the traffic, no need to touch the road |
+
+## The buildings
+
+What each is drawn from, and the rules all of them keep.
+
+- **Shop buildings and offices** (old centre): small tiles or plain concrete, glass in one long band a floor or floor to ceiling between piers, and the building's sign end on over the street with a board for everyone upstairs.
+- **Flats**: one long balcony a floor with a solid front, a board between next door's and yours, bedding out to air. The big blocks at Hana have their number on both ends.
+- **Office towers**: glass, piers and floor lines, a solid strip up the middle of two sides where the lifts are.
+- **Houses**: behind a low block wall or a hedge. Old ones have dark boards below, plaster above and a tiled lean-to over a step; new ones have two colours of panel and a balcony. Low tiled roofs, hipped or gabled, half a block up for every block in.
+- **Windows** are the same from both ends of a wall in. No single panes on their own. Sides are blank but for one window by the front corner where people live.
+- **Walls you can run down**: glass and wall in one plane, no sills, a half-block edge at the roof. On an old centre building that's both sides, clear of the back corner (air conditioners, a pipe), and the front unless it has balconies. On a tower it's every side but the way up on the south one and the fire escape. At the school, the second gap in each wing's roof fence, on the courtyard side.
 
 ## The building site
 
@@ -66,4 +77,4 @@ From level 5 a half-built steel bridge crosses to the old centre's roofs, a chai
 
 Building site, over the steel bridge, the old centre's west half, the beam and chains over the middle street, its east half, the loading hoist, Ishikawa's roof. And from the old centre, over the gantry, to the school.
 
-Measured: 420 level roofs of thirty blocks or more; 386 have another within a jump, 324 have two or more ways on. The ones that don't are mostly the footbridges' decks (their stairs are the way on), a few low roofs in the works yards, and the glass over the old centre's west arcade, which is dropped onto and climbed out of.
+Measured: 504 level roofs of thirty blocks or more; 469 have another within a jump, 332 have two or more ways on. The ones that don't are mostly the footbridges' decks (their stairs are the way on), a few low roofs in the works yards, and the glass over the old centre's west arcade, which is dropped onto and climbed out of.

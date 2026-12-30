@@ -110,15 +110,33 @@ final class TownCity {
     /** wall, band (slab edges and rim), roof. */
     private record Look(Block wall, Block band, Block roof, Block rim) { }
 
+    /** What city buildings here are faced with: small tiles, white, cream, buff, brown or slate, or plain concrete; the floor lines only a shade off it. */
     private static final Look[] LOOKS = {
+        new Look(Blocks.QUARTZ_BRICKS, Blocks.SMOOTH_QUARTZ, Blocks.SMOOTH_QUARTZ, Blocks.SMOOTH_QUARTZ_SLAB),
+        new Look(Blocks.LIGHT_GRAY_CONCRETE, Blocks.SMOOTH_STONE, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_STONE_SLAB),
+        new Look(Blocks.END_STONE_BRICKS, Blocks.SMOOTH_SANDSTONE, Blocks.LIGHT_GRAY_CONCRETE, Blocks.SMOOTH_SANDSTONE_SLAB),
+        new Look(Blocks.BRICKS, Blocks.LIGHT_GRAY_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_STONE_SLAB),
         new Look(Blocks.WHITE_CONCRETE, Blocks.SMOOTH_QUARTZ, Blocks.SMOOTH_QUARTZ, Blocks.SMOOTH_QUARTZ_SLAB),
-        new Look(Blocks.LIGHT_GRAY_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_STONE_SLAB),
-        new Look(Blocks.WHITE_TERRACOTTA, Blocks.SMOOTH_STONE, Blocks.LIGHT_GRAY_CONCRETE, Blocks.SMOOTH_STONE_SLAB),
-        new Look(Blocks.BRICKS, Blocks.WHITE_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_QUARTZ_SLAB),
-        new Look(Blocks.QUARTZ_BRICKS, Blocks.GRAY_CONCRETE, Blocks.SMOOTH_QUARTZ, Blocks.SMOOTH_STONE_SLAB),
-        new Look(Blocks.SMOOTH_SANDSTONE, Blocks.WHITE_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_SANDSTONE_SLAB),
+        new Look(Blocks.MUD_BRICKS, Blocks.PACKED_MUD, Blocks.WHITE_CONCRETE, Blocks.MUD_BRICK_SLAB),
         new Look(Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF, Blocks.LIGHT_GRAY_CONCRETE, Blocks.POLISHED_TUFF_SLAB),
-        new Look(Blocks.GRAY_CONCRETE, Blocks.LIGHT_GRAY_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_STONE_SLAB)};
+        new Look(Blocks.GRAY_CONCRETE, Blocks.POLISHED_DEEPSLATE, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_STONE_SLAB)};
+
+    /** Who's upstairs: a board each on the sign out over the street. */
+    private static final String[][] TENANTS = {{"歯科", "Dental"}, {"カラオケ", "Karaoke"}, {"学習塾", "Cram School"}, {"法律事務所", "Law Office"}, {"整体", "Bodywork"}, {"麻雀", "Mahjong"},
+        {"不動産", "Realty"}, {"英会話", "English"}, {"美容室", "Hair"}, {"空手", "Karate"}, {"内科", "Clinic"}, {"質屋", "Pawn"}};
+    private static final int RIBBON = 0, OFFICE = 1, FLATS = 2, TILED = 3;
+
+    /** Is that a window, on a front W wide (u along it, fy up the storey)? The same from both ends in, always. */
+    private static boolean window(int kind, int u, int W, int fy) {
+        int e = Math.min(u, W - 1 - u);
+        boolean middle = Math.abs(2 * u - (W - 1)) <= 1;
+        return switch (kind) {
+            case RIBBON -> fy >= 2 && e >= 1;                       // one long band of glass a floor
+            case OFFICE -> fy >= 1 && e % 3 != 0;                   // glass floor to ceiling between piers
+            case FLATS -> fy >= 1 && fy <= 2 && e >= 2 && !middle;  // sliding doors onto the balcony, a pair of flats a floor
+            default -> fy >= 2 && (e == 2 || e == 3 || e >= 5);     // windows two by two in the tiles
+        };
+    }
 
     private static final Block[] NEON = {Blocks.RED_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.CYAN_CONCRETE, Blocks.MAGENTA_CONCRETE, Blocks.LIME_CONCRETE, Blocks.ORANGE_CONCRETE, Blocks.BLUE_CONCRETE};
     private static final Block[] CLOTH = {Blocks.RED_WOOL, Blocks.BLUE_WOOL, Blocks.GREEN_WOOL, Blocks.ORANGE_WOOL, Blocks.WHITE_WOOL, Blocks.PURPLE_WOOL};
@@ -136,26 +154,24 @@ final class TownCity {
         Look k = LOOKS[Math.floorMod(b * 3 + row * 5 + col * 3, LOOKS.length)];
         boolean home = b == 1 && row == 0 && col == 4, run = onRun(b, row, col), street = row == 0 || row == 3;
         boolean house = home || !run && r.nextInt(5) < 4;
-        int faces = street ? r.nextInt(3) : r.nextInt(2);
-        if (home) faces = 2;
-        BlockState wall = s(k.wall), band = s(k.band), pane = s(r.nextInt(3) == 0 ? Blocks.GRAY_STAINED_GLASS : Blocks.GLASS);
-        // The shell.
+        int faces = home ? FLATS : house ? r.nextBoolean() ? FLATS : TILED : r.nextBoolean() ? RIBBON : OFFICE;
+        BlockState wall = s(k.wall), band = s(k.band), clear = s(house ? Blocks.LIGHT_GRAY_STAINED_GLASS : Blocks.LIGHT_BLUE_STAINED_GLASS), drawn = s(Blocks.WHITE_STAINED_GLASS);
+        // The shell. All of it flush: glass, floor lines and wall in one plane, so there's nothing to catch a foot on from the roof to the street.
         lbox(0, BASE, 0, W - 1, BASE, D - 1, s(Blocks.SMOOTH_STONE));
         for (int y = BASE + 1; y <= top; y++) {
             int fy = (y - BASE) % 4, L = (y - BASE) / 4;
             for (int u = 0; u < W; u++) {
-                boolean end = u == 0 || u == W - 1;
-                BlockState f = fy == 0 ? band : end ? wall : switch (faces) {
-                    case 0 -> fy >= 2 && u % 4 != 0 ? pane : wall;                     // ribbon windows
-                    case 1 -> (fy == 1 ? L % 2 == 2 : true) && u % 3 != 0 && fy != 1 ? pane : wall; // pairs of tall ones
-                    default -> u % 5 == 0 ? wall : fy == 3 ? wall : pane;               // glass doors to the balconies
-                };
-                ls(u, y, 0, f);
-                ls(u, y, D - 1, fy == 0 ? band : fy == 2 && u % 4 == 2 ? pane : wall);
+                boolean shut = Math.floorMod(seed + L * 7L + (u < W / 2 ? 0 : 3), house ? 3 : 6) == 0; // (curtains across, or the blinds down)
+                ls(u, y, 0, fy == 0 ? band : window(faces, u, W, fy) ? shut ? drawn : clear : wall);
+                // Behind: the kitchens' and bathrooms' windows, frosted; the stairs' one long slot of glass.
+                boolean slot = u == W - 4 && y > BASE + 4 && y < top;
+                ls(u, y, D - 1, slot ? clear : fy == 0 ? band : fy >= 2 && (u == 2 || u == 3 || u == W - 9 && W > 12 || u == W - 8 && W > 12) ? drawn : wall);
             }
+            // The sides: blank, as they are with next door that close, but for one window by the front corner where people live.
             for (int v = 1; v < D - 1; v++) {
-                ls(0, y, v, fy == 0 ? band : fy == 2 && v % 5 == 3 ? pane : wall);
-                ls(W - 1, y, v, fy == 0 ? band : fy == 2 && v % 5 == 3 && v < D - 8 ? pane : wall);
+                BlockState f = fy == 0 ? band : house && L > 0 && fy >= 2 && (v == 2 || v == 3) ? clear : wall;
+                ls(0, y, v, f);
+                ls(W - 1, y, v, f);
             }
         }
         // Floors, lights, the wall between the front room and the back, and the stairs' own walls.
@@ -176,31 +192,39 @@ final class TownCity {
         }
         // The way in from behind.
         lbox(W - 3, BASE + 1, D - 1, W - 3, BASE + 2, D - 1, AIR);
-        shopfront(W, F, r, b * 7 + row * 3 + col, street);
+        shopfront(W, F, r, b * 7 + row * 3 + col, street, faces == FLATS ? 0 : run ? 1 : 2);
         for (int L = 0; L < F; L++) {
             int y = BASE + 4 * L;
             if (home && L == F - 1) homeRoom(y, W, D);
             else if (L == 0) shop(Math.floorMod(home ? 0 : b * 7 + row * 3 + col, TRADES.length), y, W, D, r);
-            else rooms(faces == 2 ? r.nextInt(2) : 2 + r.nextInt(6), y, W, D, r);
+            else rooms(house ? r.nextInt(2) : 2 + r.nextInt(6), y, W, D, r);
             kitchen(L == 0, y, W, D, r);
         }
-        // Balconies up the front.
-        if (faces == 2) for (int L = 1; L < F; L++) {
-            int y = BASE + 4 * L;
-            lbox(1, y, -1, W - 2, y, -1, band);
-            for (int u = 1; u < W - 1; u++) ls(u, y + 1, -1, u % 5 == 0 ? wall : s(Blocks.IRON_BARS));
-            for (int u = 2; u < W - 2; u += 5) if (r.nextInt(3) == 0) ls(u, y + 1, 0, s(Blocks.GLASS));
+        // Balconies up the front, one long one a floor: solid fronts, a board between next door's and yours, bedding out over the edge to air.
+        if (faces == FLATS) {
+            BlockState rail = s(new Block[] {Blocks.WHITE_CONCRETE, Blocks.LIGHT_GRAY_CONCRETE, Blocks.WHITE_STAINED_GLASS}[r.nextInt(3)]);
+            Block[] futon = {Blocks.WHITE_WOOL, Blocks.LIGHT_BLUE_WOOL, Blocks.PINK_WOOL};
+            for (int L = 1; L < F; L++) {
+                int y = BASE + 4 * L;
+                lbox(1, y, -1, W - 2, y, -1, band);
+                lbox(1, y + 1, -1, W - 2, y + 1, -1, rail);
+                for (int u = 1; u < W - 1; u++) if (Math.abs(2 * u - (W - 1)) <= 1) lbox(u, y + 1, -1, u, y + 3, -1, wall);
+                if (r.nextInt(3) == 0) {
+                    int u = r.nextBoolean() ? 2 : W - 4;
+                    lbox(u, y + 1, -1, u + 1, y + 1, -1, s(futon[r.nextInt(3)]));
+                }
+            }
         }
-        // Hung on the sides: air conditioners (a foot on the way up), and pipes.
+        // Services keep to the back corner of each side (air conditioners on their brackets, a foot on the way up); the rest of the wall's bare.
         for (int L = 1; L < F; L++)
             for (int side : new int[] {-1, W}) {
-                if (r.nextInt(3) != 0) continue;
-                int v = 2 + r.nextInt(D - 5), y = BASE + 4 * L + 1;
-                ls(side, y, v, s(Blocks.LIGHT_GRAY_CONCRETE));
-                ls(side, y, v + 1, s(Blocks.WHITE_CONCRETE));
+                if (r.nextInt(3) == 0) continue;
+                int y = BASE + 4 * L + 1;
+                ls(side, y, D - 2, s(Blocks.WHITE_CONCRETE));
+                ls(side, y, D - 1, s(Blocks.LIGHT_GRAY_CONCRETE));
             }
-        if (r.nextInt(2) == 0) for (int y = G; y <= top; y++) ls(W, y, D - 2, axis(Blocks.CHAIN, Direction.Axis.Y));
-        rim(W, D, top, k, run, r);
+        if (r.nextInt(2) == 0) for (int y = G; y <= top; y++) ls(W, y, D - 3, axis(Blocks.CHAIN, Direction.Axis.Y));
+        rim(W, D, top, k, !run && faces == FLATS);
         if (!run) roof(W, D, top, house, home, (row + col) % 2 == 0, r);
     }
 
@@ -219,8 +243,8 @@ final class TownCity {
         ls(W - 7, top + 3, v, s(Blocks.SEA_LANTERN));
     }
 
-    /** The shop's open front: the shutter up, an awning or split curtains, its name over it, a tall sign up the wall. */
-    private static void shopfront(int W, int F, Random r, int n, boolean street) {
+    /** The shop's open front: the shutter up, an awning or split curtains, its name over it, and (out: how far) the building's sign, end on over the street, a board for everyone upstairs. */
+    private static void shopfront(int W, int F, Random r, int n, boolean street, int out) {
         String[] name = TRADES[Math.floorMod(n, TRADES.length)];
         Block neon = NEON[Math.floorMod(n, NEON.length)], cloth = CLOTH[Math.floorMod(n * 5, CLOTH.length)];
         lbox(1, BASE + 1, 0, W - 2, BASE + 3, 0, s(Blocks.GLASS));
@@ -234,11 +258,19 @@ final class TownCity {
         sign(fx(m - 1, -1), BASE + 3, fz(m - 1, -1), Blocks.DARK_OAK_WALL_SIGN, front, "", name[0], name[1]);
         ls(m - 3, BASE + 3, -1, lantern(true));
         ls(m + 2, BASE + 3, -1, lantern(true));
-        // The tall sign.
-        int from = street ? BASE + 6 : GLASS + 3, to = BASE + 4 * F - 1;
-        if (to - from >= 4) {
-            int su = r.nextBoolean() ? 1 : W - 2, h = Math.min(to, from + 4 + r.nextInt(6));
-            for (int y = from; y <= h; y++) ls(su, y, -1, y == from || y == h ? s(Blocks.WHITE_CONCRETE) : (y - from) % 3 == 2 ? s(Blocks.PEARLESCENT_FROGLIGHT) : s(neon));
+        // The sign.
+        int from = street ? BASE + 7 : GLASS + 3, to = BASE + 4 * F - 1;
+        if (out == 0 || to - from < 4) return;
+        int su = r.nextBoolean() ? 1 : W - 2, boards = Math.min(4, (to - from) / 2), h = from + boards * 2;
+        for (int d = 1; d <= out; d++) {
+            for (int y = from; y < h; y++) ls(su, y, -d, s(Blocks.SMOOTH_QUARTZ));
+            ls(su, h, -d, s(neon));
+            ls(su, from - 1, -d, s(neon));
+        }
+        for (int i = 0; i < boards; i++) {
+            String[] who = TENANTS[Math.floorMod(n * 3 + i * 5, TENANTS.length)];
+            int y = from + i * 2 + 1;
+            for (int s = -1; s <= 1; s += 2) sign(fx(su + s, -out), y, fz(su + s, -out), i % 2 == 0 ? Blocks.CRIMSON_WALL_SIGN : Blocks.WARPED_WALL_SIGN, s > 0 ? right : left(), who[0], who[1], "", (i + 2) + "F");
         }
     }
 
@@ -408,11 +440,11 @@ final class TownCity {
 
     // ------------------------------------------------------------------ roofs
 
-    /** A low edge all round (a step, not a wall), or railings on a side or two where nobody runs. */
-    private static void rim(int W, int D, int top, Look k, boolean run, Random r) {
+    /** A low edge all round (a step, not a wall: you can go straight off it, and down), or a rail along the front where there are balconies under it. */
+    private static void rim(int W, int D, int top, Look k, boolean rail) {
         lwalls(0, top + 1, 0, W - 1, top + 1, D - 1, slab(k.rim, false));
         for (int u = 1; u < W - 1; u++) for (int v = 1; v < D - 1; v++) if ((u + v * 3) % 23 == 0) ls(u, top, v, s(Blocks.SMOOTH_STONE));
-        if (!run && r.nextInt(3) == 0) lbox(1, top + 1, 0, W - 2, top + 1, 0, s(Blocks.IRON_BARS));
+        if (rail) lbox(1, top + 1, 0, W - 2, top + 1, 0, s(Blocks.IRON_BARS));
     }
 
     private static void roof(int W, int D, int top, boolean house, boolean home, boolean open, Random r) {
