@@ -36,12 +36,12 @@ metafile = true
 
 [[files]]
 file = "mods/kata-core.pw.toml"
-hash = "0499e3f0c2976ec3eef11536d0b21d1d8c27442eda1c4fc846ab54826ded110d"
+hash = "ed7294c6395c4fd0a4ffcdb919bee99207de5a3e02acbcf70868e5c1679b0946"
 metafile = true
 
 [[files]]
 file = "mods/kata.pw.toml"
-hash = "7e92ce566207de574a6fcf343075ced5a7c0e28f0c2b14fa2312f001dc41102c"
+hash = "1177c4b098679977aebe098cee181765812d943ff1b9528a055b553e8c574244"
 metafile = true
 
 [[files]]
