@@ -168,57 +168,101 @@ public final class Pixels {
         return (int) (r + ((to >> 16 & 255) - r) * k) << 16 | (int) (g + ((to >> 8 & 255) - g) * k) << 8 | (int) (b + ((to & 255) - b) * k);
     }
 
-    private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet NEAR = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(), OUTER = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
-
-    private static void grown(it.unimi.dsi.fastutil.longs.LongOpenHashSet from, it.unimi.dsi.fastutil.longs.LongOpenHashSet to) {
-        to.clear();
-        for (var it = from.iterator(); it.hasNext(); ) {
-            long key = it.nextLong();
-            to.add(key);
-            int x = (int) (key >> 42 & MASK) - HALF, y = (int) (key >> 21 & MASK) - HALF, z = (int) (key & MASK) - HALF;
-            for (int[] w : WAYS) to.add(key(x + w[0], y + w[1], z + w[2]));
-        }
-    }
-
     /**
      * Light round it: its shape, a size or two up (`soft`: a third, fading), and only the far side of that, so what's in front of it hides all but what
      * stands out past its edge. To be added onto the picture, after the thing itself is in it.
      */
     public void glow(VertexConsumer vc, Matrix4f m, Vec3d mid, int rgb, float alpha, boolean soft) {
-        NEAR.clear();
+        if (at.isEmpty()) return;
+        int x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
         for (var it = at.long2IntEntrySet().fastIterator(); it.hasNext(); ) {
             long key = it.next().getLongKey();
-            NEAR.add(key((int) (key >> 42 & MASK) - HALF >> 1, (int) (key >> 21 & MASK) - HALF >> 1, (int) (key & MASK) - HALF >> 1));
+            int x = (int) (key >> 42 & MASK) - HALF, y = (int) (key >> 21 & MASK) - HALF, z = (int) (key & MASK) - HALF;
+            x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z);
+            x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
         }
-        grown(NEAR, OUTER);
-        far(OUTER, vc, m, mid, (int) (255 * MathHelper.clamp(alpha, 0, 1)) << 24 | rgb);
-        grown(OUTER, NEAR);
-        far(NEAR, vc, m, mid, (int) (255 * MathHelper.clamp(alpha * (soft ? 0.5f : 0.45f), 0, 1)) << 24 | rgb);
+        // Kept as rows of bits, a cell each: it's made bigger, and its faces found, 64 of them at a time, and faces in a line are drawn as one.
+        int size = 1;
+        do {
+            ox = (x0 >> size) - 4; oy = (y0 >> size) - 4; oz = (z0 >> size) - 4;
+            wide64 = ((x1 >> size) - ox + 5 + 63) >> 6; tall = (y1 >> size) - oy + 5; deep = (z1 >> size) - oz + 5;
+        } while ((long) wide64 * tall * deep > 1 << 17 && size++ < 12); // (coarser, if it's spread as wide as that)
+        int all = wide64 * tall * deep;
+        if (near.length < all) {
+            near = new long[all];
+            outer = new long[all];
+        }
+        java.util.Arrays.fill(near, 0, all, 0);
+        java.util.Arrays.fill(outer, 0, all, 0);
+        for (var it = at.long2IntEntrySet().fastIterator(); it.hasNext(); ) {
+            long key = it.next().getLongKey();
+            int x = ((int) (key >> 42 & MASK) - HALF >> size) - ox, y = ((int) (key >> 21 & MASK) - HALF >> size) - oy, z = ((int) (key & MASK) - HALF >> size) - oz;
+            near[(z * tall + y) * wide64 + (x >> 6)] |= 1L << (x & 63);
+        }
+        double cell = g * (1 << size);
+        grown(near, outer);
+        far(outer, cell, vc, m, mid, (int) (255 * MathHelper.clamp(alpha, 0, 1)) << 24 | rgb);
+        grown(outer, near);
+        far(near, cell, vc, m, mid, (int) (255 * MathHelper.clamp(alpha * (soft ? 0.5f : 0.45f), 0, 1)) << 24 | rgb);
         if (!soft) return;
-        grown(NEAR, OUTER);
-        far(OUTER, vc, m, mid, (int) (255 * MathHelper.clamp(alpha * 0.22f, 0, 1)) << 24 | rgb);
+        grown(near, outer);
+        far(outer, cell, vc, m, mid, (int) (255 * MathHelper.clamp(alpha * 0.22f, 0, 1)) << 24 | rgb);
     }
 
-    private void far(it.unimi.dsi.fastutil.longs.LongOpenHashSet of, VertexConsumer vc, Matrix4f m, Vec3d mid, int c) {
-        double g = this.g * 2;
-        for (var it = of.iterator(); it.hasNext(); ) {
-            long key = it.nextLong();
-            int x = (int) (key >> 42 & MASK) - HALF, y = (int) (key >> 21 & MASK) - HALF, z = (int) (key & MASK) - HALF;
-            double x0 = mid.x + x * g, y0 = mid.y + y * g, z0 = mid.z + z * g;
-            for (int f = 0; f < 6; f++) {
-                int[] w = WAYS[f];
-                if (f == 0 && y0 + g <= 0 || f == 1 && y0 >= 0 || f == 2 && z0 + g <= 0 || f == 3 && z0 >= 0 || f == 4 && x0 + g <= 0 || f == 5 && x0 >= 0) continue;
-                if (of.contains(key(x + w[0], y + w[1], z + w[2]))) continue;
-                float ax = (float) x0, ay = (float) y0, az = (float) z0, s = (float) g;
-                if (w[1] != 0) {
-                    float yy = w[1] > 0 ? ay + s : ay;
-                    quad(vc, m, c, ax, yy, az, ax, yy, az + s, ax + s, yy, az + s, ax + s, yy, az);
-                } else if (w[2] != 0) {
-                    float zz = w[2] > 0 ? az + s : az;
-                    quad(vc, m, c, ax, ay, zz, ax + s, ay, zz, ax + s, ay + s, zz, ax, ay + s, zz);
-                } else {
-                    float xx = w[0] > 0 ? ax + s : ax;
-                    quad(vc, m, c, xx, ay, az, xx, ay, az + s, xx, ay + s, az + s, xx, ay + s, az);
+    private static long[] near = new long[0], outer = new long[0];
+    private static int ox, oy, oz, wide64, tall, deep;
+
+    /** All of it a cell bigger each way (there's always room round it: see glow). */
+    private static void grown(long[] from, long[] to) {
+        int w = wide64, layer = w * tall;
+        for (int z = 1; z < deep - 1; z++) for (int y = 1; y < tall - 1; y++) for (int i = (z * tall + y) * w, k = 0; k < w; k++, i++) {
+            long v = from[i];
+            to[i] = v | v << 1 | v >>> 1 | (k > 0 ? from[i - 1] >>> 63 : 0) | (k < w - 1 ? from[i + 1] << 63 : 0) | from[i - w] | from[i + w] | from[i - layer] | from[i + layer];
+        }
+    }
+
+    /** Which cells of that word have nothing next to them on that side of x. */
+    private static long bare(long[] of, int i, int k, boolean up) {
+        long v = of[i];
+        return up ? v & ~(v >>> 1 | (k < wide64 - 1 ? of[i + 1] << 63 : 0)) : v & ~(v << 1 | (k > 0 ? of[i - 1] >>> 63 : 0));
+    }
+
+    private static void far(long[] of, double g, VertexConsumer vc, Matrix4f m, Vec3d mid, int c) {
+        int w = wide64, layer = w * tall;
+        float s = (float) g;
+        for (int z = 1; z < deep - 1; z++) for (int y = 1; y < tall - 1; y++) {
+            float ay = (float) (mid.y + (y + oy) * g), az = (float) (mid.z + (z + oz) * g);
+            for (int i = (z * tall + y) * w, k = 0; k < w; k++, i++) {
+                long v = of[i];
+                if (v == 0) continue;
+                double left = mid.x + ((k << 6) + ox) * g;
+                // (only the sides turned from the eye)
+                for (int f = 0; f < 4; f++) {
+                    if (f == 0 && ay + s <= 0 || f == 1 && ay >= 0 || f == 2 && az + s <= 0 || f == 3 && az >= 0) continue;
+                    long open = v & ~of[f == 0 ? i + w : f == 1 ? i - w : f == 2 ? i + layer : i - layer];
+                    while (open != 0) {
+                        int a = Long.numberOfTrailingZeros(open), n = Long.numberOfTrailingZeros(~(open >>> a));
+                        float p = (float) (left + a * g), q = (float) (left + (a + n) * g);
+                        if (f < 2) {
+                            float yy = f == 0 ? ay + s : ay;
+                            quad(vc, m, c, p, yy, az, p, yy, az + s, q, yy, az + s, q, yy, az);
+                        } else {
+                            float zz = f == 2 ? az + s : az;
+                            quad(vc, m, c, p, ay, zz, q, ay, zz, q, ay + s, zz, p, ay + s, zz);
+                        }
+                        open = a + n > 63 ? 0 : open & -1L << a + n;
+                    }
+                }
+                for (int f = 0; f < 2; f++) {
+                    // (up the side of it as one, from the lowest)
+                    long open = bare(of, i, k, f == 0) & ~bare(of, i - w, k, f == 0);
+                    for (; open != 0; open &= open - 1) {
+                        int a = Long.numberOfTrailingZeros(open), n = 1;
+                        float xx = (float) (left + (a + (f == 0 ? 1 : 0)) * g);
+                        if (f == 0 ? xx <= 0 : xx >= 0) continue;
+                        while (y + n < tall && (bare(of, i + n * w, k, f == 0) >>> a & 1) != 0) n++;
+                        quad(vc, m, c, xx, ay, az, xx, ay, az + s, xx, ay + n * s, az + s, xx, ay + n * s, az);
+                    }
                 }
             }
         }
