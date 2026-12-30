@@ -543,7 +543,7 @@ public final class Fight {
         // One dodge, then your feet under you again before the next, unless it slipped something (a flip has its own rule:
         // one a jump). Pressed a hair early, it's kept.
         if (p.isOnGround() && dodgeAt != 0 && !dodgeClean && secs(dodgeAt) < DODGE_REST) {
-            if (DODGE_REST - secs(dodgeAt) < 0.2f) dodgeQueued = clock();
+            if (DODGE_REST - secs(dodgeAt) < 0.3f) dodgeQueued = clock();
             return;
         }
         // In the air, a strike once thrown is thrown: no flipping out of it, nor straight after it.
@@ -551,7 +551,7 @@ public final class Fight {
         if (cur != null && secs(curStart) < cur.contactOf(0)) {
             cur = null; // still winding up: the dodge wins
             lungeTicks = 0;
-        } else if (cur != null && p.isOnGround() && nextHit >= cur.hits() && secs(curStart) > cur.contactOf(cur.hits() - 1) + 0.06f) {
+        } else if (cur != null && p.isOnGround() && nextHit >= cur.hits() && secs(curStart) > cur.contactOf(cur.hits() - 1) + 0.03f) {
             // Its work done, coming back from it: the recovery cut short by a step out (a little more breath).
             cur = null;
             lungeTicks = 0;
@@ -1011,10 +1011,13 @@ public final class Fight {
     // ---- The dash: a way tapped twice, locked on. ----
 
     private static final double[] DASH = {0.98, 0.84, 0.54, 0.27, 0.12};
-    private static final float DASH_COST = 0.07f, DASH_AGAIN = 0.4f;
+    private static final float DASH_COST = 0.07f, DASH_AGAIN = 0.28f;
     private static final long[] TAPS = new long[4];
     private static final boolean[] DOWNS = new boolean[4];
     private static int dashStep = 99, dashWay;
+    /** Asked for a beat too soon: kept, and gone the moment it can (when, and which way). */
+    private static long dashAsked;
+    private static double dashAngle;
     private static long dashAt;
 
     /** Forward, left, back or right tapped twice (any two together: between them): a dash that way, about whoever you're locked on to. */
@@ -1027,8 +1030,12 @@ public final class Fight {
             if (!pressed) continue;
             boolean twice = TAPS[i] != 0 && secs(TAPS[i]) < 0.28f;
             TAPS[i] = twice ? 0 : clock();
-            if (twice && locked()) dash(p, Math.atan2((k[1] ? 1 : 0) - (k[3] ? 1 : 0), (k[0] ? 1 : 0) - (k[2] ? 1 : 0)));
+            if (twice && locked()) {
+                dashAngle = Math.atan2((k[1] ? 1 : 0) - (k[3] ? 1 : 0), (k[0] ? 1 : 0) - (k[2] ? 1 : 0));
+                dashAsked = clock();
+            }
         }
+        if (dashAsked != 0 && (secs(dashAsked) > 0.35f || !locked() || dash(p, dashAngle))) dashAsked = 0;
         if (dashStep >= DASH.length) return;
         if (cur != null || !p.isOnGround() || limp(p) || staggered() || flinching()) { // a strike out of it takes over; so does a hit
             dashStep = 99;
@@ -1046,19 +1053,23 @@ public final class Fight {
         p.setVelocity(d.x * sp, p.getVelocity().y, d.z * sp);
     }
 
-    private static void dash(ClientPlayerEntity p, double angle) {
-        if (!p.isOnGround() || limp(p) || staggered() || flinching() || juggled() || Parkour.splatted() || p.getAbilities().flying || charging || guard
-            || Grip.held() || Parkour.view(p).mode() != Parkour.Mode.NONE || secs(dashAt) < DASH_AGAIN && dashAt != 0 || recovering()) return;
+    /** False: not yet (it's kept a moment). */
+    private static boolean dash(ClientPlayerEntity p, double angle) {
+        boolean breakOut = flinching(); // (reeling, it gets you out, as a dodge does, for a little more breath)
+        if (!p.isOnGround() || limp(p) || staggered() || clock() < openUntil || juggled() || Parkour.splatted() || p.getAbilities().flying || charging || guard
+            || Grip.held() || Parkour.view(p).mode() != Parkour.Mode.NONE || secs(dashAt) < DASH_AGAIN && dashAt != 0 || recovering()) return false;
         if (cur != null) {
-            if (nextHit < cur.hits() || secs(curStart) < cur.contactOf(cur.hits() - 1) + 0.06f) return; // (its work done: out of its recovery)
+            // (still winding up, it's given up for it; its work done, out of its recovery)
+            if (secs(curStart) >= cur.contactOf(0) && (nextHit < cur.hits() || secs(curStart) < cur.contactOf(cur.hits() - 1) + 0.03f)) return false;
             cur = null;
             lungeTicks = 0;
         }
-        float cost = DASH_COST / Fighting.base(Deck.style()).agility();
+        float cost = DASH_COST / Fighting.base(Deck.style()).agility() + (breakOut ? 0.05f : 0);
         if (net.pglol.kata.client.Move.stamina < cost) {
             p.sendMessage(net.minecraft.text.Text.literal("Out of breath"), true);
-            return;
+            return true;
         }
+        if (breakOut) flinchUntil = 0;
         net.pglol.kata.client.Move.stamina -= cost;
         net.pglol.kata.client.Move.exert();
         dashWay = Math.floorMod((int) Math.round(angle / (Math.PI / 4)), DashForm.WAYS);
@@ -1071,6 +1082,7 @@ public final class Fight {
         DODGES.put(p.getId(), new React(code, dashAt));
         send(KataNet.DODGE, code, 0);
         p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.25f, 1.5f, false);
+        return true;
     }
 
     private static void runTick(ClientPlayerEntity p, boolean fresh) {

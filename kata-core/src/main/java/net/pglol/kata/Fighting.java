@@ -428,7 +428,7 @@ public final class Fighting {
     /** A dodge's invulnerable start (ticks): strikes pass through. A person's is a little longer than an NPC's (they see it coming on a screen). */
     public static final int DODGE_IFRAMES = 8, NPC_IFRAMES = 7;
     /** From one dodge to the next (ticks), unless it slipped something: those come as fast as you can read them. */
-    public static final int DODGE_REST = 13;
+    public static final int DODGE_REST = 10;
     /** When each last dodged for real (no dash, no wall), when they last slipped something, and whose dodge came too soon after one that didn't. */
     private static final Map<UUID, Integer> STEPPED_AT = new HashMap<>(), SLIPPED_AT = new HashMap<>();
     private static final java.util.Set<UUID> SPENT = new java.util.HashSet<>();
@@ -1165,10 +1165,10 @@ public final class Fighting {
     private static void opened(LivingEntity victim, LivingEntity by) {
         int now = victim.getServer().getTicks(), kind = DODGE_KIND.getOrDefault(victim.getUuid(), 0);
         boolean person = victim instanceof ServerPlayerEntity;
-        int ticks = person ? 16 : 6 + (victim instanceof Dummy d ? d.skill : 0);
+        int ticks = person ? 12 : 6 + (victim instanceof Dummy d ? d.skill : 0);
         if (UNSETTLED.size() > 512) UNSETTLED.clear();
         UNSETTLED.put(by.getUuid(), now + ticks);
-        RIPOSTE.put(victim.getUuid(), now + ticks + (person ? 8 : 2));
+        RIPOSTE.put(victim.getUuid(), now + ticks + (person ? 12 : 2));
         WINDING.remove(by.getUuid());
         if (by instanceof Dummy d) d.opened(ticks);
         else FLINCH_UNTIL.merge(by.getUuid(), now + ticks, Math::max);
