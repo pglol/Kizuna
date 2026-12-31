@@ -1,0 +1,117 @@
+# The people of the city and their week. A person: name; skin hair hair-colour eyes clothes accent (see Looks); size; home (a zone, or "out": from out of town); what they say.
+# Under them, what they do: days, from-to (hours), what, where. The rest of the time they're at home. The first line that fits counts.
+# work, shop, eat, hang, train: in that zone. meal: bought at that counter, eaten in the food court. away: out of town.
+Hayashi Emi; 0 3 1 0 10 3; 0.95; hayashi; Curry's a patient thing. So am I, mostly.
+ mon-fri 9.5-19 work curry
+ sat 11-13 shop sora
+ sat 13-14.5 meal crepe
+ sun 10-11.5 shop mart
+Hayashi Takumi; 1 0 0 0 9 1; 1.05; hayashi; Mind your sleeves near a lathe. Mind everything near a lathe.
+ mon-fri 8-17 work works
+ fri 17.5-21.5 eat izakaya
+ sat 13-15 hang street
+ sun 12-14 meal burger
+Hayashi Hina; 0 2 2 0 3 7; 0.88; hayashi; If anyone asks, I was at the library.
+ mon-fri 8-15.5 away school
+ mon,wed 16-18 train dojo
+ tue,fri 16-18 meal crepe
+ thu 16-17.5 shop roku
+ sat 14-17 shop sora
+ sun 13-15 hang front
+Aoki Nao; 0 6 3 0 5 5; 0.97; aoki; I draw other people's houses all day. Mine's the only one I got right.
+ tue 10-15 away meetings
+ mon,thu 12-13.5 eat ramen
+ wed,fri 15-16.5 shop hall
+ sat 18-21 eat izakaya
+ sun 11-13 meal noodles
+Aoki Riku; 1 7 1 0 6 9; 1.02; aoki; Try it on. If it's not you, I'll tell you it's not you.
+ tue-sat 9.5-19 work sora
+ sun 11-13 meal noodles
+ sun 13-15 shop roku
+ mon 14-16 shop bikes
+Morita Kenji; 2 5 0 0 10 0; 1.06; morita; The broth's been on since four. So have I.
+ tue-sun 9-21 work ramen
+ mon 13-15 hang yard
+Morita Yui; 0 2 0 0 10 2; 0.96; morita; Hot food's by the till. Take a bag if it's raining.
+ mon-fri 8-16 work mart
+ sat 11-13 meal tako
+ sun 12-13.5 eat ramen
+Morita Shun; 1 1 2 0 0 6; 0.93; morita; I can make it from the dojo to the station without touching the road. Nearly.
+ mon-fri 8-15.5 away school
+ tue,thu,sat 16-18 train dojo
+ mon,fri 16-18 meal burger
+ wed 16-17.5 shop bikes
+ sun 14-17 hang street
+Mori Tomo; 2 6 1 0 9 6; 1.0; flat1; Three gears or thirty, it's still your legs.
+ thu-tue 9-18 work bikes
+ wed 10-12 away the wholesaler
+ wed 13-14.5 meal curry
+ mon,fri 18.5-21 eat izakaya
+Ishii Kei; 1 0 0 1 7 1; 0.99; flat1; I work nights and Saturdays. What's a weekend?
+ mon-fri 16-23.5 work mart
+ sat 8-14 work mart
+ sat 15-17 shop roku
+ sun 13-15 meal burger
+Inoue Ryo; 2 4 4 0 6 4; 1.01; flat2; Trains, forklifts, night shifts. I've done them all, I liked none of them.
+ mon-thu 7-15.5 work soko
+ fri 7-15.5 work soko
+ tue,thu 18-20 train dojo
+ wed,sat 19-22 eat izakaya
+ sun 12-14 meal tako
+Hasegawa Sora; 0 3 5 0 7 5; 0.94; flat2; Weekend shift. The good customers come at the weekend. So do the others.
+ sat 14-23 work mart
+ sun 8-22 work mart
+ mon,wed 11-13 shop sora
+ tue 14-16 meal crepe
+ thu 12-13.5 eat ramen
+Goto Akira; 2 5 0 0 10 9; 1.1; flat3; We open at four. The door knows, you don't have to knock.
+ mon-sat 15-23.5 work izakaya
+ sun 11-13 shop hall
+ sun 13-14.5 meal curry
+Matsumoto Nana; 0 2 7 0 10 4; 0.97; flat3; Sit, sit. You look like you've walked here from yesterday.
+ mon-sat 15.5-23.5 work izakaya
+ tue,thu 11-13 shop roku
+ sun 14-16 hang front
+Saito Jun; 1 7 2 0 10 0; 1.03; out; Double patty. Don't let anyone tell you one's enough.
+ wed-mon 9.5-20 work burger
+Ikeda Sakura; 0 3 6 0 10 7; 0.93; out; Eight to a tray. The first one always burns you. Everyone knows, nobody waits.
+ tue-sun 9.5-20 work tako
+Abe Hiro; 2 0 0 0 10 1; 1.02; out; Mall noodles, sure. But the good kind.
+ thu-tue 9.5-20 work noodles
+Kato Mei; 0 6 8 0 10 7; 0.92; out; Strawberry's gone by three. Every day. I tell them, make more.
+ mon-sat 10-19.5 work crepe
+Ogawa Rin; 1 3 0 0 5 9; 0.98; out; Size up in those. Trust me.
+ mon-fri 9.5-19 work roku
+ sat 12-13 meal noodles
+Okada Haruka; 0 2 2 0 5 8; 0.96; out; I cover for everyone. I've worked every counter in this building.
+ sat,sun 9.5-19 work roku
+ mon 9.5-20 work tako
+ tue 9.5-20 work burger
+ wed 9.5-20 work noodles
+Shimizu Ken; 1 0 1 0 10 5; 1.04; out; I'm only here on the days nobody else is.
+ sat,sun 9.5-19 work curry
+ sun,mon 9.5-19 work sora
+ thu 12-14 meal burger
+Kimura Daichi; 2 5 0 0 9 6; 1.12; out; Hear that? That's a bearing going. Two weeks, I'd say.
+ mon-fri 8-17 work works
+ fri 17.5-21 eat izakaya
+Yoshida Haru; 1 4 1 0 9 11; 0.99; out; Break's at twelve. It's always nearly twelve.
+ mon-sat 8-17 work works
+ sat 17.5-19 meal noodles
+Onishi Gen; 3 5 7 0 9 10; 1.08; out; Forty years. I've still got all ten. Count them.
+ mon-fri 7.5-16.5 work soko
+ mon,wed 17-20 eat izakaya
+Takahashi Yuna; 0 2 0 0 5 8; 0.95; out; Long shift. If you're going to get hurt, do it tomorrow.
+ mon,wed,fri 17-18.5 eat ramen
+ tue,sat 12-14 meal curry
+ thu 15-17 shop sora
+Okada Makoto; 1 5 7 0 11 10; 0.94; out; I used to run this road before there was a road.
+ mon-sat 9-11 hang street
+ mon-sat 11.5-13 eat ramen
+ sun 10-13 hang front
+Matsuda Rei; 1 6 4 0 10 0; 0.98; out; Fridays and Saturdays only. Kenji can't carry it alone, he just won't say so.
+ fri,sat 16-21.5 work ramen
+ sun 13-15 shop sora
+Sasaki Aoi; 1 2 0 0 13 9; 1.0; out; Bow when you come in. Not to me. To the floor. It's done more work than either of us.
+ tue-sun 9-19 work dojo
+ mon 12-13.5 eat ramen

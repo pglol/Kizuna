@@ -417,7 +417,7 @@ public final class DummyAnim {
         Finish.pose(d, td, out);
         Pummels.pose(d, td, out);
         if (!Finish.on(d.getId()) && !Pummels.giving(d.getId())) Physique.apply(d, td, out); // its weight: sway, blows, contact
-        Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Fight.kicking(d) && !Finish.on(d.getId()) && !Pummels.giving(d.getId())); // its feet on the real ground under them
+        Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Daily.off(d) && !Fight.kicking(d) && !Finish.on(d.getId()) && !Pummels.giving(d.getId())); // its feet on the real ground under them
         Fluid.settle(d.getId(), out); // last: nothing jumps from one frame to the next
         HeadTurn.ease(d, td, by, out, false);
         Animator.sound(d.getId(), out);
@@ -541,7 +541,7 @@ public final class DummyAnim {
             o.set(Bone.RIGHT_FOREARM, 8, 0, 0).set(Bone.LEFT_FOREARM, 8, 0, 0);
             o.set(Bone.LEFT_LEG, -4, 0, -3).set(Bone.LEFT_SHIN, 8, 0, 0);
             gait(d, td, o, false);
-            return o;
+            return d.doing() == 0 ? o : Daily.pose(d, td, o);
         }
         if (!d.guarding() && d.move() < 0) gait(d, td, o, true);
 

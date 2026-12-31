@@ -186,6 +186,8 @@ final class Townsfolk {
         private LivingEntity from, watching;
         private ServerPlayerEntity with;
         Dummy self;
+        /** A day of their own to get on with (see Residents): neither a place to stand nor the pavements to walk. */
+        Residents.Routine routine;
 
         Folk(String role, Vec3d post, float yaw, boolean fights, BiFunction<Folk, ServerPlayerEntity, Line> says, int seed) {
             this.role = role;
@@ -228,12 +230,20 @@ final class Townsfolk {
         public void tick(Dummy d) {
             if (with != null) {
                 if (Talk.with(with, d) && with.isAlive() && with.squaredDistanceTo(d) < 6 * 6) {
-                    face(d, with);
+                    if (d.seated()) d.getLookControl().lookAt(with, 20, 30);
+                    else {
+                        d.busyWith(0);
+                        face(d, with);
+                    }
                     return;
                 }
                 if (Talk.with(with, d)) Talk.end(with);
                 with = null;
                 waitUntil = d.age + 20;
+            }
+            if (routine != null && (d.age < runUntil || d.age < uneasyUntil && d.age >= noticed && unease != null || watching != null && d.doing() != Dummy.LIE)) {
+                if (d.doing() != 0) d.rise();
+                routine.broken();
             }
             if (d.age < runUntil) {
                 if (d.age % 8 == 0 && from != null) {
@@ -257,7 +267,7 @@ final class Townsfolk {
                 return;
             }
             if (d.age % 10 == 0) watching = fights ? null : fightNear(d);
-            if (watching != null) {
+            if (watching != null && d.doing() != Dummy.LIE) {
                 double far = watching.distanceTo(d);
                 if (far < 5) {
                     if (d.age % 10 == 0) d.walkTo(d.getPos().add(d.getPos().subtract(watching.getPos()).multiply(1, 0, 1).normalize().multiply(5)), false);
@@ -268,7 +278,8 @@ final class Townsfolk {
                 way.clear();
                 return;
             }
-            if (post != null) atPost(d);
+            if (routine != null) routine.tick(d);
+            else if (post != null) atPost(d);
             else walk(d);
         }
 
