@@ -156,10 +156,12 @@ def scaffold(p):
     """Steel tube up the west side, two wide, a stair in it from floor to floor; bamboo at the back, over the pit; sheets with the firm's name down the front."""
     for z in (14, 18, 22, 26, 30, 34):
         p.box(21, 1, z, 21, 22, z, 'bar_steel', 'y')
-        if z < 34: [p.set(21, F + 2, z + 2, 'building_brace') for F in POUR[:-1] if (F or z > 18) and (F, z) != (12, 18)]
+        for F in POUR[:-1]:                                                              # a cross in every bay, from pole to pole
+            if z < 34 and (F or z > 18) and (F, z) != (12, 18): p.set(21, F + 3, z + 2, 'building_brace_mid'); [p.set(21, F + 3 + a, z + 2 + b, 'building_brace_' + ('u' if a > 0 else 'd') + ('f' if b > 0 else 'b')) for a in (1, -1) for b in (1, -1)]
     for k, F in enumerate(POUR):
         for z in range(15 if F else 23, 34): (21, F + 1, z) in p.at or F == 12 and 18 < z < 22 or p.set(21, F + 1, z, 'bar_steel', 'z')
         if not F: continue
+        for z in range(15, 34): (21, F, z) in p.at or p.set(21, F, z, 'bar_steel', 'z')      # the rail the boards lie along
         p.box(22, F, 14, 23, F, 34, 'building_plank', 'east'); a, w = (18, 1) if k % 2 else (25, -1)    # (up it goes: south, then north)
         for i in range(4): p.set(23, F - 3 + i, a + w * i, 'grate_step', 'south' if w > 0 else 'north'); i < 3 and p.set(23, F, a + w * i, None)
     for y in range(9, 21):

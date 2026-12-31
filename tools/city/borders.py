@@ -566,7 +566,7 @@ def rail():
         for z in (6, 8): p.box(x, 1, z, x, 9, z, 'bar_steel', 'y')
     for y in (3, 7):
         for x in range(17, 31):
-            for z in (7, 8): p.b(x, y, z, 'scaffold') if not (y == 3 and 18 <= x <= 20 and z == 7) else None
+            for z in (7, 8): p.b(x, y, z, 'scaffold_post' if z == 8 and x in (17, 20, 24, 27, 30) else 'scaffold') if not (y == 3 and 18 <= x <= 20 and z == 7) else None
             if x not in (17, 20, 24, 27, 30): p.set(x, y + 2, 6, 'bar_steel', 'x')
     p.poles(); return p
 

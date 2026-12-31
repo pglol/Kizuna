@@ -777,6 +777,6 @@ def build():
 forest = build
 
 if __name__ == '__main__':
-    p, L = build(); p.check(); [p.course(n, *c) for n, c in globals().get('RUNS', {}).items()]; p.save()
+    p, L = build(); p.vines(); p.check(); [p.course(n, *c) for n, c in globals().get('RUNS', {}).items()]; p.save()
     from plan import shot
     S = __import__('sys').argv[1]; shot(p, f'{S}/wood.png', (40, 26, 20), (64, 14, 62), 74, (1200, 800), False); shot(p, f'{S}/vines.png', (60, 5, 30), (89, 5, 42), 74, (1200, 800), False)

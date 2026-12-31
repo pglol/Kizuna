@@ -86,6 +86,16 @@ class Plan:
             elif n == 'drain':
                 dx, dz = STEP[f]; k = y + 1
                 while (x, k, z) not in at and (b := at.get((x - dx, k, z - dz))) and kind(b[0]) in ('cube', 'turn'): at[(x, k, z)] = (n, f, None); k += 1
+        # a tube that ends against another is joined to it
+        base = lambda n: next((b for b in kit.ARMS if n == b or n.startswith(b + '_') and set(n[len(b) + 1:]) <= set('nesw')), None); arms = {}; ends = dict(x=('west', 'east'), y=('down', 'up'), z=('north', 'south')); far = dict(north='south', south='north', east='west', west='east', up='down', down='up')
+        for (x, y, z), (n, f, _) in list(at.items()):
+            if not (b := base(n)): continue
+            for d in ends[f]:
+                c = tuple(u + v for u, v in zip((x, y, z), OUT[d])); q = at.get(c)
+                if q and q[0] == 'timber_steel' and b == 'bar_steel' and f != 'y': q = at[c] = ('bar_steel', 'y', None)
+                if q and base(q[0]) == b and d not in ends[q[1]]: arms.setdefault(c, set()).add(far[d])
+        for c, ds in arms.items():
+            n, f, h = at[c]; turn = dict(y=dict(north='n', east='e', south='s', west='w'), x=dict(down='n', up='s', south='e', north='w'), z=dict(down='n', up='s', west='e', east='w'))[f]; at[c] = (base(n) + '_' + ''.join(w for w in 'nesw' if w in {turn[d] for d in ds}), f, h)
         # posts and beams that meet are one piece; a column of girder has its plates running up it
         for (x, y, z), (n, f, _) in list(at.items()):
             if n in BEAMS:
@@ -261,6 +271,23 @@ class Plan:
             at = to
         print(f'{self.name}: run "{name}", {len(legs)} moves,', 'can be done' if not bad else 'CAN\'T BE DONE\n  ' + '\n  '.join(bad)); self.runs[name] = [['start', *start]] + [[h, *t] for h, t in legs]
         (kit.RES / 'city' / (self.name + '.course')).write_text('\n\n'.join(n + '\n' + '\n'.join(' '.join(map(str, l)) for l in ls) for n, ls in self.runs.items()) + '\n', encoding='utf8', newline='\n'); return not bad
+    def vines(self, gap=5, seed=0):
+        """Vines from the undersides of the boughs, wherever there's room to swing on one: hanging from the leaves or the wood itself, to a hand's reach off the ground."""
+        at = self.at; low = {}; got = []; hung = lambda n: n.startswith(('leaf_', 'bark')) or n.endswith(('bark', 'moss'))
+        for (x, y, z), (n, *_) in at.items(): low.setdefault((x, z), []).append(y)
+        for v in low.values(): v.sort()
+        spots = []
+        for (x, y, z), (n, f, h) in at.items():
+            if not hung(n) or kind(n) not in ('cube', 'turn', 'glass', 'clear') or (x, y - 1, z) in at: continue
+            under = max((q for q in low[x, z] if q < y), default=None)
+            if under is None or y - under < 7 or at[x, under, z][0].startswith('leaf_'): continue
+            spots.append((kit.H(x, z, y, seed), x, y, z, under))
+        for _, x, y, z, u in sorted(spots):
+            if any(abs(x - a) + abs(z - b) < gap and abs(y - c) < 14 for a, c, b in got): continue
+            end = max(u + 3 + int(2 * kit.H(x, z, 7)), y - 13)
+            if y - end < 4 or any((x + i, k, z + j) in at for k in range(end - 1, y - 1) for i in (-1, 0, 1) for j in (-1, 0, 1)): continue
+            [self.set(x, k, z, 'line_vine', 'y') for k in range(end, y)]; got.append((x, y, z))
+        print(self.name + ':', len(got), 'vines to swing on'); return got
     def save(self):
         """Names, then runs along x: `y z x n i` for n of name i from x."""
         self.seal(); names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')

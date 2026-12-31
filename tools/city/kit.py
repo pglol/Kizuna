@@ -398,9 +398,15 @@ prop('pillar', 'Great Post', [el(3, 0, 3, 13, 16, 13, 'wood_amber', up='c:wood',
 prop('reeds', 'Reeds', [el(2 + 12 * H(i, 1), 0, 2 + 12 * H(i, 2), 2.9 + 12 * H(i, 1), 9 + 10 * H(i, 3), 2.9 + 12 * H(i, 2), 'c:leaf' if i % 3 else 'c:wood') for i in range(12)], box=(2, 0, 2, 14, 16, 14))
 
 # ---- ground that rises a quarter at a time: a road or a lawn goes up as smoothly as it can
-for k in ('asphalt', 'turf', 'soil', 'paving', 'flagstone', 'gravel', 'deck'):
+for k in ('asphalt', 'turf', 'soil', 'paving', 'flagstone', 'gravel', 'deck', 'concrete', 'concrete_dark'):
     top, bottom, side = BLOCKS[k]['tex']
     for i in (1, 2, 3): prop(f'{k}_l{i}', BLOCKS[k]['title'] + f', {i} of 4', [el(0, 0, 0, 16, 4 * i, 16, 'turf' if k == 'turf' else side, up=top, down=bottom)], box=(0, 0, 0, 16, 4 * i, 16))
+# ---- a street uphill: one sixteenth up to every block, drawn as the slope it is (RampView tilts the top of each); it faces the way that's up
+TEX['grate_r'] = TEX['grate'].rotate(90)
+for h in range(16):
+    for k, title, els in (('asphalt', 'Asphalt', [el(0, 0, 0, 16, h + 1, 16, 'asphalt')]), ('paving', 'Paving', [el(0, 0, 0, 16, h + 1, 16, 'paving')]), ('road_line', 'Road Line', [el(0, 0, 0, 16, h + 1, 16, 'asphalt', up='road_line')]),
+        ('drain_grate', 'Gutter', [el(0, 0, 0, 16, h + 1, 16, 'asphalt', up='grate_r')]), ('kerb_a', 'Kerb', [el(0, 0, 0, 5, h + 1, 16, 'c:grey', up='c:white'), el(5, 0, 0, 16, h + 1, 16, 'paving')]), ('kerb_b', 'Kerb', [el(11, 0, 0, 16, h + 1, 16, 'c:grey', up='c:white'), el(0, 0, 0, 11, h + 1, 16, 'paving')])):
+        prop(f'{k}_u{h}', f'{title}, Uphill {h + 1} of 16', els, box=(0, 0, 0, 16, h + 1, 16)); BLOCKS[f'{k}_u{h}']['even'] = True
 im, d = tex('arch_all', 384, 64, rgb('a82028')); d.rectangle((0, 0, 383, 63), None, rgb('ffcf6a'), 4); words(d, '朝比奈通り', (82, 8, 302, 56), rgb('fff3cf')); [d.ellipse((x, 25, x + 13, 38), rgb('fff0b0')) for x in (14, 38, 60, 312, 336, 358)]
 for i in range(3): TEX[f'arch_{i}'] = im.crop((i * 128, 0, i * 128 + 128, 64)); prop(f'arch_{i}', 'Street Gate Board', [el(-8, 0, 6, 24, 16, 10, 'c:dark', north=f'arch_{i}', south=f'arch_{2 - i}')], 13, (0, 0, 6, 16, 16, 10))
 del TEX['arch_all']
@@ -492,6 +498,28 @@ for _f in sorted((pathlib.Path(__file__).resolve().parent / 'kits').glob('*.py')
         import traceback; print(f'KIT {_f.name} IS BROKEN and left out:', ''.join(traceback.format_exception_only(type(_e), _e)).strip(), 'line', next((q.lineno for q in reversed(traceback.extract_tb(_e.__traceback__)) if q.filename == str(_f)), '?'))
         for _k in set(BLOCKS) - _had[0]: del BLOCKS[_k]
         for _k in set(TEX) - _had[1]: del TEX[_k]
+# ---- a block put against what it's near, or given the bracket, cord or foot that holds it to it (joins.py finds which; mends/PLACE.json lists them)
+MENDS = {}
+def mend(k):
+    """What MENDS says of k, made: moved so far (sixteenths), or a box more in the stuff of one it has."""
+    if k in BLOCKS: return
+    n, hows = MENDS[k]; b = dict(BLOCKS[n]); els = [dict(e) for e in b['els']]; box = b.get('box')
+    for how in hows:
+        if how[0] == 'move':
+            v = [max(-16 - min(e['a'][i] for e in els), min(32 - max(e['b'][i] for e in els), how[1 + i])) for i in range(3)]; mv = lambda q: tuple(q[i] + v[i] for i in range(3))
+            els = [dict(e, a=mv(e['a']), b=mv(e['b']), **({'r': (e['r'][0], mv(e['r'][1]))} if e.get('r') else {})) for e in els]; box = box and tuple(q + v[i % 3] for i, q in enumerate(box))
+            if box and min(box[3 + i] - max(0, box[i]) for i in range(3)) <= 0: box = tuple(b['box'])
+        else: e = els[min(how[7], len(els) - 1)]; els.append(dict(a=tuple(how[1:4]), b=tuple(how[4:7]), t=e['t'] or next((t for t in e['f'].values() if t), 'c:grey'), f={}))
+    b.update(els=els, title=b['title'] + ', Fixed'); box and b.update(box=box); BLOCKS[k] = b; n in HELD and HELD.add(k)
+for _f in sorted((pathlib.Path(__file__).resolve().parent / 'mends').glob('*.json')): MENDS.update(json.loads(_f.read_text(encoding='utf8')))
+# ---- a tube run into another: the one it meets has an arm out to it (Plan.seal puts them in). The letters are the ways the arms go, with the tube stood upright
+ARMS = ('bar_steel', 'bar_bamboo', 'office_pipe', 'office_pipe_hot', 'bar_red')
+for _n in ARMS:
+    if _n not in BLOCKS: continue
+    _e = BLOCKS[_n]['els'][0]; _a, _b = _e['a'][0], _e['b'][0]
+    for _m in range(1, 16):
+        _w = [w for i, w in enumerate('nesw') if _m >> i & 1]
+        BLOCKS[f'{_n}_{"".join(_w)}'] = dict(BLOCKS[_n], title=BLOCKS[_n]['title'] + ', Joined', els=BLOCKS[_n]['els'] + [el(_a - .4, _a - .8, _a - .4, _b + .4, _b + .8, _b + .4, _e['t'])] + [dict(n=el(_a, _a, 0, _b, _b, 8, _e['t']), e=el(8, _a, _a, 16, _b, _b, _e['t']), s=el(_a, _a, 8, _b, _b, 16, _e['t']), w=el(0, _a, _a, 8, _b, _b, _e['t']))[w] for w in _w])
 # ---- a beam over a post, or run into the side of one: the two as one piece, so nothing's left open between them (Plan.seal puts them in)
 JOINTS = {}
 for _b, _ps in dict(timber_beam='timber pillar red_post festival_lac_post canal_pile forestarena_bridge_post borders_post_gate', neon_net_beam='neon_net_pole', festival_old_beam='festival_old_post', harbour_beam='harbour_column').items():
@@ -572,4 +600,5 @@ def write():
     import plan; (RES / 'kata_seats.txt').write_text('\n'.join(f'{n} {h}' for n, (_, h) in sorted(plan.SEATS.items())) + '\ntoilet 0.52\n', encoding='utf8')
     (RES / 'city/index.txt').write_text('\n'.join(sorted(f.stem for f in (RES / 'city').glob('*.txt') if f.stem != 'index')) + '\n', encoding='utf8')
     print(len(rows), 'blocks,', len(TEX), 'textures')
+for _k in list(MENDS): MENDS[_k][0] in BLOCKS and mend(_k)
 if __name__ == '__main__': write()

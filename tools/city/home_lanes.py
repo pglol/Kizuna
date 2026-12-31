@@ -445,7 +445,7 @@ def back_lots(p):
     p.box(36, 0, 30, 41, 0, 40, 'concrete'); p.box(22, 0, 30, 35, 0, 30, 'concrete')
     for x in (37, 41):
         for z in (32, 38): p.box(x, 1, z, x, 3, z, 'timber_steel')
-    p.box(37, 4, 31, 41, 4, 39, 'clear_roof'); big(p, 'home_van', 38, 1, 33); p.set(36, 1, 38, 'home_crates', 'east'); p.set(36, 1, 32, 'home_asagao')
+    p.box(37, 4, 31, 41, 4, 39, 'clear_roof'); p.set(36, 1, 38, 'home_crates', 'east'); p.set(36, 1, 32, 'home_asagao')
     p.set(26, 1, 30, 'home_pots'); p.set(25, 1, 30, 'home_foam'); p.set(24, 1, 30, 'home_foam'); p.set(31, 1, 30, 'home_bike_kid', 'east'); p.set(33, 1, 30, 'home_kid'); p.set(22, 1, 30, 'home_cat_black', 'north')
     wall(p, 36, 41, 41, 41, high=2, pierced=(38, 39)); p.set(30, 1, 43, 'home_hose', 'south'); p.set(33, 1, 43, 'home_kero', 'south')
     # Mrs Sakai: moss, a low bamboo fence, a persimmon that's older than her
@@ -463,7 +463,7 @@ def back_lots(p):
 
 def street(p):
     """The pavement out front, the car park, and the poles and wires that tie it all together."""
-    p.box(61, 0, 0, 69, 0, 11, 'asphalt'); [p.set(x, 0, z, 'road_line') for x in (61, 64, 67) for z in range(3, 10)]; p.set(65, 1, 0, 'home_parking'); big(p, 'home_truck', 62, 1, 5, 'north'); [p.set(x, 1, 9, 'home_wheelstop') for x in (62, 63, 65, 66)]
+    p.box(61, 0, 0, 69, 0, 11, 'asphalt'); [p.set(x, 0, z, 'road_line') for x in (61, 64, 67) for z in range(3, 10)]; p.set(65, 1, 0, 'home_parking'); [p.set(x, 1, 9, 'home_wheelstop') for x in (62, 63, 65, 66)]
     wall(p, 69, 0, 69, 23, high=2); wall(p, 61, 11, 69, 11, high=2, pierced=(64, 65))
     pole(p, 32, -5, 'north', 'east', box=True); pole(p, 32, 11, 'east', 'east'); pole(p, 32, 23, 'south', 'east', box=True); pole(p, 41, 23, 'south', 'north'); pole(p, 41, 30, 'north', 'north', box=True); pole(p, 20, 30, 'north', 'north'); pole(p, 62, 30, 'north', 'north'); pole(p, 41, 43, 'east', 'east')
     wires(p, -5, 11, 10, 32, 'z'); wires(p, 11, 23, 10, 32, 'z'); wires(p, 32, 41, 10, 23); wires(p, 23, 30, 10, 41, 'z'); wires(p, 20, 41, 10, 30); wires(p, 41, 62, 10, 30); wires(p, 30, 43, 10, 41, 'z')

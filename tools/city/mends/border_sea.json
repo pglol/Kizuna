@@ -1,0 +1,76 @@
+{
+"borders_netdry_mc916d": [
+"borders_netdry",
+[
+[
+"add",
+7.25,
+15.5,
+7.75,
+8.75,
+23.5,
+8.25,
+0
+]
+]
+],
+"borders_sign_swim_m0cd0f": [
+"borders_sign_swim",
+[
+[
+"move",
+0.0,
+-4.0,
+0.0
+]
+]
+],
+"borders_tyre_m0c03b": [
+"borders_tyre",
+[
+[
+"move",
+0.0,
+0.0,
+1.0
+]
+]
+],
+"rail_wood_m2745c": [
+"rail_wood",
+[
+[
+"add",
+15.5,
+12.0,
+6.5,
+23.0,
+14.0,
+9.5,
+0
+]
+]
+],
+"tie_m6c798": [
+"tie",
+[
+[
+"move",
+0.0,
+5.0,
+0.0
+]
+]
+],
+"tie_mcfb60": [
+"tie",
+[
+[
+"move",
+-4.0,
+0.0,
+0.0
+]
+]
+]
+}

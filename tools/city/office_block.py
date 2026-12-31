@@ -282,8 +282,11 @@ def under(p):
         for z in range(19, 41): p.set(x, 0, z, 'concrete_dark')
     for z in range(24, 32): p.set(23, 1, z, 'office_switch', 'west'); p.set(22, 0, z, 'hazard')
     for x, z in ((9, 23), (12, 23), (15, 23), (9, 29), (12, 29)): p.set(x, 0, z, 'hazard'); p.set(x, 1, z, 'office_pump'); p.set(x + 1, 1, z, 'office_valve'); p.set(x, 2, z, 'office_pipe', 'y')
-    for x in range(7, 23): p.set(x, 3, 23, 'office_pipe', 'x'); p.set(x, 3, 26, 'office_pipe_hot', 'x'); p.set(x, 3, 29, 'office_pipe', 'x')
-    for x, z in ((22, 23), (22, 26), (22, 29), (7, 26), (7, 29)): p.box(x, 1, z, x, 2, z, 'office_pipe' if z != 26 else 'office_pipe_hot', 'y') if x == 7 else None
+    for x in range(7, 24): p.set(x, 3, 23, 'office_pipe', 'x'); p.set(x, 3, 26, 'office_pipe_hot', 'x'); p.set(x, 3, 29, 'office_pipe', 'x')
+    for z in (23, 26, 29): p.set(6, 3, z, 'office_pipe_hot' if z == 26 else 'office_pipe', 'x')                            # (wall to wall)
+    for x in (12, 19): [p.set(x, 3, z, 'office_pipe', 'z') for z in range(30, 34)]                                       # on to the chillers and the tank
+    p.set(12, 3, 34, 'office_pipe', 'y')
+    for x, z in ((22, 23), (7, 26), (18, 26), (7, 29)): p.box(x, 1, z, x, 2, z, 'office_pipe' if z != 26 else 'office_pipe_hot', 'y') # down to the floor, and through it
     p.box(17, 1, 34, 21, 2, 38, 'metal_white'); p.box(17, 3, 34, 21, 3, 38, 'metal_grey_slab', half='bottom'); p.box(8, 1, 34, 12, 1, 36, 'office_chiller'); p.box(8, 2, 34, 12, 2, 35, 'office_chiller'); p.set(16, 1, 36, 'office_valve'); p.box(9, 3, 34, 9, 3, 40, 'office_bigduct', 'east'); p.set(13, 1, 33, 'drum'); p.set(14, 1, 33, 'drum'); p.set(6, 1, 39, 'tool_chest', 'east'); p.set(6, 1, 40, 'workbench'); p.set(7, 1, 40, 'workbench'); p.set(8, 1, 40, 'parts'); p.set(6, 2, 40, 'tool_wall')
     for x in range(14, 18): p.door(x, 1, 41, 'garage', 'south')
     for x, z in ((8, 21), (13, 21), (19, 21), (10, 25), (16, 25), (20, 27), (10, 31), (15, 31), (20, 32), (7, 32), (7, 37), (14, 36), (15, 39), (20, 40), (11, 39), (22, 36), (4, 19), (3, 40)): p.set(x, 3, z, 'office_tube')

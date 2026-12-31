@@ -441,7 +441,7 @@ def sakaki():
             for x in range(x0 + 1, x0 + 5): p.set(x, y, c - 1, 'balcony_rail' if k % 2 else 'balcony', 'south')
             for x, f in ((x0, 'south'), (x0 + 5, 'west')): p.set(x, y, c - 1, ('balcony_rail' if k % 2 else 'balcony') + '_corner', f)
             for z in (c,): p.set(x0, y, z, 'aircon', 'east') if H(x0, k) > .4 else p.set(x0, y, z, 'plant_1')
-            H(x0, k, 2) > .5 and p.set(x0 + 2 + k % 2, y, c - 1, 'laundry', 'south'); p.set(x0 + 5, y, c, ('plant_2', 'neon_cart', 'hydrangea', 'crate_y')[k % 4])
+            H(x0, k, 2) > .5 and p.set(x0 + 2 + k % 2, y + 1, c - 1, 'laundry', 'south'); p.set(x0 + 5, y, c, ('plant_2', 'neon_cart', 'hydrangea', 'crate_y')[k % 4])
             p.box(x0, T, c, x0 + 5, T, c + 1, 'tile_pink') if k == 4 else None
     p.box(a, 4, c, b, 4, c, 'tile_teal'); p.box(18, 1, c, 22, 3, c, 'shutter'); p.set(20, 4, c - 1, 'store_blank'); tall(p, 25, 1, c - 1, 'neon_bardoor_b'); p.set(26, 2, c - 1, 'mailboxes'); p.set(27, 1, c - 1, 'meters'); p.set(28, 1, c - 1, 'plant_1'); p.set(29, 1, c - 1, 'plant_2'); p.set(30, 1, c - 1, 'hydrangea'); p.set(25, 3, c - 1, 'neon_cove')
     face(p, 'west', a, ((36, 2), (40, 2)), range(1, 5), lit=.4, seed=61); p.box(a - 1, 1, 38, a - 1, T + 1, 38, 'neon_ladder', 'y')

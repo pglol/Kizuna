@@ -88,3 +88,25 @@ with `/kata town x y z`. To move a place, change its line and run it again; it s
 `tools/city/roofs.py` then joins the roofs: jumps and climbs that are there already, and where nothing reaches, planks, pipes to swing from,
 chains off a gantry, cables, hoardings to run along, drainpipes and service poles. Every one is within what `plan.MOVES` says a body can do.
 It says how many roofs all reach one another, and which can't be got up to.
+
+## One piece of ground
+
+`tools/city/town.py` lays the ground between the places as one height map: streets climb on ramp blocks, yards and hills meet
+them at the same level, and nothing ends in a square edge. `tools/city/joins.py` looks for pieces that touch nothing (lamps,
+wires, vines, rails) and joins them to what they hang from; what it mended is kept in `tools/city/mends/`.
+After a design changes: `joins.py mend NAME`, `town.py`, `kit.py`, build, and lay the town again (`/kata town`).
+
+## On the roads
+
+Traffic keeps left along `town_ground.lanes`, up to 11 cars about each player (`/kata traffic cars N`). Cars lie flat on the
+road, on slopes too. They're square like the rest of the town (van, small car, saloon, taxi, truck), with a player's own model
+at the wheel. Whoever's thrown at one dents it, and the harder it's hit the higher that side's wheels come up. Cars left
+standing are real ones as well: `PARKED` in `town.py`.
+
+## What there is, and how it's spread
+
+![How much there is to do, street by street](town_heat.png)
+
+`tools/city/heat.py` weighs every place by what's done there (dojo, fight, parkour, shop, school, home, sight). Every point of
+the streets is within 70 blocks of something to do, 39 on average. There are five dojos: the lake's, Kurogane, Shirasagi,
+Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-east middle street and the sea side.

@@ -16,7 +16,7 @@ prop('play_tip', 'Tipping Plank', [el(3, 6, -14, 13, 8, 30, 'wood_amber'), el(5,
 strung('line_chain', 'Steel Chain', [el(6.8, 0, 7.4, 9.2, 7, 8.6, 'c:grey'), el(7.4, 8, 6.8, 8.6, 15, 9.2, 'c:grey')])
 strung('line_rope', 'Thick Rope', [el(7, 0, 7, 9, 16, 9, 'wood_amber')])
 strung('line_cable', 'Black Cable', [el(7.4, 0, 7.4, 8.6, 16, 8.6, 'c:ink')])
-strung('line_vine', 'Vine', [el(7, 0, 7, 9, 16, 9, 'bark'), el(4, 3, 7.6, 8, 7, 8.4, 'leaf_deep'), el(8, 10, 7.6, 12, 14, 8.4, 'leaf_deep')])
+strung('line_vine', 'Vine', [el(6.8, 0, 6.8, 8.8, 16, 8.8, 'c:leaf'), el(7.6, 0, 7.8, 9.4, 16, 9.4, 'c:deepleaf')] + [el(*q, 'leaf_deep') for q in ((3.6, 1, 7.4, 7, 3.6, 9.4), (9, 4.6, 6.4, 12.6, 7, 8.6), (6.6, 8, 3.4, 9, 10.6, 7), (7.4, 11.4, 9, 9.8, 14, 12.8))])
 strung('bar_steel', 'Scaffold Tube', [el(7, 0, 7, 9, 16, 9, 'c:grey')], True)
 strung('bar_bamboo', 'Bamboo Pole', [el(7, 0, 7, 9, 15, 9, 'c:green'), el(6.8, 15, 6.8, 9.2, 16, 9.2, 'c:yellow')], True)
 strung('bar_red', 'Red Rail', [el(7, 0, 7, 9, 16, 9, 'c:red')], True)

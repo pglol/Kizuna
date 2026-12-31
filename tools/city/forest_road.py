@@ -423,6 +423,6 @@ if __name__ == '__main__':
     import sys, concurrent.futures as cf, time
     from plan import shot
     S = sys.argv[1]; t = time.time(); p = forest_road(); print(len(p.at), 'blocks', round(time.time() - t, 1), 's')
-    p.check((0,), [(5, 3, 23), (4, 3, 28), (12, 3, 28)])
+    p.vines(); p.check((0,), [(5, 3, 23), (4, 3, 28), (12, 3, 28)])
     v = [('m1', (-30, 45, -20), (20, 5, 60), 55, False), ('m2', (75, 50, 170), (20, 8, 95), 50, False), ('m3', (-45, 40, 120), (16, 8, 90), 50, False), ('m4', (20, 3, -4), (20, 6, 60), 60, False)]
     with cf.ThreadPoolExecutor(4) as ex: list(ex.map(lambda j: shot(p, f'{S}/{j[0]}.png', j[1], j[2], j[3], (900, 600), j[4]), v))

@@ -20,6 +20,7 @@ def build(T, PLACES, road, pave):
     p = Plan('town_roofs'); X0, Z0 = min(c[0] for c in at), min(c[2] for c in at)
     named = {i: q[0] for i, q in enumerate(PLACES)}; import town
     of = lambda x, z: named.get(int(T.of[x - town.X0, z - town.Z0]), '')
+    gh = lambda x, z: float(T.gh[x - town.X0, z - town.Z0])                              # (how high the ground is just there)
     # ---- where you can stand up there: solid under you, three clear, and nothing but sky
     sky = {}
     for (x, y, z), (n, *_) in at.items():
@@ -27,7 +28,7 @@ def build(T, PLACES, road, pave):
     spot = {}
     for (x, z), y in sky.items():
         n = at[x, y, z][0]; t = tall((x, y, z))
-        if y < 4 or n.startswith(SOFT) or 'leaf' in n or n in plan.LINES or of(x, z) in SKIP or not of(x, z) or t < .3 and tall((x, y - 1, z)) < .9: continue
+        if y - gh(x, z) < 4 or n.startswith(SOFT) or 'leaf' in n or n in plan.LINES or of(x, z) in SKIP or not of(x, z) or t < .3 and tall((x, y - 1, z)) < .9: continue
         if kind(n) == 'prop' and t < 1 and tall((x, y - 1, z)) < .9: continue
         spot[x, z] = y + 1 if t > .6 else y
     # ---- roofs: what you can walk over without leaving it
@@ -45,7 +46,7 @@ def build(T, PLACES, road, pave):
     solid = lambda x, y, z: tall((x, y, z)) > .05 or at.get((x, y, z), ('',))[0] in plan.LINES
     clear = lambda x, y, z, h=3: not any(solid(x, y + k, z) for k in range(h))
     put = lambda x, y, z, n, f='north', half=None: (p.set(x, y, z, n, f, half), at.__setitem__((x, y, z), p.at[x, y, z]))
-    ways = collections.defaultdict(dict); used = collections.Counter(); taken = set()
+    frames = []; ways = collections.defaultdict(dict); used = collections.Counter(); taken = set()
     def join(a, b, how, back=None):
         if a != b: ways[a].setdefault(b, how); back and ways[b].setdefault(a, back)
     # ---- straight across from every edge: what's there, how far, how much higher
@@ -93,27 +94,27 @@ def build(T, PLACES, road, pave):
         over = any(0 <= x - town.X0 < road.shape[0] and road[x - town.X0, z - town.Z0] for x, z in mid); free = lambda lo, hi, side=0: all(not solid(x + s[0] * side, y, z + s[1] * side) for x, z in mid for y in range(lo, hi))
         if any(abs(a[0] - q[0]) + abs(a[1] - q[1]) < 4 for q in taken) and seed % 5: return None
         kinds = []
-        if gap <= 7 and up <= 2 and up >= -4 and free(ya, ya + 5): kinds.append('swing')
+        if gap <= 7 and abs(up) <= 1 and free(min(ya, yb), ya + 5): kinds.append('swing')
         if 5 <= gap <= 9 and -3 <= up <= 1 and free(ya - 1, ya + 4) and free(ya - 1, ya + 4, 1): kinds.append('wallrun')
         if 7 <= gap <= 18 and abs(up) <= 2 and free(ya - 1, ya + 9): kinds.append('chains')
         if gap <= 24 and abs(up) <= 2 and free(min(ya, yb) - 1, max(ya, yb) + 3): kinds.append('rope')
         if gap <= 14 and abs(up) <= 1 and not over and free(min(ya, yb) - 1, max(ya, yb) + 3): kinds.append('plank')
         if not kinds: return None
         k = min(kinds, key=lambda q: (used[q] * {'rope': 1.6, 'plank': 1.4}.get(q, 1), q)); e1 = (a[0] + d[0], a[1] + d[1]); e2 = (b[0] - d[0], b[1] - d[1])
-        if k == 'swing': # pipes from side to side overhead, on a frame that stands on both roofs
-            top = ya + 3
-            for m in range(1, gap + 1, 3) if gap > 3 else (2,):
-                x, z = a[0] + d[0] * m, a[1] + d[1] * m
-                for q in (-1, 0, 1):
-                    if not solid(x + s[0] * q, top, z + s[1] * q): put(x + s[0] * q, top, z + s[1] * q, 'bar_steel', 'z' if ax == 'x' else 'x')
-            for q in (-1, 1): # the two rails they're fixed to
-                for m in range(0, gap + 2):
-                    x, z = a[0] + d[0] * m + s[0] * q, a[1] + d[1] * m + s[1] * q
-                    if not solid(x, top + 1, z): put(x, top + 1, z, 'bar_steel', ax)
-                for (x, z), y in ((a, ya), (b, yb)):
-                    x += s[0] * q; z += s[1] * q
-                    for h in range(min(y, top), top + 1):
-                        if not solid(x, h, z): put(x, h, z, 'timber_steel')
+        if k == 'swing': # a frame of tube that stands on both roofs: two rails, a leg at each end of each, and pipes across to swing from
+            top = min(ya, yb) + 3; cell = lambda m, q: (a[0] + d[0] * m + s[0] * q, a[1] + d[1] * m + s[1] * q); parts = {}
+            for q in (-1, 1):
+                for m in range(gap + 2): parts[cell(m, q) + (top,)] = ax
+                for m, y in ((0, ya), (gap + 1, yb)):
+                    for h in range(y, top): parts[cell(m, q) + (h,)] = 'y'
+            for m in {0, gap + 1} | set(range(2, gap + 1, 3)): parts[cell(m, 0) + (top,)] = 'z' if ax == 'x' else 'x'
+            stands_ = all(tall((*(c := cell(m, q)),)[:1] + (y - 1,) + c[1:]) >= .4 for q in (-1, 1) for m, y in ((0, ya), (gap + 1, yb)))
+            if not stands_ or any(solid(x, h, z) for x, z, h in parts) or any(abs(a[0] - q[0]) + abs(a[1] - q[1]) < 7 for q in frames):
+                kinds.remove('swing')
+                if not kinds: return None
+                k = min(kinds, key=lambda q: (used[q], q))
+            else: [put(x, h, z, 'bar_steel', f) for (x, z, h), f in parts.items()]; frames.append(a)
+        if k == 'swing': pass
         elif k == 'wallrun': # a hoarding along the gap, its frame between the roofs
             for x, z in mid:
                 for h in range(-1, 4): put(x + s[0], ya + h, z + s[1], ('metal_white', 'metal_red', 'metal_blue')[seed % 3] if h < 3 else 'metal_grey', 'north')
@@ -158,7 +159,7 @@ def build(T, PLACES, road, pave):
                 if c in spot and spot[c] > y - 4 or c in taken or (x, z) in taken: continue
                 low = next((h for h in range(y - 1, -1, -1) if solid(c[0], h, c[1])), None)
                 if low is None or at[c[0], low, c[1]][0] == 'water' or tall((c[0], low, c[1])) < .4: continue
-                base = low + 1; to = roof.get(c); to = to if to in keep and spot.get(c) == base else 'street' if base <= 2 else None
+                base = low + 1; to = roof.get(c); to = to if to in keep and spot.get(c) == base else 'street' if base - gh(*c) <= 2 else None
                 if to is None or pipes[to, i] >= most or y - base < 4 or only is not None and to != 'street' and to not in only: continue
                 if to == 'street' and road[c[0] - town.X0, c[1] - town.Z0]: continue
                 if any(abs(c[0] - q[0]) + abs(c[1] - q[1]) < 9 for q in near.get(i, ())): continue
@@ -184,7 +185,7 @@ def build(T, PLACES, road, pave):
             if w == 0: [put(x + e[0] * q, y, z + e[1] * q, 'unit', f) for q in (0, 1)]                                                                     # to vault
             elif w == 1: put(x, y, z, 'tank'); put(x, y + 1, z, 'tank')                                                                                   # to climb
             elif w == 2: [put(x + e[0] * q, y, z + e[1] * q, 'concrete') for q in (-1, 0, 1)]                                                              # a low wall
-            elif w == 3: [(put(x + e[0] * q, y, z + e[1] * q, 'timber_steel'), put(x + e[0] * q, y + 1, z + e[1] * q, 'timber_steel'), put(x + e[0] * q, y + 2, z + e[1] * q, 'timber_steel')) for q in (-1, 1)]; put(x, y + 2, z, 'bar_steel', 'x' if t else 'z') # a laundry pole to swing off
+            elif w == 3: [[put(x + e[0] * q, y + h, z + e[1] * q, 'bar_steel', 'y') for h in (0, 1, 2)] for q in (-1, 1)]; put(x, y + 2, z, 'bar_steel', 'x' if t else 'z') # a laundry pole to swing off
             elif w == 4: [put(x + e[0] * q, y, z + e[1] * q, 'pipe', f) for q in (-1, 0, 1)]
             else: [put(x + e[0] * q, y + h, z + e[1] * q, ('metal_white', 'metal_red', 'metal_blue')[int(3 * H(x, z, 44))]) for q in (-2, -1, 0, 1, 2) for h in (0, 1, 2)] # a sign to run along
     # ---- what it comes to
@@ -199,4 +200,9 @@ def build(T, PLACES, road, pave):
     print('ways across:', sum(len(v) for v in ways.values()), dict(used)); print('things in the way:', things)
     print(f'{big[1]} of {len(keep)} roofs all reach one another; {len(lost)} can\'t be got up to ({sum(len(R[i]) for i in lost)} blocks), {len(dead)} lead nowhere, {len(one)} have one way on')
     for i in sorted(lost, key=lambda i: -len(R[i]))[:8]: x, z = R[i][0]; print('  not reached:', of(x, z), (x, spot[x, z], z), len(R[i]), 'blocks')
-    by = collections.Counter(of(*R[i][0]) for i in keep if i != 'street'); print(dict(by)); p.save(); print('town_roofs:', len(p.at), 'blocks')
+    by = collections.Counter(of(*R[i][0]) for i in keep if i != 'street'); print(dict(by))
+    import joins # whatever was put up there's held at both ends
+    sub = {(x + a, y + b, z + c): at[x + a, y + b, z + c] for x, y, z in p.at for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2) for c in (-2, -1, 0, 1, 2) if (x + a, y + b, z + c) in at}
+    q = Plan('town_roofs'); q.at = dict(sub); left = joins.mend(q, lambda c: c not in p.at); [p.at.__setitem__(c, b) for c, b in q.at.items() if sub.get(c) != b or c in p.at]
+    for g in left: [p.at.pop(c, None) for c in g if c in p.at] # (what nothing holds isn't there)
+    joins.keep('town_roofs', p); print('held:', len(left), 'taken away'); p.save(); print('town_roofs:', len(p.at), 'blocks')

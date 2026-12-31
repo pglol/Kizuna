@@ -1,0 +1,1 @@
+{"variants":{"facing=up":{"model":"kata:block/bar_steel_nsw"},"facing=down":{"model":"kata:block/bar_steel_nsw","x":180},"facing=north":{"model":"kata:block/bar_steel_nsw","x":90},"facing=south":{"model":"kata:block/bar_steel_nsw","x":90,"y":180},"facing=east":{"model":"kata:block/bar_steel_nsw","x":90,"y":90},"facing=west":{"model":"kata:block/bar_steel_nsw","x":90,"y":270}}}

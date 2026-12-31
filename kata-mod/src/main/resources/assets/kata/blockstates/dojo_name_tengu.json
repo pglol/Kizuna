@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/dojo_name_tengu","y":0},"facing=east":{"model":"kata:block/dojo_name_tengu","y":90},"facing=south":{"model":"kata:block/dojo_name_tengu","y":180},"facing=west":{"model":"kata:block/dojo_name_tengu","y":270}}}

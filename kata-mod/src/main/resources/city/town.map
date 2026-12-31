@@ -1,35 +1,55 @@
-clear 386 -1 -25 429 0 226
+clear 421 -1 -25 465 0 226
 place town_ground 0 0 0
-clear 2 -2 185 77 0 196
-clear 386 -1 63 409 0 160
-place border_rail 63 -26 2
-place station_yard 163 -26 2
-place border_rail 227 -26 2
-place border_rail 291 -26 2
-place border_ridge -26 0 1
-place border_cliff -26 64 1
-place border_ridge -26 128 1
-place border_sea 352 63 3
-place harbour 352 159 3
-place border_sea 352 223 3
-place bath_park 0 0 0
-place office_block 72 0 0
-place neon_gate 89 108 2
-place building_site 151 108 2
-place works_higashi 181 0 0
-place dojo_lake 284 31 0
-place home_lanes 246 108 2
-place home_tiled 269 102 2
-place home_modern 298 102 2
-place home_corner 318 102 2
-place street_asahina 10 134 0
-place mall_hinata 100 134 0
-place canal_side 79 205 2
-place festival 181 134 0
-place old_slope 264 134 0
-place school_grounds 0 231 0
-place school_main 9 305 0
-place school_wing 82 305 0
-place forest_road 230 231 0
-place forest_arena 186 387 0
+clear 132 -1 7 133 0 15
+clear 192 -3 36 207 0 45
+clear 102 -3 184 177 0 201
+clear 42 0 98 51 0 108
+clear 290 -2 173 355 0 204
+clear 400 -6 0 416 0 63
+clear 417 -4 64 440 0 159
+clear 400 -6 160 416 0 223
+place border_rail 63 -26 2 0
+place border_rail 127 -26 2 0
+place station_yard 227 -26 2 0
+place border_rail 291 -26 2 0
+place border_rail 355 -26 2 0
+place office_block 100 0 0 0
+place building_site 188 0 0 0
+place neon_gate 189 102 2 0
+place works_higashi 251 100 2 0
+place street_asahina 110 128 0 0
+place home_modern 171 133 0 0
+place home_tiled 204 134 0 0
+place dojo_kurogane 230 128 0 0
+place canal_side 179 204 2 4
+place home_lanes 254 204 2 4
+place old_slope 74 1 1 0
+place bath_park 74 66 1 0
+place mall_hinata 300 0 0 0
+place festival 280 111 3 0
+place dojo_lake 316 159 0 -2
+place border_sea 383 63 3 0
+place harbour 383 159 3 0
+place border_sea 383 223 3 0
+place school_grounds 102 230 0 4
+place school_main 111 304 0 4
+place school_wing 184 304 0 4
+place home_ume 69 233 1 4
+place dojo_shirasagi 67 252 1 4
+place home_kaede 69 277 1 4
+place home_corner 69 299 1 4
+place home_fuji 69 319 1 4
+place home_tsuta 69 339 1 4
+place home_sora 200 235 0 4
+place home_matsu 223 235 0 4
+place school_corner 196 256 0 4
+place dojo_tengu 72 157 1 2
+place border_ridge 74 364 1 4
+place border_cliff 74 428 1 4
+place dojo_chikurin 87 502 0 4
+place forest_road 247 230 0 4
+place forest_arena 203 386 0 4
+car van olive 216 5 170.5 0
+car truck white 192 5 198.5 0
+place town_seams 0 0 0
 place town_roofs 0 0 0
