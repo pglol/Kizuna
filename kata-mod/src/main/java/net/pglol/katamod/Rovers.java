@@ -331,7 +331,7 @@ final class Rovers {
                 if (q instanceof Dummy o) o.engage(d, 20 * 60);
                 return;
             }
-            if (way.step(d, q.getBlockPos(), 0.34, true) < 0) quarry = null;
+            if (way.after(d, q.getBlockPos(), 0.34) < 0) quarry = null;
         }
 
         /** Where to now: along the street, up onto the roofs if there's a way by, or on over them. */
@@ -346,9 +346,10 @@ final class Rovers {
             }
             if (r.nextInt(5) < 2) {
                 List<Run> up = new ArrayList<>();
-                for (Run x : runs()) if (x.up && x.a.getSquaredDistance(d.getPos()) < 36 * 36 && w.isChunkLoaded(x.b.getX() >> 4, x.b.getZ() >> 4)) up.add(x);
+                if (d.age > upAgain) for (Run x : runs()) if (x.up && x.to != wasOn && onward(x.to) && x.a.getSquaredDistance(d.getPos()) < 36 * 36 && w.isChunkLoaded(x.b.getX() >> 4, x.b.getZ() >> 4)) up.add(x);
                 if (!up.isEmpty()) {
                     more = 2 + r.nextInt(7);
+                    upAgain = d.age + 20 * (50 + r.nextInt(70)); // (up there now and then: not up and down all day)
                     begin(up.get(r.nextInt(up.size())));
                     return;
                 }
@@ -356,6 +357,14 @@ final class Rovers {
             Spot s = Walks.on(w, d.getPos(), d.getRotationVector().multiply(1, 0, 1), 22, 55);
             if (s == null) idle = d.age + 60;
             else to = s.stand();
+        }
+
+        private int upAgain = 20 * 15, wasOn = -1;
+
+        /** Somewhere to go on to from there (or it's up one side and straight down again). */
+        private static boolean onward(int roof) {
+            for (Run x : runs()) if (!x.up && x.from == roof && x.to != roof) return true;
+            return false;
         }
 
         private void begin(Run x) {
@@ -397,6 +406,7 @@ final class Rovers {
             boolean wall = run.up || run.b.getY() - run.a.getY() > 1;
             if (d.isOnGround() && d.age - partAt > 4 && Math.abs(d.getY() - b.y) < 1.1 && d.getPos().subtract(b).horizontalLengthSquared() < 3 * 3 && !d.scaling()) {
                 roof = run.to;
+                if (roof >= 0) wasOn = roof;
                 run = null;
                 if (r.nextInt(8) == 0) idle = d.age + 30 + r.nextInt(70);
                 return;

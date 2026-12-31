@@ -22,6 +22,7 @@ final class Walks {
     private static int budget;
 
     static void register() {
+        Dummy.guides = Way::new;
         net.pglol.kata.Dummy.ASHORE = (w, at) -> {
             if (!(w instanceof ServerWorld sw) || !Town.WORLD.equals(w.getRegistryKey())) return null;
             Vec3d best = null;
@@ -86,7 +87,7 @@ final class Walks {
     }
 
     /** One body's way to somewhere. */
-    static final class Way {
+    static final class Way implements Dummy.Guide {
         private Footpath look;
         private List<Vec3d> way;
         private BlockPos goal;
@@ -94,10 +95,86 @@ final class Walks {
         private Vec3d movedFrom = Vec3d.ZERO;
 
         void drop() {
-            look = null;
+            look = next = null;
             way = null;
             goal = null;
             stuck = 0;
+        }
+
+        private static final boolean LOUD = Boolean.getBoolean("kata.ways");
+        private Footpath next;
+        private final java.util.Set<Long> shut = new java.util.HashSet<>();
+        private int shutAt;
+        private BlockPos nextGoal;
+        private int askedAt = -99, noneUntil;
+
+        /**
+         * A tick on after somebody who's moving: the way there's looked for again as they go, the old one kept to meanwhile.
+         * 0 on the way, 1 there, 2 still looking, -1 there's none on foot.
+         */
+        @Override
+        public int after(Dummy d, BlockPos to, double speed) {
+            on(d);
+            if (d.age < noneUntil && goal != null && goal.getSquaredDistance(to) < 9) return -1;
+            if (next == null && d.isOnGround() && d.age - askedAt > 12 && (way == null || goal.getSquaredDistance(to) > 3 || i >= way.size())) {
+                next = new Footpath((ServerWorld) d.getWorld(), d.getPos(), to, true);
+                if (d.age - shutAt > 400) shut.clear();
+                next.shut = shut;
+                nextGoal = to;
+                askedAt = d.age;
+            }
+            if (next != null && budget > 0) {
+                budget -= next.look(Math.min(budget, 500));
+                if (next.over) {
+                    way = next.way;
+                    goal = nextGoal;
+                    next = null;
+                    i = 0;
+                    movedAt = d.age;
+                    movedFrom = d.getPos();
+                    stuck = 0;
+                    if (LOUD) net.pglol.kata.KataCore.LOG.info("{} after {}: {}", d.getName().getString(), goal, way == null ? "no way" : way.stream().map(v -> String.format("%.1f,%.1f,%.1f", v.x, v.y, v.z)).toList());
+                    if (way == null) {
+                        noneUntil = d.age + 50;
+                        return -1;
+                    }
+                    // (They've gone on a bit since it was asked for.)
+                    for (int k = Math.min(way.size() - 1, 3); k > 0; k--)
+                        if (Math.abs(way.get(k).y - d.getY()) < .6 && way.get(k).squaredDistanceTo(d.getPos()) < way.get(k - 1).squaredDistanceTo(d.getPos())) {
+                            i = k;
+                            break;
+                        }
+                }
+            }
+            if (way == null) return next != null || d.age - askedAt <= 12 ? 2 : -1;
+            while (i < way.size() && d.getPos().subtract(way.get(i)).horizontalLengthSquared() < .5 && Math.abs(d.getY() - way.get(i).y) < 1.3) i++;
+            if (i >= way.size()) return 1;
+            d.runOn(way.get(i), speed);
+            if (d.age - movedAt > 30) {
+                if (d.getPos().squaredDistanceTo(movedFrom) < .5 && !d.scaling()) {
+                    Vec3d n = way.get(i); // (something's in the way: some other way than by there)
+                    shut.add(BlockPos.asLong((int) Math.floor(n.x), 0, (int) Math.floor(n.z)));
+                    shutAt = d.age;
+                    way = null;
+                    if (++stuck > 2) noneUntil = d.age + 60;
+                }
+                movedAt = d.age;
+                movedFrom = d.getPos();
+            }
+            return 0;
+        }
+
+        /** How far there still is to go, on foot. */
+        @Override
+        public double left(Dummy d) {
+            if (way == null) return 0;
+            double far = 0;
+            Vec3d at = d.getPos();
+            for (int k = i; k < way.size(); k++) {
+                far += at.distanceTo(way.get(k));
+                at = way.get(k);
+            }
+            return far;
         }
 
         /** A tick on towards there: 0 on the way, 1 there, -1 there's no getting there. */
@@ -111,7 +188,7 @@ final class Walks {
                 if (look == null) {
                     if (!d.isOnGround()) return 0;
                     d.stand();
-                    look = new Footpath((ServerWorld) d.getWorld(), d.getPos(), to);
+                    look = new Footpath((ServerWorld) d.getWorld(), d.getPos(), to, run);
                 }
                 if (budget <= 0) return 0;
                 budget -= look.look(Math.min(budget, 220));
@@ -141,7 +218,7 @@ final class Walks {
                 movedAt = d.age;
                 return 0;
             }
-            if (run) d.run(n, speed);
+            if (run) d.runOn(n, speed);
             else d.stroll(n, speed);
             if (d.age - movedAt > 40) {
                 if (d.getPos().squaredDistanceTo(movedFrom) < .3 && ++stuck > 1) {

@@ -359,7 +359,7 @@ final class Muggers {
                     if (d.squaredDistanceTo(on) < 4.5 * 4.5) {
                         if (whole <= 0) whole = on.getHealth();
                         d.engage(on, 20 * 90);
-                    } else if (way.step(d, on.getBlockPos(), 0.3, true) < 0) go(BACK, null);
+                    } else if (way.after(d, on.getBlockPos(), 0.3) < 0) go(BACK, null);
                 }
                 case RUN -> {
                     d.busyWith(0);

@@ -156,6 +156,42 @@ public class Dummy extends PathAwareEntity {
         return o instanceof Dummy d && (!side.isEmpty() && side.equals(d.side) || friend != null && friend.equals(d.friend) || d.friend != null && d.friend.equals(getUuid()));
     }
 
+    /** Finds the way on foot after somebody (whoever built the place knows how it's walked): one for each body. */
+    public interface Guide {
+        /** A tick on towards there at a run: 0 on the way, 1 there, 2 still looking, -1 there's no way on foot. */
+        int after(Dummy d, BlockPos to, double speed);
+
+        double left(Dummy d);
+    }
+
+    /** Set by whatever has such a thing. */
+    public static java.util.function.Supplier<Guide> guides;
+    private Guide guide;
+    private BlockPos foeStood;
+    private int climbs, climbedAt = -9999;
+
+    /** After them over the ground, by the way there really is: true if that's what it's doing. Climbing's for where there's none, or it's a long way round. */
+    private boolean follow(LivingEntity foe, Vec3d in, double up) {
+        if (guides == null) return false;
+        if (guide == null) guide = guides.get();
+        if (foe.isOnGround() || foeStood == null) foeStood = foe.getBlockPos();
+        if (wall != 0) return false;
+        int how = guide.after(this, foeStood, 0.36);
+        if (age - climbedAt > 400) climbs = 0;
+        boolean wild = Math.abs(up) >= 2.4 && climbs < 2 && (how < 0 || how == 0 && guide.left(this) > 34);
+        if (wild && wallWay(in, up)) {
+            climbs++;
+            climbedAt = age;
+            return true;
+        }
+        if (how == 0) return true;
+        if (Math.abs(up) < 2.4) return false; // (on the level: straight at them)
+        if (how == 2) return true;
+        if (climbs < 2 && in.lengthSquared() > 0.5 && distanceTo(foe) > 3 && foe.getPos().subtract(getPos()).horizontalLength() > 2) legs(in, WALK, false); // (to the foot of whatever they're on)
+        else legs(Vec3d.ZERO, 0, false); // no getting at them: it waits for them to come down
+        return true;
+    }
+
     /** On their feet, going there: at a stroll, or running. */
     public void walkTo(Vec3d to, boolean run) {
         setSprinting(run);
@@ -259,6 +295,17 @@ public class Dummy extends PathAwareEntity {
         bodyYaw = MathHelper.stepUnwrappedAngleTowards(bodyYaw, getYaw(), 22);
         headYaw = getYaw();
     }
+
+    /** As run, to the next place on a way that's been worked out: over what it goes over, and nothing else it happens to brush by. */
+    public void runOn(Vec3d to, double speed) {
+        led = to.y - getY() < 0.6 ? 1 : 2;
+        ledFar = to.subtract(getPos()).horizontalLength();
+        run(to, speed);
+        led = 0;
+    }
+
+    private int led;
+    private double ledFar;
 
     /** Up a wall, or down one. */
     public boolean scaling() {
@@ -446,7 +493,8 @@ public class Dummy extends PathAwareEntity {
             trail.clear();
         }
         if (age < detour) {
-            if (age % 10 == 0) walkTo(at, d > 5);
+            if (guides != null && guide == null) guide = guides.get();
+            if (guide == null || guide.after(this, f.getBlockPos(), 0.3) < 0 && age % 10 == 0) walkTo(at, d > 5);
             return;
         }
         Vec3d want, next;
@@ -1527,6 +1575,11 @@ public class Dummy extends PathAwareEntity {
         switch (phase) {
             case CHASE -> {
                 double up = foe.getY() - getY();
+                if ((running || Math.abs(up) > 1.1) && follow(foe, in, up)) {
+                    getNavigation().stop();
+                    setSprinting(getVelocity().horizontalLengthSquared() > 0.02);
+                    return;
+                }
                 if (Math.abs(up) >= 2.4 && age % 20 == 0) {
                     // Making for a wall or an edge and getting nowhere (something's in the way): a way round, for a bit.
                     if (getPos().subtract(lastSpot).horizontalLength() < 0.6) roundUntil = age + 60;
@@ -1741,12 +1794,14 @@ public class Dummy extends PathAwareEntity {
         BlockPos feet = getBlockPos();
         BlockPos ahead = BlockPos.ofFloored(getX() + n.x * 0.75, getY() + 0.05, getZ() + n.z * 0.75);
         boolean wall1 = solid(ahead) && blockTop(ahead) > 0.55, open1 = !solid(ahead.up()) && !solid(ahead.up(2)) && !solid(feet.up(2));
-        if ((wall1 || horizontalCollision) && age < noHopUntil) { // couldn't get over that: round it instead
+        if (led == 1) wall1 = false;
+        if ((wall1 || horizontalCollision) && led == 0 && age < noHopUntil) { // couldn't get over that: round it instead
             Vec3d along = new Vec3d(-n.z, 0, n.x).multiply(circle);
             h = along.multiply(Math.min(speed, 0.2));
         } else if (wall1 && open1) {
             vy = 0.42; // a step up: a hop onto it
-            if (getPos().subtract(hopFrom).horizontalLength() > 1) {
+            if (led == 2) lastLegs = h = n.multiply(MathHelper.clamp(ledFar / 6.3, 0.1, speed)); // (to come down on it, not past it)
+            else if (getPos().subtract(hopFrom).horizontalLength() > 1) {
                 hopFrom = getPos();
                 hops = 0;
             } else if (++hops > 2) { // the same hop again, getting nowhere
@@ -1755,10 +1810,10 @@ public class Dummy extends PathAwareEntity {
                 circle = -circle;
             }
         }
-        else if (wall1 && solid(ahead.up()) && !solid(ahead.up(2)) && !solid(ahead.up(3)) && !solid(feet.up(2)) && !solid(feet.up(3)) && chasing) {
+        else if (wall1 && solid(ahead.up()) && !solid(ahead.up(2)) && !solid(ahead.up(3)) && !solid(feet.up(2)) && !solid(feet.up(3)) && chasing && led == 0) {
             vy = 0.62; // a wall, chest high: up and over it
             h = n.multiply(Math.min(0.2, speed * 0.6));
-        } else if (speed >= JOG - 1e-3 && !solid(ahead.down()) && !solid(ahead.down(2))) {
+        } else if (led == 0 && speed >= JOG - 1e-3 && !solid(ahead.down()) && !solid(ahead.down(2))) {
             // A drop or a gap: if there's ground beyond (level or a little lower), leap it; else it'll drop.
             for (double far = 2; far <= (speed > 0.45 ? 4.5 : 3.5); far += 0.5) {
                 BlockPos land = BlockPos.ofFloored(getX() + n.x * far, getY() - 0.5, getZ() + n.z * far);
@@ -1814,7 +1869,7 @@ public class Dummy extends PathAwareEntity {
             BlockPos w = BlockPos.ofFloored(getX() + d.getOffsetX() * 0.75, getY() + 0.1, getZ() + d.getOffsetZ() * 0.75);
             int high = 0;
             while (high < 80 && solid(w.up(high))) high++;
-            if (high < 3 || high > up + 6) return false; // (lower: a hop up; far past them: another way)
+            if (high < 3 || Math.abs(high - up) > 2.6) return false; // (lower: a hop up; it doesn't come out about where they are: no use to it)
             for (int k = 2; k <= 4; k++) if (solid(feet.up(k))) return false;
             start(1, d.getOpposite(), 0);
             return true;

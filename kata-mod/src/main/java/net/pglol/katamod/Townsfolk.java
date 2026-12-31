@@ -266,7 +266,20 @@ final class Townsfolk {
                 if (d.doing() != 0) d.rise();
                 routine.broken();
             }
+            if (d.age >= runUntil) refuge = null;
             if (d.age < runUntil) {
+                if (from != null && d.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) { // by the streets, away from them: not up and over whatever's there
+                    if (refuge == null && d.age % 5 == 0) {
+                        var s = Walks.on(sw, d.getPos(), d.getPos().subtract(from.getPos()).multiply(1, 0, 1), 12, 34);
+                        if (s != null) refuge = s.stand();
+                    }
+                    if (refuge != null) {
+                        int how = off.after(d, refuge, 0.3);
+                        if (how == 0 || how == 2) return;
+                        refuge = null;
+                        off.drop();
+                    }
+                }
                 if (d.age % 8 == 0 && from != null) {
                     Vec3d away = d.getPos().subtract(from.getPos()).multiply(1, 0, 1);
                     away = away.lengthSquared() < 1e-3 ? new Vec3d(1, 0, 0) : away.normalize();
@@ -300,10 +313,13 @@ final class Townsfolk {
             else if (post != null) atPost(d);
         }
 
+        private final Walks.Way off = new Walks.Way();
+        private net.minecraft.util.math.BlockPos refuge;
+
         private void atPost(Dummy d) {
             double off = d.squaredDistanceTo(post.x, d.getY(), post.z);
             if (off > (d.walking() ? 0.12 : 1.4)) {
-                if (d.age % 10 == 0) d.walkTo(post, off > 100);
+                if (this.off.step(d, net.minecraft.util.math.BlockPos.ofFloored(post.x, post.y + 0.3, post.z), off > 100 ? 0.3 : 0.1, off > 100) < 0 && d.age % 10 == 0) d.walkTo(post, off > 100);
                 return;
             }
             d.stand();

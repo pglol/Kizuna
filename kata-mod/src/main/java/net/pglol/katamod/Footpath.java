@@ -42,12 +42,21 @@ final class Footpath {
     private final Long2ObjectOpenHashMap<Node> nodes = new Long2ObjectOpenHashMap<>();
     private final PriorityQueue<Open> open = new PriorityQueue<>((a, b) -> Double.compare(a.f, b.f));
     private final Vec3d start;
+    /** Running: a block hopped up, a few dropped down, where that's the way. */
+    private final boolean runs;
+    /** Where somebody's just found they can't get by (or null). */
+    java.util.Set<Long> shut;
     private int seen;
     boolean over;
     /** The way, once it's over (null: there's none). */
     List<Vec3d> way;
 
     Footpath(ServerWorld w, Vec3d from, BlockPos to) {
+        this(w, from, to, false);
+    }
+
+    Footpath(ServerWorld w, Vec3d from, BlockPos to, boolean runs) {
+        this.runs = runs;
         this.w = w;
         this.to = to;
         start = from;
@@ -92,10 +101,15 @@ final class Footpath {
             }
             for (int d = 0; d < 4; d++) {
                 int x = a.x + (d == 0 ? 1 : d == 1 ? -1 : 0), z = a.z + (d == 2 ? 1 : d == 3 ? -1 : 0);
-                double h = walk(a.x + .5, a.z + .5, a.h, x + .5, z + .5, .24);
+                double h = walk(a.x + .5, a.z + .5, a.h, x + .5, z + .5, runs ? .29 : .24);
+                double more = shut != null && shut.contains(BlockPos.asLong(x, 0, z)) ? 40 : 0;
+                if (Double.isNaN(h) && runs) {
+                    h = over(a, x, z);
+                    more += h > a.h ? 9 : 2;
+                }
                 if (Double.isNaN(h)) continue;
                 Node b = node(x, z, h);
-                double g = a.g + 1 + Math.abs(h - a.h) * .5 + (road(x, h, z) ? 2.5 : 0);
+                double g = a.g + 1 + more + Math.abs(h - a.h) * .5 + (!runs && road(x, h, z) ? 2.5 : 0);
                 if (b.done || g >= b.g) continue;
                 b.g = g;
                 b.from = a;
@@ -104,6 +118,25 @@ final class Footpath {
             }
         }
         return n;
+    }
+
+    /** Onto the next block with a hop, or off this one down to it: how high it's stood on there, or NaN. */
+    private double over(Node a, int x, int z) {
+        double on = Double.NaN;
+        for (int y = (int) Math.floor(a.h - 3.3); y <= Math.floor(a.h + 1.2); y++)
+            for (double[] b : at(x, y, z)) {
+                double top = y + b[4];
+                if (b[0] < .79 && b[3] > .21 && b[2] < .79 && b[5] > .21 && top <= a.h + 1.2 && top >= a.h - 3.2 && !(on >= top)) on = top;
+            }
+        if (Double.isNaN(on)) return on;
+        double high = Math.max(on, a.h); // (room for them there, over whatever's between, and over their head as they hop)
+        return room(x, z, on + .02, high + TALL) && room(a.x, a.z, a.h + .62, high + TALL) ? on : Double.NaN;
+    }
+
+    private boolean room(int x, int z, double from, double to) {
+        for (int y = (int) Math.floor(from - 1); y <= Math.floor(to); y++)
+            for (double[] b : at(x, y, z)) if (b[0] < .79 && b[3] > .21 && b[2] < .79 && b[5] > .21 && y + b[4] > from && y + b[1] < to) return false;
+        return true;
     }
 
     private boolean road(int x, double h, int z) {
@@ -147,7 +180,7 @@ final class Footpath {
     /** A straight line on foot, for a body this much either side of it: how high it comes out, or NaN if it can't be walked. */
     private double walk(double x0, double z0, double h, double x1, double z1, double half) {
         double far = Math.hypot(x1 - x0, z1 - z0);
-        int n = Math.max(1, (int) Math.ceil(far / .125));
+        int n = Math.max(1, (int) Math.ceil(far / .125)), up = 0;
         for (int i = 1; i <= n; i++) {
             double x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, on = Double.NaN;
             for (int bx = (int) Math.floor(x - half); bx <= Math.floor(x + half); bx++)
@@ -157,10 +190,14 @@ final class Footpath {
                             if (bx + b[0] >= x + half || bx + b[3] <= x - half || bz + b[2] >= z + half || bz + b[5] <= z - half) continue;
                             double top = by + b[4], foot = by + b[1];
                             if (top > h + STEP) {
-                                if (foot < h + TALL - .05) return Double.NaN;
+                                if (foot < h + TALL - (runs ? 0 : .05)) return Double.NaN;
                             } else if (top >= h - DROP && !(on >= top)) on = top;
                         }
             if (Double.isNaN(on)) return on;
+            if (on > h + .01) { // (stepped up: is there room to stand there, that high? And only the one step)
+                if (up == i) return Double.NaN;
+                up = i--;
+            }
             h = on;
         }
         return h;
