@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/board_clinic","y":0},"facing=east":{"model":"kata:block/board_clinic","y":90},"facing=south":{"model":"kata:block/board_clinic","y":180},"facing=west":{"model":"kata:block/board_clinic","y":270}}}

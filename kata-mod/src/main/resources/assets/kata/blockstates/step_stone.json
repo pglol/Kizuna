@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/step_stone","y":0},"facing=east":{"model":"kata:block/step_stone","y":90},"facing=south":{"model":"kata:block/step_stone","y":180},"facing=west":{"model":"kata:block/step_stone","y":270}}}

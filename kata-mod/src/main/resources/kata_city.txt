@@ -1,0 +1,422 @@
+tile_white cube 0
+tile_white_slab slab tile_white
+tile_white_stairs stairs tile_white
+tile_pink cube 0
+tile_pink_slab slab tile_pink
+tile_pink_stairs stairs tile_pink
+tile_cream cube 0
+tile_cream_slab slab tile_cream
+tile_cream_stairs stairs tile_cream
+tile_brown cube 0
+tile_brown_slab slab tile_brown
+tile_brown_stairs stairs tile_brown
+tile_slate cube 0
+tile_slate_slab slab tile_slate
+tile_slate_stairs stairs tile_slate
+tile_teal cube 0
+tile_teal_slab slab tile_teal
+tile_teal_stairs stairs tile_teal
+plaster_white cube 0
+plaster_white_slab slab plaster_white
+plaster_white_stairs stairs plaster_white
+plaster_cream cube 0
+plaster_cream_slab slab plaster_cream
+plaster_cream_stairs stairs plaster_cream
+plaster_grey cube 0
+plaster_grey_slab slab plaster_grey
+plaster_grey_stairs stairs plaster_grey
+concrete cube 0
+concrete_slab slab concrete
+concrete_stairs stairs concrete
+concrete_dark cube 0
+concrete_dark_slab slab concrete_dark
+concrete_dark_stairs stairs concrete_dark
+wood_charred cube 0
+wood_charred_slab slab wood_charred
+wood_charred_stairs stairs wood_charred
+wood_amber cube 0
+wood_amber_slab slab wood_amber
+wood_amber_stairs stairs wood_amber
+siding cube 0
+siding_slab slab siding
+siding_stairs stairs siding
+metal_grey cube 0
+metal_grey_slab slab metal_grey
+metal_grey_stairs stairs metal_grey
+metal_blue cube 0
+metal_blue_slab slab metal_blue
+metal_blue_stairs stairs metal_blue
+metal_red cube 0
+metal_red_slab slab metal_red
+metal_red_stairs stairs metal_red
+metal_rust cube 0
+metal_rust_slab slab metal_rust
+metal_rust_stairs stairs metal_rust
+kawara_blue cube 0
+kawara_blue_slab slab kawara_blue
+kawara_blue_stairs stairs kawara_blue
+kawara_grey cube 0
+kawara_grey_slab slab kawara_grey
+kawara_grey_stairs stairs kawara_grey
+kawara_brown cube 0
+kawara_brown_slab slab kawara_brown
+kawara_brown_stairs stairs kawara_brown
+garden_wall cube 0
+garden_wall_slab slab garden_wall
+garden_wall_stairs stairs garden_wall
+girder cube 0
+hazard cube 0
+hazard_slab slab hazard
+hazard_stairs stairs hazard
+window cube 0
+window_lit cube 9
+curtain cube 0
+curtain_lit cube 10
+shopfront cube 13
+shutter cube 0
+shutter_green cube 0
+shoji cube 8
+lattice cube 7
+asphalt cube 0
+asphalt_red cube 0
+lane_green cube 0
+road_line turn 0
+road_edge turn 0
+road_yellow turn 0
+crosswalk turn 0
+manhole cube 0
+paving cube 0
+paving_slab slab paving
+paving_stairs stairs paving
+paving_brick cube 0
+tactile cube 0
+sign_izakaya prop 14 6 0 0 10 16 16
+sign_karaoke prop 14 6 0 0 10 16 16
+sign_ramen prop 14 6 0 0 10 16 16
+sign_dental prop 14 6 0 0 10 16 16
+sign_books prop 14 6 0 0 10 16 16
+sign_mahjong prop 14 6 0 0 10 16 16
+sign_coffee prop 14 6 0 0 10 16 16
+sign_sento prop 14 6 0 0 10 16 16
+board_cycle prop 13 0 1 12 16 15 16
+board_gyoza prop 13 0 1 12 16 15 16
+board_konbini prop 13 0 1 12 16 15 16
+board_clinic prop 13 0 1 12 16 15 16
+board_game prop 13 0 1 12 16 15 16
+board_sushi prop 13 0 1 12 16 15 16
+board_bento prop 13 0 1 12 16 15 16
+board_works prop 13 0 1 12 16 15 16
+board_soko prop 13 0 1 12 16 15 16
+vend prop 12 1 0 3 15 16 15
+vend_blue prop 12 1 0 3 15 16 15
+aircon prop 0 1 0 6 15 12 15
+crate prop 0 1 0 2 15 9 14
+crate_stack prop 0 1 0 2 15 16 14
+crate_y prop 0 1 0 2 15 9 14
+crate_y_stack prop 0 1 0 2 15 16 14
+plant_1 prop 0 3 0 3 13 14 13
+plant_2 prop 0 3 0 3 13 14 13
+hedge prop 0 0 0 3 16 15 13
+pole prop 0 5 0 5 11 16 11
+pole_arms prop 0 5 0 5 11 16 11
+pole_box prop 0 5 0 5 11 16 11
+pole_ad prop 0 5 0 5 11 16 11
+street_lamp prop 13 5 0 5 11 16 11
+mirror prop 0 6 0 7 10 16 11
+rail prop 0 0 0 6 16 14 11
+lantern prop 12 4 1 4 12 16 12
+noren prop 0 0 4 13 16 16 14
+awning prop 0 0 3 0 16 12 16
+menu_board prop 0 3 0 5 13 15 11
+signal prop 8 0 3 6 16 12 10
+meters prop 0 1 0 10 14 16 15
+balcony prop 0 0 0 13 16 16 16
+balcony_rail prop 0 0 0 13 16 16 15
+laundry prop 0 1 5 10 15 16 16
+pipe prop 0 0 1 6 16 14 16
+drum prop 0 2 0 2 14 15 14
+cone prop 0 3 0 3 13 15 13
+postbox prop 0 2 0 3 14 16 14
+bulbs cube 14
+win_chrome_sky prop 0 0 0 0 16 16 16
+win_chrome_sky_up prop 0 0 0 0 16 16 16
+win_chrome_sky_c prop 0 0 0 0 16 16 16
+win_chrome_sky_c_up prop 0 0 0 0 16 16 16
+win_chrome_room prop 8 0 0 0 16 16 16
+win_chrome_room_up prop 8 0 0 0 16 16 16
+win_dark_sky prop 0 0 0 0 16 16 16
+win_dark_sky_up prop 0 0 0 0 16 16 16
+win_dark_sky_c prop 0 0 0 0 16 16 16
+win_dark_sky_c_up prop 0 0 0 0 16 16 16
+win_dark_room prop 8 0 0 0 16 16 16
+win_dark_room_up prop 8 0 0 0 16 16 16
+win_brown_sky prop 0 0 0 0 16 16 16
+win_brown_sky_up prop 0 0 0 0 16 16 16
+win_brown_sky_c prop 0 0 0 0 16 16 16
+win_brown_sky_c_up prop 0 0 0 0 16 16 16
+win_brown_room prop 8 0 0 0 16 16 16
+win_brown_room_up prop 8 0 0 0 16 16 16
+win_bars prop 0 0 0 0 16 16 16
+win_bars_up prop 0 0 0 0 16 16 16
+clear clear 0
+shop_glass prop 0 0 0 7 16 16 9
+shop_glass_top prop 0 0 0 7 16 16 9
+shop_glass_foot prop 0 0 0 7 16 16 9
+autodoor auto 0 0 0 8 16 16 10
+steeldoor swing 0 0 0 11 16 16 16
+homedoor swing 0 0 0 11 16 16 16
+garage garage 0 0 0 10 16 16 12
+garage_wood garage 0 0 0 10 16 16 12
+slide_wood slide 6 0 0 10 16 16 12
+wire walk 0 0 5 4 16 12 12
+wire_low walk 0 0 5 4 16 12 12
+wire_fall walk 0 0 5 4 16 12 12
+tank prop 0 0 0 0 16 16 16
+duct prop 0 2 0 7 14 16 16
+vent prop 0 1 0 2 15 15 16
+drain prop 0 5 0 12 10 16 16
+aerial prop 0 7 0 7 9 16 9
+parapet prop 0 0 0 13 16 16 16
+coping prop 0 0 0 0 16 3 16
+coping_dark prop 0 0 0 0 16 3 16
+kerb prop 0 0 0 0 16 16 16
+drain_grate prop 0 0 0 0 16 16 16
+stool prop 0 4 0 4 12 13 12
+table prop 0 0 0 1 16 13 15
+counter prop 0 0 0 0 16 16 16
+shelf prop 6 0 0 4 16 16 12
+fridge prop 11 0 0 3 16 16 16
+ceiling cube 14
+floor_shop cube 0
+screen prop 15 0 0 12 16 16 16
+roof_lo_blue prop 0 0 0 0 16 5 16
+roof_hi_blue prop 0 0 0 0 16 13 16
+roof_hip_lo_blue prop 0 0 0 0 16 5 16
+roof_hip_hi_blue prop 0 0 0 0 16 13 16
+roof_eave_blue prop 0 0 0 0 16 5 16
+roof_eave_hip_blue prop 0 0 0 0 16 5 16
+ridge_blue prop 0 0 0 3 16 9 13
+ridge_end_blue prop 0 0 0 3 16 9 13
+roof_lo_grey prop 0 0 0 0 16 5 16
+roof_hi_grey prop 0 0 0 0 16 13 16
+roof_hip_lo_grey prop 0 0 0 0 16 5 16
+roof_hip_hi_grey prop 0 0 0 0 16 13 16
+roof_eave_grey prop 0 0 0 0 16 5 16
+roof_eave_hip_grey prop 0 0 0 0 16 5 16
+ridge_grey prop 0 0 0 3 16 9 13
+ridge_end_grey prop 0 0 0 3 16 9 13
+roof_lo_brown prop 0 0 0 0 16 5 16
+roof_hi_brown prop 0 0 0 0 16 13 16
+roof_hip_lo_brown prop 0 0 0 0 16 5 16
+roof_hip_hi_brown prop 0 0 0 0 16 13 16
+roof_eave_brown prop 0 0 0 0 16 5 16
+roof_eave_hip_brown prop 0 0 0 0 16 5 16
+ridge_brown prop 0 0 0 3 16 9 13
+ridge_end_brown prop 0 0 0 3 16 9 13
+roof_lo_teal prop 0 0 0 0 16 5 16
+roof_hi_teal prop 0 0 0 0 16 13 16
+roof_hip_lo_teal prop 0 0 0 0 16 5 16
+roof_hip_hi_teal prop 0 0 0 0 16 13 16
+roof_eave_teal prop 0 0 0 0 16 5 16
+roof_eave_hip_teal prop 0 0 0 0 16 5 16
+ridge_teal prop 0 0 0 3 16 9 13
+ridge_end_teal prop 0 0 0 3 16 9 13
+leaf_green cube 0
+leaf_green_out prop 0 0 0 0 16 16 16
+leaf_deep cube 0
+leaf_deep_out prop 0 0 0 0 16 16 16
+leaf_sakura cube 0
+leaf_sakura_out prop 0 0 0 0 16 16 16
+leaf_maple cube 0
+leaf_maple_out prop 0 0 0 0 16 16 16
+leaf_pine cube 0
+leaf_pine_out prop 0 0 0 0 16 16 16
+bark cube 0
+bark_pale cube 0
+turf cube 0
+soil cube 0
+ishigaki cube 0
+ishigaki_slab slab ishigaki
+ishigaki_stairs stairs ishigaki
+rock cube 0
+rock_slab slab rock
+rock_stairs stairs rock
+flagstone cube 0
+flagstone_slab slab flagstone
+flagstone_stairs stairs flagstone
+raked cube 0
+gravel cube 0
+tatami turn 0
+deck cube 0
+deck_slab slab deck
+deck_stairs stairs deck
+wood_red cube 0
+wood_red_slab slab wood_red
+wood_red_stairs stairs wood_red
+shoji_door slide 6 0 0 7 16 16 9
+shoji_wide part 6 0 0 7 16 16 9
+timber_jamb prop 0 0 0 4 16 16 12
+shoji_panel prop 7 0 0 7 16 16 9
+fusuma_panel prop 0 0 0 7 16 16 9
+post_plaster_cream prop 0 0 0 0 16 16 16
+beam_plaster_cream prop 0 0 0 0 16 16 16
+cross_plaster_cream prop 0 0 0 0 16 16 16
+dado_plaster_cream prop 0 0 0 0 16 16 16
+post_plaster_white prop 0 0 0 0 16 16 16
+beam_plaster_white prop 0 0 0 0 16 16 16
+cross_plaster_white prop 0 0 0 0 16 16 16
+dado_plaster_white prop 0 0 0 0 16 16 16
+timber prop 0 4 0 4 12 16 12
+timber_beam prop 0 0 9 5 16 16 11
+red_post prop 0 3 0 3 13 16 13
+rail_wood prop 0 0 0 6 16 14 10
+rail_red prop 0 0 0 6 16 14 10
+step_stone prop 0 2 0 2 14 2 14
+toro prop 11 3 0 3 13 16 13
+shrub prop 0 2 0 2 14 11 14
+azalea prop 0 2 0 2 14 11 14
+hydrangea prop 0 2 0 2 14 11 14
+fern walk 0 2 0 2 14 8 14
+niwaki prop 0 4 0 4 12 16 12
+bike prop 0 5 0 0 11 16 16
+bike_blue prop 0 5 0 0 11 16 16
+bike_sport prop 0 5 0 0 11 16 16
+bike_stand prop 0 5 0 0 14 16 16
+bike_frame prop 0 5 2 0 11 16 16
+wheels_wall prop 0 11 1 0 16 15 16
+tyres prop 0 2 0 2 14 15 14
+tool_wall prop 0 0 2 14 16 16 16
+parts prop 0 0 0 8 16 16 16
+workbench prop 0 0 0 2 16 13 16
+tool_chest prop 0 1 0 4 15 15 15
+compressor prop 0 2 0 1 14 14 15
+strip_light prop 13 6 13 0 10 16 16
+oil_stain walk 0 0 0 0 16 1 16
+posters prop 0 0 2 15 16 16 16
+liftdoor prop 0 0 0 13 16 16 16
+mailboxes prop 0 0 4 12 16 16 16
+panel_cream cube 0
+panel_cream_slab slab panel_cream
+panel_cream_stairs stairs panel_cream
+trunk prop 0 6 0 6 10 16 10
+plate prop 0 5 3 15 11 7 16
+balcony_white prop 0 0 0 0 16 16 5
+clear_roof prop 0 0 0 0 16 3 16
+bay prop 0 0 0 0 16 16 16
+bay_up prop 0 0 0 0 16 16 16
+dojo_name prop 0 0 1 13 16 14 15
+scroll prop 0 3 0 15 13 14 16
+finial prop 0 5 0 5 11 16 11
+bracket prop 0 0 0 4 16 16 16
+gate_beam prop 0 0 2 3 16 15 13
+gate_tip prop 0 0 2 3 16 15 13
+gate_post prop 0 2 0 2 14 16 14
+gate_foot prop 0 1 0 1 15 16 15
+stand prop 0 0 0 10 16 14 15
+drum_taiko prop 0 1 0 1 15 16 15
+pillar prop 0 3 0 3 13 16 13
+tie prop 0 0 5 6 16 11 10
+lantern_white prop 13 3 3 3 13 16 13
+reeds prop 0 2 0 2 14 16 14
+asphalt_l1 prop 0 0 0 0 16 4 16
+asphalt_l2 prop 0 0 0 0 16 8 16
+asphalt_l3 prop 0 0 0 0 16 12 16
+turf_l1 prop 0 0 0 0 16 4 16
+turf_l2 prop 0 0 0 0 16 8 16
+turf_l3 prop 0 0 0 0 16 12 16
+soil_l1 prop 0 0 0 0 16 4 16
+soil_l2 prop 0 0 0 0 16 8 16
+soil_l3 prop 0 0 0 0 16 12 16
+paving_l1 prop 0 0 0 0 16 4 16
+paving_l2 prop 0 0 0 0 16 8 16
+paving_l3 prop 0 0 0 0 16 12 16
+flagstone_l1 prop 0 0 0 0 16 4 16
+flagstone_l2 prop 0 0 0 0 16 8 16
+flagstone_l3 prop 0 0 0 0 16 12 16
+gravel_l1 prop 0 0 0 0 16 4 16
+gravel_l2 prop 0 0 0 0 16 8 16
+gravel_l3 prop 0 0 0 0 16 12 16
+deck_l1 prop 0 0 0 0 16 4 16
+deck_l2 prop 0 0 0 0 16 8 16
+deck_l3 prop 0 0 0 0 16 12 16
+arch_0 prop 13 0 0 6 16 16 10
+arch_1 prop 13 0 0 6 16 16 10
+arch_2 prop 13 0 0 6 16 16 10
+timber_wall prop 0 0 0 0 16 16 16
+bench prop 0 0 0 4 16 14 13
+downlight prop 12 4 13 4 12 16 12
+noren_home prop 0 0 4 13 16 16 14
+sofa prop 0 0 0 2 16 9 15
+tv prop 5 0 0 5 16 16 13
+kotatsu prop 0 0 0 0 16 7 16
+cushion prop 0 2 0 2 14 2 14
+futon prop 0 0 0 0 16 4 16
+bookcase prop 0 0 0 8 16 16 16
+wardrobe prop 0 0 0 6 16 16 16
+kitchen prop 0 0 0 2 16 15 16
+sink prop 0 0 0 2 16 15 16
+stove prop 0 0 0 2 16 16 16
+fridge_home prop 0 1 0 3 15 16 16
+basin prop 0 1 0 4 15 14 16
+bath prop 0 0 0 0 16 11 16
+toilet prop 0 4 0 2 12 15 16
+desk prop 0 0 0 3 16 12 16
+chair prop 0 3 0 3 13 9 13
+shoes prop 0 0 0 9 16 15 16
+fitting prop 0 0 0 0 16 16 16
+glass_mirror prop 0 1 0 13 15 16 15
+bench_round prop 0 0 0 2 16 8 14
+mall_map prop 7 1 0 5 15 16 10
+store_blank prop 0 0 3 13 16 13 16
+hoarding_top prop 0 0 0 6 16 16 8
+escalator prop 0 0 0 0 16 16 16
+till prop 0 3 0 5 13 10 13
+trays prop 0 1 0 2 15 8 13
+hood prop 0 0 0 3 16 16 16
+food_ramen prop 0 0 0 2 16 9 12
+food_tako prop 0 0 0 2 16 9 12
+food_curry prop 0 0 0 2 16 9 12
+food_burger prop 0 0 0 2 16 9 12
+food_crepe prop 0 0 0 2 16 9 12
+metal_white cube 0
+lathe prop 0 0 0 3 16 16 14
+press prop 0 2 0 2 14 16 16
+pallet prop 0 0 0 0 16 4 16
+pallet_load prop 0 0 0 0 16 16 16
+chain_hoist prop 0 7 0 7 9 16 9
+hook prop 0 4 3 6 11 16 10
+spool prop 0 0 0 1 16 16 15
+skip prop 0 0 0 1 16 16 15
+ledge prop 0 0 13 0 16 16 16
+unit prop 0 0 2 3 16 16 16
+duct_run prop 0 0 5 3 16 16 16
+grate prop 0 0 13 0 16 16 16
+timber_steel prop 0 6 0 6 10 16 10
+walllamp prop 11 4 6 4 12 10 16
+grate_step prop 0 0 0 0 16 16 16
+rail_steel prop 0 0 0 13 16 16 16
+trash prop 0 1 0 2 15 8 15
+mall_0 prop 11 0 0 12 16 16 15
+mall_1 prop 11 0 0 12 16 16 15
+mall_2 prop 11 0 0 12 16 16 15
+stall_ramen prop 12 0 1 12 16 15 15
+stall_tako prop 12 0 1 12 16 15 15
+stall_curry prop 12 0 1 12 16 15 15
+stall_burger prop 12 0 1 12 16 15 15
+stall_crepe prop 12 0 1 12 16 15 15
+store_sora prop 11 0 2 13 16 14 15
+store_roku prop 11 0 2 13 16 14 15
+hoarding prop 0 0 0 6 16 16 8
+hoarding_note prop 0 0 0 6 16 16 8
+court_table prop 0 0 0 0 16 12 16
+court_table_set prop 0 0 0 0 16 12 16
+court_chair prop 0 3 0 3 13 9 13
+mannequin prop 0 3 0 4 13 16 12
+clothes_rack prop 0 0 0 5 16 16 11
+shoe_wall prop 4 0 0 10 16 16 16
+rail_glass prop 0 0 0 6 16 16 10
+planter prop 0 0 0 0 16 12 16
+barrier prop 0 0 0 5 16 14 10
+bin prop 0 1 0 3 15 16 15
+floor_mall cube 0
+upper upper 0 0 0 0 16 16 16

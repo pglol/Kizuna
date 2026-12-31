@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"stainface":"kata:block/stainface","particle":"kata:block/stainface"},"elements":[{"from":[0,0.1,0],"to":[16,0.2,16],"faces":{"up":{"texture":"#stainface","uv":[0,0,16,16]}}}]}

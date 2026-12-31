@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/awning","y":0},"facing=east":{"model":"kata:block/awning","y":90},"facing=south":{"model":"kata:block/awning","y":180},"facing=west":{"model":"kata:block/awning","y":270}}}

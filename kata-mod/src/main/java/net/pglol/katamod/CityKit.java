@@ -1,0 +1,149 @@
+package net.pglol.katamod;
+
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.block.*;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.state.StateManager;
+import net.minecraft.state.property.DirectionProperty;
+import net.minecraft.state.property.Properties;
+import net.minecraft.text.Text;
+import net.minecraft.util.BlockMirror;
+import net.minecraft.util.BlockRotation;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.BlockView;
+import net.pglol.kata.KataCore;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * The city's own blocks. What there is comes from kata_city.txt, which tools/city/kit.py writes along with the textures and
+ * models: a line each of name, kind, light and (for a thing that isn't a whole block) the box it fills, facing north.
+ */
+public final class CityKit {
+    private CityKit() {}
+
+    public static final Map<String, Block> ALL = new LinkedHashMap<>();
+    /** Drawn with holes in it, or seen through. */
+    public static final java.util.List<Block> HOLED = new java.util.ArrayList<>(), CLEAR = new java.util.ArrayList<>();
+
+    /** Turned to face one of four ways. */
+    public static class Turned extends Block {
+        public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
+
+        Turned(Settings s) {
+            super(s);
+            setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
+        }
+
+        @Override
+        protected void appendProperties(StateManager.Builder<Block, BlockState> b) {
+            b.add(FACING);
+        }
+
+        @Override
+        public BlockState getPlacementState(ItemPlacementContext c) {
+            return getDefaultState().with(FACING, c.getHorizontalPlayerFacing().getOpposite());
+        }
+
+        @Override
+        protected BlockState rotate(BlockState s, BlockRotation r) {
+            return s.with(FACING, r.rotate(s.get(FACING)));
+        }
+
+        @Override
+        protected BlockState mirror(BlockState s, BlockMirror m) {
+            return s.rotate(m.getRotation(s.get(FACING)));
+        }
+    }
+
+    /** A thing with a shape of its own; `walk`: nothing to bump into. */
+    static final class Thing extends Turned {
+        private final VoxelShape[] shapes = new VoxelShape[4];
+        private final boolean walk;
+
+        Thing(Settings s, double[] b, boolean walk) {
+            super(s);
+            this.walk = walk;
+            for (Direction d : Direction.Type.HORIZONTAL) shapes[d.getHorizontal()] = turned(b, d);
+        }
+
+        @Override
+        protected VoxelShape getOutlineShape(BlockState s, BlockView w, BlockPos p, ShapeContext c) {
+            return shapes[s.get(FACING).getHorizontal()];
+        }
+
+        @Override
+        protected VoxelShape getCollisionShape(BlockState s, BlockView w, BlockPos p, ShapeContext c) {
+            return walk ? VoxelShapes.empty() : getOutlineShape(s, w, p, c);
+        }
+    }
+
+    static void register() {
+        try (var in = new BufferedReader(new InputStreamReader(CityKit.class.getResourceAsStream("/kata_city.txt"), StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null; ) if (!line.isBlank()) one(line.trim().split(" "));
+        } catch (Exception e) {
+            throw new IllegalStateException("The city's blocks (kata_city.txt) can't be read", e);
+        }
+        CityDoor.register();
+        CityPlan.register();
+        Registry.register(Registries.ITEM_GROUP, Identifier.of(KataMod.ID, "city"), FabricItemGroup.builder().displayName(Text.literal("Kata City"))
+            .icon(() -> new ItemStack(ALL.get("vend"))).entries((c, out) -> ALL.values().forEach(b -> out.add(b))).build());
+        KataCore.LOG.info("The city's blocks: {}", ALL.size());
+    }
+
+    private static double[] box(String[] a) {
+        double[] box = new double[6];
+        for (int i = 0; i < 6; i++) box[i] = Double.parseDouble(a[3 + i]) / 16;
+        return box;
+    }
+
+    /** A box as it stands facing each of the four ways. */
+    static VoxelShape turned(double[] b, Direction d) {
+        return switch (d) {
+            case EAST -> VoxelShapes.cuboid(1 - b[5], b[1], b[0], 1 - b[2], b[4], b[3]);
+            case SOUTH -> VoxelShapes.cuboid(1 - b[3], b[1], 1 - b[5], 1 - b[0], b[4], 1 - b[2]);
+            case WEST -> VoxelShapes.cuboid(b[2], b[1], 1 - b[3], b[5], b[4], 1 - b[0]);
+            default -> VoxelShapes.cuboid(b[0], b[1], b[2], b[3], b[4], b[5]);
+        };
+    }
+
+    private static void one(String[] a) {
+        String name = a[0], kind = a[1];
+        Block b;
+        if (kind.equals("slab")) b = new SlabBlock(AbstractBlock.Settings.copy(ALL.get(a[2])));
+        else if (kind.equals("stairs")) b = new StairsBlock(ALL.get(a[2]).getDefaultState(), AbstractBlock.Settings.copy(ALL.get(a[2])));
+        else {
+            int light = Integer.parseInt(a[2]);
+            var s = AbstractBlock.Settings.create().strength(2, 9).sounds(kind.equals("clear") ? BlockSoundGroup.GLASS : BlockSoundGroup.STONE).luminance(x -> light);
+            b = switch (kind) {
+                case "part", "slide", "auto", "swing", "garage" -> new CityDoor(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), kind, box(a));
+                case "upper" -> new CityDoor.Upper(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
+                case "turn" -> new Turned(s);
+                case "clear" -> new TransparentBlock(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
+                case "prop", "walk" -> new Thing(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk"));
+                default -> new Block(s);
+            };
+            if (kind.equals("clear")) CLEAR.add(b);
+            if (b instanceof Thing || b instanceof CityDoor) (name.startsWith("shop_glass") || name.equals("clear_roof") || name.equals("rail_glass") ? CLEAR : HOLED).add(b);
+        }
+        Identifier id = Identifier.of(KataMod.ID, name);
+        Registry.register(Registries.BLOCK, id, b);
+        Registry.register(Registries.ITEM, id, new BlockItem(b, new Item.Settings()));
+        ALL.put(name, b);
+    }
+}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/store_sora","y":0},"facing=east":{"model":"kata:block/store_sora","y":90},"facing=south":{"model":"kata:block/store_sora","y":180},"facing=west":{"model":"kata:block/store_sora","y":270}}}

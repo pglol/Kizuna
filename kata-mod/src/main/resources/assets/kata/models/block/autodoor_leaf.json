@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"autodoor":"kata:block/autodoor","particle":"kata:block/autodoor"},"elements":[{"from":[0,0,9],"to":[16,31,9.8],"faces":{"north":{"texture":"#autodoor","uv":[0,0,16,16]},"south":{"texture":"#autodoor","uv":[0,0,16,16]}}}]}

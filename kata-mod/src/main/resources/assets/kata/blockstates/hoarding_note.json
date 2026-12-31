@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/hoarding_note","y":0},"facing=east":{"model":"kata:block/hoarding_note","y":90},"facing=south":{"model":"kata:block/hoarding_note","y":180},"facing=west":{"model":"kata:block/hoarding_note","y":270}}}

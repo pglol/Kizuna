@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/pole_arms","y":0},"facing=east":{"model":"kata:block/pole_arms","y":90},"facing=south":{"model":"kata:block/pole_arms","y":180},"facing=west":{"model":"kata:block/pole_arms","y":270}}}

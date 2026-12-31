@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"postersface":"kata:block/postersface","particle":"kata:block/postersface"},"elements":[{"from":[-8,0,15.6],"to":[24,24,15.9],"faces":{"north":{"texture":"#postersface","uv":[0,0,16,16]}}}]}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/fusuma_panel","y":0},"facing=east":{"model":"kata:block/fusuma_panel","y":90},"facing=south":{"model":"kata:block/fusuma_panel","y":180},"facing=west":{"model":"kata:block/fusuma_panel","y":270}}}

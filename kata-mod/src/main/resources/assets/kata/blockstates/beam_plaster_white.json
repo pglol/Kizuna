@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/beam_plaster_white","y":0},"facing=east":{"model":"kata:block/beam_plaster_white","y":90},"facing=south":{"model":"kata:block/beam_plaster_white","y":180},"facing=west":{"model":"kata:block/beam_plaster_white","y":270}}}

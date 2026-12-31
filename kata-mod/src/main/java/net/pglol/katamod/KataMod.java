@@ -13,6 +13,7 @@ public final class KataMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        CityKit.register();
         Town.register();
         BoutNet.register();
         Auras.register();
