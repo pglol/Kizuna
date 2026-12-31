@@ -304,6 +304,11 @@ final class Townsfolk {
             if (way.isEmpty()) route(d, r);
             Vec3d to = way.peek();
             if (to == null) return;
+            if (Traffic.waits(d, to)) { // (a car's coming)
+                d.stand();
+                askedAt = 0;
+                return;
+            }
             if (d.squaredDistanceTo(to.x, d.getY(), to.z) < 1.8 * 1.8) {
                 way.poll();
                 stuck = 0;

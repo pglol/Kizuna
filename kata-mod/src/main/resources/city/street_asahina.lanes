@@ -1,0 +1,4 @@
+# Asahina Street: driven on the left, so east along the far side and west past the shops
+lane east .3 -10,1,-15.5 53,1,-15.5
+lane west .3 53,1,-9.5 -10,1,-9.5
+cross -7 -19 -2 -6 1

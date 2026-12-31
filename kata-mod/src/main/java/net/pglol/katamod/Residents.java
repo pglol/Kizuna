@@ -459,6 +459,11 @@ final class Residents {
                 d.stand();
                 return;
             }
+            if (Traffic.waits(d, next)) { // (a car's coming)
+                d.stand();
+                movedAt = d.age;
+                return;
+            }
             d.busyWith(0);
             d.stroll(next, PACE * (0.92 + (r.seed % 9) * 0.02));
             if (d.age - movedAt > 40) {
