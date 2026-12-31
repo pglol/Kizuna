@@ -44,6 +44,7 @@ public final class KataModClient implements ClientModInitializer {
         for (var b : net.pglol.katamod.CityKit.CLEAR) net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(b, net.minecraft.client.render.RenderLayer.getTranslucent());
         CityDoorView.init();
         Aura.init();
+        CarView.init();
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> Aura.hud(c));
         // The shop seal in the meditation menu (this server's; Kata Core alone has none).
         MeditationScreen.addTab(new ShopTab());
