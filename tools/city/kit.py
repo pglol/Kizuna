@@ -521,6 +521,7 @@ def model(b, part='els'):
             t = e['f'].get(f, e['t'])
             if not t: continue
             n, at = refs(t); used[n] = f'kata:block/{n}'; fs[f] = dict(texture='#' + n, uv=uv(e, f, n, at))
+        if not fs: continue # (nothing of it to be seen: the game won't load a box with no faces)
         lit = any(v['uv'] and (e['f'].get(f, e['t']) or '') in LAMPS for f, v in fs.items())
         out.append(({'shade': False} if lit else {}) | {'from': list(e['a']), 'to': list(e['b']), 'faces': fs} | ({'rotation': dict(angle=e['r'][0], axis='x', origin=list(e['r'][1]))} if e.get('r') else {}))
     return dict(parent='minecraft:block/block', textures=dict(used, particle=next(iter(used.values()), 'kata:block/palette')), elements=out)
