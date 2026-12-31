@@ -1,0 +1,35 @@
+clear 386 -1 -25 429 0 226
+place town_ground 0 0 0
+clear 2 -2 185 77 0 196
+clear 386 -1 63 409 0 160
+place border_rail 63 -26 2
+place station_yard 163 -26 2
+place border_rail 227 -26 2
+place border_rail 291 -26 2
+place border_ridge -26 0 1
+place border_cliff -26 64 1
+place border_ridge -26 128 1
+place border_sea 352 63 3
+place harbour 352 159 3
+place border_sea 352 223 3
+place bath_park 0 0 0
+place office_block 72 0 0
+place neon_gate 89 108 2
+place building_site 151 108 2
+place works_higashi 181 0 0
+place dojo_lake 284 31 0
+place home_lanes 246 108 2
+place home_tiled 269 102 2
+place home_modern 298 102 2
+place home_corner 318 102 2
+place street_asahina 10 134 0
+place mall_hinata 100 134 0
+place canal_side 79 205 2
+place festival 181 134 0
+place old_slope 264 134 0
+place school_grounds 0 231 0
+place school_main 9 305 0
+place school_wing 82 305 0
+place forest_road 230 231 0
+place forest_arena 186 387 0
+place town_roofs 0 0 0

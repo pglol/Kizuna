@@ -217,7 +217,14 @@ final class Traffic {
     private static void read(MinecraftServer s) {
         Map<ServerWorld, Net> old = new HashMap<>(NETS);
         NETS.clear();
+        java.util.Set<String> instead = new java.util.HashSet<>(); // (places whose streets are part of a bigger plan's)
+        for (String n : CityPlan.PLACED.keySet()) try (var in = Traffic.class.getResourceAsStream("/city/" + n + ".lanes")) {
+            if (in != null) for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\r?\n")) if (l.startsWith("instead ")) instead.addAll(List.of(l.substring(8).trim().split(" ")));
+        } catch (java.io.IOException x) {
+            KataCore.LOG.warn("The lanes of {} can't be read", n, x);
+        }
         for (var e : CityPlan.PLACED.entrySet()) {
+            if (instead.contains(e.getKey())) continue;
             CityPlan.Placed o = e.getValue();
             ServerWorld w = null;
             for (ServerWorld q : s.getWorlds()) if (q.getRegistryKey().getValue().toString().equals(o.world())) w = q;

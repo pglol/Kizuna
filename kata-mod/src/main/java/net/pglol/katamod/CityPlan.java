@@ -53,8 +53,45 @@ public final class CityPlan {
         }
     }
 
+    /** What's left to do of a whole town, a piece every few ticks so the server's never held up long. */
+    private static final java.util.ArrayDeque<Runnable> TOWN = new java.util.ArrayDeque<>();
+    private static int beat;
+
+    /** /kata town: everything in city/town.map, `at` being its 0 0 0. */
+    private static int town(ServerCommandSource src, BlockPos at) {
+        if (!TOWN.isEmpty()) {
+            src.sendError(Text.literal("It's being built already."));
+            return 0;
+        }
+        ServerWorld w = src.getWorld();
+        try (var in = CityPlan.class.getResourceAsStream("/city/town.map")) {
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                String[] a = line.trim().split(" ");
+                if (a[0].equals("clear")) TOWN.add(() -> {
+                    for (BlockPos p : BlockPos.iterate(at.add(num(a[1]), num(a[2]), num(a[3])), at.add(num(a[4]), num(a[5]), num(a[6])))) w.setBlockState(p, Blocks.AIR.getDefaultState(), FLAGS);
+                });
+                else if (a[0].equals("place")) TOWN.add(() -> place(src, a[1], at.add(num(a[2]), 0, num(a[3])), num(a[4])));
+            }
+        } catch (IOException e) {
+            src.sendError(Text.literal(e.getMessage()));
+            return 0;
+        }
+        TOWN.add(() -> src.sendFeedback(() -> Text.literal("The town stands."), true));
+        return TOWN.size();
+    }
+
+    private static int num(String s) {
+        return Integer.parseInt(s);
+    }
+
     static void register() {
         ServerLifecycleEvents.SERVER_STARTED.register(CityPlan::load);
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> TOWN.clear());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (!TOWN.isEmpty() && ++beat % 4 == 0) TOWN.poll().run();
+        });
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("town").requires(s -> s.hasPermissionLevel(2))
+            .then(CommandManager.argument("at", BlockPosArgumentType.blockPos()).executes(c -> town(c.getSource(), BlockPosArgumentType.getBlockPos(c, "at")))))));
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("place").requires(s -> s.hasPermissionLevel(2))
             .then(CommandManager.argument("plan", StringArgumentType.word()).suggests((c, b) -> CommandSource.suggestMatching(PLANS, b))
                 .then(CommandManager.argument("at", BlockPosArgumentType.blockPos()).executes(c -> place(c.getSource(), StringArgumentType.getString(c, "plan"), BlockPosArgumentType.getBlockPos(c, "at"), 0))
