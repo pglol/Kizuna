@@ -78,7 +78,11 @@ Players and NPCs alike, with two or more on them.
   jolt and calls K.O.; a dead body is sent the way the blow drove it.
 - Deaths: no red flash, no tipping over. The one who died is hidden and a body is left in their place
   (dressed as they were), limp from their last pose and flung by the killing blow: a ragdoll that never
-  gets up. It lies 16 s, then sinks into the ground over 3 s in a drift of ash. At most 16 bodies at once.
+  gets up. It lies 14 s (a player's
+  till they're up again, and 5 s more), then sinks into the ground over 3 s in a drift of ash. At most 16 bodies at once.
+- Down on the ground a body only ever loses speed, goes over off its side, and an arm or leg it's propped on gives way.
+  `tools/lab/bodies.py` throws 40 and measures how they end up.
+- Your own death: the view goes round your body, no red; what did it, and two words to choose from (Get back up, Leave).
 - The warning is on the attacker's nameplate: a bold `!` (`!!` for a heavy), the plate edged gold or red,
   flashing once it's in the counter's window. Out of view: large outlined chevrons at the screen's edge,
   sized to the screen.

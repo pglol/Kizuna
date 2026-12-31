@@ -135,6 +135,10 @@ public final class Corpses {
                 it.remove();
                 continue;
             }
+            if (r != null && age < b.lie && Clock.now() - b.last > 90_000_000L) {
+                advance(b, r, (LivingEntity) b.e, age, MathHelper.clamp((Clock.now() - b.last) / 1e9f, 0, 0.1f));
+                b.last = Clock.now();
+            }
             // The one game that owns this body tells the rest where it is, until it's come to rest.
             if (b.owner && r != null && ++b.sendTicks % 2 == 0 && age < 8 && !r.frozen()
                 && net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(net.pglol.kata.KataNet.Corpse.ID))
@@ -304,21 +308,24 @@ public final class Corpses {
         float dt = MathHelper.clamp((now - b.last) / 1e9f, 0, 0.1f);
         b.last = now;
         float age = (now - b.born) / 1e9f;
-        if (age < b.lie) {
-            r.step(e.getWorld(), dt);
-            // Told by the body's own game: drawn towards where it has it; once it stops telling (at rest), put
-            // exactly there and left (every screen the same).
-            if (!b.owner && b.heard != null) {
-                if (Clock.now() - b.heardAt < 600_000_000L) r.match(b.heard, b.heardAnchor, 1 - (float) Math.exp(-dt * 7)); // (eased: what it's told is already a moment old)
-                else if (!r.frozen()) r.settleAs(b.heard, b.heardAnchor);
-            }
-            // It rolls and slides itself out; only what's left at the end of that is taken off it (no slow slide on and on).
-            if (age > 0.6f && r.supported(e.getWorld())) {
-                double going = r.speed().horizontalLength();
-                r.damp((float) Math.pow(going > 2.2 ? 0.55 : MathHelper.lerp(going / 2.2, 0.03, 0.55), dt));
-            }
-        }
+        if (age < b.lie) advance(b, r, e, age, dt);
         else r.sink(dt * 0.22);
         return r.pose(e, e.getLerpedPos(td), e.bodyYaw, td);
+    }
+
+    /** On by that long: as it's drawn, or, nobody looking at it here, from the tick (others may be, and this game may be the one that tells them). */
+    private static void advance(Body b, Ragdoll r, LivingEntity e, float age, float dt) {
+        r.step(e.getWorld(), dt);
+        // Told by the body's own game: drawn towards where it has it; once it stops telling (at rest), put
+        // exactly there and left (every screen the same).
+        if (!b.owner && b.heard != null) {
+            if (Clock.now() - b.heardAt < 600_000_000L) r.match(b.heard, b.heardAnchor, 1 - (float) Math.exp(-dt * 7)); // (eased: what it's told is already a moment old)
+            else if (!r.frozen()) r.settleAs(b.heard, b.heardAnchor);
+        }
+        // It rolls and slides itself out; only what's left at the end of that is taken off it (no slow slide on and on).
+        if (age > 0.6f && r.supported(e.getWorld())) {
+            double going = r.speed().horizontalLength();
+            r.damp((float) Math.pow(going > 2.2 ? 0.55 : MathHelper.lerp(going / 2.2, 0.03, 0.55), dt));
+        }
     }
 }

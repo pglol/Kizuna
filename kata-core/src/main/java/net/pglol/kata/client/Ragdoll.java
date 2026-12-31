@@ -465,15 +465,17 @@ public final class Ragdoll {
         if (dead && spanFrom != null) {
             // the limbs fall out long: arms nearly straight, legs straight, over about half a second
             float f = Math.min(1, age / 0.5f);
+            // Down, and not come to rest: it's up on an arm or a leg under it. That gives way.
+            if (sinceTouch < 0.16f && goes >= 0 && goes < 1.8 && age > 0.6f && still < 0.2f) slump = Math.min(1, slump + dt / 0.7f);
             for (int k = 0; k < SPANS.length; k++) {
-                double full = spanFrom[k] / 0.62, want = full * (k < 2 ? 0.9 : 0.97);
+                double full = spanFrom[k] / 0.62, want = full * MathHelper.lerp(slump, k < 2 ? 0.9 : 0.97, 0.45);
                 span[k] = MathHelper.lerp(f, spanFrom[k], want);
             }
         }
         for (int s = 0; s < steps; s++) {
             // Dead: one body, one weight (until it's lying still, when the parts settle where they lie).
             // Living, there's still some hold in it: it flies as one body, limbs trailing, not each on its own.
-            body(still < 0.25f && pinHead == null && pinR == null && trunk == null ? dead ? 0.12 : 0.022 : 0);
+            body(still < 0.25f && pinHead == null && pinR == null && trunk == null ? dead ? MathHelper.lerp(slump, 0.12, 0.012) : 0.022 : 0);
             touched = 0;
             tx = ty = tz = tnx = tny = tnz = 0;
             for (int i = 0; i < N; i++) {
@@ -838,8 +840,9 @@ public final class Ragdoll {
                         double dx = gx / go, dz = gz / go, lie = Math.min(1, Math.abs((ux * dz - uz * dx) / ul));
                         double over = Math.min(8, fast * 0.6) * (0.45 + 0.55 * lie) * h - (ox * dz - oz * dx);
                         if (over > 0) { ox += dz * over; oz -= dx * over; }
-                        oy += (ux * dx + uz * dz) / ul * (ux * dz - uz * dx >= 0 ? 1 : -1) * 4 * h * (1 - lie * lie);
+                        oy += (ux * dx + uz * dz) / ul * (ux * dz - uz * dx >= 0 ? 1 : -1) * 2 * h * (1 - lie * lie);
                     }
+                    oy = MathHelper.clamp(oy, -SWIRL * h, SWIRL * h);
                     solid(gx, gy, gz, ox, oy, oz, legs ? 0.35 : 0.85, true);
                     sinceBounce = 0;
                     if (!legs) bounces++;
@@ -847,7 +850,11 @@ public final class Ragdoll {
             }
             if (tny > 0.3 * nl) sinceTouch = 0;
         }
-        if (sinceTouch > 0.16f || sinceBounce < 0.05f) return;
+        if (sinceTouch > 0.16f || sinceBounce < 0.05f) {
+            goes = -1;
+            return;
+        }
+        spent(h);
         // On the ground. Rolling: turning over as fast as it's going along, no faster.
         measure();
         double sp = Math.sqrt(mvx * mvx + mvz * mvz), ms = sp / h;
@@ -859,11 +866,13 @@ public final class Ragdoll {
             double across = ux * dz - uz * dx, side = Math.min(1, Math.abs(across));
             double radius = MathHelper.lerp(side, 0.95, 0.33), turn = Math.min(sp / radius, 10.5 * h) * (side > 0.55 || ms > 7 ? 1 : 0.25);
             double flat = 1 - Math.min(1, Math.abs(uy) * 1.4);
-            double yaw = (ux * dx + uz * dz) * (across >= 0 ? 1 : -1) * 4.5 * h * flat * (1 - side * side);
+            double yaw = (ux * dx + uz * dz) * (across >= 0 ? 1 : -1) * 2.6 * h * flat * (1 - side * side);
             double ease = 1 - 5.5 * h * h / sp; // (what the ground takes off it, rolling)
             double fresh = 1 - sinceTouch / 0.16;
             solid(mvx * ease, mvy, mvz * ease, dz * turn, yaw, -dx * turn, 0.05 * fresh * Math.min(1, (ms - 1.5) / 1.5 + 0.3), true);
-            tuck(0.009); // (drawn in, loosely: they still flop over with it)
+            if (!dead) tuck(0.009); // (drawn in, loosely: they still flop over with it; a dead one's limbs are long, and fold for nothing)
+        } else if (onEdge(h)) {
+            // (going over, see there)
         } else if (still < 0.25f) {
             // The last of it: whatever's still swinging about dies down together, it doesn't wobble.
             // Left sitting up (or on its feet) it goes over, the way it's leaning.
@@ -871,6 +880,62 @@ public final class Ragdoll {
             double tip = uy / ul > 0.35 && ll > 1e-3 ? 3.2 * h : 0, tipX = tip == 0 ? 0 : uz / ll * tip, tipZ = tip == 0 ? 0 : -ux / ll * tip;
             solid(mvx * 0.985, mvy, mvz * 0.985, tip > 0 ? tipX : wx * 0.985, wy * 0.985, tip > 0 ? tipZ : wz * 0.985, 0.08);
         }
+    }
+
+    /** As fast as anything turns about the upright coming down (radians a second): it tips and rolls, it doesn't spin like a top. */
+    private static final double SWIRL = 2.2;
+    /** What it still has to go on along the ground (blocks a second; -1: in the air), and how high its middle was then. */
+    private double goes = -1, goesY;
+
+    /** Down on the ground nothing sets it going again but a drop: it only ever loses speed there, across and round. */
+    private void spent(double h) {
+        measure();
+        double sp = Math.sqrt(mvx * mvx + mvz * mvz) / h;
+        if (goes < 0) goes = sp;
+        else {
+            double drop = Math.max(0, goesY - my);
+            goes = Math.max(0, Math.sqrt(goes * goes + 2 * GRAVITY * 0.5 * drop) - 1.6 * h);
+        }
+        goesY = my;
+        double k = sp > goes ? goes / Math.max(1e-6, sp) : 1, most = Math.min(SWIRL, 0.3 + goes * 0.8) * h, less = Math.abs(wy) > most ? wy - Math.signum(wy) * most : 0;
+        goes = Math.min(goes, sp);
+        if (k == 1 && less == 0) return;
+        for (int i = 0; i < N; i++) { // (as a whole: how its parts move about it is left alone)
+            double qx = x[i] - mx, qz = z[i] - mz;
+            px[i] += mvx * (1 - k) + less * qz;
+            pz[i] += mvz * (1 - k) - less * qx;
+        }
+    }
+
+    /** A dead one's limbs giving way under it (0..1, see step). */
+    private float slump;
+    /** How long it's been down on its side (s): held there by what it's lying against, it's let be in the end. */
+    private float edge;
+
+    /** Down on its side, slow: nobody lies balanced on a shoulder and a hip. It goes over onto its front or its back, whichever it's nearer. */
+    private boolean onEdge(double h) {
+        double ux = x[NECK] - x[PELVIS], uy = y[NECK] - y[PELVIS], uz = z[NECK] - z[PELVIS], ul = Math.sqrt(ux * ux + uy * uy + uz * uz) + 1e-6;
+        ux /= ul; uy /= ul; uz /= ul;
+        double rx = x[RS] - x[LS] + x[RHIP] - x[LHIP], ry = y[RS] - y[LS] + y[RHIP] - y[LHIP], rz = z[RS] - z[LS] + z[RHIP] - z[LHIP], t = rx * ux + ry * uy + rz * uz;
+        rx -= ux * t; ry -= uy * t; rz -= uz * t;
+        double rl = Math.sqrt(rx * rx + ry * ry + rz * rz), fy = (uz * rx - ux * rz) / (rl + 1e-6); // (the way the chest looks: how far up)
+        if (Math.abs(uy) > 0.6 || rl < 1e-4 || Math.abs(fy) > 0.88 || edge > 1.6f) {
+            if (Math.abs(fy) > 0.88) edge = 0;
+            return false;
+        }
+        edge += h;
+        still = 0;
+        double spin = wx * ux + wy * uy + wz * uz, way = Math.abs(fy) > 0.12 ? -Math.signum(fy * ry) : spin != 0 ? Math.signum(spin) : 1;
+        double turn = way * Math.min(4.5, 1.5 + edge * 9) * h;
+        // Turned about its own length, its weight left to come down with it, and hardly going anywhere.
+        double ox = ux * turn, oy = uy * turn, oz = uz * turn;
+        for (int i = 0; i < N; i++) {
+            double k = 0.12 * GIVE[i], qx = x[i] - mx, qy = y[i] - my, qz = z[i] - mz, vx = x[i] - px[i], vy = y[i] - py[i], vz = z[i] - pz[i];
+            px[i] = x[i] - (vx + (mvx * 0.985 + oy * qz - oz * qy - vx) * k);
+            py[i] = y[i] - (vy + (mvy + oz * qx - ox * qz - vy) * k);
+            pz[i] = z[i] - (vz + (mvz * 0.985 + ox * qy - oy * qx - vz) * k);
+        }
+        return true;
     }
 
     /** The back and neck give: how far the chest's bent forward and leant to its left off the hips, and the head off that (degrees), and how fast. */
@@ -1003,7 +1068,7 @@ public final class Ragdoll {
 
     /** A new flight: its bounces and its lying there start over. */
     private void fresh() {
-        still = lain = 0;
+        still = lain = edge = 0;
         bounces = 0;
         sinceTouch = sinceBounce = 9;
         age = Math.min(age, 0.3f);
