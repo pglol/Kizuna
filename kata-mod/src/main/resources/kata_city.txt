@@ -65,6 +65,7 @@ garden_wall cube 0
 garden_wall_slab slab garden_wall
 garden_wall_stairs stairs garden_wall
 girder cube 0
+girder_post cube 0
 hazard cube 0
 hazard_slab slab hazard
 hazard_stairs stairs hazard
@@ -4432,3 +4433,13 @@ station_note_bikes prop 0 0 3 14 16 13 16
 station_note_platforms prop 0 0 3 14 16 13 16
 station_flat_lead cube 0
 station_bedroll prop 0 1 0 2 15 8 14
+timber_timber_beam prop 0 0 9 5 16 16 11 4 0 4 12 16 12
+pillar_timber_beam prop 0 0 9 5 16 16 11 3 0 3 13 16 13
+red_post_timber_beam prop 0 0 9 5 16 16 11 3 0 3 13 16 13
+festival_lac_post_timber_beam prop 0 0 9 5 16 16 11 4 0 4 12 16 12
+canal_pile_timber_beam prop 0 0 9 5 16 16 11 4 0 4 12 16 12
+forestarena_bridge_post_timber_beam prop 0 0 9 5 16 16 11 4 0 4 12 16 12
+borders_post_gate_timber_beam prop 0 0 9 5 16 16 11 4 0 4 12 16 12
+neon_net_pole_neon_net_beam prop 0 0 6 6 16 10 10 5 0 5 11 16 11
+festival_old_post_festival_old_beam prop 0 0 0 3 16 8 12 2 0 2 14 16 14
+harbour_column_harbour_beam prop 0 5 0 0 11 10 16 4 0 4 12 16 12

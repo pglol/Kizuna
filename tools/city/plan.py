@@ -86,6 +86,14 @@ class Plan:
             elif n == 'drain':
                 dx, dz = STEP[f]; k = y + 1
                 while (x, k, z) not in at and (b := at.get((x - dx, k, z - dz))) and kind(b[0]) in ('cube', 'turn'): at[(x, k, z)] = (n, f, None); k += 1
+        # posts and beams that meet are one piece; a column of girder has its plates running up it
+        for (x, y, z), (n, f, _) in list(at.items()):
+            if n in BEAMS:
+                if j := kit.JOINTS.get((at.get((x, y - 1, z), ('',))[0], n)): at[(x, y, z)] = (j, f, None)
+                sx, sz = (1, 0) if f in ('north', 'south') else (0, 1)
+                for s in (1, -1):
+                    if j := kit.JOINTS.get((at.get(c := (x + s * sx, y, z + s * sz), ('',))[0], n)): at[c] = (j, f, None)
+            elif n == 'girder' and any(at.get((x, y + s, z), ('',))[0] in ('girder', 'girder_post') for s in (1, -1)) and not any(at.get((x + a, y, z + b), ('',))[0] in ('girder', 'girder_post') for a, b in STEP.values()): at[(x, y, z)] = ('girder_post', f, None)
     def seen_past(self):
         """Doors with a strip open beside or over them."""
         out = []; full = lambda c: (b := self.at.get(c)) and (kind(b[0]) in ('cube', 'glass', 'clear', 'turn', 'stairs', 'upper', *kit.MOVES) or kind(b[0]) == 'prop' and kit.BLOCKS[b[0]]['box'][4] - kit.BLOCKS[b[0]]['box'][1] == 16 and kit.BLOCKS[b[0]]['box'][3] - kit.BLOCKS[b[0]]['box'][0] == 16)
@@ -264,6 +272,17 @@ class Plan:
         d = kit.RES / 'city'; d.mkdir(exist_ok=True); (d / (self.name + '.txt')).write_text('\n'.join(names) + '\n\n' + '\n'.join(' '.join(map(str, r)) for r in runs) + '\n', encoding='utf8', newline='\n')
 # a move: the widest gap (clear blocks between), how far up, how far down
 MOVES = dict(walk=(0, 1, 3), jump=(4, 1, 7), charged=(2.5, 3, 7), vault=(2, 1.5, 3), climb=(1, 4, 0), wallrun=(9, 2, 4), kick=(4, 2, 4), drop=(3, 0, 12), swing=(6, 3, 5), rope=(24, 2, 2), ladder=(1, 30, 30), bounce=(5, 6, 9), zip=(48, 1, 30), slide=(30, 0, 20), fan=(4, 10, 2), play=(9, 6, 9))
+BEAMS = {b for _, b in kit.JOINTS}
+def load(name):
+    """A place as it was saved."""
+    p = Plan(name); a, b = (kit.RES / 'city' / (name + '.txt')).read_text(encoding='utf8').split('\n\n', 1); names = []
+    for l in a.split('\n'):
+        n, _, s = l.rstrip(']').partition('['); f, _, h = s.partition('/'); names.append((n, f or 'north', h or None))
+    for l in b.split('\n'):
+        if l.strip():
+            y, z, x, k, i = map(int, l.split())
+            for q in range(k): p.at[(x + q, y, z)] = names[i]
+    return p
 LINES = {n for n, b in kit.BLOCKS.items() if b['kind'] in ('line', 'bar')}
 SEATS = dict(court_chair=('seat', .51), chair=('seat', .52), stool=('seat', .78), sofa=('seat', .59), bench=('seat', .46), bench_round=('seat', .5), cushion=('floor', .16), futon=('bed', .15))
 SEATS.update({n: b['seat'] for n, b in kit.BLOCKS.items() if 'seat' in b}) # (a kit's own: BLOCKS[name]['seat'] = ('seat', height))

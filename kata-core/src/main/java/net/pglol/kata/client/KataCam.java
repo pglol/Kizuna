@@ -177,7 +177,9 @@ public final class KataCam {
         float cs = Cover.cameraSide(right);
         if (cs != 0) sideEff = cs * Math.signum(cfg.side == 0 ? 1 : cfg.side);
         sideNow += (sideEff - sideNow) * (1 - (float) Math.exp(-dt * (sideEff != sideWant || Math.abs(sideNow - sideWant) > 0.05f ? 4 : 10)));
-        Vec3d want = up.multiply(cfg.height).add(right.multiply(cfg.side * sideNow)).add(up.multiply(0.22 * SlamCam.back())).subtract(fwd.multiply(cfg.distance + zoomNow + SlamCam.back())).add(leanNow)
+        indoors(p, eye, dt);
+        double back = MathHelper.lerp(inside, cfg.distance, Math.min(cfg.distance, roomBack)), near = cfg.distance <= 0 ? 1 : Math.max(0.62, back / cfg.distance);
+        Vec3d want = up.multiply(cfg.height * near).add(right.multiply(cfg.side * sideNow * near)).add(up.multiply(0.22 * SlamCam.back())).subtract(fwd.multiply(back + zoomNow + SlamCam.back())).add(leanNow)
             .add(Cover.cameraLean(right)); // peeking round an end: the view leans out with you
         // Trailing your speed (smoothed, so a knock or a boost doesn't jerk the view).
         Vec3d vel = p.getVelocity();
@@ -216,7 +218,7 @@ public final class KataCam {
         if (holding && pivot.squaredDistanceTo(target) < 64 * 64) {
             for (double drop = 0; drop <= 1.6; drop += 0.2) {
                 Vec3d t2 = target.add(0, -drop, 0);
-                var h2 = mc.world.raycast(new RaycastContext(pivot, t2, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
+                var h2 = see(p, pivot, t2);
                 if (h2.getType() == HitResult.Type.MISS) {
                     dodgeWant = drop;
                     break;
@@ -238,7 +240,7 @@ public final class KataCam {
         Vec3d d = target.subtract(pivot);
         double len = Math.max(0.01, d.length());
         double ok = len;
-        var hit = mc.world.raycast(new RaycastContext(pivot, target, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
+        var hit = see(p, pivot, target);
         if (hit.getType() != HitResult.Type.MISS) ok = Math.max(0.2, hit.getPos().distanceTo(pivot) - 0.3);
         // Nothing within a hand of the lens either (a chain passing right by it).
         for (int i = 0; i < 8; i++) {
@@ -423,8 +425,47 @@ public final class KataCam {
         return fallOut.multiply(0.8).add(across.multiply(2.4 * side)).add(0, 2.8, 0).multiply(back);
     }
 
+    /** What the lens can't go through on the way there: anything with a body to it (chains and bars too), not grass, a curtain or a door that's open. */
+    private static net.minecraft.util.hit.BlockHitResult see(net.minecraft.client.network.ClientPlayerEntity p, Vec3d from, Vec3d to) {
+        var w = p.getWorld();
+        var c = net.minecraft.block.ShapeContext.of(p);
+        return net.minecraft.world.BlockView.raycast(from, to, c, (x, at) -> {
+            var s = w.getBlockState(at);
+            if (s.isAir() || s.getCollisionShape(w, at, x).isEmpty() && !(s.getBlock() instanceof net.minecraft.block.ChainBlock)) return null;
+            return s.getOutlineShape(w, at, x).raycast(from, to, at);
+        }, x -> net.minecraft.util.hit.BlockHitResult.createMissed(to, net.minecraft.util.math.Direction.UP, net.minecraft.util.math.BlockPos.ofFloored(to)));
+    }
+
+    /** How far in a room you are (0 outdoors .. 1), eased, and how far back the view stands in one that size. */
+    private static float inside, insideWant;
+    private static double roomBack = 3, roomWant = 3;
+    private static long looked = -99;
+
+    /** A ceiling over you and walls most ways round: the view comes in close enough to stay in the room with you. */
+    private static void indoors(net.minecraft.client.network.ClientPlayerEntity p, Vec3d eye, float dt) {
+        long now = p.getWorld().getTime();
+        if (Math.abs(now - looked) >= 4) {
+            looked = now;
+            boolean over = see(p, eye, eye.add(0, 7, 0)).getType() != HitResult.Type.MISS;
+            int walls = 0;
+            double all = 0;
+            for (int i = 0; over && i < 8; i++) {
+                double a = Math.PI / 4 * i;
+                var h = see(p, eye, eye.add(Math.cos(a) * 9, 0, Math.sin(a) * 9));
+                boolean hit = h.getType() != HitResult.Type.MISS;
+                if (hit) walls++;
+                all += hit ? h.getPos().distanceTo(eye) : 9;
+            }
+            // (in by five walls, out by three: standing in a doorway doesn't have it going back and forth)
+            insideWant = over && walls >= (insideWant > 0 ? 4 : 5) ? 1 : 0;
+            if (insideWant > 0) roomWant = MathHelper.clamp(all / 8 * 0.42 + 0.15, 1.35, 3.2);
+        }
+        inside += (insideWant - inside) * (1 - (float) Math.exp(-dt * 3.2));
+        roomBack += (roomWant - roomBack) * (1 - Math.exp(-dt * 2.5));
+    }
+
     private static double room(net.minecraft.client.network.ClientPlayerEntity p, Vec3d from, Vec3d off) {
-        var hit = p.getWorld().raycast(new RaycastContext(from, from.add(off), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
+        var hit = see(p, from, from.add(off));
         return hit.getType() == HitResult.Type.MISS ? off.length() : Math.max(0.2, hit.getPos().distanceTo(from) - 0.3);
     }
 }

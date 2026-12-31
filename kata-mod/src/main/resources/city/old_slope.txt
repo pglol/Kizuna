@@ -465,6 +465,7 @@ old_girt[east]
 old_brace[east]
 old_brace[north]
 play_zip[north]
+timber_timber_beam[north]
 timber_beam[north]
 old_striker[north]
 old_bell[north]
@@ -9553,9 +9554,9 @@ old_bell[north]
 32 57 24 1 72
 32 57 27 1 453
 32 57 30 1 72
-32 58 20 1 305
-32 58 21 4 467
-32 58 27 1 468
+32 58 20 1 467
+32 58 21 4 468
+32 58 27 1 469
 32 59 27 1 453
 32 63 24 1 72
 32 63 30 1 72
@@ -9563,7 +9564,7 @@ old_bell[north]
 33 57 27 1 453
 33 57 30 1 72
 33 59 27 1 453
-33 60 27 1 469
+33 60 27 1 470
 33 63 24 1 72
 33 63 30 1 72
 34 57 24 1 72

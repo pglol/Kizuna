@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/block","textures":{"particle":"kata:block/palette"},"elements":[]}
+{"parent":"minecraft:block/block","ambientocclusion":false,"textures":{"particle":"kata:block/palette"},"elements":[]}

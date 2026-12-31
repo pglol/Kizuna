@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/block","textures":{"borders_contname":"kata:block/borders_contname","particle":"kata:block/borders_contname"},"elements":[{"from":[-10,3,15.5],"to":[26,14,15.9],"faces":{"north":{"texture":"#borders_contname","uv":[0,0,16,16]}}}]}
+{"parent":"minecraft:block/block","ambientocclusion":false,"textures":{"borders_contname":"kata:block/borders_contname","particle":"kata:block/borders_contname"},"elements":[{"from":[-10,3,15.5],"to":[26,14,15.9],"faces":{"north":{"texture":"#borders_contname","uv":[0,0,16,16]}}}]}

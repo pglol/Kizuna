@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/block","textures":{"neon_sign_strips":"kata:block/neon_sign_strips","particle":"kata:block/neon_sign_strips"},"elements":[{"from":[-4,2,15.7],"to":[20,14,15.9],"faces":{"north":{"texture":"#neon_sign_strips","uv":[0,0,16,16]}}}]}
+{"parent":"minecraft:block/block","ambientocclusion":false,"textures":{"neon_sign_strips":"kata:block/neon_sign_strips","particle":"kata:block/neon_sign_strips"},"elements":[{"from":[-4,2,15.7],"to":[20,14,15.9],"faces":{"north":{"texture":"#neon_sign_strips","uv":[0,0,16,16]}}}]}

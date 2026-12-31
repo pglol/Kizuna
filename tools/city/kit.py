@@ -66,7 +66,7 @@ for y in range(0, S, 16):
     for x in range(-16, S, 32): X = x + (16 if y else 0); d.rectangle((X, y, X + 30, y + 14), rgb('d9d2c4')); d.line((X, y, X + 30, y), rgb('f2ecde')); d.line((X, y + 14, X + 30, y + 14), rgb('b5adab'))
 cube('garden_wall', 'Garden Wall', shapes=True)
 im, d = tex('girder', bg=rgb('e2703a')); d.rectangle((0, 0, 31, 4), rgb('f59a5c')); d.rectangle((0, 27, 31, 31), rgb('a84838')); [d.line((a, 5, a + 22, 26), rgb('b8512f'), 4) for a in (-16, 16)]; [d.line((a + 22, 5, a, 26), rgb('b8512f'), 4) for a in (-16, 16)]; [d.ellipse((x, y, x + 2, y + 2), rgb('ffd0a0')) for x in (3, 14, 25) for y in (1, 28)]
-cube('girder', 'Girder')
+cube('girder', 'Girder'); TEX['girder_post'] = TEX['girder'].rotate(90); cube('girder_post', 'Girder Column', top='girder', side='girder_post') # (its plates run up it)
 im, d = tex('hazard', bg=rgb('ffcc2e')); [d.polygon([(x, 0), (x + 8, 0), (x - 24, 32), (x - 32, 32)], rgb('35304a')) for x in range(0, 72, 16)]; cube('hazard', 'Hazard Stripes', shapes=True)
 
 # ---- glass and openings
@@ -492,6 +492,14 @@ for _f in sorted((pathlib.Path(__file__).resolve().parent / 'kits').glob('*.py')
         import traceback; print(f'KIT {_f.name} IS BROKEN and left out:', ''.join(traceback.format_exception_only(type(_e), _e)).strip(), 'line', next((q.lineno for q in reversed(traceback.extract_tb(_e.__traceback__)) if q.filename == str(_f)), '?'))
         for _k in set(BLOCKS) - _had[0]: del BLOCKS[_k]
         for _k in set(TEX) - _had[1]: del TEX[_k]
+# ---- a beam over a post, or run into the side of one: the two as one piece, so nothing's left open between them (Plan.seal puts them in)
+JOINTS = {}
+for _b, _ps in dict(timber_beam='timber pillar red_post festival_lac_post canal_pile forestarena_bridge_post borders_post_gate', neon_net_beam='neon_net_pole', festival_old_beam='festival_old_post', harbour_beam='harbour_column').items():
+    for _p in _ps.split():
+        if _p in BLOCKS and _b in BLOCKS:
+            JOINTS[_p, _b] = _j = f'{_p}_{_b}'; BLOCKS[_j] = dict(BLOCKS[_b], title=BLOCKS[_p]['title'] + ' and Beam', els=BLOCKS[_p]['els'] + BLOCKS[_b]['els'], more=[BLOCKS[_p]['box']])
+for _n, _k in BLOCKS.items(): # (thin things are lit evenly, or every block of a post is a band of its own)
+    if _k['kind'] in ('line', 'bar') or _n in HELD or _n in JOINTS.values() or _k['kind'] == 'prop' and 'box' in _k and sum(b - a <= 12 for a, b in zip(_k['box'][:3], _k['box'][3:6])) >= 2 and 16 in (_k['box'][3] - _k['box'][0], _k['box'][4] - _k['box'][1]): _k['even'] = True
 for i, n in enumerate(list(TEX)): TEX[n] = grade(n, TEX[n], i * 7 if n in _OWN else int(9999 * H(*map(ord, n))))
 # (a wall or a lawn isn't one tile over and over: three tones of each, taken at random)
 TONES = [k for k, b in BLOCKS.items() if b['kind'] == 'cube' and not b['light']]
@@ -524,7 +532,7 @@ def model(b, part='els'):
         if not fs: continue # (nothing of it to be seen: the game won't load a box with no faces)
         lit = any(v['uv'] and (e['f'].get(f, e['t']) or '') in LAMPS for f, v in fs.items())
         out.append(({'shade': False} if lit else {}) | {'from': list(e['a']), 'to': list(e['b']), 'faces': fs} | ({'rotation': dict(angle=e['r'][0], axis='x', origin=list(e['r'][1]))} if e.get('r') else {}))
-    return dict(parent='minecraft:block/block', textures=dict(used, particle=next(iter(used.values()), 'kata:block/palette')), elements=out)
+    return dict(parent='minecraft:block/block', **({'ambientocclusion': False} if b.get('even') else {}), textures=dict(used, particle=next(iter(used.values()), 'kata:block/palette')), elements=out)
 def write():
     for p in ('textures/block', 'models/block', 'models/item', 'blockstates'):
         shutil.rmtree(ASSETS / p, True); (ASSETS / p).mkdir(parents=True)

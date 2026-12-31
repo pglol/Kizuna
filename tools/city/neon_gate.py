@@ -344,7 +344,7 @@ def lane():
     for h in HOUSES: house(p, *h)
     # across the gaps: a plank from roof to roof, a pole with washing on it, the poles that hold up the lane's name and its lanterns
     for x in (60, 61): p.box(x, 0, 21, x, 0, 23, 'asphalt')
-    p.box(60, 1, 21, 60, 4, 21, 'timber'); p.box(60, 1, 23, 60, 4, 23, 'timber'); p.box(60, 5, 21, 60, 5, 23, 'timber_beam', 'east'); p.set(60, 5, 22, 'neon_hotaru', 'west')
+    p.box(60, 1, 21, 60, 5, 21, 'timber'); p.box(60, 1, 23, 60, 5, 23, 'timber'); p.box(60, 6, 21, 60, 6, 23, 'timber_beam', 'east'); p.set(60, 5, 22, 'neon_hotaru', 'west')
     p.check((0, 4)); return p
 
 def daruma():

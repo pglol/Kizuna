@@ -291,7 +291,9 @@ public final class Rigging {
             // (The one you let go of is yours to take again once you're down, or asking for it.)
             if (p.isOnGround() || choiceT > 0) lastLine = null;
             if (choiceT > 0) choiceT--;
-            if (cooldown == 0 && (!needChoice || choiceT > 0)) catchOne(p, jumpEdge);
+            // (One hanging free that you're flying at is taken without asking, unless you're crouched: only the one just let go of isn't.)
+            onlyFree = needChoice && choiceT <= 0;
+            if (cooldown == 0 && !(onlyFree && sneak)) catchOne(p, jumpEdge);
             if (mode == Mode.NONE) return false;
         }
         // The press that caught it (a jump at a chain from beside it) isn't also the jump off it.
@@ -319,6 +321,8 @@ public final class Rigging {
         return mode != Mode.NONE;
     }
 
+    private static boolean onlyFree;
+
     /** Looking for something to catch: a line to land on below, a line to hang from above, a column. */
     private static void catchOne(ClientPlayerEntity p, boolean jumpEdge) {
         World w = p.getWorld();
@@ -341,6 +345,7 @@ public final class Rigging {
                     if (!grip(s)) continue;
                     Direction.Axis a = axisOf(s);
                     double cx = cx(w, m), cz = cz(w, m);
+                    if (onlyFree && (a != Direction.Axis.Y || speed < 0.12 || (cx - pos.x) * v.x + (cz - pos.z) * v.z <= 0 || Swing.at(w, m.toImmutable()) == null)) continue;
                     if (a == Direction.Axis.Y) {
                         if (s.getBlock() instanceof Upright && !wanted(p, w, m)) continue;
                         // A column: within arm's reach of your chest (or a jump at it from the ground).
@@ -350,7 +355,7 @@ public final class Rigging {
                         double free = !ground && hy > 0.6 && hy < 2.3 && d < 2.4 && Swing.at(w, m.toImmutable()) != null ? Math.min(1.2, 0.25 + speed) : 0;
                         boolean airCatch = !ground && hy > 0.6 && hy < 2.3 && d < (v.y < 0 ? 1.0 : 0.85) + free;
                         boolean groundCatch = ground && jumpEdge && hy > 1.0 && hy < 2.2 && d < 0.85 && facing(p, cx, cz);
-                        if ((airCatch || groundCatch) && d < bestD && !m.equals(lastLine)) {
+                        if ((airCatch || groundCatch) && d < bestD && (lastLine == null || lastAxis != Direction.Axis.Y ? !m.equals(lastLine) : m.getX() != lastLine.getX() || m.getZ() != lastLine.getZ())) {
                             bestD = d;
                             best = m.toImmutable();
                             bestMode = Mode.CLIMB;

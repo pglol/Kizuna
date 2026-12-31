@@ -100,6 +100,18 @@ public final class CityKit {
         }
     }
 
+    /** A chain, a rope, a vine. Hanging, there's nothing to run into: you go through it or you take hold of it. */
+    static final class Line extends net.minecraft.block.ChainBlock {
+        Line(Settings s) {
+            super(s);
+        }
+
+        @Override
+        protected VoxelShape getCollisionShape(BlockState s, BlockView w, BlockPos p, ShapeContext c) {
+            return s.get(AXIS) == Direction.Axis.Y ? VoxelShapes.empty() : super.getCollisionShape(s, w, p, c);
+        }
+    }
+
     /** A stiff bar: a handrail, a scaffold tube, a laundry pole. */
     static final class Bar extends net.minecraft.block.RodBlock {
         Bar(Settings s) {
@@ -170,7 +182,7 @@ public final class CityKit {
                 case "upper" -> new CityDoor.Upper(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
                 case "turn" -> new Turned(s);
                 case "clear" -> new TransparentBlock(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
-                case "line" -> new net.minecraft.block.ChainBlock(s.nonOpaque().sounds(BlockSoundGroup.CHAIN));
+                case "line" -> new Line(s.nonOpaque().sounds(BlockSoundGroup.CHAIN));
                 case "bar" -> new Bar(s.nonOpaque().sounds(BlockSoundGroup.METAL));
                 case "hold" -> new Held(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a));
                 case "prop", "walk" -> name.startsWith("play_") ? new Play(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), name) : new Thing(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk"));

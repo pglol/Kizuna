@@ -29,6 +29,7 @@ final class CarView extends EntityRenderer<Car> {
 
     static void init() {
         EntityRendererRegistry.register(Car.TYPE, CarView::new);
+        EntityRendererRegistry.register(net.pglol.katamod.Seats.SEAT, net.minecraft.client.render.entity.EmptyEntityRenderer::new); // (nothing to see, but the game stops without one)
     }
 
     private CarView(EntityRendererFactory.Context c) {

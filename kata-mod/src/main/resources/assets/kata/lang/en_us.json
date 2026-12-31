@@ -71,6 +71,7 @@
   "block.kata.garden_wall_slab": "Garden Wall Slab",
   "block.kata.garden_wall_stairs": "Garden Wall Stairs",
   "block.kata.girder": "Girder",
+  "block.kata.girder_post": "Girder Column",
   "block.kata.hazard": "Hazard Stripes",
   "block.kata.hazard_slab": "Hazard Stripes Slab",
   "block.kata.hazard_stairs": "Hazard Stripes Stairs",
@@ -4437,5 +4438,15 @@
   "block.kata.station_note_bikes": "Notice: Bicycle Park",
   "block.kata.station_note_platforms": "Notice: Over the Bridge",
   "block.kata.station_flat_lead": "Lead Roof",
-  "block.kata.station_bedroll": "Futon, Rolled Up"
+  "block.kata.station_bedroll": "Futon, Rolled Up",
+  "block.kata.timber_timber_beam": "Timber Post and Beam",
+  "block.kata.pillar_timber_beam": "Great Post and Beam",
+  "block.kata.red_post_timber_beam": "Vermilion Post and Beam",
+  "block.kata.festival_lac_post_timber_beam": "Lacquer Post and Beam",
+  "block.kata.canal_pile_timber_beam": "Pile and Beam",
+  "block.kata.forestarena_bridge_post_timber_beam": "Bridge Post and Beam",
+  "block.kata.borders_post_gate_timber_beam": "Trail Gate Post and Beam",
+  "block.kata.neon_net_pole_neon_net_beam": "Net Pole and Beam",
+  "block.kata.festival_old_post_festival_old_beam": "Old Gate Post, Bare and Beam",
+  "block.kata.harbour_column_harbour_beam": "Steel Column and Beam"
 }
