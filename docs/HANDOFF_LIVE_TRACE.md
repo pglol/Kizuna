@@ -24,10 +24,10 @@ Tier 1 (in-engine guardrails) is not built yet. Tier 2 (telemetry) is built:
     `HINGE` (elbow/knee out of range), `IK_CLAMP`, `MARK`.
   - `live.json` – rewritten every 0.5 s: tracked bodies' state, anomaly counts, last 30 anomalies.
   - `command` – write `start` | `start me` | `stop` | `mark <text>`; result appears in `command.reply`.
-  - `autostart` – if this file exists (empty, or containing `me`), tracing starts on joining a world.
+  - A trace stops itself at 100 MB or 10 minutes and only the newest two are kept (CHG-168). Nothing starts one by itself.
 
 ## Your job in this local session
-1. Find the Kata game folder (the one with `mods/`, `logs/`, `kata_hits.log`). Create `kata_trace/autostart`.
+1. Find the Kata game folder (the one with `mods/`, `logs/`, `kata_hits.log`). Write `start` to `kata_trace/command` once they're in a world.
 2. While the user plays, watch `kata_trace/live.json` and tail `anomalies_*.log`; tell them in real time what
    snapped, on which move, at what moment. Write `mark …` to `kata_trace/command` when they describe something.
 3. Diagnose from the trace, then fix.

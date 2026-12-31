@@ -67,12 +67,34 @@ public final class Telemetry {
     private static int current = Integer.MIN_VALUE;
     private static final List<String> IK = new ArrayList<>();
 
+    /** One trace stops by itself at this many bytes or seconds, and only this many are kept: all of it never comes to more than about 300 MB. */
+    private static final long MOST = 100_000_000L, LONGEST = 600;
+    private static final int KEEP = 2;
+    private static boolean tidied;
+
+    /** All but the newest `keep` traces go (each a trace_ and an anomalies_ of the same time). */
+    private static void tidy(Path base, int keep) {
+        if (!Files.isDirectory(base)) return;
+        try (var all = Files.list(base)) {
+            Map<String, List<Path>> by = new TreeMap<>(java.util.Comparator.reverseOrder());
+            all.forEach(f -> {
+                var m = java.util.regex.Pattern.compile("(?:trace|anomalies)_(\\d{8}_\\d{6})\\.(?:jsonl|log)").matcher(f.getFileName().toString());
+                if (m.matches()) by.computeIfAbsent(m.group(1), k -> new ArrayList<>()).add(f);
+            });
+            int n = 0;
+            for (List<Path> one : by.values()) if (n++ >= keep) for (Path f : one) try {
+                Files.deleteIfExists(f);
+            } catch (IOException ignored) { } // (open somewhere: next time)
+        } catch (IOException ignored) { }
+    }
+
     static String start(boolean me) {
         stop();
         meOnly = me;
         try {
             dir = MinecraftClient.getInstance().runDirectory.toPath().resolve("kata_trace");
             Files.createDirectories(dir);
+            tidy(dir, KEEP);
             stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             trace = Files.newBufferedWriter(dir.resolve("trace_" + stamp + ".jsonl"), StandardCharsets.UTF_8);
             anomalies = Files.newBufferedWriter(dir.resolve("anomalies_" + stamp + ".log"), StandardCharsets.UTF_8);
@@ -248,10 +270,6 @@ public final class Telemetry {
         NOW.put(e.getId(), String.format(Locale.ROOT, "{\"id\":%d,\"who\":\"%s\",\"move\":%s,\"moveT\":%.2f,\"parkour\":\"%s\",\"pos\":[%.1f,%.1f,%.1f],\"ground\":%b}",
             e.getId(), e.getName().getString().replace("\"", ""), m == null ? "null" : "\"" + m.id() + "\"", st,
             e instanceof PlayerEntity pp ? Parkour.view(pp).mode().name() : "", pos.x, pos.y, pos.z, e.isOnGround()));
-        if (bytes > 400_000_000L) MinecraftClient.getInstance().execute(() -> {
-            String r = stop();
-            if (mc.player != null) mc.player.sendMessage(net.minecraft.text.Text.literal("Trace hit 400 MB and stopped. " + r), false);
-        });
     }
 
     private static String ctx(LivingEntity e, Move m, float st) {
@@ -267,6 +285,7 @@ public final class Telemetry {
         if (anomalies == null) return;
         try {
             anomalies.write(line + "\n");
+            bytes += line.length() + 1;
             anomalies.flush(); // (straight out: it can be watched as it happens)
         } catch (IOException ignored) { }
     }
@@ -280,8 +299,7 @@ public final class Telemetry {
 
     /**
      * Every client tick: kata_trace/command (if there) is read and done (start, start me, stop, mark <text>),
-     * so whoever is watching can drive the tracking without you typing; kata_trace/autostart (if there) starts
-     * it the moment you're in a world; and while it's on, kata_trace/live.json is rewritten twice a second
+     * so whoever is watching can drive the tracking without you typing; and while it's on, kata_trace/live.json is rewritten twice a second
      * with every tracked body's state and the latest anomalies (small: cheap to watch).
      */
     static void tick(MinecraftClient mc) {
@@ -298,11 +316,16 @@ public final class Telemetry {
                         : c.startsWith("mark ") ? markReply(c.substring(5)) : "unknown command: " + c;
                     Files.writeString(base.resolve("command.reply"), r, StandardCharsets.UTF_8);
                 }
-                if (!on && mc.player != null && Files.exists(base.resolve("autostart"))) {
-                    String mode = Files.readString(base.resolve("autostart"), StandardCharsets.UTF_8).trim();
-                    start(mode.equals("me"));
+                if (!tidied) {
+                    tidied = true;
+                    Files.deleteIfExists(base.resolve("autostart")); // (it used to start one on joining, and another whenever that one was full)
+                    tidy(base, KEEP);
                 }
             } catch (IOException ignored) { }
+        }
+        if (on && (bytes > MOST || ms() > LONGEST * 1000)) {
+            String r = stop();
+            if (mc.player != null) mc.player.sendMessage(net.minecraft.text.Text.literal("That's as long as a trace gets. " + r), false);
         }
         if (on) clip(mc);
         if (!on || now - liveAt < 500_000_000L || dir == null) return;
