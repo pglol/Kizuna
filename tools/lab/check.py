@@ -2,7 +2,7 @@
 Two at a time on the whole PC; the rest wait their turn."""
 import contextlib, msvcrt, os, pathlib, subprocess, sys, tempfile, time
 REPO = pathlib.Path(__file__).resolve().parents[2]
-GRADLE = pathlib.Path(os.environ.get('KATA_GRADLE', str(REPO.parent / 'kata-lab') + r'\gradle\gradle-8.12\bin\gradle.bat'))
+GRADLE = pathlib.Path(os.environ.get('KATA_GRADLE', str(next((d / 'kata-lab' for d in REPO.parents if (d / 'kata-lab/gradle').is_dir()), REPO.parent / 'kata-lab')) + r'\gradle\gradle-8.12\bin\gradle.bat')) # (a checkout inside another finds it too)
 @contextlib.contextmanager
 def turn(most=2):
     d = pathlib.Path(tempfile.gettempdir()) / 'kata_build'; d.mkdir(exist_ok=True); f = None
