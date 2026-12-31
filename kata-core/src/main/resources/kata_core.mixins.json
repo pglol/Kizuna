@@ -37,6 +37,7 @@
     "defaultRequire": 1
   },
   "mixins": [
+    "SolidWorldMixin", "SolidMoveMixin",
     "FlightMixin",
     "AirMoveMixin",
     "MoveCheckMixin",

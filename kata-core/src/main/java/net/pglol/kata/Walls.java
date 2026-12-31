@@ -92,8 +92,9 @@ public final class Walls {
         Vec3d from = p.getEyePos().add(0, m.leg() ? -0.75 : -0.25, 0);
         double reach = m.leg() ? 2.2 : 1.9;
         BlockHitResult r = p.getWorld().raycast(new RaycastContext(from, from.add(look.multiply(reach)), RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, p));
-        if (r.getType() != HitResult.Type.BLOCK || !(p.getWorld() instanceof ServerWorld w)) return;
         float amount = (m.heavy() ? 0.28f + 0.5f * power : 0.11f) * (m.leg() ? 1.2f : 1f);
+        if (Solids.strike(p, from, from.add(look.multiply(reach)), r.getType() == HitResult.Type.BLOCK ? r.getPos().distanceTo(from) : 99, amount)) return;
+        if (r.getType() != HitResult.Type.BLOCK || !(p.getWorld() instanceof ServerWorld w)) return;
         dent(w, r.getPos(), r.getSide(), m.heavy() ? 0.38f + 0.34f * power : 0.2f, false);
         crack(w, r.getBlockPos(), amount, r.getPos(), p);
     }
