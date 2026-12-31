@@ -71,7 +71,7 @@ public final class KataCore implements ModInitializer {
         for (net.minecraft.util.math.BlockPos b : net.minecraft.util.math.BlockPos.iterate(net.minecraft.util.math.MathHelper.floor(box.minX), net.minecraft.util.math.MathHelper.floor(box.minY), net.minecraft.util.math.MathHelper.floor(box.minZ),
                 net.minecraft.util.math.MathHelper.floor(box.maxX), net.minecraft.util.math.MathHelper.floor(box.maxY), net.minecraft.util.math.MathHelper.floor(box.maxZ))) {
             var blk = w.getBlockState(b).getBlock();
-            if (blk instanceof net.minecraft.block.ChainBlock || blk instanceof net.minecraft.block.PaneBlock || blk instanceof net.minecraft.block.FenceBlock
+            if (blk instanceof net.minecraft.block.ChainBlock || blk instanceof net.pglol.kata.api.Upright || blk instanceof net.minecraft.block.PaneBlock || blk instanceof net.minecraft.block.FenceBlock
                 || blk instanceof net.minecraft.block.WallBlock || blk instanceof net.minecraft.block.RodBlock || blk instanceof net.minecraft.block.FenceGateBlock) return true;
         }
         return false;

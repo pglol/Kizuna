@@ -359,6 +359,8 @@ public final class KitClient {
     private static String label(MinecraftClient mc, BlockHitResult bh) {
         BlockState st = mc.world.getBlockState(bh.getBlockPos());
         Block b = st.getBlock();
+        String theirs = net.pglol.kata.api.KataApi.usable(st, mc.world, bh.getBlockPos(), mc.player);
+        if (theirs != null) return theirs;
         String name = b.getName().getString();
         // Iron doors and trapdoors only open with redstone: nothing to offer.
         if (b == Blocks.IRON_DOOR || b == Blocks.IRON_TRAPDOOR) return null;

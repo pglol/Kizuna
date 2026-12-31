@@ -303,6 +303,26 @@ public final class KataApi {
         return out;
     }
 
+    /** A block of an add-on's that the interaction key works on: what it does now, in a word or two ("Open"), or null for nothing. */
+    public interface Usable {
+        String label(net.minecraft.block.BlockState state, net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos, net.minecraft.entity.player.PlayerEntity player);
+    }
+
+    private static final List<Usable> USABLE = new ArrayList<>();
+
+    /** Asked on the player's own game about the block they're looking at; the key then uses it as a right click would. (Minecraft's own doors, buttons and tables are known already.) */
+    public static void onLook(Usable u) {
+        USABLE.add(u);
+    }
+
+    public static String usable(net.minecraft.block.BlockState state, net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos, net.minecraft.entity.player.PlayerEntity player) {
+        for (Usable u : USABLE) {
+            String l = u.label(state, world, pos, player);
+            if (l != null) return l;
+        }
+        return null;
+    }
+
     public static void onLearned(AbilityLearned l) {
         LEARNED_HOOKS.add(l);
     }

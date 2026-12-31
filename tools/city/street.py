@@ -53,19 +53,19 @@ def flats():
     """Nine wide, four floors of small pink tile with a strip of teal. The bicycle shop's at the foot of it; through the steel door beside, stairs go up to
     three flats, each with a wall of glass on a balcony four deep, and on up to the roof."""
     p = Plan('shop_flats'); W, D, N = 8, 11, 4; T = 4 * N; p.real = True
-    p.box(0, 0, 0, W, 0, D, 'concrete'); p.walls(0, 1, 0, W, T, D, 'tile_pink'); p.box(0, 1, 0, 2, T, 0, 'tile_teal')
-    for f in range(1, N): p.box(1, 4 * f, 1, W - 1, 4 * f, D - 1, 'ceiling' if f == 1 else 'concrete')
+    p.box(0, 0, 0, W, 0, D, 'concrete'); p.walls(0, 1, 0, W, T, D, 'tile_pink'); p.box(0, 1, 0, 3, T, 0, 'tile_teal')
+    for f in range(1, N): p.box(1, 4 * f, 1, W - 1, 4 * f, D - 1, 'concrete')
     for f in range(1, N): # the balcony: two cut back into the front, two out over the pavement
-        y = 4 * f + 1; p.box(3, y, 0, 7, y + 2, 2, None); p.box(2, y, 0, 2, y + 2, 2, 'tile_pink'); p.box(3, 4 * f, -2, 7, 4 * f, 2, 'concrete')
-        p.set(3, y, -2, 'balcony_corner', 'south'); p.set(7, y, -2, 'balcony_corner', 'west'); [p.set(x, y, -2, 'balcony', 'south') for x in (4, 5, 6)]; p.set(3, y, -1, 'balcony', 'east'); p.set(7, y, -1, 'balcony', 'west')
-        for x in (3, 4, 7):
+        y = 4 * f + 1; p.box(4, y, 0, 7, y + 2, 2, None); p.box(3, y, 0, 3, y + 2, 2, 'tile_teal'); p.box(4, 4 * f, -2, 7, 4 * f, 2, 'concrete')
+        p.set(4, y, -2, 'balcony_corner', 'south'); p.set(7, y, -2, 'balcony_corner', 'west'); [p.set(x, y, -2, 'balcony', 'south') for x in (5, 6)]; p.set(4, y, -1, 'balcony', 'east'); p.set(7, y, -1, 'balcony', 'west')
+        for x in (4, 7):
             for k, n in enumerate(('shop_glass_foot', 'shop_glass', 'shop_glass_top')): p.set(x, y + k, 3, n)
         for x in (5, 6): p.door(x, y, 3, 'slide_glass', side='left' if x == 5 else 'right'); p.set(x, y + 2, 3, 'shop_glass_top')
-        p.set(5, y + 2, 1, 'downlight'); p.set(7, y, 2, 'aircon', 'west'); p.set(3, y, 1, ('plant_1', 'hydrangea', 'plant_2')[f - 1]); p.set(4 if f != 2 else 6, y, 0, 'chair', 'north'); p.win(1, y + 1, 2, y + 2, 0)
-        if f != 2: p.set(6, y + 1, -2, 'laundry', 'south')
+        [p.set(x, y + 2, 0, 'downlight') for x in (5, 6)]; p.set(7, y, 2, 'aircon', 'west'); p.set(4, y, 2, ('plant_1', 'hydrangea', 'plant_2')[f - 1]); p.set(4 if f != 2 else 7, y, 0, 'chair', 'north'); p.win(1, y + 1, 2, y + 2, 0)
+        for x in ((5, 6) if f == 1 else (6,) if f == 3 else ()): p.set(x, y + 1, -2, 'laundry', 'south')
         for z in (4, 8): p.win(z, y + 1, z + 1, y + 2, W, 'east')
         # the flat: a room to live in, a kitchen along the back, two beds rolled out by the window side
-        p.box(3, y, 3, 3, y + 2, D - 1, 'plaster_cream'); p.box(3, y, 3, 3, y + 2, 3, 'plaster_cream'); p.door(3, y, 5, 'homedoor', 'west'); p.box(4, 4 * f, 4, 7, 4 * f, 9, 'deck'); p.box(6, 4 * f, 5, 7, 4 * f, 8, 'tatami')
+        p.box(3, y, 3, 3, y + 2, D - 1, 'plaster_cream'); p.box(3, y, 3, 3, y + 2, 3, 'plaster_cream'); p.door(3, y, 5, 'homedoor', 'west'); p.box(4, 4 * f, 4, 7, 4 * f, 9, 'house_floor'); p.box(6, 4 * f, 5, 7, 4 * f, 8, 'tatami')
         p.row(4, y, 10, 'fridge_home kitchen sink stove'); p.set(7, y, 7, 'futon'); p.set(7, y, 5, 'futon'); p.set(5, y, 7, 'kotatsu'); p.set(5, y, 6, 'cushion'); p.set(5, y, 8, 'cushion'); p.set(4, y, 7 if f == 2 else 8, 'bookcase', 'east'); p.set(4, y, 4, 'shoes', 'east')
         p.set(5, y + 2, 6, 'lantern_white'); p.set(6, y + 2, 9, 'strip_light')
     p.box(4, 1, 0, 7, 3, 0, None); [p.door(x, 1, 0, 'garage') for x in range(4, 8)]
@@ -79,7 +79,7 @@ def flats():
     p.set(2, 2, 2, 'mailboxes', 'west'); p.set(2, 1, 3, 'plant_1'); p.set(1, 3, 2, 'downlight')
     for f in range(N): p.box(1, 4 * f + 4, 5, 1, 4 * f + 4, 8, None)
     p.box(1, T, 1, W - 1, T, D - 1, 'concrete'); p.box(1, T, 5, 1, T, 8, None)
-    for f in range(N): p.stair(1, 4 * f + 1, 5, 'south', 4, 'concrete', under='concrete' if f == 0 else None); p.set(1, 4 * f + 3, 10, 'walllamp', 'north'); (f and p.set(2, 4 * f + 3, 4, 'downlight')); f and [p.set(2, 4 * f + 1, z, 'rail_steel', 'east') for z in (6, 7, 8)]
+    for f in range(N): p.stair(1, 4 * f + 1, 5, 'south', 4, 'concrete', under='concrete' if f == 0 else None, rail='left', kind='_steel'); p.set(1, 4 * f + 3, 10, 'walllamp', 'north'); (f and p.set(2, 4 * f + 3, 4, 'downlight')); f and [p.set(2, 4 * f + 1, z, 'rail_steel', 'east') for z in (6, 7, 8)]
     p.set(0, 5, -1, 'sign_coffee')
     for y in range(1, T): p.set(8, y, -1, 'drain')
     for x in range(W + 1): p.set(x, T + 1, 0, 'parapet', 'south'); p.set(x, T + 1, D, 'parapet')
@@ -122,17 +122,21 @@ def climb(p, x, f, start, things, way):
         else: p.set(x, y, z, n, f)
         y += 1; z += way
 
-def firestair(p, x0, z, floors):
-    """Steel stairs down a back wall whose face is at z: a flight to a floor, out along the wall and back outside it, a landing two deep at each turn,
-    rails on every open side, and a post at each end from the ground to the top."""
+def firestair(p, x0, z, floors, wide=2, deep=2):
+    """Steel stairs down a back wall whose face is at z, x0 to x0 + 3 + 2 * deep: a flight to a floor, `wide` across, out along the wall and back outside it,
+    a landing as wide as the two together at each turn, rails on every open side, and posts under the landings from the ground to the top."""
+    last = z + 2 * wide; run = lambda s: ['grate_step' + ('' if wide == 1 else '_l' if i == 0 else '_r' if i == wide - 1 else '_m') for i in range(wide)][::s]
     for k in range(floors):
-        y = 4 * k; out = k % 2 == 0; a, e, back = (x0 + 1, x0 + 5, x0) if out else (x0 + 4, x0, x0 + 5)
-        for i in range(4): p.set(a + i if out else a - i, y + 1 + i, z + (1 if out else 2), 'grate_step', 'east' if out else 'west')
-        for q in (1, 2): p.set(e, y + 4, z + q, 'grate')
-        p.set(e, y + 5, z + 1, 'rail_steel', 'west' if out else 'east'); p.set(e, y + 5, z + 2, 'rail_steel_corner', 'north' if out else 'east')
-    for x in (x0, x0 + 5): p.box(x, 1, z + 3, x, 4 * floors + 1, z + 3, 'post_steel')
-    e = x0 + 5 if floors % 2 else x0
-    p.set(e, 4 * floors + 1, z, None)
+        y = 4 * k; out = k % 2 == 0; a, s = (x0 + deep, 1) if out else (x0 + deep + 3, -1); near, far = a + 4 * s, a + (3 + deep) * s
+        for i in range(4):
+            for q, n in enumerate(run(s)): p.set(a + i * s, y + 1 + i, z + (1 if out else 1 + wide) + q, n, 'east' if out else 'west')
+        p.box(min(near, far), y + 4, z + 1, max(near, far), y + 4, last, 'grate')
+        p.box(far, y + 5, z + 1, far, y + 5, last - 1, 'rail_steel', 'west' if out else 'east'); p.box(min(near, far), y + 5, last, max(near, far), y + 5, last, 'rail_steel'); p.set(far, y + 5, last, 'rail_steel_corner', 'north' if out else 'east')
+    # (at the top there's no flight on: a rail where it would have gone, and the way through onto the roof)
+    side = z + 1 + wide if out else z + 1; p.box(near, y + 5, side, near, y + 5, side + wide - 1, 'rail_steel', 'east' if out else 'west')
+    if out: p.set(near, y + 5, last, 'rail_steel_corner', 'east')
+    for x in (x0, x0 + deep - 1, x0 + deep + 4, x0 + 2 * deep + 3): p.box(x, 1, last + 1, x, 4 * floors + 1, last + 1, 'post_steel')
+    p.box(min(near, far), y + 5, z, max(near, far), y + 5, z, None)
 
 def back(p):
     """The alleys and the lane behind: where the bins go, where the fights go, and three ways up."""
@@ -141,13 +145,20 @@ def back(p):
     # up the izakaya's side to its eave, and on to the ridge
     climb(p, 38, 'west', (1, 0), ('skip', 'crates', 'ledge', 'unit', 'ledge', 'unit', 'duct_run', 'ledge'), 1)
     # up the ramen shop's back by the fire stair, five floors to the roof; from there a step to the flats
-    firestair(p, 17, 10, 5)
+    firestair(p, 16, 10, 5)
     # behind: a wall to the next street, bins, crates, bicycles, a cat's worth of light
     p.box(X0, 1, 22, X1, 3, 22, 'garden_wall'); p.box(X0, 4, 22, X1, 4, 22, 'coping', 'east')
-    for x, y, z, n, f in ((14, 1, 13, 'skip', 'west'), (12, 1, 4, 'trash', 'east'), (12, 1, 9, 'crate_stack', 'east'), (12, 1, 10, 'crate_y', 'east'), (15, 1, 2, 'cone', 'north'), (27, 1, 13, 'skip', 'south'), (28, 1, 13, 'skip', 'south'), (30, 1, 13, 'trash', 'south'), (34, 1, 5, 'vend_blue', 'east'), (34, 1, 8, 'trash', 'east'), (34, 1, 11, 'drum', 'north'), (5, 1, 14, 'aircon', 'south'), (7, 1, 14, 'aircon', 'south'), (8, 1, 21, 'bike', 'east'), (44, 1, 10, 'crate_stack', 'south'), (45, 1, 10, 'crate_stack', 'south'), (47, 1, 10, 'trash', 'south'), (12, 1, 21, 'crate_stack', 'north'), (13, 1, 21, 'crate', 'north'), (40, 1, 21, 'skip', 'north'), (41, 1, 21, 'crate_stack', 'north')): p.set(x, y, z, n, f)
+    for x, y, z, n, f in ((14, 1, 13, 'skip', 'west'), (11, 1, 4, 'trash', 'east'), (11, 1, 9, 'crate_stack', 'east'), (11, 1, 10, 'crate_y', 'east'), (15, 1, 2, 'cone', 'north'), (27, 1, 13, 'skip', 'south'), (28, 1, 13, 'skip', 'south'), (30, 1, 13, 'trash', 'south'), (33, 1, 5, 'vend_blue', 'east'), (33, 1, 8, 'trash', 'east'), (33, 1, 11, 'drum', 'north'), (5, 1, 14, 'aircon', 'south'), (7, 1, 14, 'aircon', 'south'), (8, 1, 21, 'bike', 'east'), (44, 1, 10, 'crate_stack', 'south'), (45, 1, 10, 'crate_stack', 'south'), (47, 1, 10, 'trash', 'south'), (12, 1, 21, 'crate_stack', 'north'), (13, 1, 21, 'crate', 'north'), (40, 1, 21, 'skip', 'north'), (41, 1, 21, 'crate_stack', 'north')): p.set(x, y, z, n, f)
     for x, z in ((11, 6), (33, 7)): p.set(x, 4, z, 'walllamp', 'east')
     for y in range(1, 13): p.set(11, y, 11, 'drain', 'east'); p.set(33, y, 3, 'drain', 'east')
     for y in (2, 6, 10): p.set(16, y, 5, 'aircon', 'west')
+
+def swings(p):
+    """Behind the shops, the pipes run overhead on a steel rack, and it's hung with chains; in the first alley, bars from wall to wall. One to the next, the length of the block."""
+    for x in (1, 13, 25, 37, 49): p.box(x, 1, 20, x, 9, 20, 'girder'); p.box(x, 9, 18, x, 9, 19, 'girder')
+    p.box(1, 9, 18, 49, 9, 18, 'girder'); [p.set(x, 10, 18, 'pipe') for x in range(1, 50)]
+    for i, x in enumerate((4, 10, 16, 22, 28, 34, 40, 46)): p.box(x, 3 if i in (0, 7) else 4, 18, x, 8, 18, 'line_chain', 'y')
+    for y, z in ((5, 2), (6, 6), (7, 10)): p.box(11, y, z, 16, y, z, 'bar_steel', 'x')
 
 def street(near=True):
     p = Plan('street_asahina')
@@ -158,7 +169,7 @@ def street(near=True):
         for z in range(-18, -7): p.set(x, 0, z, 'crosswalk', 'east')
     p.set(17, 0, -10, 'manhole'); p.set(33, 0, -15, 'manhole')
     for f, x in LOTS: p.put(f(), x, 0, 0)
-    back(p)
+    back(p); swings(p)
     # poles and their wires, down the kerb; a lamp on every one, another across the way between
     for i, x in enumerate((-2, 14, 30, 46)):
         p.box(x, 1, -6, x, 9, -6, 'pole'); p.set(x, 2, -6, 'pole_ad'); p.set(x, 5, -6, 'street_lamp'); p.set(x, 10, -6, 'pole_arms', 'east'); (i % 2) and p.set(x, 8, -6, 'pole_box')

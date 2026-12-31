@@ -579,6 +579,11 @@ final class Residents {
         });
     }
 
+    /** A shop's shutter, and nobody in to put it up. */
+    static boolean closed(net.minecraft.world.World w, BlockPos p) {
+        return w == Town.w && Boolean.FALSE.equals(UP.get(p));
+    }
+
     private static List<BlockPos> shutters(ServerWorld w, Spot s) {
         List<BlockPos> out = new ArrayList<>();
         BlockPos o = s.stand();

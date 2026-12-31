@@ -40,9 +40,10 @@ class Plan:
     def door(self, x, y, z, n, f='north', side='left'):
         """One block of door, `side`: the way it slides, or where it's hung. What's over it is held clear."""
         self.set(x, y, z, n, f, side); [self.set(x, y + i, z, 'upper') for i in range(1, 3 if n.startswith(('garage', 'shoji_wide')) else 2)]; self.doors.append((x, y, z, f))
-    def stair(self, x, y, z, way, n, stuff, under='wood_amber'):
-        """n steps going up `way`, boxed in underneath."""
+    def stair(self, x, y, z, way, n, stuff, under='wood_amber', rail=None, kind=''):
+        """n steps going up `way`, boxed in underneath; `rail`: 'left' or 'right' of them as you climb, a handrail that runs with them (`kind='_steel'`: a steel one)."""
         dx, dz = STEP[way]
+        if rail: [self.set(x + dx * i, y + i + 1, z + dz * i, 'stair_rail' + kind + ('_l' if rail == 'left' else ''), way) for i in range(n)]
         for i in range(n): self.set(x + dx * i, y + i, z + dz * i, stuff + '_stairs', way, 'bottom'); [self.set(x + dx * i, k, z + dz * i, under) for k in range(y, y + i) if under]
     def tall(self, c):
         """How much of a block's space is filled, from its foot: 0 for what's walked through."""
@@ -70,9 +71,32 @@ class Plan:
                     if dy > 0 and not clear((x, y + 2, z)) or dy < 0 and not all(clear((n[0], y + k, n[2])) for k in range(2 - dy) if k < y + 2 - n[1]): continue
                     seen.add(n); go.append(n); break
         return seen
+    def seal(self):
+        """Closes what a bare post or beam leaves open at a door, and takes a drainpipe on up to the top of its wall."""
+        at = self.at
+        for (x, y, z), (n, f, _) in list(at.items()):
+            if kind(n) in ('slide', 'auto', 'swing', 'part'):
+                top = 3 if kind(n) == 'part' else 2; sx, sz = (1, 0) if f in ('north', 'south') else (0, 1)
+                if at.get((x, y + top, z), ('',))[0] == 'timber_beam': at[(x, y + top, z)] = ('door_head', f, None)
+                for s in (1, -1):
+                    for h in range(top + 1):
+                        c = (x + s * sx, y + h, z + s * sz)
+                        if at.get(c, ('',))[0] == 'timber': at[c] = ('door_post', f, None)
+            elif n == 'drain':
+                dx, dz = STEP[f]; k = y + 1
+                while (x, k, z) not in at and (b := at.get((x - dx, k, z - dz))) and kind(b[0]) in ('cube', 'turn'): at[(x, k, z)] = (n, f, None); k += 1
+    def seen_past(self):
+        """Doors with a strip open beside or over them."""
+        out = []; full = lambda c: (b := self.at.get(c)) and (kind(b[0]) in ('cube', 'glass', 'clear', 'turn', 'stairs', 'upper', *kit.MOVES) or kind(b[0]) == 'prop' and kit.BLOCKS[b[0]]['box'][4] - kit.BLOCKS[b[0]]['box'][1] == 16 and kit.BLOCKS[b[0]]['box'][3] - kit.BLOCKS[b[0]]['box'][0] == 16)
+        for (x, y, z), (n, f, _) in self.at.items():
+            if kind(n) not in kit.MOVES: continue
+            top = 3 if kind(n) in ('part', 'garage') else 2; sx, sz = (1, 0) if f in ('north', 'south') else (0, 1)
+            for c in [(x, y + top, z)] + [(x + s * sx, y + h, z + s * sz) for s in (1, -1) for h in range(top)]:
+                if not full(c): out.append(f"{n} {(x, y, z)}: {self.at.get(c, ('nothing',))[0]} at {c}")
+        return out
     def check(self, floors=(0,), rooms=(), walks=()):
         """What's wrong with it: a gap into a room, something hung on nothing, a window off the line, a door walked into."""
-        bad = []; at = self.at; xs, ys, zs = zip(*at); lo, hi = (min(xs) - 1, 0, min(zs) - 1), (max(xs) + 1, max(ys) + 1, max(zs) + 1)
+        self.seal(); bad = []; at = self.at; xs, ys, zs = zip(*at); lo, hi = (min(xs) - 1, 0, min(zs) - 1), (max(xs) + 1, max(ys) + 1, max(zs) + 1)
         seen, go = {lo}, [lo]
         while go:
             c = go.pop()
@@ -98,6 +122,8 @@ class Plan:
         for c in [c for c in set(at) - held if at[c][0].startswith('leaf_')]: del at[c]
         loose = sorted(set(at) - held)
         if loose: bad.append(f'{len(loose)} hung on nothing: ' + ', '.join(f'{at[c][0]} {c}' for c in loose[:4]))
+        for c in loose: # (said, and then not built: nothing's left hanging in the air)
+            if kind(at[c][0]) in ('prop', 'line', 'bar', 'walk'): del at[c]
         # (windows: two by two, or full height and two or four wide where you'd step out; one colour of frame; each right over the one below)
         if len({w[6] for w in self.wins}) > 1: bad.append(f'windows of {len({w[6] for w in self.wins})} colours')
         for y0, y1, f, a, b, z, _ in self.wins:
@@ -110,8 +136,14 @@ class Plan:
             dx, dz = STEP[f]
             for h in (0, 1):
                 if (c := at.get((x + dx, y + h, z + dz))) and kind(c[0]) in ('cube', 'glass', 'turn'): bad.append(f'door shut in by {c[0]} at {(x + dx, y + h, z + dz)}')
+        for (x, y, z), (n, f, _) in at.items(): # (what has a front shows it; what stands against a wall stands against it)
+            if not n.startswith(('vend', 'fridge', 'bookcase', 'wardrobe', 'tv', 'shelf')): continue
+            dx, dz = STEP[f]; c = at.get((x + dx, y, z + dz)); b = at.get((x - dx, y, z - dz))
+            if c and kind(c[0]) == 'cube': bad.append(f'{n} faces a wall: {(x, y, z)}')
+            elif n.startswith('vend') and not (b and kind(b[0]) in ('cube', 'glass', 'turn', 'prop')): bad.append(f'{n} stands off its wall: {(x, y, z)}')
         for a, b in walks:
             if tuple(b) not in self.reach(a): bad.append(f'no way on foot from {a} to {b}')
+        past = self.seen_past(); past and print(f'  {self.name}: you see past {len(past)} at its doors: ' + '; '.join(past[:6]))
         print(f'{self.name}: {len(at)} blocks,', 'sound' if not bad else 'WRONG\n  ' + '\n  '.join(bad)); return not bad
     def gable(self, x0, x1, z0, z1, y, k, over=2, wall=None, side=1):
         """A roof with its ridge along x over walls x0..x1, z0..z1 (an odd depth); `wall`: what the ends are filled with."""
@@ -222,7 +254,7 @@ class Plan:
         (kit.RES / 'city' / (self.name + '.course')).write_text('\n\n'.join(n + '\n' + '\n'.join(' '.join(map(str, l)) for l in ls) for n, ls in self.runs.items()) + '\n', encoding='utf8', newline='\n'); return not bad
     def save(self):
         """Names, then runs along x: `y z x n i` for n of name i from x."""
-        names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
+        self.seal(); names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
         for (y, z, x), c in sorted(((y, z, x), key(c)) for (x, y, z), c in self.at.items()):
             if c not in names: names.append(c)
             i = names.index(c)

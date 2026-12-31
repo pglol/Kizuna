@@ -26,7 +26,7 @@ def mall():
     # (piers of brown tile the height of it, a dark band along the top, a banner either side of the doors)
     for x in (1, 2, 15, 16, 30, 31, 44, 45): p.box(x, 1, -1, x, H, -1, 'tile_brown')
     p.box(0, H + 1, -1, W, H + 1, -1, 'concrete_dark'); p.box(3, 5, -1, 14, 5, -1, 'concrete_dark_slab', half='top'); p.box(32, 5, -1, 43, 5, -1, 'concrete_dark_slab', half='top')
-    p.set(5, 6, -1, 'store_sora'); p.set(41, 6, -1, 'store_roku'); p.set(18, 1, -5, 'planter'); p.set(28, 1, -5, 'planter'); [p.set(x, 4, -1, 'downlight') for x in (5, 9, 13, 33, 37, 41)]; [p.set(x, 5, -1, 'walllamp') for x in (0, 46)]
+    p.set(5, 6, -1, 'store_sora'); p.set(41, 6, -1, 'store_roku'); p.set(18, 1, -5, 'planter'); p.set(28, 1, -5, 'planter'); [p.set(x, 4, -1, 'downlight') for x in (5, 9, 13, 33, 37, 41)]; [p.set(x, 5, -1, 'walllamp') for x in (0, 46)]; p.set(33, 3, 11, 'walllamp', 'south'); p.set(35, 3, 11, 'walllamp', 'south')
     # two shops, each open wide to the way in: clothes on the left, shoes on the right
     p.box(16, 1, 1, 16, H, 10, 'panel_cream'); p.box(30, 1, 1, 30, H, 10, 'panel_cream'); p.box(1, 1, 10, 15, H, 10, 'panel_cream'); p.box(31, 1, 10, W - 1, H, 10, 'panel_cream')
     for x in (16, 30): p.box(x, 1, 3, x, 3, 8, None)
@@ -81,7 +81,7 @@ def mall():
         for x in (15, 19, 27, 31, 36) if z < 24 else (16, 20, 27, 31, 36):
             n += 1; p.set(x, 1, z, 'court_table_set' if n % 3 == 0 else 'court_table'); p.set(x - 1, 1, z, 'court_chair', 'east'); p.set(x + 1, 1, z, 'court_chair', 'west')
     for z in range(14, 25): (z % 4 != 1) and p.set(23, 1, z, 'planter')
-    p.set(10, 1, 27, 'bin', 'east'); p.set(38, 1, 28, 'bin'); p.set(39, 1, 28, 'bin'); p.set(8, 1, 12, 'vend'); p.set(9, 1, 12, 'vend_blue'); p.set(10, 1, 12, 'vend')
+    p.set(10, 1, 27, 'bin', 'east'); p.set(38, 1, 28, 'bin'); p.set(39, 1, 28, 'bin'); [p.set(x, 1, 11, n, 'south') for x, n in ((7, 'vend'), (8, 'vend_blue'), (9, 'vend'))]; p.set(10, 1, 11, 'bin', 'south')
     for x, z in ((2, 28), (39, 12), (14, 11), (32, 11)): p.set(x, 1, z, 'planter')
     # the roof, and what's outside it
     for x in range(W + 1): p.set(x, H + 2, 0, 'coping', 'east'); p.set(x, H + 2, D, 'coping', 'east')
@@ -101,7 +101,7 @@ if __name__ == '__main__':
     p.spot('sora', 'work', 12, 1, 9); p.spot('sora', 'buy', 12, 1, 7, 'south'); p.spot('roku', 'work', 31, 1, 8, 'east'); p.spot('roku', 'buy', 33, 1, 8, 'west')
     for x, z, f in ((4, 5, 'north'), (8, 5, 'north'), (5, 6, 'south'), (9, 6, 'south'), (2, 4, 'west'), (2, 7, 'west'), (10, 8, 'south')): p.spot('sora', 'browse', x, 1, z, f)
     for x, z, f in ((44, 3, 'east'), (44, 6, 'east'), (36, 8, 'south'), (40, 8, 'south'), (43, 8, 'south')): p.spot('roku', 'browse', x, 1, z, f)
-    for x, z, f in ((19, 9, 'west'), (22, 12, 'south'), (9, 13, 'north'), (12, 20, 'north'), (39, 16, 'east')): p.spot('hall', 'browse', x, 1, z, f)
+    for x, z, f in ((19, 9, 'west'), (22, 12, 'south'), (8, 12, 'north'), (12, 20, 'north'), (39, 16, 'east')): p.spot('hall', 'browse', x, 1, z, f)
     p.spot('gate', 'edge', -3, 1, -7, 'east'); p.spot('gate', 'edge', 49, 1, -7, 'west'); p.people(st)
     v = [('m1', (6, 9, -22), (24, 5, 2), 62, False), ('m2', (23, 7.6, 11.5), (22, 2.6, 28), 82, False)]
     with cf.ThreadPoolExecutor(2) as ex: list(ex.map(lambda j: shot(p, f'{S}/{j[0]}.png', j[1], j[2], j[3], (1300, 860), j[4]), v))

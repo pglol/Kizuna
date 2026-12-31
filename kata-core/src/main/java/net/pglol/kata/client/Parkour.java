@@ -639,6 +639,10 @@ public final class Parkour {
         return at.add(dir.getOffsetX() * d, 0, dir.getOffsetZ() * d);
     }
 
+    /** How high above the feet something in front is still felt for an edge to catch: as high as the hands go. Not everything with
+     *  an edge is a wall down to the chest: a stair tread, a grating, a slab stick out with nothing under them. */
+    private static final double EDGE = 2.35;
+
     /** Solid right in front, from y0 to y1 above the feet. */
     private static boolean wall(ClientPlayerEntity p, Vec3d at, double y0, double y1) {
         Vec3d a = ahead(at, 0.36);
@@ -1109,13 +1113,14 @@ public final class Parkour {
                             break;
                         }
                     boolean met = false;
-                    if (wall(p, at, 0.1, 1.7)) {
+                    boolean faced = wall(p, at, 0.1, 1.7);
+                    if (faced || wall(p, at, 1.7, 2.6)) {
                         Double top = ledge(p, at, at.y, -0.3, 1.4);
                         if (top != null && startPath(p, Mode.MANTLE, top)) met = true;
                         else {
                             Double l = lip(p, at, at.y, 1.2, 2.7);
                             if (l != null && grab(p, at, l)) met = true;
-                            else if (p.getVelocity().y > -0.3 && wall(p, at, 1.8, 3.2) && (Move.stamina > RUNUP_COST || p.isCreative())) {
+                            else if (faced && p.getVelocity().y > -0.3 && wall(p, at, 1.8, 3.2) && (Move.stamina > RUNUP_COST || p.isCreative())) {
                                 if (!p.isCreative()) Move.stamina -= RUNUP_COST;
                                 from = at;
                                 p.setVelocity(Vec3d.ZERO);
@@ -1123,7 +1128,7 @@ public final class Parkour {
                                 met = true;
                             }
                         }
-                        approachT = 0;
+                        if (faced || met) approachT = 0;
                     }
                     if (met) {
                         reachWant = 0;
@@ -1134,7 +1139,7 @@ public final class Parkour {
                 if (flightTicks > 0 && (ground || --flightTicks <= 0)) flightTicks = 0;
                 if (flightTicks > 0 && !Fight.clinging() && !Fight.noLedge()) {
                     dir = flightDir;
-                    if (wall(p, at, 0.3, 1.7)) {
+                    if (wall(p, at, 0.3, EDGE)) {
                         Double l = lip(p, at, at.y, 1.3, 2.3);
                         if (l != null && grab(p, at, l)) {
                             flightTicks = 0;
@@ -1145,7 +1150,7 @@ public final class Parkour {
                 }
                 // On a wall in a cling (a double jump): no climbing out of it; the jump is the wall jump.
                 if (Fight.clinging() || Fight.noLedge()) { }
-                else if (!ground && intent != Intent.NONE && wall(p, at, 0.3, 1.7)) reach(p, at, climbAsk);
+                else if (!ground && intent != Intent.NONE && wall(p, at, 0.3, EDGE)) reach(p, at, climbAsk);
                 else if (!ground && mode == Mode.NONE) reflex(p, sneak, false, jump || pressAge < 14);
             }
             case VAULT -> {
@@ -1207,7 +1212,7 @@ public final class Parkour {
                     // (Bars or a fence standing on the lip: up it and over them in the one go.)
                     Double bars = barsOn(p, at);
                     if (bars != null && startPath(p, Mode.PULL, bars)) { }
-                    else if (startPath(p, Mode.PULL, ledgeY)) { if (!pullOver) side = how; }
+                    else if (pull(p)) { if (!pullOver) side = how; }
                     else {
                         Double up = lip(p, at, ledgeY, 0.5, 3.1);
                         if (up != null) hop(p, at, up);
@@ -1224,7 +1229,7 @@ public final class Parkour {
                         if (bars != null && startPath(p, Mode.PULL, bars)) break;
                         Double up = lip(p, at, ledgeY, 0.5, 3.1);
                         if (up != null) hop(p, at, up);
-                        else startPath(p, Mode.PULL, ledgeY);
+                        else pull(p);
                     }
                 } else if (!stillHeld(p, at)) {
                     if (Rigging.trace) {
@@ -1637,7 +1642,7 @@ public final class Parkour {
         Double l = lip(p, at, at.y, 1.3, 2.3);
         if (l != null && grab(p, at, l) && climbAsk) {
             intent = Intent.NONE;
-            if (!startPath(p, Mode.PULL, ledgeY)) {
+            if (!pull(p)) {
                 Double up = lip(p, p.getPos(), ledgeY, 0.5, 3.1);
                 if (up != null) hop(p, p.getPos(), up);
             }
@@ -2202,8 +2207,10 @@ public final class Parkour {
         for (double dist = 0; dist <= maxAcross + 1e-6; dist += 0.1) {
             Vec3d c = at.add(dv.multiply(dist));
             if (!empty(p, column(c.x, c.y, c.z, 1.8))) return false; // something between: not that way
-            if (!wall(p, c, 0.3, 1.7)) continue;
+            boolean faced = wall(p, c, 0.3, 1.7);
+            if (!faced && !wall(p, c, 1.7, maxUp)) continue;
             Double l = lip(p, c, c.y, 0.9, maxUp);
+            if (l == null && !faced) continue; // (only the underside of something: on past it)
             if (l == null || l > peakY + HANG_H + 1.2) return false;
             Vec3d hold = snap(c, l - 0.03);
             Vec3d hang = hangAt(p, hold, l);
@@ -2495,7 +2502,7 @@ public final class Parkour {
                 if (d != face && airCatch(p, at, d, vel, look, 0.7, HANG_H + 0.5)) return true; // in the air: only what an arm can really reach
                 if (vy > 0.12) continue; // a lip: only once the jump has topped out
             }
-            if (!wall(p, at, 0.3, 1.7)) continue;
+            if (!wall(p, at, 0.3, EDGE)) continue;
             Double l = lip(p, at, at.y, 1.3, 2.3);
             if (l == null || (!limp && l > peakY + 0.5)) continue; // not one you've just come off
             if (limp) {
@@ -2866,6 +2873,14 @@ public final class Parkour {
         return new Vec3d(to.x, MathHelper.lerp(u, topY + 0.04, floor), to.z);
     }
 
+    /** From a hang, up onto what the hands are on. */
+    private static boolean pull(ClientPlayerEntity p) {
+        if (startPath(p, Mode.PULL, ledgeY)) return true;
+        // Up the side of a staircase: the tread the hands are on hasn't the width for you, the one beside it has.
+        Double next = ledge(p, p.getPos(), ledgeY, 0.05, 1.05);
+        return next != null && startPath(p, Mode.PULL, next);
+    }
+
     private static boolean startPath(ClientPlayerEntity p, Mode m, double top) {
         Vec3d at = p.getPos();
         Vec3d up = new Vec3d(at.x, top + 0.01, at.z);
@@ -2884,7 +2899,7 @@ public final class Parkour {
         ledgeY = top;
         // The hands on what's really there (a wall's own top, on its middle line).
         Vec3d[] rh = over != null ? railHands(p.getWorld(), at, dir, top) : null;
-        pullFrom = mode == Mode.HANG && over != null && top > lip0 + 0.3 ? lowered(p.getWorld(), handPoints(p.getWorld(), at, dir, lip0)) : null;
+        pullFrom = mode == Mode.HANG && top > lip0 + 0.3 ? lowered(p.getWorld(), handPoints(p.getWorld(), at, dir, lip0)) : null;
         pullHands = lowered(p.getWorld(), rh != null ? rh : handPoints(p.getWorld(), snap(at, top - 0.03), dir, top));
         double drop = over != null ? dropAt(p.getWorld(), at, dir, top) : 0;
         p.setVelocity(Vec3d.ZERO);
@@ -3071,7 +3086,7 @@ public final class Parkour {
                         boolean climb = intent == Intent.CLIMB;
                         if (grab(p, at, l) && climb) {
                             intent = Intent.NONE;
-                            startPath(p, Mode.PULL, ledgeY);
+                            pull(p);
                         }
                         return true;
                     }

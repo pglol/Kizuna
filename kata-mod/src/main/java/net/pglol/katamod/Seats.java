@@ -93,6 +93,7 @@ public final class Seats {
         }
         SEAT = Registry.register(Registries.ENTITY_TYPE, Identifier.of(KataMod.ID, "seat"),
             EntityType.Builder.<Seat>create(Seat::new, SpawnGroup.MISC).dimensions(.1f, .1f).passengerAttachments(0f).disableSaving().disableSummon().maxTrackingRange(6).build("seat"));
+        net.pglol.kata.api.KataApi.onLook((st, w, at, p) -> p.hasVehicle() || height(w, at) == null ? null : "Sit");
         UseBlockCallback.EVENT.register((p, w, hand, hit) -> {
             BlockPos at = hit.getBlockPos();
             Double h = hand == Hand.MAIN_HAND && !p.isSneaking() && !p.isSpectator() && !p.hasVehicle() ? height(w, at) : null;
