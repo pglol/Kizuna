@@ -44,10 +44,10 @@ final class Traffic {
     private Traffic() {}
 
     /** What Car.put knows, but for the show car, which only stands parked. */
-    private static final String[] MODELS = {"kei", "sedan", "van", "taxi", "truck"}, COLOURS = {"cream", "white", "silver", "grey", "navy", "teal", "olive", "maroon", "mustard", "orange"};
-    private static final double NEAR = 34, FAR = 90, GONE = 110, SEEN = 130;
-    private static final int MOST = 16;
-    private static int each = 4;
+    private static final String[] MODELS = {"van", "van", "kei", "sedan", "van", "taxi", "truck"}, COLOURS = {"cream", "white", "silver", "grey", "navy", "teal", "olive", "maroon", "mustard", "orange"};
+    private static final double NEAR = 34, FAR = 112, GONE = 124, SEEN = 80;
+    private static final int MOST = 36;
+    private static int each = 11;
 
     static final class Lane {
         final String name;
@@ -158,7 +158,7 @@ final class Traffic {
         });
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("traffic").requires(s -> s.hasPermissionLevel(2))
             .executes(c -> tell(c.getSource()))
-            .then(CommandManager.literal("cars").then(CommandManager.argument("each", IntegerArgumentType.integer(0, 12)).executes(c -> {
+            .then(CommandManager.literal("cars").then(CommandManager.argument("each", IntegerArgumentType.integer(0, 24)).executes(c -> {
                 each = IntegerArgumentType.getInteger(c, "each");
                 return say(c.getSource(), each + " cars to a player, at the busiest.");
             })))
@@ -472,7 +472,7 @@ final class Traffic {
         int want = wanted(w);
         for (ServerPlayerEntity p : w.getPlayers()) {
             if (p.isSpectator() || n.cars.size() >= MOST || n.cars.stream().filter(d -> d.car.squaredDistanceTo(p) < GONE * GONE).count() >= want) continue;
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 24; i++) {
                 Lane l = n.lanes.get(w.random.nextInt(n.lanes.size()));
                 double s = l.next.isEmpty() ? w.random.nextDouble() * Math.max(0, l.length() - 12) : w.random.nextDouble() * l.length();
                 Vec3d at = l.at(s), way = l.at(s + .5).subtract(l.at(s - .5));

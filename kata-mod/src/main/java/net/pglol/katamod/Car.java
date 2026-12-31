@@ -203,15 +203,32 @@ public class Car extends Entity implements Solid {
 
     /** Down onto its wheels. */
     private void settle() {
-        double sum = 0;
-        int on = 0;
-        for (int i = 0; i < 4; i++) {
-            double g = under(i);
-            if (!Double.isNaN(g)) { sum += g; on++; }
-        }
-        if (on == 0) setPosition(getX(), getY() - .4, getZ());
-        else setPosition(getX(), sum / on, getZ());
+        CarShape s = shape();
+        double f = axle(0), r = axle(2);
+        if (Double.isNaN(f) && Double.isNaN(r)) setPosition(getX(), getY() - .4, getZ());
+        else if (Double.isNaN(f) || Double.isNaN(r)) setPosition(getX(), Double.isNaN(f) ? r : f, getZ());
+        else setPosition(getX(), r + (f - r) * -s.rear / (s.front - s.rear), getZ()); // (its middle, on the line from axle to axle)
         if (getY() < getWorld().getBottomY() - 20) discard();
+    }
+
+    /** The ground under an axle: its two wheels' (the first one's number), or the one that has any. */
+    private double axle(int first) {
+        double a = under(first), b = under(first + 1);
+        return Double.isNaN(a) ? b : Double.isNaN(b) ? a : (a + b) / 2;
+    }
+
+    private static final java.util.Map<net.minecraft.block.Block, Integer> CLIMB = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** How high a block's top is just there: a street uphill (a "..._uN" block) is one smooth slope, as it's drawn, not a step to a block. */
+    private double top(BlockPos b, net.minecraft.block.BlockState st, double flat, double x, double z) {
+        int n = CLIMB.computeIfAbsent(st.getBlock(), k -> {
+            var id = net.minecraft.registry.Registries.BLOCK.getId(k);
+            var m = java.util.regex.Pattern.compile(".*_u(\\d+)").matcher(id.getPath());
+            return id.getNamespace().equals("kata") && m.matches() ? Integer.parseInt(m.group(1)) : -1;
+        });
+        if (n < 0 || !st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)) return flat;
+        double u = x - b.getX(), v = z - b.getZ();
+        return (n + switch (st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING)) { case EAST -> u; case WEST -> 1 - u; case SOUTH -> v; default -> 1 - v; }) / 16;
     }
 
     /** The ground under a wheel (front left, right, rear left, right), near enough to be driven onto. */
@@ -220,8 +237,9 @@ public class Car extends Entity implements Solid {
         Vec3d p = at((wheel % 2 == 0 ? 1 : -1) * s.track, 0, wheel < 2 ? s.front : s.rear);
         for (int y = MathHelper.floor(getY() + .6); y >= MathHelper.floor(getY() - 1); y--) {
             BlockPos b = BlockPos.ofFloored(p.x, y, p.z);
-            var shape = getWorld().getBlockState(b).getCollisionShape(getWorld(), b);
-            if (!shape.isEmpty() && y + shape.getMax(Direction.Axis.Y) <= getY() + .7) return y + shape.getMax(Direction.Axis.Y);
+            var st = getWorld().getBlockState(b);
+            var shape = st.getCollisionShape(getWorld(), b);
+            if (!shape.isEmpty() && y + shape.getMax(Direction.Axis.Y) <= getY() + .7) return y + top(b, st, shape.getMax(Direction.Axis.Y), p.x, p.z);
         }
         return Double.NaN;
     }
@@ -253,7 +271,13 @@ public class Car extends Entity implements Solid {
 
     /** Kept from tick to tick for the drawing: how far the wheels have turned, pitch, roll, and how fast it's rocking. */
     public float roll, prevRoll, lean, prevLean, pitch, prevPitch;
+    /** How the road lies under it: all of it, wheels too, goes by this; pitch and lean are only its springs. */
+    public float climb, prevClimb, bank, prevBank;
     private float leanV, pitchV, lastSpeed;
+    /** Heaved up off one side's wheels by something thrown at it (above 0: its left ones), and coming down again. */
+    public float tip, prevTip;
+    private float tipV;
+    private boolean laid;
     private double tx, ty, tz;
     private int lerp;
 
@@ -271,18 +295,34 @@ public class Car extends Entity implements Solid {
         float to = MathHelper.wrapDegrees(dataTracker.get(YAW) - getYaw());
         setYaw(age < 2 ? dataTracker.get(YAW) : getYaw() + to / 3);
         if (age < 2) prevYaw = getYaw();
-        prevRoll = roll; prevLean = lean; prevPitch = pitch;
+        prevRoll = roll; prevLean = lean; prevPitch = pitch; prevClimb = climb; prevBank = bank; prevTip = tip;
         float v = dataTracker.get(SPEED), gain = v - lastSpeed;
         lastSpeed = v;
         roll += v / (float) shape().r;
-        boolean still = v == 0 && Math.abs(leanV) + Math.abs(pitchV) < 1e-4 && age % 20 != 0;
-        if (still || getWorld().getClosestPlayer(this, 48) == null) return;
+        boolean still = laid && v == 0 && lerp == 0 && climb == prevClimb && bank == prevBank && tip == 0 && tipV == 0 && Math.abs(leanV) + Math.abs(pitchV) < 1e-4 && age % 20 != 0;
+        if (still || getWorld().getClosestPlayer(getX(), getY(), getZ(), 128, e -> true) == null) return;
+        if (tip != 0 || tipV != 0) {
+            float way = Math.signum(tip == 0 ? tipV : tip);
+            tipV -= way * .0135f;
+            tip += tipV;
+            if (tip * way <= 0) { // back on its wheels: the springs take it, and it may hop once more
+                float hard = Math.abs(tipV);
+                tip = 0;
+                leanV -= way * hard * .55f;
+                tipV = hard > .035f ? way * hard * .3f : 0;
+                if (hard > .035f) getWorld().playSound(getX(), getY(), getZ(), SoundEvents.ENTITY_IRON_GOLEM_STEP, getSoundCategory(), Math.min(1, hard * 9), .7f, false);
+            }
+        }
         double[] g = new double[4];
         for (int i = 0; i < 4; i++) { g[i] = under(i); if (Double.isNaN(g[i])) g[i] = getY(); }
         CarShape s = shape();
-        // On springs, towards how the ground lies, how it's braking and how hard it's cornering.
-        float p = (float) (Math.atan((g[0] + g[1] - g[2] - g[3]) / 2 / (s.front - s.rear)) + MathHelper.clamp(gain * 2.2, -.06, .035));
-        float l = (float) (Math.atan((g[0] + g[2] - g[1] - g[3]) / 4 / s.track) + MathHelper.clamp(v * v * dataTracker.get(STEER) * 1.6, -.07, .07));
+        float up = (float) Math.atan((g[0] + g[1] - g[2] - g[3]) / 2 / (s.front - s.rear)), side = (float) Math.atan((g[0] + g[2] - g[1] - g[3]) / 4 / s.track);
+        climb = laid && Math.abs(up - climb) > 2e-4 ? climb + (up - climb) * .6f : up;
+        bank = laid && Math.abs(side - bank) > 2e-4 ? bank + (side - bank) * .6f : side;
+        if (!laid) { prevClimb = climb; prevBank = bank; laid = true; }
+        // The body on its springs, by how it's braking and how hard it's cornering.
+        float p = (float) MathHelper.clamp(gain * 2.2, -.06, .035);
+        float l = (float) (MathHelper.clamp(v * v * dataTracker.get(STEER) * 1.6, -.07, .07));
         pitchV = (pitchV + (p - pitch) * .22f) * .78f;
         leanV = (leanV + (l - lean) * .22f) * .78f;
         pitch += pitchV;
@@ -318,6 +358,8 @@ public class Car extends Entity implements Solid {
         NbtCompound n = hurt(); // it rocks from where it was hit
         pitchV -= n.getFloat("rz");
         leanV += n.getFloat("rx");
+        float over = n.getFloat("over");
+        if (Math.abs(over) > .02f && Math.abs(tip) < .12f) tipV += over;
     }
 
     // ---- being solid ----
@@ -398,8 +440,11 @@ public class Car extends Entity implements Solid {
         n.putByteArray("d", d);
         n.putInt("b", b);
         // How it rocks: pushed over from the side, or down at the end that was landed on.
-        n.putFloat("rx", (float) MathHelper.clamp((-way.x * p.y + way.y * p.x) * a * .05, -.07, .07));
-        n.putFloat("rz", (float) MathHelper.clamp((-way.z * p.y * .5 - way.y * p.z * .5) * a * .04, -.05, .05));
+        n.putFloat("rx", (float) MathHelper.clamp((-way.x * p.y + way.y * p.x) * a * .07, -.11, .11));
+        n.putFloat("rz", (float) MathHelper.clamp((-way.z * p.y * .5 - way.y * p.z * .5) * a * .06, -.08, .08));
+        // Thrown at its side: the harder, the higher that side's wheels come up; up to all but going over.
+        n.putFloat("over", (float) (-Math.signum(way.x) * .1 * MathHelper.clamp((a * Math.abs(way.x) * (.75 + .3 * p.y) - .3) / 1.45, 0, 1)));
+        n.putInt("t", age); // (each knock's its own, the same again or not)
         dataTracker.set(HURT, n);
         double all = 0;
         for (double[] q : dents()) all += q[6];

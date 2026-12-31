@@ -70,7 +70,13 @@ public final class CityPlan {
                 if (a[0].equals("clear")) TOWN.add(() -> {
                     for (BlockPos p : BlockPos.iterate(at.add(num(a[1]), num(a[2]), num(a[3])), at.add(num(a[4]), num(a[5]), num(a[6])))) w.setBlockState(p, Blocks.AIR.getDefaultState(), FLAGS);
                 });
-                else if (a[0].equals("place")) TOWN.add(() -> place(src, a[1], at.add(num(a[2]), 0, num(a[3])), num(a[4])));
+                else if (a[0].equals("car")) TOWN.add(() -> {
+                    var stand = at.toBottomCenterPos().add(Double.parseDouble(a[3]) - .5, Double.parseDouble(a[4]), Double.parseDouble(a[5]) - .5);
+                    w.getChunk(BlockPos.ofFloored(stand));
+                    w.getEntitiesByClass(Car.class, net.minecraft.util.math.Box.of(stand, 3, 3, 3), c -> !c.driven()).forEach(net.minecraft.entity.Entity::discard); // (the one from last time)
+                    Car.put(w, a[1], a[2], stand, Float.parseFloat(a[6]), false);
+                });
+                else if (a[0].equals("place")) TOWN.add(() -> place(src, a[1], at.add(num(a[2]), a.length > 5 ? num(a[5]) : 0, num(a[3])), num(a[4])));
             }
         } catch (IOException e) {
             src.sendError(Text.literal(e.getMessage()));
@@ -88,7 +94,7 @@ public final class CityPlan {
         ServerLifecycleEvents.SERVER_STARTED.register(CityPlan::load);
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> TOWN.clear());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
-            if (!TOWN.isEmpty() && ++beat % 4 == 0) TOWN.poll().run();
+            if (!TOWN.isEmpty() && ++beat % 4 == 0) laid(TOWN.poll());
         });
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("town").requires(s -> s.hasPermissionLevel(2))
             .then(CommandManager.argument("at", BlockPosArgumentType.blockPos()).executes(c -> town(c.getSource(), BlockPosArgumentType.getBlockPos(c, "at")))))));
@@ -98,7 +104,20 @@ public final class CityPlan {
                     .then(CommandManager.argument("turn", IntegerArgumentType.integer(0, 3)).executes(c -> place(c.getSource(), StringArgumentType.getString(c, "plan"), BlockPosArgumentType.getBlockPos(c, "at"), IntegerArgumentType.getInteger(c, "turn")))))))));
     }
 
+    /** What's laid by a plan isn't something a player built. */
+    private static void laid(Runnable r) {
+        boolean was = TownEdits.ours;
+        TownEdits.ours = true;
+        try {
+            r.run();
+        } finally {
+            TownEdits.ours = was;
+        }
+    }
+
     private static int place(ServerCommandSource src, String plan, BlockPos at, int turn) {
+        boolean was = TownEdits.ours;
+        TownEdits.ours = true;
         try {
             int n = build(src.getWorld(), plan, at, turn);
             src.sendFeedback(() -> Text.literal("Built " + plan + ": " + n + " blocks."), true);
@@ -106,6 +125,8 @@ public final class CityPlan {
         } catch (IOException | IllegalArgumentException e) {
             src.sendError(Text.literal(e.getMessage()));
             return 0;
+        } finally {
+            TownEdits.ours = was;
         }
     }
 

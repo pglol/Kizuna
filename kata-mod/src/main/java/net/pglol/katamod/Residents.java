@@ -535,7 +535,10 @@ final class Residents {
 
         private static void glance(Dummy d) {
             var p = d.getWorld().getClosestPlayer(d, 4.5);
-            if (p != null) d.getLookControl().lookAt(p, 12, 30);
+            if (p == null) return;
+            // (sat down, only at someone they could turn their head to)
+            if (d.seated() && Math.abs(MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(d.getX() - p.getX(), p.getZ() - d.getZ())) - d.getYaw())) > 75) return;
+            d.getLookControl().lookAt(p, 12, 30);
         }
 
         private static void turn(Dummy d, float to) {

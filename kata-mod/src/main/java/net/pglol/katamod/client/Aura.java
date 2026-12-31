@@ -452,10 +452,12 @@ public final class Aura extends Spirit {
         Lit l = LIT.get(e.getId());
         if (l == null) return;
         see(e, l, model, ms);
-        if (l.level < 0.05f) return;
+        if (l.level < 0.012f) return;
         int style = it.form(e), c = colour(e);
-        float wide = (style == SHROUD || style == VOID ? 0.015f : 0.01f) * l.level * (1 + 0.6f * l.swell);
-        Edge.round(vcp, wide, 0xFF000000 | (style == NIGHT ? mix(EDGE[c], BODY[c], 0.5f) : EDGE[c]), style == STORM ? 0.7f : 0.3f, null, vc -> model.render(ms, vc, 0xF000F0, OverlayTexture.DEFAULT_UV, -1));
+        float wide = (style == SHROUD || style == VOID ? 0.015f : 0.01f) * (0.55f + 0.45f * l.level) * (1 + 0.6f * l.swell), k = MathHelper.clamp((l.level - 0.012f) / 0.7f, 0, 1);
+        int seen = Math.round(255 * k * k * (3 - 2 * k)); // (it fades, all of it together: never thinner and thinner, then gone)
+        if (seen < 2) return;
+        Edge.round(vcp, wide, seen << 24 | 0xFFFFFF & (style == NIGHT ? mix(EDGE[c], BODY[c], 0.5f) : EDGE[c]), style == STORM ? 0.7f : 0.3f, null, vc -> model.render(ms, vc, 0xF000F0, OverlayTexture.DEFAULT_UV, -1));
     }
 
     @Override

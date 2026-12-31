@@ -43,6 +43,7 @@ public final class KataModClient implements ClientModInitializer {
         for (var b : net.pglol.katamod.CityKit.HOLED) net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(b, net.minecraft.client.render.RenderLayer.getCutout());
         for (var b : net.pglol.katamod.CityKit.CLEAR) net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(b, net.minecraft.client.render.RenderLayer.getTranslucent());
         CityDoorView.init();
+        RampView.init();
         Aura.init();
         CarView.init();
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> Aura.hud(c));

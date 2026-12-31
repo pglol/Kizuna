@@ -180,10 +180,11 @@ final class Footpath {
                 if (shape.isEmpty()) s = NOTHING;
                 else {
                     List<Box> boxes = shape.getBoundingBoxes();
+                    boolean table = Seats.furniture(state);
                     s = new double[boxes.size()][];
                     for (int i = 0; i < s.length; i++) {
                         Box b = boxes.get(i);
-                        s[i] = new double[] {b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ};
+                        s[i] = new double[] {b.minX, b.minY, b.minZ, b.maxX, table ? b.maxY + 1 : b.maxY, b.maxZ}; // (a table's gone round, never over by way of a chair)
                     }
                 }
             }

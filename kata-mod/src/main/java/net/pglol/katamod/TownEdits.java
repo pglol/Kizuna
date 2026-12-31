@@ -62,8 +62,9 @@ public final class TownEdits {
         TOUCHED.clear();
         Path f = dir.resolve("town_touched.bin");
         if (!Files.exists(f)) return;
-        try (DataInputStream in = new DataInputStream(Files.newInputStream(f))) {
+        try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(f), 1 << 16))) {
             int n = in.readInt();
+            TOUCHED.ensureCapacity(n); // (they're written in the set's own order: without the room for them made first, putting them back takes minutes)
             for (int i = 0; i < n; i++) TOUCHED.add(in.readLong());
         } catch (Exception e) {
             KataCore.LOG.warn("Could not read town_touched.bin", e);
@@ -81,7 +82,7 @@ public final class TownEdits {
         if (!dirty || dir == null) return;
         try {
             Files.createDirectories(dir);
-            try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(dir.resolve("town_touched.bin")))) {
+            try (DataOutputStream out = new DataOutputStream(new java.io.BufferedOutputStream(Files.newOutputStream(dir.resolve("town_touched.bin")), 1 << 16))) {
                 out.writeInt(TOUCHED.size());
                 for (long l : TOUCHED) out.writeLong(l);
             }

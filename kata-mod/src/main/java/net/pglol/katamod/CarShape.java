@@ -61,6 +61,13 @@ public final class CarShape {
         o.line = new double[] {2.4, .6, 2.1, .68, 1.0, .8, .2, .82, -1.3, .83, -2.4, .8};
         o.sill = .1; o.roof = 1.22; o.wsBase = .85; o.wsTop = .22; o.rwTop = -.85; o.rwBase = -1.4; o.front = 1.42; o.rear = -1.35; o.r = .27; o.tyre = .26; o.track = .84;
         o.wild = true;
+        // As the family van that's parked about the homes: upright glass, flat sides, the wheels under the sill.
+        square(v, 1.55, .77, 1.0, 1.84, 1.2, -1.52, .3); v.doors = new double[] {1.08, .22, -.66};
+        square(k, 1.5, .74, .88, 1.6, .86, -1.46, .29); k.doors = new double[] {.74, -.2, -1.02};
+        square(s, 2.05, .82, .9, 1.52, .84, -1.2, .31); s.doors = new double[] {.72, -.22, -1.08};
+        square(t, 2.05, .82, .9, 1.52, .84, -1.2, .31); t.doors = s.doors;
+        square(b, 1.7, .76, 1.0, 1.8, 1.38, .42, .29); b.doors = new double[] {1.24, .52, .52}; b.back = .36;
+        square(o, 2.2, .86, .8, 1.42, .66, -1.2, .3); o.doors = new double[] {.52, -.46, -1.08};
         for (CarShape c : ALL.values()) c.solid();
     }
 
@@ -73,6 +80,13 @@ public final class CarShape {
         c.track = w - .1;
         ALL.put(name, c);
         return c;
+    }
+
+    private static void square(CarShape c, double l, double w, double deck, double roof, double ws, double rw, double r) {
+        c.l = l; c.w = w; c.back = -l; c.r = r; c.tyre = .19; c.track = w - .05; c.sill = .36; c.roof = roof;
+        c.line = new double[] {l, deck, -l, deck};
+        c.front = l - .5; c.rear = -l + .52;
+        c.wsBase = ws; c.wsTop = ws - .05; c.rwBase = rw; c.rwTop = rw + .04; c.foot = c.top = w - .05;
     }
 
     private static void saloon(CarShape s) {
