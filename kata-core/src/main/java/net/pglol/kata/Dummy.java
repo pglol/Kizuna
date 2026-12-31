@@ -770,9 +770,15 @@ public class Dummy extends PathAwareEntity {
         return p.getId() == fallOf() || !(getWorld().getEntityById(fallOf()) instanceof PlayerEntity o) || o.squaredDistanceTo(this) > 48 * 48;
     }
 
+    /** The nearest player with it in sight: one who's in the world if there is one, else somebody only looking on (a spectator's game can work out a fall as well as any). */
+    private PlayerEntity watcher() {
+        PlayerEntity in = getWorld().getClosestPlayer(this, 64);
+        return in != null ? in : getWorld().getClosestPlayer(getX(), getY(), getZ(), 64, e -> true);
+    }
+
     /** Whose fall it is: the player who sent it, else the nearest one. */
     private void giveFall() {
-        PlayerEntity o = getAttacker() instanceof PlayerEntity a && a.squaredDistanceTo(this) < 32 * 32 ? a : getWorld().getClosestPlayer(this, 64);
+        PlayerEntity o = getAttacker() instanceof PlayerEntity a && a.squaredDistanceTo(this) < 32 * 32 ? a : watcher();
         dataTracker.set(FALL, o == null ? 0 : o.getId());
     }
 
@@ -845,6 +851,75 @@ public class Dummy extends PathAwareEntity {
         dataTracker.set(DOWN, Math.max(down(), ticks));
     }
 
+    // ---- on a set (see Stage): it does what it's told on the tick it's told, and nothing of its own ----
+
+    private boolean acting;
+    private Vec3d goTo;
+    private double goPace;
+
+    public boolean acting() {
+        return acting;
+    }
+
+    /** Thrown, now: this, at them, stepping in from as far off as it has to. */
+    void actStrike(LivingEntity on, Fighting.Move m, float power) {
+        if (swing != null && foe != null && contactAt == age + 1) hit(foe, swing); // (the one before lands this very tick)
+        rise();
+        goTo = null;
+        setSprinting(false);
+        foe = on;
+        dataTracker.set(FOE, on.getId());
+        calmAt = age + 200;
+        setYaw((float) Math.toDegrees(Math.atan2(-(on.getX() - getX()), on.getZ() - getZ())));
+        bodyYaw = headYaw = getYaw();
+        Fighting.setPoise(this, 1);
+        cancelSwing();
+        reelUntil = age;
+        begin(on, m, distanceTo(on), power);
+        lungeLeft = MathHelper.clamp(distanceTo(on) - (m.leg() ? 1.35 : 1.0), 0, 3);
+    }
+
+    void actGuard(LivingEntity by, int ticks, int side) {
+        rise();
+        goTo = null;
+        foe = by;
+        dataTracker.set(FOE, by.getId());
+        dataTracker.set(BLOCK, side);
+        setGuard(true);
+        guardUntil = age + ticks;
+    }
+
+    /** Out of the way: 0 back, 2 left, 3 right. */
+    void actDodge(LivingEntity by, int way) {
+        rise();
+        goTo = null;
+        foe = by;
+        dataTracker.set(FOE, by.getId());
+        dodgeDir = way;
+        dodgeNow();
+    }
+
+    /** Over to there, at so many blocks a tick (a run from 0.2 on). */
+    void actGo(Vec3d to, double pace) {
+        if (pace >= 0.2) rise();
+        goTo = to;
+        goPace = pace;
+    }
+
+    private void act() {
+        setHealth(getMaxHealth());
+        if (goTo != null) {
+            if (goTo.subtract(getPos()).horizontalLength() < Math.max(0.25, goPace)) goTo = null;
+            else if (goPace < 0.2) stroll(goTo, goPace);
+            else run(goTo, goPace);
+        } else if (wall == 0) {
+            setSprinting(false);
+            runFacing = Float.NaN;
+            if (foe != null) face(foe);
+            else if (isOnGround() && !Fighting.sliding(this)) setVelocity(getVelocity().multiply(0.5, 1, 0.5));
+        }
+    }
+
     /** Leave off whoever it's fighting (a referee's "yame"). */
     public void calm() {
         dealt = taken = 0;
@@ -875,7 +950,7 @@ public class Dummy extends PathAwareEntity {
 
     /** A strike is coming (a player's wind-up): try to get the guard up in time, like a person would. */
     void anticipate(LivingEntity by, Fighting.Move m, int contactTicks, boolean rightLimb) {
-        if (friendly(by)) return;
+        if (friendly(by) || acting) return;
         provoke(by);
         if (foe == null) return; // (not a fighter: see their Life)
         sawStrike(m, contactTicks);
@@ -1085,7 +1160,7 @@ public class Dummy extends PathAwareEntity {
         if (down() > 0 && down() < 24 && (!grounded() && !isTouchingWater() || !bodyRested && age - knockedAt < 240)) dataTracker.set(DOWN, 24);
         // (Whoever's game was working its fall out has gone quiet: the nearest one's does.)
         if (down() > 0 && !bodyRested && age - Math.max(wordAt, knockedAt) > 30 && age % 20 == 0) {
-            PlayerEntity o = getWorld().getClosestPlayer(this, 64);
+            PlayerEntity o = watcher();
             dataTracker.set(FALL, o == null ? 0 : o.getId());
         }
         if (staggered() > 0) dataTracker.set(STAGGER, staggered() - 1);
@@ -1158,6 +1233,10 @@ public class Dummy extends PathAwareEntity {
         }
 
         if (busy || Finisher.busy(this) || Pummel.giving(this)) return;
+        if (acting) {
+            act();
+            return;
+        }
         holdOn();
         if (life != null && (isTouchingWater() || wet > 0 && !isOnGround()) && !Grapple.busy(this) && !(foe != null && foe.isTouchingWater() && foe.distanceTo(this) < 5)) {
             outOfWater();
@@ -2272,6 +2351,7 @@ public class Dummy extends PathAwareEntity {
         super.readCustomDataFromNbt(nbt);
         if (nbt.contains("Home")) home = BlockPos.fromLong(nbt.getLong("Home"));
         if (nbt.contains("Mortal")) mortal = nbt.getBoolean("Mortal");
+        if (nbt.contains("Acting")) acting = nbt.getBoolean("Acting");
         if (nbt.contains("Respawn")) respawn = nbt.getBoolean("Respawn");
         setLook(nbt.getInt("Look"));
         side = nbt.getString("Side");

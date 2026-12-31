@@ -99,7 +99,8 @@ def client(name, fps=120, w=1280, h=720):
     (g / 'options.txt').write_text('\n'.join(out + [f'{k}:{v}' for k, v in put.items()]) + '\n')
     (g / 'natives').mkdir(exist_ok=True)
     iris = g / 'config' / 'iris.properties'
-    iris.write_text('enableShaders=false\n')
+    # (LAB_SHADERS=<a pack in its shaderpacks folder>: for filming.)
+    pack = os.environ.get('LAB_SHADERS', ''); iris.write_text(f'enableShaders=true\nshaderPack={pack}\n' if pack else 'enableShaders=false\n')
     n = str(g / 'natives')
     index = VER if (MC / 'assets' / 'indexes' / f'{VER}.json').exists() else '17'
     args = [str(JAVA), '-Dkata.stay=true', '-Xmx4G', '-XX:+UseG1GC', '-DFabricMcEmu=net.minecraft.client.main.Main', f'-Djava.library.path={n}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={n}',

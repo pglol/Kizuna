@@ -23,7 +23,7 @@ def packets(f):
     while len(h := f.read(8)) == 8: t, n = struct.unpack('>ii', h); yield t, f.read(n)
 class Tape:
     def __init__(s, f):
-        s.track = collections.defaultdict(list); s.events = []; s.names = {}; play = 0; pos = {}; uid = {}; last = {}
+        s.track = collections.defaultdict(list); s.events = []; s.told = {}; play = 0; pos = {}; uid = {}; last = {}
         for t, d in packets(f):
             if not d: continue
             if d[0] == 0x2B and len(d) > 40 and not play: play = 1
@@ -33,6 +33,10 @@ class Tape:
             elif d[0] in (0x2E, 0x2F):
                 e, o = vi(d, 1)
                 if e in pos: v = struct.unpack('>hhh', d[o:o + 6]); pos[e] = [pos[e][i] + v[i] / 4096 for i in range(3)]; s.track[e].append((t, *pos[e]))
+            elif b'stage.' in d[:40]:
+                n = d[d.index(b'stage.') + 6:]; n = n[:next(i for i, c in enumerate(n + b'\0') if not chr(c).isalnum() and c != 95)].decode()
+                if not any(k == 'scene' and e == n for _, k, e, _ in s.events): s.events.append((t, 'scene', n, 0))
+            elif d[0] == 0x58: e, _ = vi(d, 1); s.told.setdefault(e, []).append(d)
             elif d[0] == 25:
                 l = d[1]; c = d[2:2 + l].decode('latin1'); o = 2 + l
                 if c == 'kata_core:fight_of': e, o = vi(d, o); k, o = vi(d, o); a, o = vi(d, o); s.events.append((t, k, e, a))
@@ -44,6 +48,13 @@ class Tape:
         c = collections.Counter(e for _, k, e, _ in s.events if k in (STRIKE, WINDUP)); s.heroes = [e for e, _ in collections.Counter(e for _, k, e, _ in s.events if k in (HIT, 44)).most_common(2)]
         old = [e for e in s.heroes if not c[e]] # (whoever's recording: in an old one, they're hit and never seen to strike)
         z = zipfile.ZipFile(f); s.me = int(z.read('kata_me')) if 'kata_me' in z.namelist() else old[0] if old else s.heroes[0] if s.heroes else -1; s.others = [e for e, n in c.most_common() if n > 20 and e != s.me]
+    def called(s, name, t):
+        """Whoever went by that name then."""
+        best = None
+        for e, ds in s.told.items():
+            if s.track[e] and s.track[e][0][0] - 500 <= t <= s.track[e][-1][0] + 9000 and any(name.encode() in d for d in ds): best = e
+        if best is None: raise SystemExit(f'nobody called {name} at {t / 1000:.2f}')
+        return best
     def at(s, e, t):
         import bisect
         p = s.track[e]; i = bisect.bisect_right(p, (t, 9e9))

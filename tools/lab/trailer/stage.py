@@ -6,10 +6,14 @@ The file, a line each (# a note):
                                       then what they look like, in any order: bomber red spiky blond (the words are in HAIR, CLOTHES, COLOURS and DYES below)
   1.0 finisher wall Ren Goro          at that second: a finisher of that name, him on the other (skyline headcrack last_word thousand_palms eye_of_the_storm
                                       whirlwind moonfall heavens_gate flash_kick wall faceplant lariat)
-  2.0 walk Ren 0 3                    to there, over the next second (walk Ren 0 3 2: over two)
+  1.2 hit Ren straight Goro .9        a blow, landing at that second (any move there is, by its id; how much is behind a heavy one)
+  1.1 guard Goro Ren .4 1             up against him, for so long (0 low, 1 right, 2 left, 3 the knee)     1.1 dodge Goro Ren 2   (0 back, 2 left, 3 right)
+  2.0 go Ren 0 3 .1                   on his way there, at so many blocks a tick (.1 a stroll, from .2 a run)     2.0 leap Ren 0 3
+  2.0 fling Goro 0 1.1 .35            sent flying: which way (as the scene faces), how fast, how much of it up
+  2.0 do Ren pockets                  phone, pockets, browse or nothing     2.0 calm Ren   done fighting
   2.5 say kata cars                   any command; {Ren} is them
   long 5                              how long the scene is
-In a shot list a staged moment has a name, so times never have to be looked up:  replay scenes.mcpr   then   shot wall-0.4 1.8 orbit  (its first finisher, or its start)"""
+In a shot list a staged moment has a name, so times never have to be looked up:  replay scenes.mcpr   then   shot wall-0.4 1.8 orbit  (its first finisher) or fight!+2.4 (its start, and so long after)"""
 import json, math, os, pathlib, shutil, subprocess, sys, time
 HERE = pathlib.Path(__file__).resolve().parent; sys.path[:0] = [str(HERE.parent), str(HERE)]
 import lab, tape
@@ -26,6 +30,8 @@ def look(words, n):
         elif w in DYES or w.startswith('dye'): dye = DYES[w] if w in DYES else int(w[3:])
         else: raise ValueError('nobody looks ' + w)
     return 1 << 30 | n % 3 | hair << 3 | dye << 6 | n % 4 << 10 | wear << 12 | colour << 16
+DOES = dict(nothing=0, browse=6, phone=7, pockets=9)
+def contact(move): return next(max(1, round(m['contact'] * 20)) for _, m in tape.moves() if m['id'] == move)
 def read(f):
     S = []
     for n, l in enumerate(pathlib.Path(f).read_text(encoding='utf8').splitlines(), 1):
@@ -45,6 +51,7 @@ def over(x, y, z, do, up=0):
     return IN + (f'positioned {x:.3f} 0 {z:.3f} positioned over motion_blocking_no_leaves run {do} ~ ~{up or ""} ~' if y is None else f'run {do} {x:.3f} {y + up} {z:.3f}')
 def gone(say, names):
     """Whoever was on stage: gone, and not to come back (fighters get up again at their spot by themselves, with nothing left on them but their name)."""
+    say('execute as @e[tag=staged] run kata act @s gone')
     for w in ['tag=staged'] + ['name=' + n for n in names]: say(f'execute as @e[type=kata_core:dummy,{w}] run data merge entity @s {{Respawn:0b}}'); say(f'kill @e[type=kata_core:dummy,{w}]')
 def client(stop=False):
     f = lab.LAB / 'LabA/pid'
@@ -61,36 +68,55 @@ def serve():
         time.sleep(1)
     time.sleep(6); return True
 def run(f):
-    S = read(f); say = lab.say; mine = serve(); rec = lab.LAB / 'LabA/replay_recordings'; was = set(rec.glob('*.mcpr')); out = lab.LAB / 'server/out.log'; joined = lambda: out.read_text(errors='ignore').count('LabA joined'); n = joined(); (HERE / '.open').unlink(missing_ok=True); client()
+    S = read(f); say = lab.say; mine = serve(); rec = lab.LAB / 'LabA/replay_recordings'; was = set(rec.glob('*.mcpr')); out = lab.LAB / 'server/out.log'; joined = lambda: out.read_text(errors='ignore').count('LabA joined'); n = joined(); say('gamerule doImmediateRespawn true'); (HERE / '.open').unlink(missing_ok=True); client()
     t = time.time()
     while joined() == n:
         if time.time() - t > 100: sys.exit("the lab's client never got in: is its server up?")
         time.sleep(.5)
-    time.sleep(5); say('gamemode spectator LabA'); said = []
+    time.sleep(5); [say(q) for q in ('gamemode creative LabA', 'effect give LabA invisibility infinite 0 true', 'attribute LabA minecraft:generic.gravity base set 0')]; mark = []
     for s in S:
-        x, y, z = s['at']; say(IN + f'run tp LabA {x} {110 if y is None else y + 7} {z} {s["yaw"]} 60'); time.sleep(3.5); say(over(x, y, z, 'tp LabA', 7)); gone(say, s['actors']); time.sleep(1.5); tag = {a: f'st_{s["name"]}_{a}' for a in s['actors']}; who = lambda a: f'@e[tag={tag[a]},limit=1]'; turn = {}
+        x, y, z = s['at']; say(IN + f'run tp LabA {x} {110 if y is None else y + 16} {z} {s["yaw"]} 60'); time.sleep(3.5); say(over(x, y, z, 'tp LabA', 16)); gone(say, s['actors']); time.sleep(1.5); tag = {a: f'st_{s["name"]}_{a}' for a in s['actors']}; who = lambda a: f'@e[tag={tag[a]},limit=1]'; turn = {}
         for a, (r, w, face, looks) in s['actors'].items():
-            px, py, pz = spot(s, r, w); turn[a] = s['yaw'] + face; say(over(px, py, pz, 'summon kata_core:dummy') + f' {{Tags:["staged","{tag[a]}"],CustomName:\'"{a}"\',Look:{looks},Respawn:0b,Rotation:[{turn[a]}f,0f]}}')
-        time.sleep(3.2); t0 = time.time(); todo = []; said.append((s['name'], [d[1] for _, d in sorted(s['do'], key=lambda q: q[0]) if d[0] == 'finisher']))
+            px, py, pz = spot(s, r, w); turn[a] = s['yaw'] + face; say(over(px, py, pz, 'summon kata_core:dummy') + f' {{Tags:["staged","{tag[a]}"],CustomName:\'"{a}"\',Look:{looks},Respawn:0b,Acting:1b,Rotation:[{turn[a]}f,0f]}}')
+        time.sleep(3.2); cues = [(0, f'execute as LabA at @s run playsound kata:stage.{s["name"]} master @s')]; there = lambda q: spot(s, float(q[0]), float(q[1]))
+        def at_spot(q, c, end=''): x, y, z = there(q); return over(x, y, z, c) + end
         for at, d in s['do']:
-            if d[0] == 'finisher': todo.append((at, f'execute as {who(d[2])} at @s run kata finisher {d[1]} {who(d[3])}'))
-            elif d[0] == 'walk':
-                long = float(d[4]) if len(d) > 4 else 1.; ax, _, az = spot(s, *s['actors'][d[1]][:2]); bx, by, bz = spot(s, float(d[2]), float(d[3])); steps = max(1, int(long * 20)); s['actors'][d[1]] = (float(d[2]), float(d[3]), 0, 0)
-                todo += [(at + i / 20, over(ax + (bx - ax) * i / steps, by, az + (bz - az) * i / steps, f'tp {who(d[1])}')) for i in range(1, steps + 1)]
-            elif d[0] == 'say':
+            t, w = round(at * 20), d[0]
+            if w == 'finisher': c = f'execute as {who(d[2])} at @s run kata finisher {d[1]} {who(d[3])}'
+            elif w == 'hit': t -= contact(d[2]); c = f'kata act {who(d[1])} strike {d[2]} {who(d[3])} {d[4] if len(d) > 4 else 1}'
+            elif w == 'guard': c = f'kata act {who(d[1])} guard {who(d[2])} {round(float(d[3]) * 20)} {d[4] if len(d) > 4 else 1}'
+            elif w == 'dodge': c = f'kata act {who(d[1])} dodge {who(d[2])} {d[3]}'
+            elif w == 'go': c = at_spot(d[2:], f'kata act {who(d[1])} go', f' {d[4]}')
+            elif w == 'leap': c = at_spot(d[2:], f'kata act {who(d[1])} leap')
+            elif w == 'fling': c = f'execute rotated {s["yaw"] + float(d[2])} 0 run kata knock {who(d[1])} {d[3]} {d[4]}'
+            elif w == 'do': c = f'kata act {who(d[1])} doing {DOES[d[2]]}'
+            elif w == 'calm': c = f'kata act {who(d[1])} calm'
+            elif w == 'say':
                 c = ' '.join(d[1:])
                 for a in tag: c = c.replace('{' + a + '}', who(a))
-                todo.append((at, c))
-            else: sys.exit('nobody knows how to ' + d[0])
-        for at, c in sorted(todo): time.sleep(max(0, at - (time.time() - t0))); say(c)
-        time.sleep(max(0, s['long'] - (time.time() - t0))); gone(say, s['actors']); time.sleep(1.2)
+            else: sys.exit('nobody knows how to ' + w)
+            cues.append((max(0, t), c))
+        blows = sorted((at, d[1], d[2]) for at, d in s['do'] if d[0] == 'hit')
+        for i, (at, a, m) in enumerate(blows):
+            for b, a2, m2 in blows[:i]:
+                if a2 == a and at - contact(m) / 20 < b - .001: print(f'  {a}: {m} at {at} has to begin before {m2} at {b} has landed: a quicker one, or later')
+        say('kata cue clear')
+        for t, c in cues: say(f'kata cue {t} {c}')
+        say('kata cue go'); mark.append((s['name'], s['do'])); time.sleep(s['long']); gone(say, s['actors']); time.sleep(1.2)
     say('kick LabA'); t = time.time()
     while not (new := set(rec.glob('*.mcpr')) - was):
         if time.time() - t > 60: sys.exit('no recording came of it')
         time.sleep(.5)
-    time.sleep(3); to = pathlib.Path(f).with_suffix('.mcpr'); shutil.copy2(new.pop(), to); client(stop=True); mine and say('stop'); T = tape.Tape(to); fin = [t for t, k, *_ in T.events if k == 'finisher']; marks = {}; i = 0
-    for name, ds in said:
-        for d in ds:
-            if i < len(fin): marks.setdefault(name, fin[i] / 1000); marks[name + '.' + d] = fin[i] / 1000; i += 1
-    to.with_suffix('.json').write_text(json.dumps(marks, indent=1)); print(to, marks, f'({len(fin)} finishers seen of {sum(len(d) for _, d in said)})')
-if __name__ == '__main__': run(sys.argv[1])
+    time.sleep(3); to = pathlib.Path(f).with_suffix('.mcpr'); shutil.copy2(new.pop(), to); client(stop=True); mine and say('stop'); told(to, mark)
+def told(to, mark):
+    """When everything on it happens, and which blows never landed."""
+    T = tape.Tape(to); marks = {}
+    if not any(len(q) > 20 for q in T.track.values()): sys.exit('nobody is on that recording: was LabA alive?')
+    for name, do in mark:
+        t0 = next(t for t, k, e, _ in T.events if k == 'scene' and e == name)
+        marks[name + '!'] = t0 / 1000; fin = [(at, d) for at, d in do if d[0] == 'finisher']
+        for at, d in fin: marks.setdefault(name, t0 / 1000 + at); marks[name + '.' + d[1]] = t0 / 1000 + at
+        want = [at for at, d in do if d[0] == 'hit' and not any(0 < q - at < .3 and e[0] == 'dodge' for q, e in do)]; got = [(t - t0) / 1000 for t, k, *_ in T.events if k == tape.HIT and t0 <= t]
+        print(name, 'blows that came to nothing:', [w for w in want if not any(abs(g - w) < .13 for g in got)])
+    to.with_suffix('.json').write_text(json.dumps(marks, indent=1)); print(to, marks)
+if __name__ == '__main__': told(pathlib.Path(sys.argv[1]).with_suffix('.mcpr'), [(s['name'], s['do']) for s in read(sys.argv[1])]) if 'again' in sys.argv else run(sys.argv[1])

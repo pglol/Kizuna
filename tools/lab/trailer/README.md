@@ -19,7 +19,11 @@ The moves, keys and lines are at the top of `trailer.py` and `stage.py`. The one
 | impact frames elsewhere, or none | `impact=.8` / `impact=0` |
 | sunset, noon, midnight | `replay x.mcpr time=12400` / `6000` / `18000` |
 | who's in a staged scene | `actor Ren 0 0 0 bomber red spiky` (the words are in `stage.py`) |
+| the tune made for it | `beat 8.8`: strolls to that second, then goes. A beat is .4 s: cut and land blows on those |
 | your own song | `music song.mp3 12` (from its 12th second) |
+
+A fight arranged blow by blow, with no text, is in `example_street.txt` (the scene) and `example_street_shots.txt` (the cut). For shaders: `LAB_SHADERS=<pack>.zip`, the pack being in `kata-lab/LabA/shaderpacks`.
+`stage.py` says which blows came to nothing: right for the ones that were guarded, dodged or met, wrong for any other.
 
 Recordings from before Dec 31 2026 (CHG-169) never kept the recorder's own strikes: `mend=1` puts likely ones back, worked out from what they hit.
 Only use music you have the rights to.

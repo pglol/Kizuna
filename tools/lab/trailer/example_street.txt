@@ -1,0 +1,69 @@
+# 150 beats a minute: a beat is .4 s, 8 ticks. Everything lands on one.
+scene stroll -103.3 ground -186 0
+actor Kai 0 0 0 hoodie cream spiky black
+actor Goro 1.15 -5 0 tracksuit green shaved
+actor Shin 6.5 10.6 90 open_gakuran blue undercut brown
+actor Daku 1.1 24 180 bomber red swept brown
+0 do Kai pockets
+0 go Kai 0 24 .1
+2.4 fling Goro 0 .85 .36
+4.0 fling Shin -90 .75 .36
+4.4 go Daku 1.05 -8 .32
+7.0 fling Daku 0 1.0 .4
+long 11
+scene fight -103.3 ground -160 0
+actor Kai 0 0 0 hoodie cream spiky black
+actor Goro 0 3 180 tracksuit green shaved
+actor Shin 1.8 4.6 200 open_gakuran blue undercut brown
+actor Daku -1.2 6 160 bomber red swept brown
+actor Ryu 0.4 9 180 suit slate long grey
+0 do Kai pockets
+0 say execute at LabA as @e[type=kata_core:dummy,tag=!staged,distance=..34] run kata act @s gone
+1.2 hit Goro straight Kai
+1.05 dodge Kai Goro 2
+1.6 hit Kai lead_hook Goro
+1.8 hit Kai rear_hook Goro
+2.0 hit Kai lead_elbow Goro
+2.4 hit Kai spinning_hook_kick Goro 1
+2.6 go Shin 0 1.8 .28
+3.2 hit Shin roundhouse Kai
+2.9 guard Kai Shin .5 0
+3.6 hit Kai low_kick Shin
+3.8 hit Kai lead_elbow Shin
+4.0 hit Kai straight Shin
+4.4 hit Kai side_kick Shin 1
+4.4 go Daku 0 2 .3
+5.2 hit Daku overhand Kai .5
+5.0 dodge Kai Daku 3
+5.6 hit Kai back_kick Daku
+6.0 hit Kai straight Daku
+6.4 hit Kai side_kick Daku 1
+6.4 go Ryu 0 1.8 .24
+7.2 guard Kai Ryu 1.0 1
+7.6 hit Ryu jab Kai
+7.8 hit Ryu straight Kai
+8.0 hit Ryu lead_hook Kai
+8.25 guard Ryu Kai .9 2
+8.4 hit Kai jab Ryu
+8.6 hit Kai straight Ryu
+8.8 hit Kai rear_hook Ryu
+9.2 hit Ryu straight Kai
+9.2 hit Kai straight Ryu
+9.6 hit Kai front_kick Ryu
+10.0 finisher faceplant Kai Ryu
+12.6 go Daku 4 40 .3
+12.6 go Shin 5 40 .32
+13.0 calm Kai
+13.1 do Kai pockets
+13.2 go Kai 0 20 .1
+14.4 go Goro 0 2.4 .3
+15.6 hit Kai back_kick Goro
+16.1 calm Kai
+16.15 do Kai pockets
+16.2 go Kai 0 20 .1
+long 19.5
+scene slam -101.6 ground -170 0
+actor Kai 0 0 0 hoodie cream spiky black
+actor Ryu 0 1.2 180 suit slate long grey
+1 finisher wall Kai Ryu
+long 5

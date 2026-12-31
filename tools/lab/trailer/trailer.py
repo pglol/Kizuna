@@ -4,14 +4,15 @@ Only what's changed is filmed again. The list, a line each (# a note):
   replay <file.mcpr> time=12500 mend=1    whichever the shots after it are from; time: of day (6000 noon, 12500 sunset, 18000 midnight), if not as it was;
                                       mend: an old recording, with your own strikes put back as near as can be told
   size 1920 1080 60                   bars .12 (black above and below)      music <file> [from second]   (none: drums and booms are made for it)
+  beat 8.8 hits=.3 calm=24            (none given: this instead: a tune made for it, strolling to that second and then going; see beat.py)
   card BIG WORDS | small words | 1.4  words on black, for that long        end KIZUNA | small words | 3   the last one
   shot <second> <how long> <move> key=value ...      (how long of the replay it takes: slow= makes it longer to watch)
 Moves: orbit (round them)  push (in on them)  pull (out from them)  side (along with them)  low (up at them from the floor)  over (one's shoulder)
        top (from above)  still (stands there and turns to watch)  rise (up and away)
-Keys:  on=you|them|both|<number>  angle=degrees round from the line between the two (0 behind you, 90 beside)  turn=how far it goes round  far=blocks (4 or 4>2)
+Keys:  on=you|them|both|Ren|Ren+Goro (names from a staged scene; the line between those two)  from=yaw (what angle is counted from, if not that: a scene's own)  angle=degrees round from the line between the two (0 behind you, 90 beside)  turn=how far it goes round  far=blocks (4 or 4>2)
        high=blocks (1 or .3>2)  aim=how high on the body  roll=lean (0 or -8>8)  slow=.3@1.2-1.6 (that speed between those seconds of it; more with ,)
        lens=30 (long, for faces; 70 is wide)
-       impact=1.43 (seconds in: the world turns inside out there; auto: each hard hit)  shake=1  zoom=1.2  text=WORDS  flash=1 (comes in white)  fade=.5"""
+       impact=1.43 (seconds in: the world turns inside out there; auto: each hard hit)  shake=1  zoom=1.2  text=WORDS  flash=1 (comes in white)  fade=.5  out=.5 (into black)"""
 import concurrent.futures, hashlib, json, math, os, pathlib, subprocess, sys, time, wave
 import cv2, numpy as np
 HERE = pathlib.Path(__file__).resolve().parent; sys.path[:0] = [str(HERE.parent), str(HERE)]
@@ -23,7 +24,7 @@ MOVES = {'orbit': dict(angle=70, turn=60, far='4', high='.4'), 'push': dict(angl
 FONT = 'C:/Windows/Fonts/impact.ttf'; SMALL = 'C:/Windows/Fonts/bahnschrift.ttf'
 def span(v, k): a = [float(q) for q in str(v).split('>')]; k = k * k * (3 - 2 * k); return a[0] + (a[-1] - a[0]) * k
 def read(f):
-    P = dict(size=(1920, 1080, 60), bars=.1, music='', at=0., items=[], name=pathlib.Path(f).stem); rep = None; names = {}
+    P = dict(size=(1920, 1080, 60), bars=.1, music='', at=0., beat=None, items=[], name=pathlib.Path(f).stem); rep = None; names = {}
     def when(q):
         for n in sorted(names, key=len, reverse=True):
             if q.startswith(n): return names[n] + float(q[len(n):] or 0)
@@ -42,11 +43,12 @@ def read(f):
                     if not to.exists(): tape.mend(rep, to) if k == 'mend' else tape.light(rep, to, v)
                     rep = str(to)
             elif w == 'size': P['size'] = tuple(map(int, r.split()))
+            elif w == 'beat': q = r.split(); P['beat'] = dict(drop=float(q[0]), **{a: float(b) for a, b in (x.split('=') for x in q[1:])})
             elif w == 'bars': P['bars'] = float(r)
             elif w == 'music': a, _, b = r.rpartition(' '); ok = a and b.replace('.', '').isdigit(); P['music'], P['at'] = (a, float(b)) if ok else (r, 0.)
             elif w in ('card', 'end'): q = [x.strip() for x in r.split('|')] + ['', '']; P['items'].append(dict(kind=w, big=q[0], small=q[1], long=float(q[2] or 1.3)))
             elif w == 'shot':
-                text = r.partition('text=')[2]; q = r.partition('text=')[0].split(); k = dict(MOVES[q[2]], on='both', aim=1.05, roll='0', slow='', impact='auto', lens=42, shake=1, zoom='1', flash=0, fade=0, text=text, fixed=0) | {a: b for a, b in MOVES[q[2]].items()} | dict(x.split('=', 1) for x in q[3:])
+                text = r.partition('text=')[2]; q = r.partition('text=')[0].split(); k = dict(MOVES[q[2]], on='both', aim=1.05, roll='0', slow='', impact='auto', lens=42, shake=1, zoom='1', flash=0, fade=0, out=0, text=text, fixed=0) | {a: b for a, b in MOVES[q[2]].items()} | dict(x.split('=', 1) for x in q[3:])
                 P['items'].append(dict(kind='shot', t=when(q[0]), long=float(q[1]), move=q[2], rep=rep, line=l, **{a: b for a, b in k.items()}))
             else: raise ValueError('nothing called ' + w)
         except Exception as e: sys.exit(f'line {n}: {l}\n  {e}')
@@ -72,10 +74,12 @@ def pair(s, T):
     return f[-1] if f and T.me not in f[-1] else (T.me, next((e for e in T.heroes if e != T.me), T.me))
 def camera(s, T):
     """The shot's camera, a key every tenth of a second or so, round whoever it's on."""
-    you, them = pair(s, T); who = {'you': [you], 'them': [them], 'both': [you, them]}.get(s['on']) or [int(s['on'])]
+    you, them = pair(s, T); named = s['on'] not in ('you', 'them', 'both')
+    if named: ids = [int(q) if q.isdigit() else T.called(q, s['t'] * 1000 + 50) for q in s['on'].split('+')]; you, them = ids[0], ids[-1]
+    who = ids if named else {'you': [you], 'them': [them], 'both': [you, them]}[s['on']]
     p = pace(s); L = p[-1][0]; mid = (s['t'] + s['long'] / 2) * 1000; a, b = T.smooth(you, mid, 600), T.smooth(them, mid, 600); fx, fz = b[0] - a[0], b[2] - a[2]
-    if math.hypot(fx, fz) < .3 or s['on'] not in ('you', 'them', 'both'): x, y = T.smooth(who[0], mid - 700), T.smooth(who[0], mid + 700); fx, fz = y[0] - x[0], y[2] - x[2]
-    base = math.atan2(fz, fx) + math.pi; keys = []; n = max(3, int(L / .12))
+    if math.hypot(fx, fz) < .3 or len(who) == 1 and named: x, y = T.smooth(who[0], mid - 700), T.smooth(who[0], mid + 700); fx, fz = y[0] - x[0], y[2] - x[2]
+    base = math.atan2(fz, fx) + math.pi if s.get('from') is None else math.radians(float(s['from']) - 90); keys = []; n = max(3, int(L / .12))
     def spot(t): q = [T.smooth(e, t) for e in who]; return [sum(v[i] for v in q) / len(q) for i in range(3)]
     last = None
     for i in range(n + 1):
@@ -104,7 +108,7 @@ def ready(rep):
     import lab, replay
     now = HERE / '.open'; r = replay.order('who', wait=3)
     if r[:1].isdigit() and now.exists() and now.read_text() == rep: return
-    if not r[:1].isdigit() and r != "no replay's open": subprocess.run(['bash', str(HERE.parent / 'watch.sh'), rep.replace('\\', '/')], env=dict(__import__('os').environ, SKIP='1'))
+    if not r[:1].isdigit() and r != "no replay's open": subprocess.run(['bash', str(HERE.parent / 'watch.sh'), rep.replace('\\', '/')], env=dict(os.environ, SKIP='1', LAB_SHADERS=os.environ.get('LAB_SHADERS', '')))
     else:
         if r[:1].isdigit(): replay.order('close'); time.sleep(5)
         replay.order('open ' + rep.replace('\\', '/')); time.sleep(14); replay.order('speed 0')
@@ -138,13 +142,13 @@ def caption(a, text, k):
     h, w = a.shape[:2]; im = Image.fromarray(cv2.cvtColor(a, cv2.COLOR_BGR2RGB)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, int(h * .085)); q = 1 - (1 - min(1, k / .18)) ** 3; x, y = w * .06 - (1 - q) * w * .3, h * .76; d.text((x + h * .004, y + h * .004), text, (0, 0, 0), f); d.text((x, y), text, (246, 243, 238), f)
     return cv2.cvtColor(np.array(im), cv2.COLOR_RGB2BGR)
 # ---- what's heard, if no music's given
-def sound(marks, long, f):
+def sound(marks, long, f, hits=1, under=None):
     R = 44100; o = np.zeros(int((long + 1.5) * R)); rng = np.random.default_rng(4)
     def put(t, s, v=1.): i = int(max(0, t) * R); s = s[:len(o) - i]; o[i:i + len(s)] += s * v
     def drum(lo=52, hi=150, d=.5): t = np.arange(int(d * 2.2 * R)) / R; return np.sin(2 * np.pi * (lo * t + (hi - lo) * .035 * (1 - np.exp(-t / .035)))) * np.exp(-t / d * 2.6) + rng.normal(0, .25, len(t)) * np.exp(-t / .012)
     def air(d, up): n = int(d * R); s = np.cumsum(rng.normal(0, 1, n)); s = s - np.convolve(s, np.ones(160) / 160, 'same'); t = np.linspace(0, 1, n); return s / np.abs(s).max() * (t ** 3 if up else np.sin(np.pi * t) ** 2)
-    t = np.arange(len(o)) / R; o += .05 * (np.sin(2 * np.pi * 41 * t) + .6 * np.sin(2 * np.pi * 61.5 * t + np.sin(t * .7))) * np.minimum(1, t / 2) * np.clip((long - t) / .6, 0, 1); beat = 60 / 132; end = next((m for m, k in marks if k == 'end'), long)
-    for i in range(int(end / beat * 2)):
+    t = np.arange(len(o)) / R; music = under is None; o += music * .05 * (np.sin(2 * np.pi * 41 * t) + .6 * np.sin(2 * np.pi * 61.5 * t + np.sin(t * .7))) * np.minimum(1, t / 2) * np.clip((long - t) / .6, 0, 1); beat = 60 / 132; end = next((m for m, k in marks if k == 'end'), long)
+    for i in range(int(end / beat * 2) if music else 0):
         at = i * beat / 2; v = {0: .55, 3: .3, 4: .42, 6: .3, 7: .24}.get(i % 8, 0) * min(1, .35 + at / max(1, end) * .9)
         if v and at < end - .5: put(at, drum(70 if i % 8 else 58, 190, .28), v)
     for m, k in marks:
@@ -152,6 +156,7 @@ def sound(marks, long, f):
         if k == 'hit': put(m, drum(60, 260, .22), .5)
         if k == 'impact': put(m, drum(34, 170, 1.1), 1.); put(m, air(.5, 1)[::-1], .4)
         if k in ('card', 'end'): put(m, drum(30, 120, 1.5 if k == 'card' else 2.4), 1.05); put(m - .8, air(.8, 1), .35)
+    if not music: import beat as b; q = np.stack([o, o], 1)[:len(under)] * hits; b.save(f, np.tanh(under[:len(q)] + q) * .95); return
     o = np.tanh(o * 1.15) * .85; o[-int(.8 * R):] *= np.linspace(1, 0, int(.8 * R)); w = wave.open(str(f), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((o * 32000).astype('<i2').tobytes()); w.close()
 def make(f, draft=False):
     P = read(f); W, H, fps = P['size'] if not draft else (640, 360, 20); work = pathlib.Path(f).resolve().parent / (P['name'] + '_work'); work.mkdir(exist_ok=True); tapes = {}; raw = work / ('draft.avi' if draft else 'cut.avi'); marks = []; now = 0.; sheet = []; t0 = time.time(); pool = concurrent.futures.ThreadPoolExecutor(6)
@@ -179,12 +184,16 @@ def make(f, draft=False):
                 if 0 <= r - b and k < 3: a = impact(a, k, n * 10 + k)
             if float(s['flash']) and r < .22: a = cv2.addWeighted(a, r / .22, np.full_like(a, 255), 1 - r / .22, 0)
             if float(s['fade']): a = (a * min(1, r / float(s['fade']))).astype(np.uint8)
+            if float(s['out']) and (N - i) / fps < float(s['out']): a = (a * ((N - i) / fps / float(s['out']))).astype(np.uint8)
             if s['text']: a = caption(a, s['text'], r)
             if bar: a[:bar] = 0; a[-bar:] = 0
             out.write(a); keep.append(cv2.resize(a, (384, 216), interpolation=cv2.INTER_AREA))
         now += N / fps; pick = [keep[round(j * (N - 1) / 5)] for j in range(6)] if N else []; row = np.hstack([cv2.resize(q, (384, 216)) for q in pick]); cv2.putText(row, f'{n}: {s["line"][:150]}', (6, 210), 0, .5, (255, 255, 255), 1, cv2.LINE_AA); sheet.append(row); print(f'{n}: {N / fps:.1f} s of it, {time.time() - t0:.0f} s so far', flush=True)
     out.release(); cv2.imwrite(str(work / 'sheet.jpg'), np.vstack(sheet), [cv2.IMWRITE_JPEG_QUALITY, 88]) if sheet else None; m = P['music']
-    if not m: m = work / 'sound.wav'; sound(marks, now, m)
+    if not m:
+        m = work / 'sound.wav'
+        if P['beat']: import beat; q = dict(P['beat']); hits = q.pop('hits', .3); q['key'] = int(q.get('key', 0)); o = beat.song(now, **q); sound([k for k in marks if k[1] in ('hit', 'impact')], now, m, hits, o)
+        else: sound(marks, now, m)
     to = pathlib.Path(f).resolve().parent / (P['name'] + ('_draft' if draft else '') + '.mp4'); r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(HERE / 'finish.ps1'), '-video', str(raw), '-out', str(to), '-music', str(pathlib.Path(m).resolve()), '-w', str(W), '-h', str(H), '-fps', str(fps), '-mbit', '3' if draft else '22', '-from', str(P['at'])], capture_output=True, text=True)
     print(to, f'{now:.1f} s long, {to.stat().st_size / 1e6 if to.exists() else 0:.0f} MB, made in {time.time() - t0:.0f} s', r.stdout.strip(), r.stderr[:300]); raw.unlink(missing_ok=True)
 if __name__ == '__main__':
