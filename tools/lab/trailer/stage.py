@@ -10,6 +10,9 @@ The file, a line each (# a note):
   1.1 guard Goro Ren .4 1             up against him, for so long (0 low, 1 right, 2 left, 3 the knee)     1.1 dodge Goro Ren 2   (0 back, 2 left, 3 right)
   2.0 go Ren 0 3 .1                   on his way there, at so many blocks a tick (.1 a stroll, from .2 a run)     2.0 leap Ren 0 3
   2.0 fling Goro 0 1.1 .35            sent flying: which way (as the scene faces), how fast, how much of it up
+  2.0 throw Goro 0 -8 2.3 0 1.1 .3 .8   through the air from the start: from there (right, forward, up), which way, how fast, how much of it up; gone so many seconds on
+                                      (from out of the picture and out of it again: nobody's seen setting off, landing or getting up)
+  2.4 drop Goro                       that was the end of him: he goes down as he is and stays there
   2.0 do Ren pockets                  phone, pockets, browse or nothing     2.0 calm Ren   done fighting     0 empty   nobody from the town about, from then on
   2.5 say kata cars                   any command; {Ren} is them
   long 5                              how long the scene is
@@ -89,8 +92,11 @@ def run(f):
             elif w == 'go': c = at_spot(d[2:], f'kata act {who(d[1])} go', f' {d[4]}')
             elif w == 'leap': c = at_spot(d[2:], f'kata act {who(d[1])} leap')
             elif w == 'fling': c = f'execute rotated {s["yaw"] + float(d[2])} 0 run kata knock {who(d[1])} {d[3]} {d[4]}'
+            elif w == 'throw':
+                x, y, z = there(d[2:]); cues.append((max(0, t - 4), over(x, y, z, f'tp {who(d[1])}', float(d[4]) + .6))); cues.append((t + round(float(d[8]) * 20), f'kata act {who(d[1])} gone')); c = f'execute rotated {s["yaw"] + float(d[5])} 0 run kata knock {who(d[1])} {d[6]} {d[7]}'
+            elif w == 'drop': c = f'kill {who(d[1])}'
             elif w == 'do': c = f'kata act {who(d[1])} doing {DOES[d[2]]}'
-            elif w == 'empty': cues += [(q, 'execute at LabA as @e[type=kata_core:dummy,tag=!staged,distance=..90] run kata act @s gone') for q in range(t, round(s['long'] * 20), 4)]; continue
+            elif w == 'empty': cues.append((t, 'kata street closed')); continue
             elif w == 'calm': c = f'kata act {who(d[1])} calm'
             elif w == 'say':
                 c = ' '.join(d[1:])
@@ -104,7 +110,7 @@ def run(f):
         say('kata cue clear')
         for t, c in cues: say(f'kata cue {t} {c}')
         say('kata cue go'); mark.append((s['name'], s['do'])); time.sleep(s['long']); gone(say, s['actors']); time.sleep(1.2)
-    say('kick LabA'); t = time.time()
+    say('kata street open'); say('kick LabA'); t = time.time()
     while not (new := set(rec.glob('*.mcpr')) - was):
         if time.time() - t > 60: sys.exit('no recording came of it')
         time.sleep(.5)

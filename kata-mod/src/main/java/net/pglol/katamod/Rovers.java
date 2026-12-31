@@ -69,6 +69,7 @@ final class Rovers {
         for (int i = 0; i < names.length; i++)
             ALL.add(new One(new Person(names[i], Looks.any(r, clothes[i % clothes.length], r.nextInt(12)), 0.95f + r.nextFloat() * 0.12f, new int[] {1, 2, 2, 3, 1, 2}[i % 6], null), lines[i % lines.length]));
         ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (net.pglol.kata.Stage.closed) return;
             if (Town.w != null && Town.ready() && s.getTicks() % 10 == 0) keep(Town.w, s.getTicks());
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> ALL.forEach(o -> {

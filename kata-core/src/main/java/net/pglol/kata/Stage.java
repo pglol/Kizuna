@@ -25,7 +25,9 @@ import java.util.List;
  *   act &lt;who&gt; strike &lt;move&gt; &lt;on&gt; [power] | guard &lt;from&gt; &lt;ticks&gt; [side] | dodge &lt;from&gt; &lt;way&gt; | go &lt;to&gt; &lt;pace&gt; | leap &lt;to&gt; | doing &lt;what&gt; | calm | gone
  * A strike lands when it lands in any fight: begun its contact time (Move.contact) before the blow's wanted.
  */
-final class Stage {
+public final class Stage {
+    /** A street closed for filming: the town sends nobody out meanwhile (/kata street closed, open). */
+    public static boolean closed;
     private Stage() {}
 
     private record Cue(int at, String what, ServerCommandSource by) {}
@@ -79,6 +81,19 @@ final class Stage {
                     CUES.add(new Cue(IntegerArgumentType.getInteger(c, "tick"), StringArgumentType.getString(c, "what"), c.getSource()));
                     return 1;
                 }))))
+            // The street closed for filming: everyone who isn't in the scene off it, and nobody new till it's opened.
+            .then(CommandManager.literal("street").requires(s -> s.hasPermissionLevel(2))
+                .then(CommandManager.literal("closed").executes(c -> {
+                    closed = true;
+                    List<Dummy> off = new ArrayList<>();
+                    for (var w : c.getSource().getServer().getWorlds()) for (var e : w.iterateEntities()) if (e instanceof Dummy one && !one.getCommandTags().contains("staged")) off.add(one);
+                    off.forEach(Dummy::discard);
+                    return off.size();
+                }))
+                .then(CommandManager.literal("open").executes(c -> {
+                    closed = false;
+                    return 1;
+                })))
             .then(CommandManager.literal("act").requires(s -> s.hasPermissionLevel(2)).then(CommandManager.argument("who", EntityArgumentType.entity())
                 .then(CommandManager.literal("strike").then(CommandManager.argument("move", StringArgumentType.string()).then(CommandManager.argument("on", EntityArgumentType.entity())
                     .executes(c -> strike(c, 1))

@@ -17,9 +17,11 @@ The moves, keys and lines are at the top of `trailer.py` and `stage.py`. The one
 | something huge | `low far=4 lens=65` |
 | slow motion as it lands | `slow=.3@.6-1.0` (between those seconds of the shot) |
 | impact frames elsewhere, or none | `impact=.8` / `impact=0` |
-| sunset, noon, midnight | `replay x.mcpr time=12400` / `6000` / `18000` |
+| sunset, noon, midnight | `replay x.mcpr time=12400` / `6000` / `18000` (11300: warm, and no shadows jumping as they do later) |
 | who's in a staged scene | `actor Ren 0 0 0 bomber red spiky` (the words are in `stage.py`) |
 | the tune made for it | `beat 8.8`: strolls to that second, then goes. A beat is .4 s: cut and land blows on those |
+| no sound at all (a song goes on when it's posted) | `music none` |
+| somebody flying through the picture | `throw` in `stage.py`: starts in the air out of sight, gone before he lands. He's seen about .2 s after the time written: set `slow=` by that |
 | your own song | `music song.mp3 12` (from its 12th second) |
 
 A fight arranged blow by blow, with no text, is in `example_street.txt` (the scene) and `example_street_shots.txt` (the cut). For shaders: `LAB_SHADERS=<pack>.zip`, the pack being in `kata-lab/LabA/shaderpacks`.

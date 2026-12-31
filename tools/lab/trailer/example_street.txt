@@ -1,23 +1,19 @@
-# 150 beats a minute: a beat is .4 s, 8 ticks. Everything lands on one.
+# Somebody on their way home. People fly by; he doesn't look up. Then it's his turn.
 scene stroll -103.3 ground -186 0
 actor Kai 0 0 0 hoodie cream spiky black
-actor Goro 1.15 -5 0 tracksuit green shaved
-actor Shin 6.5 10.6 90 open_gakuran blue undercut brown
-actor Daku 1.1 24 180 bomber red swept brown
-actor Aya -1.3 -7 0 sailor blue bob black
-actor Ken -0.2 -12 0 gakuran short brown
+actor Aya -1.3 -9 0 sailor blue bob black
+actor Ken 0.9 -15 0 gakuran short brown
+actor Goro -1 56 0 tracksuit green shaved
+actor Ryu 1 59 180 suit slate long grey
 0 empty
-0 do Ken phone
-0 go Aya -1.3 20 .1
-0 go Ken -0.2 14 .1
+0 go Aya -1.3 14 .1
+0 go Ken 0.9 6 .1
 0 do Kai pockets
-0 go Kai 0 24 .1
-2.4 fling Goro 0 .85 .36
-4.0 fling Shin -90 .75 .36
-4.4 go Daku 1.05 -8 .32
-7.0 fling Daku 0 1.0 .4
-long 11
-scene fight -103.3 ground -160 0
+0 go Kai 0 40 .1
+3.6 throw Goro -.8 -2.5 .3 0 1.5 .5 1.5
+15.15 throw Ryu -.95 42.5 -.4 180 1.5 .5 1.5
+long 17.5
+scene fight -103.3 ground -158 0
 actor Kai 0 0 0 hoodie cream spiky black
 actor Goro 0 3 180 tracksuit green shaved
 actor Shin 1.8 4.6 200 open_gakuran blue undercut brown
@@ -31,6 +27,7 @@ actor Ryu 0.4 9 180 suit slate long grey
 1.8 hit Kai rear_hook Goro
 2.0 hit Kai lead_elbow Goro
 2.4 hit Kai spinning_hook_kick Goro 1
+2.7 drop Goro
 2.6 go Shin 0 1.8 .28
 3.2 hit Shin roundhouse Kai
 2.9 guard Kai Shin .5 0
@@ -38,12 +35,14 @@ actor Ryu 0.4 9 180 suit slate long grey
 3.8 hit Kai lead_elbow Shin
 4.0 hit Kai straight Shin
 4.4 hit Kai side_kick Shin 1
+4.7 drop Shin
 4.4 go Daku 0 2 .3
 5.2 hit Daku overhand Kai .5
 5.0 dodge Kai Daku 3
 5.6 hit Kai back_kick Daku
 6.0 hit Kai straight Daku
 6.6 hit Kai side_kick Daku 1
+6.9 drop Daku
 6.4 go Ryu 0 1.8 .24
 7.2 guard Kai Ryu 1.0 1
 7.6 hit Ryu jab Kai
@@ -57,19 +56,15 @@ actor Ryu 0.4 9 180 suit slate long grey
 9.2 hit Kai straight Ryu
 9.6 hit Kai front_kick Ryu
 10.0 finisher faceplant Kai Ryu
-12.6 go Daku 4 40 .3
-12.6 go Shin 5 40 .32
-13.0 calm Kai
-13.1 do Kai pockets
-13.2 go Kai 0 20 .1
-14.4 go Goro 0 2.4 .3
-15.6 hit Kai back_kick Goro
-16.1 calm Kai
-16.15 do Kai pockets
-16.2 go Kai 0 20 .1
-long 19.5
-scene slam -101.6 ground -170 0
+12.4 calm Kai
+12.5 do Kai pockets
+12.6 go Kai 0 22 .1
+long 16.5
+scene home -103.3 ground -152 0
 actor Kai 0 0 0 hoodie cream spiky black
-actor Ryu 0 1.2 180 suit slate long grey
-1 finisher wall Kai Ryu
-long 5
+actor Ren 11 -8 0 tracksuit purple fringe
+0 empty
+0 do Kai pockets
+0 go Kai 0 20 .1
+2.2 throw Ren 10 8 0 -90 1.4 .4 1.4
+long 5.5

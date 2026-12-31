@@ -89,6 +89,7 @@ final class Residents {
     static void register() {
         read();
         ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (net.pglol.kata.Stage.closed) return;
             budget = 420;
             if (s.getTicks() % 10 == 0) keep(s);
         });

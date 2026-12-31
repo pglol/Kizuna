@@ -70,6 +70,11 @@ public final class Dissolve {
             return (Clock.now() - born) / 1e9f;
         }
 
+        /** Knocked off their feet while still arriving: it's them that falls, not a figure of ash stood up in the air. */
+        boolean struck() {
+            return arriving && anchor instanceof net.pglol.kata.Dummy d && d.down() > 0;
+        }
+
         /** When every pixel is home (an arrival: the body shows from then). */
         float whole() {
             return length * 0.75f * (1.0f + 0.42f) + 0.02f;
@@ -94,7 +99,7 @@ public final class Dissolve {
     }
 
     public static boolean hiding(int id) {
-        for (Cloud c : CLOUDS) if (c.entity == id && c.age() < c.whole()) return true;
+        for (Cloud c : CLOUDS) if (c.entity == id && c.age() < c.whole() && !c.struck()) return true;
         return false;
     }
 
@@ -294,7 +299,7 @@ public final class Dissolve {
         for (Iterator<Cloud> it = CLOUDS.iterator(); it.hasNext(); ) {
             Cloud c = it.next();
             float age = c.age();
-            if (c.arriving ? age > c.whole() || c.anchor == null || c.anchor.isRemoved() : age > c.length + 0.9f) {
+            if (c.arriving ? age > c.whole() || c.struck() || c.anchor == null || c.anchor.isRemoved() : age > c.length + 0.9f) {
                 it.remove();
                 continue;
             }

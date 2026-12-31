@@ -334,7 +334,9 @@ public final class DummyAnim {
             s.ragSince = now;
             s.lastPel = null;
             s.flight = s.shownAs = 0;
-            TOLD.remove(d.getId());
+            // (word of this very fall is kept: seen only now, part way through it, it's shown from there and not from standing)
+            var told = TOLD.get(d.getId());
+            if (told != null) told.removeIf(t -> t.knock != (short) s.knocks);
         }
         if (s.ragdoll) {
             Ragdoll r = Ragdoll.of(d);
@@ -358,7 +360,7 @@ public final class DummyAnim {
             if (r != null && !r.finished()) {
                 boolean mine = mine(d), held = Grip.isDragged(d.getId());
                 Told word = mine ? null : newest(d, s);
-                if (away && word != null) {
+                if (word != null && (away || word.flight - s.flight > 0.35f && s.flight < 0.05f)) {
                     s.flight = Math.max(0, word.flight + Math.min(0.25f, (now - word.at) / 1e9f) - BEHIND);
                     s.shownAs = 1;
                 }

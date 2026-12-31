@@ -60,6 +60,7 @@ final class Muggers {
 
     static void register() {
         ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (net.pglol.kata.Stage.closed) return;
             if (Town.w != null && Town.ready() && s.getTicks() % 10 == 0) keep(Town.w, s.getTicks());
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {

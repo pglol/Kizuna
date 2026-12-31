@@ -500,7 +500,9 @@ final class Traffic {
         }
         NETS.forEach((w, n) -> {
             if (n.lanes.isEmpty()) return;
+            if (net.pglol.kata.Stage.closed) n.cars.forEach(d -> d.car.discard());
             n.cars.removeIf(d -> d.car.isRemoved());
+            if (net.pglol.kata.Stage.closed) return;
             if (!n.cars.isEmpty() || !n.people.isEmpty()) look(w, n);
             for (int i = 0; i < n.cars.size(); i++) n.cars.get(i).tick(w, n, i);
             if (now % 20 == 0) keep(w, n);
