@@ -260,7 +260,7 @@ forestarena_shelf[west]
 deck
 ishigaki
 forestarena_shelf[south]
-chain_hoist[north]
+chain_hoist[y]
 noren_home[east]
 rail_wood[north]
 play_zip[south]

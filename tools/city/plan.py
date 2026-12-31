@@ -19,6 +19,7 @@ class Plan:
         if n is None: self.at.pop((x, y, z), None); return
         base = n[:-5] if n.endswith('_slab') else n[:-7] if n.endswith('_stairs') else n
         assert n in ('water', 'upper') or base in kit.BLOCKS, 'no such block: ' + n
+        if f in STEP and base in kit.BLOCKS and kit.BLOCKS[base]['kind'] in ('line', 'bar'): f = 'y' # (a line with no way given hangs)
         self.at[(x, y, z)] = (n, f, half)
     def box(self, x0, y0, z0, x1, y1, z1, n, f='north', half=None):
         for x in range(min(x0, x1), max(x0, x1) + 1):
