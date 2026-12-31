@@ -93,6 +93,7 @@ def client(name, fps=120, w=1280, h=720):
     if not (g / 'config').exists(): shutil.copytree(INST / 'config', g / 'config')
     # The owner's own keys and options, but windowed, and running on when it isn't in front.
     put = {'fullscreen': 'false', 'pauseOnLostFocus': 'false', 'renderDistance': '8', 'maxFps': str(fps), 'guiScale': '2', 'chatVisibility': '1', 'enableVsync': 'false', 'graphicsMode': '1', 'renderClouds': '"false"', 'biomeBlendRadius': '0', 'mipmapLevels': '4', 'simulationDistance': '6', 'soundCategory_master': '0.0'}
+    put |= dict(k.split('=') for k in os.environ.get('LAB_KEYS', '').split(',') if k) # (a key of its own for a script to press: LAB_KEYS=key_key.kata_core.focus=key.keyboard.right.bracket)
     out = [l for l in (INST / 'options.txt').read_text().splitlines() if l.split(':')[0] not in put]
     (g / 'options.txt').write_text('\n'.join(out + [f'{k}:{v}' for k, v in put.items()]) + '\n')
     (g / 'natives').mkdir(exist_ok=True)

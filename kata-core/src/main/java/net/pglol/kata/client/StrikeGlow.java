@@ -145,6 +145,7 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
         Glow g = GLOWS.get(e.getId());
         PlayerEntityModel<T> model = getContextModel();
         if (!e.isInvisible()) {
+            Drawn.take(e, model, ms, tickDelta);
             Bow.line(e, model, ms, vcp);
             Spirit.it.line(e, model, ms, vcp);
         }

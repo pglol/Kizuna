@@ -127,6 +127,11 @@ public final class Focus {
         mc.world.playSound(from.x, from.y, from.z, SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, 0.5f, 1.5f, false);
     }
 
+    /** On, or still going down. */
+    static boolean looking() {
+        return dusk >= 0.01f || since() < LAST;
+    }
+
     /** In it now (whatever else is written on the screen about things lying around stays out of its way). */
     public static boolean deep() {
         return dusk > 0.3f;
@@ -206,6 +211,7 @@ public final class Focus {
         GlStateManager._glBindFramebuffer(GlConst.GL_DRAW_FRAMEBUFFER, picture.fbo);
         GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GlConst.GL_COLOR_BUFFER_BIT, GlConst.GL_NEAREST);
         people(cam, td);
+        Drawn.done();
         main.beginWrite(false);
         int tint = Look.mine(Look.TINT), style = Spirit.it.form(net.minecraft.client.MinecraftClient.getInstance().player);
         program.getUniformOrDefault("Back").set(new Matrix4f(seen).mul(turned).invert());
@@ -362,14 +368,19 @@ public final class Focus {
         view.identity();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setShaderColor(1, 1, 1, 1);
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        var b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        RenderSystem.setShader(GameRenderer::getRenderTypeOutlineProgram); // (all one colour, wherever the skin's anything)
         for (Person p : PEOPLE.values()) {
-            int k = (int) (255 * ease(p.show) * (0.4 + 0.6 * ease(p.look)));
-            if (k > 0) FocusArt.cutout(b, turned, cam, Hitbox.of(p.e, td), k << 24 | mix(Spirit.BODY[p.tint], Spirit.EDGE[p.tint], 0.45f));
+            float k = (float) (ease(p.show) * (0.4 + 0.6 * ease(p.look)));
+            Drawn as = Drawn.of(p.e.getId());
+            if (k < 0.004f || as == null) continue;
+            RenderSystem.setShaderTexture(0, as.skin());
+            RenderSystem.setShaderColor(1, 1, 1, k);
+            var b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+            as.cutout(b, turned, mix(Spirit.BODY[p.tint], Spirit.EDGE[p.tint], 0.45f));
+            var built = b.endNullable();
+            if (built != null) BufferRenderer.drawWithGlobalProgram(built);
         }
-        var built = b.endNullable();
-        if (built != null) BufferRenderer.drawWithGlobalProgram(built);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
         view.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.restoreProjectionMatrix();

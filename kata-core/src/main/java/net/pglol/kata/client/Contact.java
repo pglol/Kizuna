@@ -55,7 +55,7 @@ public final class Contact {
         float before = Animator.size;
         Animator.size = s.size;
         try {
-            return Ragdoll.toWorld(jj[j], s.pos, s.yaw);
+            return Ragdoll.toWorld(jj[j], s.pos.add(DummyRenderer.drawnOffset(id)), s.yaw);
         } finally {
             Animator.size = before;
         }

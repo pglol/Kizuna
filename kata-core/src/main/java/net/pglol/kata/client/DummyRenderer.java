@@ -15,7 +15,12 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
     private static final java.util.Map<Integer, net.minecraft.util.math.Vec3d> DRAWN_OFF = new java.util.HashMap<>();
 
     static net.minecraft.util.math.Vec3d drawnOffset(Dummy d) {
-        return DRAWN_OFF.getOrDefault(d.getId(), net.minecraft.util.math.Vec3d.ZERO);
+        return drawnOffset(d.getId());
+    }
+
+    /** (nothing, for anyone who isn't one) */
+    static net.minecraft.util.math.Vec3d drawnOffset(int id) {
+        return DRAWN_OFF.getOrDefault(id, net.minecraft.util.math.Vec3d.ZERO);
     }
     private static final Identifier SKIN = Identifier.of("kata_core", "textures/entity/kata_bot.png"); // a karateka in a white gi (slim arms)
 
@@ -55,6 +60,12 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
             ms.pop();
             Rig.current = null;
         }
+    }
+
+    /** A player's size: where they're hit, held and lie is all worked out at that. */
+    @Override
+    protected void scale(Dummy d, net.minecraft.client.util.math.MatrixStack ms, float td) {
+        ms.scale(0.9375f, 0.9375f, 0.9375f);
     }
 
     /** Its name is on its health bar (see Nametags), not a second tag over it. */

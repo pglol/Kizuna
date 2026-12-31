@@ -404,10 +404,26 @@ public final class Ragdoll {
         }
     }
 
+    /** The solid it's lying on (a truck, say), and for how long since it last touched it. */
+    private net.pglol.kata.api.Solid under;
+    private float offIt;
+
+    /** Getting up on something that's going: it goes with it. */
+    private void ride(float dt) {
+        if (under == null || under instanceof net.minecraft.entity.Entity e && e.isRemoved()) return;
+        Vec3d g = under.going(pelvis()).multiply(20 * dt);
+        for (int i = 0; i < N; i++) {
+            x[i] += g.x; px[i] += g.x;
+            y[i] += g.y; py[i] += g.y;
+            z[i] += g.z; pz[i] += g.z;
+        }
+    }
+
     void step(World w, float dt) {
         age += dt;
         if (frozen) return; // a dead body that's come to rest: it lies exactly as it lies, for good
         if (getUp >= 0) {
+            ride(dt);
             getUp = Math.min(1, getUp + dt / (quickUp ? 0.38f : npc ? net.pglol.kata.Dummy.UP_TICKS[way] / 20f : combat ? 0.68f : GET_UP));
             return;
         }
@@ -495,14 +511,21 @@ public final class Ragdoll {
         whole();
         crash(w);
         flex(dt);
+        // (on something that's going, how fast it is over that)
+        if (under != null && (offIt += dt) > 0.25f) under = null;
         double speed = moved / N / (steps * h);
+        if (under != null) {
+            Vec3d g = under.going(pelvis());
+            speed = Math.max(0, speed - (Math.abs(g.x) + Math.abs(g.y) + Math.abs(g.z)) * 20);
+        }
         still = speed < 0.35 ? still + dt : 0;
         // In water the body floats up and lies there a while (about 3 s) before it comes round.
         boolean afloat = inWater();
         // Never up while it's still falling or flying: only lying on something (the floor, a roof it landed
         // on) counts as still, and the time limits only run once it's down on something (or after a long
         // while, whatever happened).
-        boolean lying = afloat || supported(w);
+        // (Hung over the side of a truck an NPC would never be lying on anything: there it's enough that it's come to rest.)
+        boolean lying = afloat || supported(w) || npc && under != null && still > 0 && age > 1.2f;
         if (lying && still > 0) lain += dt;
         else lain = 0;
         if (!lying) still = 0;
@@ -517,7 +540,7 @@ public final class Ragdoll {
         boolean settled = age > (combat ? 0.3f : MIN_TIME) && still > (combat ? stayDown : 0.12);
         boolean longDown = age > MAX_TIME && lain > 0; // (never up out of a roll that's still going)
         floated = afloat ? floated + dt : 0;
-        boolean ready = afloat ? (npc ? floated > 1.4f : wake && age > 1.0f) : (lying && (settled || longDown)) || age > 12;
+        boolean ready = afloat ? (npc ? floated > 1.4f : wake && age > 1.0f) : (lying && (settled || longDown)) || npc && under != null && age > 2.5f || age > 12; // (nor does one hang folded over a car's edge for long)
         if (comeRound || (!followsOwner && ready)) {
             getUp = 0;
             // Which way up it ended: chest towards the sky (on its back) or not.
@@ -1392,6 +1415,8 @@ public final class Ragdoll {
             Vec3d g = s.going(new Vec3d(x[i], y[i], z[i])).multiply(1 / 12.0); // (a tick's worth, to a step's)
             double vx = x[i] - px[i] - g.x, vy = y[i] - py[i] - g.y, vz = z[i] - pz[i] - g.z, vn = vx * nx + vy * ny + vz * nz, into = Math.max(0, -vn);
             if (into > 0) {
+                under = s;
+                offIt = 0;
                 if (into * 240 > bump) {
                     bump = into * 240;
                     bumpAt = new Vec3d(x[i], y[i], z[i]);
