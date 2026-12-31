@@ -90,6 +90,7 @@ def classpath():
 def client(name, fps=120, w=1280, h=720):
     g = LAB / name
     mods(INST / 'mods', g / 'mods', CLIENT_MODS)
+    if os.environ.get('LAB_REPLAY'): [copy(j, g / 'mods' / j.name) for j in (INST / 'mods').glob('replaymod*.jar')] # (LAB_REPLAY=1: Replay Mod too, to film or watch one)
     if not (g / 'config').exists(): shutil.copytree(INST / 'config', g / 'config')
     # The owner's own keys and options, but windowed, and running on when it isn't in front.
     put = {'fullscreen': 'false', 'pauseOnLostFocus': 'false', 'renderDistance': '8', 'maxFps': str(fps), 'guiScale': '2', 'chatVisibility': '1', 'enableVsync': 'false', 'graphicsMode': '1', 'renderClouds': '"false"', 'biomeBlendRadius': '0', 'mipmapLevels': '4', 'simulationDistance': '6', 'soundCategory_master': '0.0'}
@@ -101,9 +102,10 @@ def client(name, fps=120, w=1280, h=720):
     iris.write_text('enableShaders=false\n')
     n = str(g / 'natives')
     index = VER if (MC / 'assets' / 'indexes' / f'{VER}.json').exists() else '17'
-    args = [str(JAVA), '-Xmx4G', '-XX:+UseG1GC', '-DFabricMcEmu=net.minecraft.client.main.Main', f'-Djava.library.path={n}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={n}',
+    args = [str(JAVA), '-Dkata.stay=true', '-Xmx4G', '-XX:+UseG1GC', '-DFabricMcEmu=net.minecraft.client.main.Main', f'-Djava.library.path={n}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={n}',
         '-cp', os.pathsep.join(classpath()), 'net.fabricmc.loader.impl.launch.knot.KnotClient', '--username', name, '--version', VER, '--gameDir', str(g),
         '--assetsDir', str(MC / 'assets'), '--assetIndex', index, '--uuid', offline(name), '--accessToken', '0', '--userType', 'legacy', '--versionType', 'lab', '--quickPlayMultiplayer', f'127.0.0.1:{PORT}', '--width', str(w), '--height', str(h)]
+    if os.environ.get('LAB_REPLAY') == 'watch': i = args.index('--quickPlayMultiplayer'); del args[i:i + 2] # (LAB_REPLAY=watch: at the title, nobody's server joined)
     with open(g / 'client.log', 'w') as log:
         p = subprocess.Popen(args, cwd=g, stdout=log, stderr=subprocess.STDOUT)
         (g / 'pid').write_text(str(p.pid))

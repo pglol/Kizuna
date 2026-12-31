@@ -30,7 +30,7 @@ public final class LastStand {
             nextBeat = 0;
             return;
         }
-        long now = System.nanoTime();
+        long now = Clock.now();
         if (nextBeat == 0) nextBeat = now;
         if (second != 0 && now >= second) { // (the second, softer half of the beat)
             second = 0;
@@ -52,7 +52,7 @@ public final class LastStand {
         MinecraftClient mc = MinecraftClient.getInstance();
         float d = danger(mc);
         if (d <= 0) return;
-        float since = (System.nanoTime() - beatAt) / 1e9f;
+        float since = (Clock.now() - beatAt) / 1e9f;
         float pulse = (float) Math.exp(-since * 5);
         float strength = 0.25f + 0.45f * d + 0.3f * pulse * (0.5f + 0.5f * d);
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();

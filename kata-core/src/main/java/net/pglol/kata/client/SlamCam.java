@@ -26,7 +26,7 @@ final class SlamCam {
         float now = k();
         from = now * far;
         fromWide = now * wide;
-        at = System.nanoTime();
+        at = Clock.now();
         far = blocks;
         wide = open;
         out = rise;
@@ -50,7 +50,7 @@ final class SlamCam {
     }
 
     static void trail(int body, boolean afterSlam) {
-        FLYING.put(body, new long[] {System.nanoTime() + 1_600_000_000L, 0, afterSlam ? 1 : 0});
+        FLYING.put(body, new long[] {Clock.now() + 1_600_000_000L, 0, afterSlam ? 1 : 0});
         if (FLYING.size() > 32) FLYING.clear();
     }
 
@@ -72,7 +72,7 @@ final class SlamCam {
     /** How much of it there is now (0..1): out quick and easing, held, home without a corner to it. */
     private static float k() {
         if (at == 0) return 0;
-        float s = (System.nanoTime() - at) / 1e9f;
+        float s = (Clock.now() - at) / 1e9f;
         if (s < out) {
             float u = s / out;
             return 1 - (1 - u) * (1 - u) * (1 - u);
@@ -82,7 +82,7 @@ final class SlamCam {
     }
 
     private static float blend(float was, float now) {
-        float s = (System.nanoTime() - at) / 1e9f;
+        float s = (Clock.now() - at) / 1e9f;
         return at == 0 ? 0 : Math.max(now * k(), was * MathHelper.clamp(1 - s / 0.5f, 0, 1));
     }
 
@@ -98,7 +98,7 @@ final class SlamCam {
 
     static void tick(MinecraftClient mc) {
         if (mc.world == null) FLYING.clear();
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (var it = FLYING.entrySet().iterator(); it.hasNext(); ) {
             var en = it.next();
             long[] f = en.getValue();

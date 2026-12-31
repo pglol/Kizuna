@@ -40,7 +40,7 @@ public final class Afterimages {
     /** Remember how a body stands this frame (called as it's posed; a few dozen ms apart). */
     static void record(LivingEntity e, Pose pose, float td) {
         ArrayDeque<Snap> h = HISTORY.computeIfAbsent(e.getId(), k -> new ArrayDeque<>());
-        long now = System.nanoTime();
+        long now = Clock.now();
         if (!h.isEmpty() && now - h.peekLast().at < 25_000_000L) return;
         float body = net.minecraft.util.math.MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw);
         float head = net.minecraft.util.math.MathHelper.wrapDegrees(net.minecraft.util.math.MathHelper.lerpAngleDegrees(td, e.prevHeadYaw, e.headYaw) - body);
@@ -53,7 +53,7 @@ public final class Afterimages {
     private static Snap back(int id, float ago) {
         ArrayDeque<Snap> h = HISTORY.get(id);
         if (h == null || h.isEmpty()) return null;
-        long want = System.nanoTime() - (long) (ago * 1e9);
+        long want = Clock.now() - (long) (ago * 1e9);
         Snap best = h.peekFirst();
         for (Snap s : h) if (s.at <= want) best = s;
         return best;
@@ -61,7 +61,7 @@ public final class Afterimages {
 
     private static void add(int id, float ago, float life, int rgb, float alpha, float grow, Vec3d drift) {
         Snap s = back(id, ago);
-        if (s != null) GHOSTS.add(new Ghost(id, s, System.nanoTime(), life, rgb, alpha, grow, drift));
+        if (s != null) GHOSTS.add(new Ghost(id, s, Clock.now(), life, rgb, alpha, grow, drift));
         if (GHOSTS.size() > 64) GHOSTS.remove(0);
     }
 
@@ -104,14 +104,14 @@ public final class Afterimages {
 
     /** Stunned: grey ghosts pulse out of the body three times over a second. */
     public static void stun(int id) {
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (int i = 0; i < 3; i++) LATER.add(new long[] {id, now + i * 330_000_000L});
     }
 
     private static final List<long[]> LATER = new ArrayList<>();
 
     private static void pulses() {
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (Iterator<long[]> it = LATER.iterator(); it.hasNext(); ) {
             long[] l = it.next();
             if (now < l[1]) continue;
@@ -127,7 +127,7 @@ public final class Afterimages {
         if (GHOSTS.isEmpty()) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null) return;
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (Iterator<Ghost> it = GHOSTS.iterator(); it.hasNext(); ) {
             Ghost g = it.next();
             float age = (now - g.born) / 1e9f, u = age / g.life;

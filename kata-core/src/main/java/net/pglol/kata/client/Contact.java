@@ -42,14 +42,14 @@ public final class Contact {
 
     /** The pose a body was just drawn in (called last thing, once it's final). */
     public static void record(LivingEntity e, Pose out, float td) {
-        SHOWN.put(e.getId(), new Shown(out.copy(), e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw), e.getScale(), System.nanoTime()));
+        SHOWN.put(e.getId(), new Shown(out.copy(), e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw), e.getScale(), Clock.now()));
         if (SHOWN.size() > 256) SHOWN.clear();
     }
 
     /** A joint of someone's body (Ragdoll's joint numbers) where it was last drawn, or null. */
     public static Vec3d joint(int id, int j) {
         Shown s = SHOWN.get(id);
-        if (s == null || System.nanoTime() - s.at > 300_000_000L) return null;
+        if (s == null || Clock.now() - s.at > 300_000_000L) return null;
         Vector3f[] jj = Ragdoll.joints(s.pose);
         if (j < 0 || j >= jj.length) return null;
         float before = Animator.size;
@@ -79,7 +79,7 @@ public final class Contact {
         int pi = ((packed >> 1) & 0x1F) - 1;
         Path path = pi >= 0 && pi < Path.values().length ? Path.values()[pi] : Path.HOOK;
         int attacker = packed >>> 6;
-        long now = System.nanoTime();
+        long now = Clock.now();
         MEETS.put(defender, new Meet(attacker, (packed & 1) != 0, path, now, (int) ((now >> 20) & 0xFFFF)));
         if (attacker > 0) {
             STOPPED.put(attacker, now);
@@ -91,7 +91,7 @@ public final class Contact {
 
     /** A parry: the defender's hand slaps the strike aside, and the attacker's limb is flung wide. */
     static void parried(int defender, int attacker, boolean kick) {
-        long now = System.nanoTime();
+        long now = Clock.now();
         MEETS.put(defender, new Meet(attacker, false, kick ? Path.FRONT_KICK : Path.STRAIGHT, now, -1));
         if (attacker > 0) {
             STOPPED.put(attacker, now);
@@ -101,7 +101,7 @@ public final class Contact {
 
     /** A slip: the strike went past them. */
     static void evaded(int defender, int attacker) {
-        EVADES.put(defender, new long[] {attacker, System.nanoTime()});
+        EVADES.put(defender, new long[] {attacker, Clock.now()});
         if (EVADES.size() > 128) EVADES.clear();
     }
 
@@ -113,7 +113,7 @@ public final class Contact {
     static float stopK(int attacker, float k, boolean near) {
         Long t = STOPPED.get(attacker);
         if (t == null || k <= 0) return k;
-        float since = (System.nanoTime() - t) / 1e9f;
+        float since = (Clock.now() - t) / 1e9f;
         if (since > 0.6f) {
             STOPPED.remove(attacker);
             return k;
@@ -128,7 +128,7 @@ public final class Contact {
     static void apply(LivingEntity e, float td, Pose out) {
         Meet m = MEETS.get(e.getId());
         if (m == null) return;
-        float t = (System.nanoTime() - m.at) / 1e9f;
+        float t = (Clock.now() - m.at) / 1e9f;
         if (t > 0.5f) {
             MEETS.remove(e.getId());
             return;
@@ -188,7 +188,7 @@ public final class Contact {
         TRACKED.put(id, w);
         if (w <= 0.01f) return;
         // The same block, and the same one for the whole of this strike (seeded by who and when).
-        Meet fake = new Meet(from.getId(), tip.subtract(chest).dotProduct(rightV) > 0, mv.path(), System.nanoTime(), from.getId() * 31 + from.age / 25);
+        Meet fake = new Meet(from.getId(), tip.subtract(chest).dotProduct(rightV) > 0, mv.path(), Clock.now(), from.getId() * 31 + from.age / 25);
         meet(e, td, out, fake, w, 0.05f);
     }
 
@@ -341,7 +341,7 @@ public final class Contact {
         Long at = STOPPED.get(e.getId());
         int[] info = STOP_INFO.get(e.getId());
         if (at == null || info == null) return;
-        float t = (System.nanoTime() - at) / 1e9f;
+        float t = (Clock.now() - at) / 1e9f;
         if (t > 0.6f) return;
         boolean parry = info[1] == 1;
         float w = t < 0.05f ? 0 : t < 0.14f ? smooth((t - 0.05f) / 0.09f) : 1 - smooth((t - 0.14f) / (parry ? 0.42f : 0.3f));
@@ -377,7 +377,7 @@ public final class Contact {
     static void slip(LivingEntity e, float td, Pose out) {
         long[] ev = EVADES.get(e.getId());
         if (ev == null) return;
-        float t = (System.nanoTime() - ev[1]) / 1e9f;
+        float t = (Clock.now() - ev[1]) / 1e9f;
         if (t > 0.45f) {
             EVADES.remove(e.getId());
             return;
@@ -410,7 +410,7 @@ public final class Contact {
     /** Who's struck a block in the last moment (for the attacker's hit-stop). */
     static boolean justStopped(Entity e) {
         Long t = STOPPED.get(e.getId());
-        return t != null && System.nanoTime() - t < 70_000_000L;
+        return t != null && Clock.now() - t < 70_000_000L;
     }
 
     private static float smooth(float x) {

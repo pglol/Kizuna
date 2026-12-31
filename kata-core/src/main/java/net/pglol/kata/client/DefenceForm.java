@@ -77,7 +77,7 @@ final class DefenceForm {
             if (GUARDS.size() > 256) GUARDS.clear();
             GUARDS.put(id, g = new Guard());
         }
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = g.at == 0 ? 0 : Math.min(0.1f, (now - g.at) / 1e9f);
         g.at = now;
         g.w += ((up ? 1 : 0) - g.w) * (1 - (float) Math.exp(-dt * 18));

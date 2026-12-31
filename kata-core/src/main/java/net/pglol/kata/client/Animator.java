@@ -73,7 +73,7 @@ public final class Animator {
         final float[] off = new float[3], offVel = new float[3];
         final Pose shown = new Pose();
         Pose out = new Pose();
-        long last = System.nanoTime();
+        long last = Clock.now();
         boolean wasGround = true, first = true;
         /** The way the body faces a wall it's on, eased round from however it came at it (NaN: not on one). */
         float wallFace = Float.NaN;
@@ -130,6 +130,11 @@ public final class Animator {
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
+
+    static void forget() {
+        STATES.clear();
+        LAY.clear();
+    }
     private static final State PREVIEW = new State();
     /** The world frame being drawn (counted at the start of each). */
     static long frame;
@@ -203,7 +208,7 @@ public final class Animator {
         boolean previewing = Fight.previewing && p == MinecraftClient.getInstance().player;
         // (The deck's preview is a body of its own: on the springs of the one in the world, each pulled the other into its pose.)
         State s = previewing ? PREVIEW : STATES.computeIfAbsent(p.getId(), k -> new State());
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = MathHelper.clamp((now - s.last) / 1e9f, 0, 0.1f);
         // Posed once a frame: anyone else asking this frame (a strike's reach, a hand's touch, a hitbox)
         // gets the body exactly as it's drawn, and the layers' clocks only move once a frame.
@@ -245,7 +250,7 @@ public final class Animator {
             if (!s.ragdolled) {
                 s.ragdolled = true;
                 s.carried = null;
-                s.ragdollSince = System.nanoTime();
+                s.ragdollSince = Clock.now();
                 // Someone else's body: it starts still and goes where they go (follow, below).
                 // A fight's knockdown gets up quickly; someone else's, if they were just hit.
                 Ragdoll.nextCombat = local ? Parkour.takeCombatDown() : Fight.hitRecently(p);
@@ -260,16 +265,16 @@ public final class Animator {
                     Vec3d at = p.getLerpedPos(td);
                     // Dragged: their body hangs from the holder's hand (the pin): it isn't carried along too.
                     boolean draggedNow = Grip.isDragged(p.getId());
-                    boolean ahead = !draggedNow && r.ahead(at);
+                    boolean ahead = !draggedNow && !Clock.replaying() && r.ahead(at); // (in a replay there's nothing to guess at)
                     if (!draggedNow && !ahead) r.follow(at, s.carried, dt);
                     s.carried = at;
                     // Lying exactly as it does for them: pulled onto their game's own points.
                     short[] theirs = Ragdoll.heardFor(p.getId());
                     r.followsOwner = true;
                     if (theirs != null && !draggedNow && !ahead) {
-                        r.match(theirs, at, Math.min(1, dt * 12));
+                        r.match(theirs, at, Math.min(1, dt * (Clock.replaying() ? 30 : 12)));
                         if (theirs.length > Ragdoll.N * 3 && theirs[Ragdoll.N * 3] >= 0) r.upAs(theirs[Ragdoll.N * 3]); // theirs is getting up
-                    } else if (s.ragdollSince != 0 && System.nanoTime() - s.ragdollSince > 3_000_000_000L) r.followsOwner = false; // nothing heard: its own way
+                    } else if (s.ragdollSince != 0 && Clock.now() - s.ragdollSince > 3_000_000_000L) r.followsOwner = false; // nothing heard: its own way
                 }
                 Pose shown;
                 if (!r.resting()) shown = r.pose(p, p.getLerpedPos(td), by, td);
@@ -378,7 +383,7 @@ public final class Animator {
             // its facing until the head is turned past what a neck allows, then it's drawn round after it.
             // Moving or fighting, the body faces where you look.
             float mv = (float) Math.sqrt(s.fwd * s.fwd + s.side * s.side);
-            long nowN = System.nanoTime();
+            long nowN = Clock.now();
             if (Float.isNaN(s.stillFace) || mv > 0.4f || Fight.engagedOf(p) || !p.isOnGround()) {
                 // A full run: the body goes the way it's running (the keys, not the camera), turning
                 // through it as the run carves round; the head still looks where you look.
@@ -879,7 +884,7 @@ public final class Animator {
             if ((m & 2) != 0) dangle(out, Bone.RIGHT_LEG, Bone.RIGHT_SHIN, Fight.hurt(id, 1) * off, 1);
             if ((m & 1) != 0) dangle(out, Bone.LEFT_LEG, Bone.LEFT_SHIN, Fight.hurt(id, 0) * off, -1);
             // A broken arm still grips (it has to), but it shakes with the strain.
-            float tt = (System.nanoTime() % 6_283_000_000L) / 1e9f;
+            float tt = (Clock.now() % 6_283_000_000L) / 1e9f;
             if ((m & 8) != 0) add(out, Bone.RIGHT_FOREARM, Pose.PITCH, MathHelper.sin(tt * 41) * 2.5f * Fight.hurt(id, 3) * off);
             if ((m & 4) != 0) add(out, Bone.LEFT_FOREARM, Pose.PITCH, MathHelper.sin(tt * 37 + 1) * 2.5f * Fight.hurt(id, 2) * off);
         }
@@ -946,7 +951,7 @@ public final class Animator {
                     add(out, Bone.ROOT, Pose.ROLL, -side * 4 * st);
                     add(out, rBad ? Bone.RIGHT_LEG : Bone.LEFT_LEG, Pose.PITCH, -8 * st);
                     add(out, rBad ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, Pose.PITCH, 14 * st);
-                    add(out, Bone.CHEST, Pose.PITCH, 5 * st * (1 + 0.3f * MathHelper.sin((System.nanoTime() % 6_283_000_000L) / 1e9f * 2.2f)));
+                    add(out, Bone.CHEST, Pose.PITCH, 5 * st * (1 + 0.3f * MathHelper.sin((Clock.now() % 6_283_000_000L) / 1e9f * 2.2f)));
                 }
             } else {
                 float h = Math.max(hl, hr);

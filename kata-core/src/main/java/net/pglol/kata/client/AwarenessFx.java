@@ -29,7 +29,7 @@ public final class AwarenessFx {
         float level = (value & 0xFF) / 100f;
         boolean sees = (value & 1 << 8) != 0, alerted = (value & 1 << 9) != 0;
         if (level <= 0 && !sees) WATCHERS.remove(entity);
-        else WATCHERS.put(entity, new Watcher(level, sees, alerted, System.nanoTime()));
+        else WATCHERS.put(entity, new Watcher(level, sees, alerted, Clock.now()));
         if (WATCHERS.size() > 128) WATCHERS.clear();
     }
 
@@ -42,7 +42,7 @@ public final class AwarenessFx {
     /** How aware this watcher is of you (0 none), for its plate (see Nametags). */
     static float level(int id) {
         Watcher w = WATCHERS.get(id);
-        return w == null || System.nanoTime() - w.at > 1_500_000_000L ? 0 : w.level;
+        return w == null || Clock.now() - w.at > 1_500_000_000L ? 0 : w.level;
     }
 
     static boolean alerted(int id) {
@@ -64,7 +64,7 @@ public final class AwarenessFx {
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Camera cam) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || WATCHERS.isEmpty()) return;
-        long now = System.nanoTime();
+        long now = Clock.now();
         WATCHERS.values().removeIf(w -> now - w.at > 1_500_000_000L);
         float td = mc.getRenderTickCounter().getTickDelta(true);
         Vec3d eye = cam.getPos();
@@ -100,7 +100,7 @@ public final class AwarenessFx {
         }
         String t = seeing == 0 ? "HIDDEN" : alert ? "DISCOVERED" : "SEEN  ·  " + seeing;
         int col = seeing == 0 ? 0xFF9AB8D8 : alert ? 0xFFE04A3A : 0xFFF2C14E;
-        float pulse = seeing > 0 ? (float) (0.8 + 0.2 * Math.sin(System.nanoTime() / 1.5e8)) : 1f;
+        float pulse = seeing > 0 ? (float) (0.8 + 0.2 * Math.sin(Clock.now() / 1.5e8)) : 1f;
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
         TextRenderer tr = mc.textRenderer;
         String e = "◉";

@@ -26,7 +26,7 @@ public final class Marker {
         ms.push();
         ms.translate(-cam.x, -cam.y, -cam.z);
         VertexConsumer lines = ctx.consumers().getBuffer(RenderLayer.getLines());
-        float pulse = 0.65f + 0.35f * (float) Math.sin(System.nanoTime() / 2.5e8);
+        float pulse = 0.65f + 0.35f * (float) Math.sin(Clock.now() / 2.5e8);
         float r = Parkour.markerReady ? 0.35f : 1f, g = 1f, b = Parkour.markerReady ? 0.5f : 1f, a = Parkour.markerReady ? 0.95f : 0.55f * pulse + 0.2f;
         // A bracket at each hand's spot (they slide in from ends and corners, so they're always on stone).
         Vec3d[] hands = Parkour.markerHands;

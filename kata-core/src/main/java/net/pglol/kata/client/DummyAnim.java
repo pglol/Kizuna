@@ -36,7 +36,7 @@ public final class DummyAnim {
         private long turnedAt;
 
         float bank(float yaw) {
-            long t = System.nanoTime();
+            long t = Clock.now();
             float dt = turnedAt == 0 ? 1 : (t - turnedAt) / 1e9f;
             turnedAt = t;
             if (dt > 0.3f || Float.isNaN(facing)) facing = yaw;
@@ -50,7 +50,7 @@ public final class DummyAnim {
 
         /** How fast it's really going (blocks a second), evened out: it's told where it is in steps. */
         float going(Dummy d) {
-            long t = System.nanoTime();
+            long t = Clock.now();
             float now = (float) Math.hypot(d.getX() - d.prevX, d.getZ() - d.prevZ) * 20, dt = goingAt == 0 ? 1 : (t - goingAt) / 1e9f;
             goingAt = t;
             return going += (now - going) * Math.min(1, dt * 12);
@@ -90,12 +90,13 @@ public final class DummyAnim {
         for (int i = 0; i < n; i++) at[i] = p[i] / 256.0 + (i % 3 == 0 ? c.ax() : i % 3 == 1 ? c.ay() : c.az());
         if (TOLD.size() > 128) TOLD.clear();
         var q = TOLD.computeIfAbsent(c.dead(), k -> new java.util.ArrayDeque<>());
-        q.addLast(new Told(System.nanoTime(), p[n + 1], p[n + 2] / 1000f, p[n], at));
+        q.addLast(new Told(Clock.now(), p[n + 1], p[n + 2] / 1000f, p[n], at));
         while (q.size() > 24) q.removeFirst();
     }
 
     /** This game works out its fall (the one who sent it flying does; anyone, if they've gone). */
     static boolean mine(Dummy d) {
+        if (Clock.replaying()) return false; // (it's all happened)
         var me = net.minecraft.client.MinecraftClient.getInstance().player;
         return me != null && (d.fallOf() == me.getId() || d.getWorld().getEntityById(d.fallOf()) == null);
     }
@@ -110,7 +111,8 @@ public final class DummyAnim {
     /** How fast to run someone else's fall here: a touch slow at first, until there's word of it to go by, then level with that. */
     private static float pace(State s, Told t, long now) {
         if (t == null) return s.flight < 0.4f ? 0.75f : 1;
-        float there = t.flight + Math.min(0.25f, (now - t.at) / 1e9f) - BEHIND;
+        // (a replay hands its words out a frame's worth at a time: further behind, or it runs out of them every other frame)
+        float there = t.flight + Math.min(0.25f, (now - t.at) / 1e9f) - (Clock.replaying() ? 0.13f : BEHIND);
         return MathHelper.clamp(1 + (there - s.flight) * 8, 0.4f, 2);
     }
 
@@ -161,7 +163,7 @@ public final class DummyAnim {
             return;
         }
         if (mc.isPaused()) return;
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (net.minecraft.entity.Entity e : mc.world.getEntities()) {
             if (!(e instanceof Dummy d) || !d.isAlive() || d.down() <= 0 || !mine(d)) continue;
             State s = STATES.get(d.getId());
@@ -185,6 +187,11 @@ public final class DummyAnim {
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
+
+    static void forget() {
+        STATES.clear();
+        TOLD.clear();
+    }
 
     /** Where their feet would be if they were stood where their body is (limp, or on its way up); null: they're on them. */
     static Vec3d lyingAt(Dummy d, float td) {
@@ -269,7 +276,7 @@ public final class DummyAnim {
         if (Corpses.is(d.getId())) return Corpses.pose(d, td); // a body left by a death: only its ragdoll
         State s = STATES.computeIfAbsent(d.getId(), k -> new State());
         if (STATES.size() > 128) STATES.clear();
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = s.last == 0 ? 0 : MathHelper.clamp((now - s.last) / 1e9f, 0, 0.1f);
         // Out of this player's sight for a while: what's shown now is how it is now, never the fall from where it was left.
         boolean unseen = now - s.last > 250_000_000L, away = unseen && !mine(d);
@@ -361,6 +368,9 @@ public final class DummyAnim {
                 r.step(d.getWorld(), step);
                 if (mine) r.followsOwner = false;
                 else if (word != null) playBack(d, s, r, word, dt, now);
+                // (a recording from before it held your own word on a fall: the server had them where their body was all the
+                // way, so along that it goes, the limbs its own)
+                else if (Clock.replaying() && !held) r.along(d.getLerpedPos(td).add(0, 0.7, 0), step);
                 // Flung into a wall (in the first couple of seconds of the flight): stopped dead against it,
                 // a wall right there the way it was going. The server's told; it sticks it there.
                 Vec3d pel = r.pelvis();
@@ -570,7 +580,7 @@ public final class DummyAnim {
     private static boolean running(Dummy d, State s) {
         boolean now = d.isSprinting() && Math.hypot(d.getX() - d.prevX, d.getZ() - d.prevZ) > 0.2;
         if (s == null) return now;
-        long t = System.nanoTime();
+        long t = Clock.now();
         if (now) s.ranAt = t;
         return s.ranAt != 0 && t - s.ranAt < 220_000_000L;
     }
@@ -580,7 +590,7 @@ public final class DummyAnim {
         State st = STATES.get(d.getId());
         if (d.splatted() > 0 && st != null && st.splatSince != 0 && !st.ragdoll) {
             st.sit += ((d.isOnGround() ? 1 : 0) - st.sit) * 0.05f;
-            return Animator.splatShape((System.nanoTime() - st.splatSince) / 1e9f, st.sit * st.sit * (3 - 2 * st.sit));
+            return Animator.splatShape((Clock.now() - st.splatSince) / 1e9f, st.sit * st.sit * (3 - 2 * st.sit));
         }
         // Hands up whenever it's in a fight (anyone it's after, seen from any distance), or it's seen someone square up to
         // it (the server's word, the same on every screen: see Awareness); otherwise at ease, whoever else is near.

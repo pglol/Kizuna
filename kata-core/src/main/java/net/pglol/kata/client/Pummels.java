@@ -24,7 +24,7 @@ final class Pummels {
         long began;
 
         float s() {
-            return (System.nanoTime() - began) / 1e9f;
+            return (Clock.now() - began) / 1e9f;
         }
     }
 
@@ -40,7 +40,7 @@ final class Pummels {
         s.which = m.which();
         s.at = new Vec3d(m.x(), m.y(), m.z());
         s.yaw = m.yaw();
-        s.began = System.nanoTime();
+        s.began = Clock.now();
         SCENES.add(s);
     }
 
@@ -132,10 +132,10 @@ final class Pummels {
     /** A left click: taken if there's someone down to go onto (or already on them). */
     static boolean click(ClientPlayerEntity p) {
         if (local()) return true;
-        if (!Fight.fists(p) || (System.nanoTime() - askedAt) / 1e9 < 0.25) return false;
+        if (!Fight.fists(p) || (Clock.now() - askedAt) / 1e9 < 0.25) return false;
         LivingEntity t = near(p);
         if (t == null) return false;
-        askedAt = System.nanoTime();
+        askedAt = Clock.now();
         Fight.send(KataNet.PUMMEL, t.getId(), 0);
         return true;
     }

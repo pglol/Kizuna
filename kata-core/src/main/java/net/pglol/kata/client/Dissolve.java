@@ -43,7 +43,7 @@ public final class Dissolve {
         final float[] sz;              // its edge (the face's pixels are what size they are on the model)
         final float[] seed;
         final boolean arriving;
-        final long born = System.nanoTime();
+        final long born = Clock.now();
         final float length;
         final int entity;              // hidden while this plays (-1 none)
         final float px;
@@ -67,7 +67,7 @@ public final class Dissolve {
         }
 
         float age() {
-            return (System.nanoTime() - born) / 1e9f;
+            return (Clock.now() - born) / 1e9f;
         }
 
         /** When every pixel is home (an arrival: the body shows from then). */
@@ -87,6 +87,7 @@ public final class Dissolve {
     public static boolean hiding(LivingEntity e) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || Corpses.is(e.getId())) return hiding(e.getId());
+        if (Clock.cut()) return false;
         if (e == mc.player && self != mc.player) return true;
         if (e != mc.player && !LAST_AT.containsKey(e.getId()) && e.age < 10 && e.isAlive() && e.squaredDistanceTo(mc.player) < 40 * 40) return true;
         return hiding(e.getId());
@@ -289,7 +290,7 @@ public final class Dissolve {
         if (CLOUDS.isEmpty()) return;
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucent(white()));
         MatrixStack.Entry m = ms.peek();
-        float time = System.nanoTime() / 1e9f;
+        float time = Clock.now() / 1e9f;
         for (Iterator<Cloud> it = CLOUDS.iterator(); it.hasNext(); ) {
             Cloud c = it.next();
             float age = c.age();
@@ -386,7 +387,12 @@ public final class Dissolve {
 
     /** Coming together after joining or respawning: held where you stand (see tick). */
     public static boolean selfForming() {
-        return selfUntil != 0 && System.nanoTime() < selfUntil;
+        return selfUntil != 0 && Clock.now() < selfUntil;
+    }
+
+    static void forget() {
+        CLOUDS.clear();
+        LAST_AT.clear();
     }
 
     /** Every tick: a body appearing close by (joined, respawned, a fighter set down) comes together out of ash;
@@ -398,7 +404,8 @@ public final class Dissolve {
             self = null;
             return;
         }
-        if (self != mc.player) { // joined, or back from a death (a new body)
+        if (Clock.replaying()) selfUntil = 0; // (the one watching has no body)
+        else if (self != mc.player) { // joined, or back from a death (a new body)
             // (Its skin first: the ash is made of it. A moment at most; then whatever's there.)
             // (The skin's fetch finished, its texture uploaded and readable: not Steve standing in for it.)
             var fetch = mc.getSkinProvider().fetchSkinTextures(mc.player.getGameProfile());
@@ -410,7 +417,7 @@ public final class Dissolve {
                 arrive(mc.player, 1.6f);
                 // You see yourself come together: the camera round in front for it, and you stay where you are
                 // till you're whole (no walking off ahead of your own ash).
-                selfUntil = System.nanoTime() + (long) (1.6f * 0.75f * 1.42f * 1e9) + 250_000_000L;
+                selfUntil = Clock.now() + (long) (1.6f * 0.75f * 1.42f * 1e9) + 250_000_000L;
                 selfAt = mc.player.getPos();
                 if (mc.options.getPerspective() == net.minecraft.client.option.Perspective.FIRST_PERSON) {
                     viewBefore = net.minecraft.client.option.Perspective.FIRST_PERSON;
@@ -419,7 +426,7 @@ public final class Dissolve {
             }
         }
         if (selfUntil != 0) {
-            if (System.nanoTime() < selfUntil && selfAt != null) {
+            if (Clock.now() < selfUntil && selfAt != null) {
                 mc.player.setPosition(selfAt.x, mc.player.getY(), selfAt.z);
                 mc.player.prevX = mc.player.lastRenderX = selfAt.x;
                 mc.player.prevZ = mc.player.lastRenderZ = selfAt.z;
@@ -441,10 +448,10 @@ public final class Dissolve {
             if (!p.isAlive() || p.isSpectator() || p == mc.player && was == null) continue;
             if (was == null) {
                 // New here and close by (one walking in from out of sight comes in at the edge of it, far off).
-                if (p.age < 10 && p.squaredDistanceTo(mc.player) < 40 * 40) arrive(p, 1.4f);
+                if (p.age < 10 && !Clock.cut() && p.squaredDistanceTo(mc.player) < 40 * 40) arrive(p, 1.4f);
                 continue;
             }
-            if (was.squaredDistanceTo(at) > 8 * 8 && !p.hasVehicle()) {
+            if (was.squaredDistanceTo(at) > 8 * 8 && !p.hasVehicle() && !Clock.cut()) {
                 depart(p, 1, 1.2f, was.subtract(at));
                 arrive(p, 1.1f);
             }
@@ -452,7 +459,7 @@ public final class Dissolve {
         LAST_AT.keySet().retainAll(seen);
         // Smoke: every flake that's burning trails it, from where it is now in its flight; the thick of it low
         // where the body's coming apart, thinning as it rises.
-        float time = System.nanoTime() / 1e9f;
+        float time = Clock.now() / 1e9f;
         for (Cloud c : CLOUDS) {
             float wave = MathHelper.clamp(c.age() / (c.length * 0.75f), 0, 1.2f);
             Vec3d d = c.anchor != null ? c.anchor.getPos().subtract(c.from) : Vec3d.ZERO;

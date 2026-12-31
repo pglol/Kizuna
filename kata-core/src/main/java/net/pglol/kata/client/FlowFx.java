@@ -44,7 +44,7 @@ final class FlowFx {
             else FLOWS.put(entity, a);
             if (me && a > was) {
                 Move.stamina = Math.min(1, Move.stamina + 0.03f * (a - was));
-                bumpAt = System.nanoTime();
+                bumpAt = Clock.now();
                 if (a == Flow.FULL) Hud.pop("BREAKER READY", 0xFF000000 | GOLD);
             }
             return true;
@@ -53,7 +53,7 @@ final class FlowFx {
         if (kind == KataNet.TURN) {
             if (me) {
                 Move.stamina = 1;
-                turnAt = System.nanoTime();
+                turnAt = Clock.now();
                 Hud.pop("TURNABOUT", 0xFF000000 | GOLD);
             }
             burst(mc, e, e.getPos(), PALE, 26, 6.5f);
@@ -124,7 +124,7 @@ final class FlowFx {
     /** Eight marks under the crosshair, lit as it builds; all gold when the breaker's there. */
     static void hud(DrawContext c) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = last == 0 ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, 0.1f);
         last = now;
         int n = mc.player == null ? 0 : of(mc.player.getId());

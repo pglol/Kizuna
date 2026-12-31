@@ -32,7 +32,7 @@ final class HeadTurn {
     /** The pose about to be drawn (over a body facing bodyYaw). limp: lying, its head the body's to throw about. */
     static void ease(LivingEntity p, float td, float bodyYaw, Pose out, boolean limp) {
         if (LAST.size() > 256) LAST.clear();
-        long now = System.nanoTime();
+        long now = Clock.now();
         Last l = LAST.get(p.getId());
         if (l == null) {
             if (!limp) return; // (never been down: nothing to come back from)

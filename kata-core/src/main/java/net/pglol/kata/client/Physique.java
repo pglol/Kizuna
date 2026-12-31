@@ -231,7 +231,7 @@ public final class Physique {
     /** The pose with the body's weight in it. Called once a frame per body, after every other layer but the last. */
     public static void apply(LivingEntity e, float td, Pose out) {
         Body s = of(e.getId());
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = s.at == 0 ? 0 : (now - s.at) / 1e9f;
         s.at = now;
         // Not drawn for a while (out of sight, or a hit-stop held it): pick up from rest, no lurch.

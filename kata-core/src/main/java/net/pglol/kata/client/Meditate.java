@@ -44,7 +44,7 @@ public final class Meditate {
 
     static void open(PlayerEntity p) {
         local = true;
-        openedAt = System.nanoTime();
+        openedAt = Clock.now();
         STATE.putIfAbsent(p.getId(), 1);
     }
 
@@ -71,7 +71,7 @@ public final class Meditate {
         WEIGHT.put(p.getId(), w);
         if (WEIGHT.size() > 256) WEIGHT.clear();
         float e = w * w * (3 - 2 * w);
-        float t = (System.nanoTime() % 62_831_853_000L) / 1e9f;
+        float t = (Clock.now() % 62_831_853_000L) / 1e9f;
         float breath = MathHelper.sin(t * 1.4f);
         Pose l = out.copy();
         // Cross-legged: thighs out forward and wide, shins folded in under the other knee.
@@ -128,7 +128,7 @@ public final class Meditate {
         }
         float e = camW * camW * (3 - 2 * camW);
         float side = KataCam.shoulderSign();
-        float secs = (System.nanoTime() - openedAt) / 1e9f;
+        float secs = (Clock.now() - openedAt) / 1e9f;
         float yr = was.yaw() * MathHelper.RADIANS_PER_DEGREE;
         Vec3d right = new Vec3d(-MathHelper.cos(yr), 0, -MathHelper.sin(yr));
         Vec3d back = Vec3d.fromPolar(0, was.yaw()).multiply(-1);

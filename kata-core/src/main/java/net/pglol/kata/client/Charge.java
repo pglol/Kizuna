@@ -58,7 +58,7 @@ public final class Charge {
     }
 
     private static float secs(long t) {
-        return t == 0 ? 99 : (System.nanoTime() - t) / 1e9f;
+        return t == 0 ? 99 : (Clock.now() - t) / 1e9f;
     }
 
     private static float power(float held) {
@@ -87,7 +87,7 @@ public final class Charge {
         if (!p.isOnGround() || busy(p) || p.isTouchingWater() || p.isInLava() || p.isClimbing()) return false;
         // Something in front to go up: at once, as ever.
         if (p.input.movementForward > 0.1f && faced(p, 1.7)) return false;
-        since = System.nanoTime();
+        since = Clock.now();
         full = false;
         tell(KataNet.COIL, 1);
         Seen s = seen(p.getId());
@@ -161,7 +161,7 @@ public final class Charge {
     private static void go(ClientPlayerEntity p, float with) {
         since = 0;
         power = with;
-        firedAt = System.nanoTime();
+        firedAt = Clock.now();
         jumped = true;
         from = p.getY();
         sprung = with > 0.25f;
@@ -198,10 +198,10 @@ public final class Charge {
     /** Someone else's. */
     static void remote(int id, int what, int much) {
         Seen s = seen(id);
-        if (what == KataNet.COIL) s.since = much > 0 ? System.nanoTime() : 0;
+        if (what == KataNet.COIL) s.since = much > 0 ? Clock.now() : 0;
         else {
             s.since = 0;
-            s.went = System.nanoTime();
+            s.went = Clock.now();
             s.power = much / 60f;
             var w = MinecraftClient.getInstance().world;
             if (w != null && w.getEntityById(id) instanceof PlayerEntity p) show(p, s.power);
@@ -212,7 +212,7 @@ public final class Charge {
     public static float coil(PlayerEntity p) {
         Seen s = SEEN.get(p.getId());
         if (s == null) return 0;
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = Math.min(0.1f, (now - s.at) / 1e9f), want = s.since == 0 || secs(s.since) > 20 ? 0 : 0.35f * MoveForm.ease(secs(s.since) / 0.12f) * Math.min(1, secs(s.since) / 0.12f) + 0.65f * power(secs(s.since));
         s.at = now;
         s.coil += (want - s.coil) * Math.min(1, dt * (want > s.coil ? 22 : 30));
@@ -225,7 +225,7 @@ public final class Charge {
     static void pose(PlayerEntity p, Pose o, float speed, boolean right, boolean plain) {
         float c = coil(p);
         if (c > 0.01f && plain) {
-            float still = 1 - MathHelper.clamp((speed - 0.8f) / 2.5f, 0, 1), shake = c > 0.97f ? MathHelper.sin(System.nanoTime() / 1e9f * 55) * 0.8f : 0;
+            float still = 1 - MathHelper.clamp((speed - 0.8f) / 2.5f, 0, 1), shake = c > 0.97f ? MathHelper.sin(Clock.now() / 1e9f * 55) * 0.8f : 0;
             // Down into it over the feet: the back flat, the arms drawn back behind, eyes up on where it's going.
             to(o, Bone.CHEST, 34 + 6 * still + shake, 0, 0, c);
             to(o, Bone.HEAD, -20 - 8 * still, 0, 0, c * 0.8f);

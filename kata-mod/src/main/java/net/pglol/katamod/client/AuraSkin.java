@@ -189,7 +189,7 @@ final class AuraSkin {
 
     static void sound(Pixels px, Lit l, List<Hitbox.Box> body, Vec3d at, Vec3d heart, int c, double t, double tall, double big) {
         l.kind = Spirit.KOTODAMA;
-        double g = px.g, felt = Aura.felt(l, Spirit.KOTODAMA), since = (System.nanoTime() - l.noteAt) / 1e9;
+        double g = px.g, felt = Aura.felt(l, Spirit.KOTODAMA), since = (net.pglol.kata.client.Clock.now() - l.noteAt) / 1e9;
         int hot = hot(c), light = light(c), full = BODY[c];
         for (int n = 0; n < body.size(); n++) {
             Hitbox.Box o = body.get(n);

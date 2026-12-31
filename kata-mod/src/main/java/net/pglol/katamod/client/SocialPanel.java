@@ -55,7 +55,7 @@ public final class SocialPanel implements MeditationScreen.Tab {
     // ---- the launcher's mirror ----
 
     private static void read() {
-        long now = System.currentTimeMillis();
+        long now = net.pglol.kata.client.Clock.millis();
         if (now - readAt < 500) return;
         readAt = now;
         Path f = DIR.resolve("party.json");
@@ -118,11 +118,11 @@ public final class SocialPanel implements MeditationScreen.Tab {
         if (!linked || !connected) {
             notice = !linked ? "Start Kata from the launcher" : "The launcher can't reach friends";
             noticeSub = "for friends and parties";
-            noticeAt = System.nanoTime();
+            noticeAt = net.pglol.kata.client.Clock.now();
         } else if (t.equals("add") && name != null) {
             notice = "Request sent to " + name;
             noticeSub = "they'll be asked in game";
-            noticeAt = System.nanoTime();
+            noticeAt = net.pglol.kata.client.Clock.now();
         }
         try {
             Files.createDirectories(DIR);
@@ -130,14 +130,14 @@ public final class SocialPanel implements MeditationScreen.Tab {
             o.addProperty("t", t);
             if (name != null) o.addProperty(key, name);
             Files.writeString(DIR.resolve("party-actions.jsonl"), o + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-            if (name != null) SENT.put(t + ":" + name.toLowerCase(), System.currentTimeMillis());
+            if (name != null) SENT.put(t + ":" + name.toLowerCase(), net.pglol.kata.client.Clock.millis());
         } catch (Exception ignored) {
         }
     }
 
     private static boolean sent(String t, String name) {
         Long at = SENT.get(t + ":" + name.toLowerCase());
-        return at != null && System.currentTimeMillis() - at < 8000;
+        return at != null && net.pglol.kata.client.Clock.millis() - at < 8000;
     }
 
     // ---- drawing ----
@@ -269,7 +269,7 @@ public final class SocialPanel implements MeditationScreen.Tab {
 
     static void hud(DrawContext c) {
         if (notice.isEmpty()) return; // (requests and invites are Prompts now; this is just "sent")
-        float s = (System.nanoTime() - noticeAt) / 1e9f;
+        float s = (net.pglol.kata.client.Clock.now() - noticeAt) / 1e9f;
         if (s > 6) {
             notice = "";
             return;

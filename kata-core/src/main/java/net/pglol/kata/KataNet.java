@@ -48,6 +48,37 @@ public final class KataNet {
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /**
+     * Server -> the one who did it: what everyone round them was just told of them. Their own game takes no notice (it
+     * did it first); it's for a recording of what they saw, which holds only what the server sends, and would
+     * otherwise have everyone in it but them. Played back in a replay, it's as if one of the others had heard it.
+     */
+    public record Echo(CustomPayload of) implements CustomPayload {
+        public static final Id<Echo> ID = new Id<>(Identifier.of(KataCore.ID, "echo"));
+        public static final PacketCodec<RegistryByteBuf, Echo> CODEC = PacketCodec.of((v, b) -> {
+            switch (v.of) {
+                case FightOf f -> { b.writeByte(0); FightOf.CODEC.encode(b, f); }
+                case ActOf a -> { b.writeByte(1); ActOf.CODEC.encode(b, a); }
+                case RagOf r -> { b.writeByte(2); RagOf.CODEC.encode(b, r); }
+                case SwingOf s -> { b.writeByte(3); SwingOf.CODEC.encode(b, s); }
+                case Corpse c -> { b.writeByte(4); Corpse.CODEC.encode(b, c); }
+                default -> throw new IllegalArgumentException("Nothing that's echoed: " + v.of);
+            }
+        }, b -> new Echo(switch (b.readByte()) {
+            case 0 -> FightOf.CODEC.decode(b);
+            case 1 -> ActOf.CODEC.decode(b);
+            case 2 -> RagOf.CODEC.decode(b);
+            case 3 -> SwingOf.CODEC.decode(b);
+            default -> Corpse.CODEC.decode(b);
+        }));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
+    /** See Echo. */
+    static void echo(ServerPlayerEntity p, CustomPayload of) {
+        if (ServerPlayNetworking.canSend(p, Echo.ID)) ServerPlayNetworking.send(p, new Echo(of));
+    }
+
     /** Server -> client: that player's parkour move changed. */
     public record ActOf(int entity, int mode, int side) implements CustomPayload {
         public static final Id<ActOf> ID = new Id<>(Identifier.of(KataCore.ID, "act_of"));
@@ -345,6 +376,7 @@ public final class KataNet {
         PayloadTypeRegistry.playS2C().register(ActOf.ID, ActOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Fight.ID, Fight.CODEC);
         PayloadTypeRegistry.playS2C().register(FightOf.ID, FightOf.CODEC);
+        PayloadTypeRegistry.playS2C().register(Echo.ID, Echo.CODEC);
         PayloadTypeRegistry.playC2S().register(Swing.ID, Swing.CODEC);
         PayloadTypeRegistry.playS2C().register(SwingOf.ID, SwingOf.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Swing.ID, (payload, ctx) -> {
@@ -352,6 +384,7 @@ public final class KataNet {
             if (!Float.isFinite(payload.held()) || payload.held() < 0 || payload.held() > 64 || payload.top().getSquaredDistance(p.getPos()) > 64 * 64) return;
             for (ServerPlayerEntity other : PlayerLookup.tracking(p))
                 if (other != p && ServerPlayNetworking.canSend(other, SwingOf.ID)) ServerPlayNetworking.send(other, new SwingOf(p.getId(), payload.top(), payload.held()));
+            echo(p, new SwingOf(p.getId(), payload.top(), payload.held()));
         });
         PayloadTypeRegistry.playS2C().register(FinishOf.ID, FinishOf.CODEC);
         PayloadTypeRegistry.playS2C().register(PummelOf.ID, PummelOf.CODEC);
@@ -375,6 +408,7 @@ public final class KataNet {
                 down.settleAt(new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points()[45], payload.points()[46]);
             }
             if (Math.abs(payload.ax() - p.getX()) > 96 || Math.abs(payload.az() - p.getZ()) > 96) return;
+            echo(p, payload);
             for (ServerPlayerEntity other : p.getServerWorld().getPlayers()) {
                 if (other != p && other.squaredDistanceTo(p) < 96 * 96 && ServerPlayNetworking.canSend(other, Corpse.ID)) ServerPlayNetworking.send(other, payload);
             }
@@ -388,6 +422,7 @@ public final class KataNet {
             short[] pts = payload.points();
             if (pts.length < 46 || pts[45] < 0 || pts[45] % 2000 < 150) Fighting.ragged(p);
             Fighting.lies(p, p.getPos(), pts);
+            echo(p, new RagOf(p.getId(), pts));
             for (ServerPlayerEntity other : PlayerLookup.tracking(p)) {
                 if (other != p && ServerPlayNetworking.canSend(other, RagOf.ID)) ServerPlayNetworking.send(other, new RagOf(p.getId(), payload.points()));
             }
@@ -451,6 +486,7 @@ public final class KataNet {
             if (payload.mode() == COIL || payload.mode() == SPRING) {
                 ActOf of = new ActOf(p.getId(), payload.mode(), Math.max(0, Math.min(60, payload.side())));
                 for (ServerPlayerEntity other : PlayerLookup.tracking(p)) if (other != p && ServerPlayNetworking.canSend(other, ActOf.ID)) ServerPlayNetworking.send(other, of);
+                echo(p, of);
                 return;
             }
             int mode = Math.max(0, Math.min(23, payload.mode())), side = Math.max(-1, Math.min(63, payload.side())); // (a landing: kind | way << 2 | held 16 | burst 32; a climb over a wall is 5)
@@ -464,6 +500,7 @@ public final class KataNet {
             for (ServerPlayerEntity other : PlayerLookup.tracking(p)) {
                 if (other != p && ServerPlayNetworking.canSend(other, ActOf.ID)) ServerPlayNetworking.send(other, new ActOf(p.getId(), mode, side));
             }
+            echo(p, new ActOf(p.getId(), mode, side));
         });
     }
 }

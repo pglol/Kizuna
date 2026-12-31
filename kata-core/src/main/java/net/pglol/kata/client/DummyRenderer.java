@@ -39,7 +39,7 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
         // is placed in the world itself), are left exact.
         net.minecraft.util.math.Vec3d at = d.getLerpedPos(td);
         net.minecraft.util.math.Vec3d shown = SHOWN.get(d.getId());
-        long now = System.nanoTime();
+        long now = Clock.now();
         Long last = LAST.get(d.getId());
         float dt = last == null ? 0 : Math.min(0.1f, (now - last) / 1e9f);
         LAST.put(d.getId(), now);

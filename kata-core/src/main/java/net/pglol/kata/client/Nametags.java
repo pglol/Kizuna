@@ -32,7 +32,7 @@ public final class Nametags {
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Camera cam) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || mc.player == null || mc.options.hudHidden) return;
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = last == 0 ? 0 : Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         float td = mc.getRenderTickCounter().getTickDelta(true);
@@ -92,8 +92,8 @@ public final class Nametags {
             double d0 = feet.add(0, e.getHeight(), 0).distanceTo(eye);
             // Need to know: the bar while they're fighting (you or anyone), or were hurt in the last few
             // seconds; just the name when you look right at them close by; otherwise nothing over them.
-            if (e.hurtTime > 0) HURT_AT.put(e.getId(), System.currentTimeMillis());
-            boolean hurtLately = System.currentTimeMillis() - HURT_AT.getOrDefault(e.getId(), 0L) < 6000;
+            if (e.hurtTime > 0) HURT_AT.put(e.getId(), Clock.millis());
+            boolean hurtLately = Clock.millis() - HURT_AT.getOrDefault(e.getId(), 0L) < 6000;
             boolean bar = !e.isInvisible() && d0 < 28 && (e.inFight() || hurtLately || up >= 0);
             float aware = AwarenessFx.level(e.getId());
             boolean lookedAt = (mc.targetedEntity == e && d0 < 10) || (aware > 0.05f && d0 < 24);
@@ -158,7 +158,7 @@ public final class Nametags {
     private static void threat(MatrixStack ms, VertexConsumerProvider vcp, TextRenderer tr, Fight.Threat t, float x0, float x1, float a) {
         if (t == null) return;
         boolean now = t.left() <= Sense.WINDOW;
-        float flash = now ? 0.55f + 0.45f * MathHelper.sin(System.nanoTime() / 1e9f * 28) : 1;
+        float flash = now ? 0.55f + 0.45f * MathHelper.sin(Clock.now() / 1e9f * 28) : 1;
         int col = t.heavy() ? 0xFF463C : 0xFFC83C;
         float al = Math.max(0.6f, a) * flash;
         Matrix4f m = ms.peek().getPositionMatrix();

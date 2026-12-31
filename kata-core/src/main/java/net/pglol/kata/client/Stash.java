@@ -78,7 +78,7 @@ public final class Stash {
         var p = MinecraftClient.getInstance().player;
         if (p == null) return ItemStack.EMPTY;
         ItemStack real = KitClient.get(p, addr);
-        if (pend != null && System.nanoTime() - pend.at < 600_000_000L) {
+        if (pend != null && Clock.now() - pend.at < 600_000_000L) {
             if (addr == pend.from && ItemStack.areEqual(real, pend.fromBefore)) return pend.fromAfter;
             if (addr == pend.to && ItemStack.areEqual(real, pend.toBefore)) return pend.toAfter;
         }
@@ -92,7 +92,7 @@ public final class Stash {
         mouseX = mx;
         mouseY = my;
         CELLS.clear();
-        long now = System.nanoTime();
+        long now = Clock.now();
         dt = lastFrame == 0 ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1e9f);
         lastFrame = now;
     }
@@ -256,7 +256,7 @@ public final class Stash {
                 ta = src;
             }
             var p = MinecraftClient.getInstance().player;
-            pend = new Pending(from, to, KitClient.get(p, from).copy(), KitClient.get(p, to).copy(), fa, ta, System.nanoTime());
+            pend = new Pending(from, to, KitClient.get(p, from).copy(), KitClient.get(p, to).copy(), fa, ta, Clock.now());
         }
         KitClient.send(Kit.MOVE, (n & 0xFF) | (to << 8), from);
         click(1.0f);
@@ -491,7 +491,7 @@ public final class Stash {
         boolean son = mouseX >= x && mouseX < x + w && mouseY >= sy && mouseY < sy + 13;
         c.fill(x, sy, x + w, sy + 13, Ui.alpha(0x000000, (searching ? 0.55f : 0.35f) * a));
         c.fill(x, sy + 12, x + w, sy + 13, Ui.alpha(searching ? VERMILION : 0xF0E9DC, (searching ? 1 : son ? 0.4f : 0.15f) * a));
-        String shownQ = search.length() == 0 && !searching ? "Search items" : search + (searching && (System.currentTimeMillis() / 500) % 2 == 0 ? "_" : "");
+        String shownQ = search.length() == 0 && !searching ? "Search items" : search + (searching && (Clock.millis() / 500) % 2 == 0 ? "_" : "");
         Ui.text(c, tr, shownQ, x + 4, sy + 3, 0.65f, Ui.alpha(search.length() == 0 && !searching ? FAINT : PAPER, a));
         clicks.add(new int[] {x, sy, w, 13, 1});
         // The amount slider (1..64) and quick picks.

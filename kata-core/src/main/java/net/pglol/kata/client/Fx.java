@@ -121,7 +121,7 @@ public final class Fx {
         b.size = size;
         b.life = life;
         b.rgb = rgb;
-        b.born = System.nanoTime();
+        b.born = Clock.now();
         b.turn = R.nextFloat() * 6.28f;
         BITS.add(b);
         return b;
@@ -239,7 +239,7 @@ public final class Fx {
         }
         Vec3d fw = Vec3d.fromPolar(0, l.bodyYaw), left = new Vec3d(fw.z, 0, -fw.x);
         Gone g = new Gone();
-        g.at = System.nanoTime();
+        g.at = Clock.now();
         g.way = switch (dir) {
             case DefenceForm.LEFT -> left;
             case DefenceForm.RIGHT -> left.multiply(-1);
@@ -267,14 +267,14 @@ public final class Fx {
         }
         Gone g = GONE.get(e.getId());
         if (g == null) return false;
-        float s = (System.nanoTime() - g.at) / 1e9f;
+        float s = (Clock.now() - g.at) / 1e9f;
         return s > OUT && s < IN;
     }
 
     /** Back again: the lines rushing in to where they are now, and a glint. */
     private static void returns(MinecraftClient mc) {
         if (GONE.isEmpty()) return;
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (var it = GONE.entrySet().iterator(); it.hasNext(); ) {
             var en = it.next();
             Gone g = en.getValue();
@@ -299,7 +299,7 @@ public final class Fx {
 
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = last == 0 || mc.isPaused() ? 0 : Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         if (mc.world == null) {

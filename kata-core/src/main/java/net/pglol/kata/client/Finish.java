@@ -33,7 +33,7 @@ final class Finish {
         long began;
 
         float s() {
-            return (System.nanoTime() - began) / 1e9f;
+            return (Clock.now() - began) / 1e9f;
         }
     }
 
@@ -50,7 +50,7 @@ final class Finish {
         s.at = new Vec3d(m.x(), m.y(), m.z());
         s.yaw = m.yaw();
         s.way = Vec3d.fromPolar(0, m.yaw());
-        s.began = System.nanoTime();
+        s.began = Clock.now();
         SCENES.add(s);
         OPEN.remove(m.on());
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -58,7 +58,7 @@ final class Finish {
     }
 
     static void open(int id, boolean on) {
-        if (on) OPEN.putIfAbsent(id, System.nanoTime());
+        if (on) OPEN.putIfAbsent(id, Clock.now());
         else OPEN.remove(id);
         if (OPEN.size() > 256) OPEN.clear();
     }
@@ -175,7 +175,7 @@ final class Finish {
     private static void sway(LivingEntity e, Pose out) {
         Long at = OPEN.get(e.getId());
         if (at == null || !e.isAlive() || !e.isOnGround() || Fight.kicking(e)) return;
-        float s = (System.nanoTime() - at) / 1e9f, w = smooth(s / 0.35f), a = MathHelper.sin(s * 2.3f), b = MathHelper.sin(s * 1.7f + 1);
+        float s = (Clock.now() - at) / 1e9f, w = smooth(s / 0.35f), a = MathHelper.sin(s * 2.3f), b = MathHelper.sin(s * 1.7f + 1);
         MinecraftClient mc = MinecraftClient.getInstance();
         if (e == mc.player) w *= 0.45f; // (yours is still yours to fight with)
         out.set(Bone.CHEST, out.get(Bone.CHEST, Pose.PITCH) + w * (9 + 4 * b), out.get(Bone.CHEST, Pose.YAW), out.get(Bone.CHEST, Pose.ROLL) + w * 7 * a);

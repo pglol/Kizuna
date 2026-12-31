@@ -52,7 +52,7 @@ public final class HitDebug {
         tip = t0;
         radius = r;
         touched = touch != null;
-        seenAt = System.nanoTime();
+        seenAt = Clock.now();
         // The nearest approach of each segment of the limb to each part of each body.
         Vec3d[][] segs = {{r0, m0}, {m0, t0}, {prev, t0}};
         for (Entity e : others) {
@@ -89,8 +89,8 @@ public final class HitDebug {
 
     /** Charging a heavy (with /kdebug on): the arm as it's drawn, once a second, to the log file only. */
     static void charge(Move m, float wind, float k, Pose out, boolean right) {
-        if (!on() || System.nanoTime() - chargeLogged < 1_000_000_000L) return;
-        chargeLogged = System.nanoTime();
+        if (!on() || Clock.now() - chargeLogged < 1_000_000_000L) return;
+        chargeLogged = Clock.now();
         org.joml.Vector3f[] j = Ragdoll.joints(out);
         int sh = right ? Ragdoll.RS : Ragdoll.LS, el = right ? Ragdoll.RE : Ragdoll.LE, ha = right ? Ragdoll.RH : Ragdoll.LH;
         Bone arm = right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, fore = right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM;
@@ -132,7 +132,7 @@ public final class HitDebug {
             if (!(e instanceof LivingEntity) || !e.isAlive()) continue;
             for (Hitbox.Box c : Hitbox.of(e, td)) box(vc, en, c, cam, 255, 220, 40);
         }
-        if (root != null && System.nanoTime() - seenAt < 600_000_000L) {
+        if (root != null && Clock.now() - seenAt < 600_000_000L) {
             int g = touched ? 255 : 40, r = touched ? 40 : 255;
             capsule(vc, en, root.subtract(cam), mid.subtract(cam), radius, r, g, 40);
             capsule(vc, en, mid.subtract(cam), tip.subtract(cam), radius, r, g, 40);

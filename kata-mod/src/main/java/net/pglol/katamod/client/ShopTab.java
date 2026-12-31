@@ -27,7 +27,7 @@ public final class ShopTab implements MeditationScreen.Tab {
     private float passScroll;
 
     static void heard(Shop.WalletOf now) {
-        if (!now.lastRoll().equals(w.lastRoll()) && !now.lastRoll().isEmpty()) rolledAt = System.nanoTime();
+        if (!now.lastRoll().equals(w.lastRoll()) && !now.lastRoll().isEmpty()) rolledAt = net.pglol.kata.client.Clock.now();
         w = now;
     }
 
@@ -168,7 +168,7 @@ public final class ShopTab implements MeditationScreen.Tab {
             if (afford) act(4, "credits", 0);
         }, a * (afford ? 1 : 0.45f), dt);
         // The last roll, flashing in.
-        float since = (System.nanoTime() - rolledAt) / 1e9f;
+        float since = (net.pglol.kata.client.Clock.now() - rolledAt) / 1e9f;
         if (!ShopTab.w.lastRoll().isEmpty()) {
             float k = MathHelper.clamp(since / 0.3f, 0, 1);
             s.text(c, "YOU GOT", x + cw - 120, y + 8, 0.5f, SOFT, a);

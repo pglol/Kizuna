@@ -106,7 +106,7 @@ public final class Dents {
         d.u = Math.abs(n.y) > 0.5 ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0).crossProduct(n);
         d.v = n.crossProduct(d.u);
         d.in = BlockPos.ofFloored(at.subtract(n.multiply(0.1)));
-        d.born = System.nanoTime();
+        d.born = Clock.now();
         d.size = size;
         d.hole = hole;
         d.life = hole ? 7 : 6 + 5 * size;
@@ -276,7 +276,7 @@ public final class Dents {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null) ALL.clear();
         if (ALL.isEmpty()) return;
-        long now = System.nanoTime();
+        long now = Clock.now();
         ALL.removeIf(d -> (now - d.born) / 1e9f > d.life || !d.hole && now - d.seen > 250_000_000L && gone(mc.world, d, now));
         Matrix4f m = ms.peek().getPositionMatrix();
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getDebugQuads());

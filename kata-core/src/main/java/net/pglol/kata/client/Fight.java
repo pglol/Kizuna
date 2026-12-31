@@ -432,7 +432,7 @@ public final class Fight {
     static boolean killedByMe(int id) {
         Long t = killedAt.get(id);
         if (killedAt.size() > 64) killedAt.clear();
-        return t != null && System.nanoTime() - t < 3_000_000_000L;
+        return t != null && Clock.now() - t < 3_000_000_000L;
     }
 
     /** A launcher that landed (when, on whom): the jump up after them follows by itself. */
@@ -491,7 +491,7 @@ public final class Fight {
      * it runs slow and then ramps back. Every strike, dodge and reaction shown here keeps to it.
      */
     static long clock() {
-        return System.nanoTime() - lag;
+        return Clock.now() - lag;
     }
 
     private static long lag, slowAt;
@@ -499,18 +499,18 @@ public final class Fight {
 
     /** A dodged strike: half a second of slow motion, ramping back to full speed. */
     static void slowDown() {
-        slowAt = System.nanoTime();
+        if (!Clock.replaying()) slowAt = Clock.now(); // (a replay's time is its own: slowed here, everything after would trail what was recorded)
     }
 
     /** How slow it is right now (0 normal .. ~0.65 at the slowest). */
     public static float slowness() {
-        float s = (System.nanoTime() - slowAt) / 1e9f;
+        float s = (Clock.now() - slowAt) / 1e9f;
         if (slowAt == 0 || s > 0.55f) return 0;
         return 0.65f * (1 - ease(s / 0.55f));
     }
 
     private static void advanceClock() {
-        long now = System.nanoTime();
+        long now = Clock.now();
         if (lastFrame != 0) lag += (long) ((now - lastFrame) * slowness());
         lastFrame = now;
     }
@@ -1746,7 +1746,7 @@ public final class Fight {
 
     /** Every frame: the next bit of any guided turn. */
     static void guideFrame() {
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = guideAt == 0 ? 0.016f : MathHelper.clamp((now - guideAt) / 1e9f, 0.001f, 0.1f);
         guideAt = now;
         var p = MinecraftClient.getInstance().player;
@@ -3880,7 +3880,7 @@ public final class Fight {
                 case KataNet.SHOVED -> shoved(mc, entity, a);
                 case KataNet.OPENED -> opened(mc, entity, a);
                 case KataNet.FINISH -> {
-                    if (mc.player != null && a != mc.player.getId()) killedAt.put(a, System.nanoTime());
+                    if (mc.player != null && a != mc.player.getId()) killedAt.put(a, Clock.now());
                     // The finishing blow: the world slows on it, the hit lands heavy, and it's named.
                     slowDown();
                     ImpactFrames.jolt(0, -3, 1.2f);
@@ -4515,7 +4515,7 @@ public final class Fight {
 
         if (wind > 0 && whirlwind(m) && !CloseForm.axe(m)) {
             // Gathering the wind: both arms turning slow circles out to the sides, sinking lower as it builds.
-            float tt = (System.nanoTime() % 6_283_185_307L) / 1e9f * 6;
+            float tt = (Clock.now() % 6_283_185_307L) / 1e9f * 6;
             float g = ease(wind);
             out.set(Bone.RIGHT_ARM, Pose.PITCH, out.get(Bone.RIGHT_ARM, Pose.PITCH) * (1 - g) + g * (-50 + 28 * MathHelper.sin(tt)));
             out.set(Bone.LEFT_ARM, Pose.PITCH, out.get(Bone.LEFT_ARM, Pose.PITCH) * (1 - g) + g * (-50 + 28 * MathHelper.sin(tt + MathHelper.PI)));

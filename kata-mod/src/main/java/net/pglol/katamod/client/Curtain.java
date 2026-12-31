@@ -21,7 +21,7 @@ public final class Curtain {
 
     public static void play(int k, int ticks) {
         kind = k;
-        start = System.nanoTime();
+        start = net.pglol.kata.client.Clock.now();
         secs = Math.max(0.3f, ticks / 20f);
     }
 
@@ -34,7 +34,7 @@ public final class Curtain {
 
     public static void hud(DrawContext c) {
         if (kind < 0) return;
-        float u = (System.nanoTime() - start) / 1e9f / secs;
+        float u = (net.pglol.kata.client.Clock.now() - start) / 1e9f / secs;
         if (u >= 1) {
             kind = -1;
             return;

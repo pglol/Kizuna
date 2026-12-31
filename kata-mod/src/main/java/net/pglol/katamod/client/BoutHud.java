@@ -25,7 +25,7 @@ public final class BoutHud {
     private static boolean shown;
 
     static void heard(BoutNet.Bout b) {
-        long now = System.nanoTime();
+        long now = net.pglol.kata.client.Clock.now();
         if (b.phase() != 0 && (bout == null || bout.phase() == 0)) shownAt = now;
         if (bout != null && b.phase() != 0) {
             if (b.akaScore() > lastAka) akaFlash = now;
@@ -40,7 +40,7 @@ public final class BoutHud {
     }
 
     private static float secs(long since) {
-        return (System.nanoTime() - since) / 1e9f;
+        return (net.pglol.kata.client.Clock.now() - since) / 1e9f;
     }
 
     private static float ease(float x) {
@@ -160,7 +160,7 @@ public final class BoutHud {
         spaced(c, tr, modeName(bout.mode()), cx, y + 4, 0.45f, 1, DIM);
         float ts = 1.35f;
         boolean low = bout.left() <= 15 && bout.phase() == 3;
-        Ui.text(c, tr, time, cx - tr.getWidth(time) * ts / 2, y + 12, ts, low && (System.currentTimeMillis() / 400) % 2 == 0 ? AKA : PAPER);
+        Ui.text(c, tr, time, cx - tr.getWidth(time) * ts / 2, y + 12, ts, low && (net.pglol.kata.client.Clock.millis() / 400) % 2 == 0 ? AKA : PAPER);
         plate(c, tr, cx - clockW / 2f - 2, y, plateW, ph, true, bout.aka(), bout.akaScore(), bout.akaFouls(), bout.you() == 1, akaFlash);
         plate(c, tr, cx + clockW / 2f + 2, y, plateW, ph, false, bout.ao(), bout.aoScore(), bout.aoFouls(), bout.you() == 2, aoFlash);
         if (bout.bestOf() > 1) {

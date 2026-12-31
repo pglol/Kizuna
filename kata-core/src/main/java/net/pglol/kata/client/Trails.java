@@ -40,7 +40,7 @@ public final class Trails {
     /** Where a striking limb is this frame. */
     static void add(int entity, Vec3d at, boolean heavy, int look) {
         ArrayDeque<Point> q = TRAILS.computeIfAbsent(entity, k -> new ArrayDeque<>());
-        long now = System.nanoTime();
+        long now = Clock.now();
         if (!q.isEmpty() && q.peekLast().at.squaredDistanceTo(at) < 0.0004) return;
         q.addLast(new Point(at, now, heavy, look));
         while (q.size() > 24) q.removeFirst();
@@ -49,7 +49,7 @@ public final class Trails {
 
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam) {
         if (TRAILS.isEmpty()) return;
-        long now = System.nanoTime();
+        long now = Clock.now();
         Matrix4f m = ms.peek().getPositionMatrix();
         List<Point[]> curves = new ArrayList<>();
         List<Integer> whose = new ArrayList<>();

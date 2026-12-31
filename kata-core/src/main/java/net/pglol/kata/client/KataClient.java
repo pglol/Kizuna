@@ -93,15 +93,17 @@ public final class KataClient implements ClientModInitializer {
         dodgeKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.dodge", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "category.kata_core"));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.RagOf.ID,
             (payload, ctx) -> Ragdoll.heard(payload.entity(), payload.points()));
+        // What you did yourself: only news when it's a recording of you that's being watched.
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Echo.ID, (payload, ctx) -> {
+            if (Clock.replaying()) heard(payload.of());
+        });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Corpse.ID,
-            (payload, ctx) -> {
-                if (payload.points().length > Ragdoll.N * 3 + 1) DummyAnim.told(payload);
-                else Corpses.heard(payload.dead(), new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points());
-            });
+            (payload, ctx) -> heard(payload));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.FightOf.ID,
             (payload, ctx) -> Fight.remote(payload.entity(), payload.kind(), payload.a()));
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(ctx -> {
-            long now = System.nanoTime();
+            Clock.frame();
+            long now = Clock.now();
             float dt = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1e9f);
             lastFrame = now;
             Animator.newFrame();
@@ -117,14 +119,11 @@ public final class KataClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(KataClient::early);
         ClientTickEvents.END_CLIENT_TICK.register(KataClient::tick);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.ActOf.ID,
-            (payload, ctx) -> {
-                if (payload.mode() == net.pglol.kata.KataNet.COIL || payload.mode() == net.pglol.kata.KataNet.SPRING) Charge.remote(payload.entity(), payload.mode(), payload.side());
-                else Parkour.remote(payload.entity(), payload.mode(), payload.side());
-            });
+            (payload, ctx) -> heard(payload));
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Marker::render);
-        HudRenderCallback.EVENT.register((c, tick) -> Hud.render(c, tick.getTickDelta(false)));
-        HudRenderCallback.EVENT.register(ImpactFrames::render);
-        HudRenderCallback.EVENT.register(SpeedFx::render);
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Hud.render(c, tick.getTickDelta(false)); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) ImpactFrames.render(c, tick); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) SpeedFx.render(c, tick); });
         ClientTickEvents.END_CLIENT_TICK.register(SpeedFx::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Steps::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Swing::tick);
@@ -134,32 +133,33 @@ public final class KataClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(DummyAnim::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Dissolve::tick);
         ClientTickEvents.END_CLIENT_TICK.register(LastStand::tick);
-        HudRenderCallback.EVENT.register((c, tick) -> LastStand.hud(c));
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) LastStand.hud(c); });
         ClientTickEvents.END_CLIENT_TICK.register(FlightFx::tick);
-        HudRenderCallback.EVENT.register((c, tick) -> SkillsClient.hud(c, tick.getTickDelta(false)));
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) SkillsClient.hud(c, tick.getTickDelta(false)); });
         SkillsClient.register();
         // The striking limb's glow, on every player.
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer pr) helper.register(new StrikeGlow<>(pr));
         });
-        HudRenderCallback.EVENT.register((c, tick) -> AwarenessFx.hud(c));
-        HudRenderCallback.EVENT.register((c, tick) -> KitClient.hud(c));
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) AwarenessFx.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) KitClient.hud(c); });
         KitClient.init();
         Grip.init();
         Bow.init();
         Focus.init();
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(ctx -> { if (Clock.replaying()) Replays.frame(MinecraftClient.getInstance()); });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(ctx -> Focus.depth(ctx.positionMatrix(), ctx.projectionMatrix()));
-        HudRenderCallback.EVENT.register((c, tick) -> Focus.hud(c));
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Focus.hud(c); });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Sensed.ID, (p, ctx) -> Focus.sensed(p.marks()));
         Frames.init();
-        HudRenderCallback.EVENT.register((c, tick) -> Grip.hud(c));
-        HudRenderCallback.EVENT.register((c, tick) -> Bow.hud(c));
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Grip.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Bow.hud(c); });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.PummelOf.ID, (payload, ctx) -> Pummels.heard(payload));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.FinishOf.ID, (payload, ctx) -> Finish.heard(payload));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Dent.ID,
             (d, ctx) -> Dents.add(d.x(), d.y(), d.z(), d.face(), d.size(), d.seed(), d.hole()));
         ClientTickEvents.END_CLIENT_TICK.register(SlamCam::tick);
-        HudRenderCallback.EVENT.register((c, tick) -> Sense.hud(c));
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Sense.hud(c); });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> mc.execute(() -> {
             Deck.sendStyle();
             Look.send();
@@ -201,10 +201,30 @@ public final class KataClient implements ClientModInitializer {
 
     /** The number keys don't pick hotbar slots any more (no hotbar; they're for moves later). */
     private static void early(MinecraftClient mc) {
+        Clock.frame();
+        if (Clock.replaying()) return; // (nobody here to do anything)
         Charge.tick(mc);
         if (mc.player == null) return;
         if (!KitClient.early(mc) && mc.player.isCreative()) return; // creative builds with Minecraft's own hotbar
         for (KeyBinding k : mc.options.hotbarKeys) while (k.wasPressed()) { }
+    }
+
+    /** What somebody else did. */
+    private static void heard(net.minecraft.network.packet.CustomPayload of) {
+        switch (of) {
+            case net.pglol.kata.KataNet.FightOf f -> Fight.remote(f.entity(), f.kind(), f.a());
+            case net.pglol.kata.KataNet.ActOf a -> {
+                if (a.mode() == net.pglol.kata.KataNet.COIL || a.mode() == net.pglol.kata.KataNet.SPRING) Charge.remote(a.entity(), a.mode(), a.side());
+                else Parkour.remote(a.entity(), a.mode(), a.side());
+            }
+            case net.pglol.kata.KataNet.RagOf r -> Ragdoll.heard(r.entity(), r.points());
+            case net.pglol.kata.KataNet.SwingOf w -> Swing.heard(w);
+            case net.pglol.kata.KataNet.Corpse c -> {
+                if (c.points().length > Ragdoll.N * 3 + 1) DummyAnim.told(c);
+                else Corpses.heard(c.dead(), new net.minecraft.util.math.Vec3d(c.ax(), c.ay(), c.az()), c.points());
+            }
+            default -> { }
+        }
     }
 
     private static void tick(MinecraftClient mc) {
@@ -225,7 +245,7 @@ public final class KataClient implements ClientModInitializer {
         KataCam.tick(mc);
         if (mc.player != null) Ragdoll.syncOut(mc.player);
         // Kata is played in third person, always (the body is the point).
-        if (mc.player != null && mc.options.getPerspective() != Perspective.THIRD_PERSON_BACK) mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+        if (mc.player != null && !Clock.replaying() && mc.options.getPerspective() != Perspective.THIRD_PERSON_BACK) mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         while (editorKey.wasPressed()) if (mc.currentScreen == null) openEditor = true;
         while (deckKey.wasPressed()) if (mc.currentScreen == null && mc.player != null) mc.setScreen(new MeditationScreen(MeditationScreen.DECK)); // the deck lives in the menu (one place for it)
         if (openEditor && mc.player != null) {

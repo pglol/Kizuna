@@ -830,7 +830,7 @@ public final class Rigging {
         Vec3d top = Swing.pivotOf(p);
         if (top == null) return;
         int id = p.getId();
-        long now = System.nanoTime();
+        long now = Clock.now();
         Long last = LAST_N.put(id, now);
         float dt = last == null ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, 0.1f);
         float look = MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw), face = FACE_YAW.getOrDefault(id, bodyYaw);
@@ -1702,7 +1702,7 @@ public final class Rigging {
         int k = act - ACT_BASE + 1;
         if (k >= 1 && k <= 6) {
             REMOTE.put(entity, Mode.values()[k]);
-            HEARD.put(entity, System.nanoTime());
+            HEARD.put(entity, Clock.now());
         } else REMOTE.remove(entity);
         if (REMOTE.size() > 256) REMOTE.clear();
     }
@@ -1713,7 +1713,7 @@ public final class Rigging {
         Mode m = REMOTE.get(p.getId());
         if (m == null) return Mode.NONE;
         Long h = HEARD.get(p.getId());
-        return h != null && System.nanoTime() - h < 4_000_000_000L ? m : Mode.NONE;
+        return h != null && Clock.now() - h < 4_000_000_000L ? m : Mode.NONE;
     }
 
     // ---- the body ----
@@ -1755,7 +1755,7 @@ public final class Rigging {
         }
         // On it, the body is ours from a still start: nothing of the run, the jump, the landing or a cling
         // underneath carries on (no limbs twitching through from them), eased in from how it came on.
-        long nowE = System.nanoTime();
+        long nowE = Clock.now();
         if (ENTER_MODE.get(id) != m0 || !ENTER_FROM.containsKey(id)) {
             // From one hold to the next (hanging into the flip up, the flip onto standing on it): from the
             // body as it was last drawn, not from whatever's underneath.
@@ -1777,7 +1777,7 @@ public final class Rigging {
         // The limbs' solve can land on another way of reaching the same spot from one frame to the next
         // (a flip of the elbow or the knee): every limb eases there from where it was shown, the short
         // way round, so nothing ever jumps.
-        long now = System.nanoTime();
+        long now = Clock.now();
         Long lastN = SHOWN_N.put(id, now);
         Pose prev = SHOWN.get(id);
         // (Just out of the flip: its last frames are written as a turned-over body, which eased angle by
@@ -1913,7 +1913,7 @@ public final class Rigging {
             }
             return;
         }
-        long now = System.nanoTime();
+        long now = Clock.now();
         if (traceStart == 0) traceStart = now;
         if (TRACE.length() == 0)
             TRACE.append("t,mode,u,dropT,theta,feetX,feetY,feetZ,barX,barY,barZ,wantRX,wantRY,wantRZ,drawnRX,drawnRY,drawnRZ,wantLX,wantLY,wantLZ,drawnLX,drawnLY,drawnLZ,errR,errL,rootP,rootY,rootR,chestP,rArmP,rArmY,rArmR,rFore,lArmP,lArmY,lArmR,lFore,offX,offY,offZ,bodyYaw\n");
@@ -2002,7 +2002,7 @@ public final class Rigging {
             return;
         }
         float[] s = STOOD.computeIfAbsent(id, k -> new float[1]);
-        long now = System.nanoTime();
+        long now = Clock.now();
         Long was = STOOD_N.put(id, now);
         float dt = was == null ? 0 : MathHelper.clamp((now - was) / 1e9f, 0, 0.1f), want = 0;
         if (!Fight.kicking(p) && ROPE_SP.getOrDefault(id, 0.0) < 4.6) {
@@ -2100,7 +2100,7 @@ public final class Rigging {
         World w = p.getWorld();
         Vec3d pos = p.getLerpedPos(td);
         float bodyYaw = MathHelper.lerpAngleDegrees(td, p.prevBodyYaw, p.bodyYaw);
-        float t = (System.nanoTime() % 62_831_853_000L) / 1e9f;
+        float t = (Clock.now() % 62_831_853_000L) / 1e9f;
         boolean local = p == MinecraftClient.getInstance().player;
         switch (m) {
             case CLIMB -> {
@@ -2114,7 +2114,7 @@ public final class Rigging {
                 // Turned to face it from however the body came at it (eased, never snapped round).
                 boolean hitting = Fight.strikeOf(p) != null;
                 float faceWant = hitting ? MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw) : (float) Math.toDegrees(Math.atan2(out_.x, -out_.z));
-                long nowC = System.nanoTime();
+                long nowC = Clock.now();
                 Long lastC = CLIMB_N.put(p.getId(), nowC);
                 float dtC = lastC == null ? 0 : MathHelper.clamp((nowC - lastC) / 1e9f, 0, 0.1f);
                 float face = CLIMB_FACE.getOrDefault(p.getId(), bodyYaw);
@@ -2233,7 +2233,7 @@ public final class Rigging {
                 Vec3d onLine = new Vec3d(ln.getX() + 0.5, ly, ln.getZ() + 0.5);
                 onLine = onLine.add(u.multiply(coord(pos, a) - coord(onLine, a)));
                 int id = p.getId();
-                long nowN = System.nanoTime();
+                long nowN = Clock.now();
                 Long lastN = LAST_N.get(id);
                 float dt = lastN == null ? 0 : MathHelper.clamp((nowN - lastN) / 1e9f, 0, 0.1f);
                 LAST_N.put(id, nowN);
@@ -2364,7 +2364,7 @@ public final class Rigging {
                 // the chest pressed over it, the arms straightening down onto it and a knee brought up
                 // to put the foot on it.
                 int id = p.getId();
-                long nowN = System.nanoTime();
+                long nowN = Clock.now();
                 Long st = MOUNT_N.get(id);
                 if (st == null) MOUNT_N.put(id, st = nowN);
                 float u = local ? Math.min(1, (mountT + td) / MOUNT_TICKS) : MathHelper.clamp((nowN - st) / 1e9f / (MOUNT_TICKS / 20f), 0, 1);
@@ -2462,7 +2462,7 @@ public final class Rigging {
                 // Over the top of bars: both hands onto the top, the body pressed up over them, the legs
                 // swung through to one side, and down onto the feet on the far side.
                 int id = p.getId();
-                long nowN = System.nanoTime();
+                long nowN = Clock.now();
                 Long st = MOUNT_N.get(id);
                 if (st == null) MOUNT_N.put(id, st = nowN);
                 float u = local ? Math.min(1, (overT + td) / OVER_TICKS) : MathHelper.clamp((nowN - st) / 1e9f / (OVER_TICKS / 20f), 0, 1);
@@ -2491,7 +2491,7 @@ public final class Rigging {
                 // Walking a line: one foot in front of the other on it, arms out, the body tipping one way
                 // and the other and caught each time (more near the end of it, and standing still less).
                 int id = p.getId();
-                long nowN = System.nanoTime();
+                long nowN = Clock.now();
                 Long lastN = LAST_N.get(id);
                 float dt = lastN == null ? 0 : MathHelper.clamp((nowN - lastN) / 1e9f, 0, 0.1f);
                 LAST_N.put(id, nowN);

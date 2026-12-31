@@ -39,7 +39,7 @@ public final class MobHits {
             if (TIPS.size() > 256) TIPS.clear();
             TIPS.put(e.getId(), t = new Tip());
         }
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = t.at == 0 ? 0 : Math.min(0.1f, (now - t.at) / 1e9f);
         t.at = now;
         boolean heavy = Fight.struckHeavy(e.getId()), air = !e.isOnGround() && ago < 2.5f;

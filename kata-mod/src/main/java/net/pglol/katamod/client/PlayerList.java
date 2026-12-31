@@ -26,7 +26,7 @@ public final class PlayerList {
     public static void render(DrawContext c, int width) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.getNetworkHandler() == null) return;
-        long now = System.nanoTime();
+        long now = net.pglol.kata.client.Clock.now();
         if (!wasOpen) openedAt = now;
         wasOpen = true;
         float u = Math.min(1, (now - openedAt) / 1e9f / 0.22f);

@@ -33,8 +33,8 @@ public final class Corpses {
 
     private static final class Body {
         final Entity e;
-        final long born = System.nanoTime();
-        long last = System.nanoTime();
+        final long born = Clock.now();
+        long last = Clock.now();
         /** Who died; where the body's points are told about (the same for every screen); whether this game is
          *  the one that tells (the one who died, or who killed a fighter), and what it last heard if not. */
         int dead;
@@ -58,10 +58,10 @@ public final class Corpses {
             if (b.dead != dead || b.owner) continue;
             b.heard = pts;
             b.heardAnchor = anchor;
-            b.heardAt = System.nanoTime();
+            b.heardAt = Clock.now();
             return;
         }
-        EARLY.put(dead, new Object[] {anchor, pts, System.nanoTime()});
+        EARLY.put(dead, new Object[] {anchor, pts, Clock.now()});
         if (EARLY.size() > 32) EARLY.clear();
     }
 
@@ -76,6 +76,13 @@ public final class Corpses {
 
     public static boolean hidden(int id) {
         return HIDDEN.contains(id);
+    }
+
+    static void forget() {
+        for (Body b : BODIES.values()) if (!b.e.isRemoved()) b.e.discard();
+        BODIES.clear();
+        HIDDEN.clear();
+        EARLY.clear();
     }
 
     /** Every tick: a body for each fighter who's just died; the old ones fade and go. */
@@ -100,7 +107,7 @@ public final class Corpses {
             fallen.add(l);
         }
         for (LivingEntity l : fallen) spawn(w, l);
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (Iterator<Map.Entry<Integer, Body>> it = BODIES.entrySet().iterator(); it.hasNext(); ) {
             Body b = it.next().getValue();
             float age = (now - b.born) / 1e9f;
@@ -219,7 +226,7 @@ public final class Corpses {
         Body b = BODIES.get(e.getId());
         Ragdoll r = Ragdoll.of(e);
         if (b == null || r == null) return new Pose();
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = MathHelper.clamp((now - b.last) / 1e9f, 0, 0.1f);
         b.last = now;
         float age = (now - b.born) / 1e9f;
@@ -228,7 +235,7 @@ public final class Corpses {
             // Told by the body's own game: drawn towards where it has it; once it stops telling (at rest), put
             // exactly there and left (every screen the same).
             if (!b.owner && b.heard != null) {
-                if (System.nanoTime() - b.heardAt < 600_000_000L) r.match(b.heard, b.heardAnchor, 0.35f);
+                if (Clock.now() - b.heardAt < 600_000_000L) r.match(b.heard, b.heardAnchor, 0.35f);
                 else if (!r.frozen()) r.settleAs(b.heard, b.heardAnchor);
             }
             // Down on the ground it stays where it fell: no slow slide across it.

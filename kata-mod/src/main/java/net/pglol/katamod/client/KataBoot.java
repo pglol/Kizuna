@@ -114,7 +114,7 @@ public final class KataBoot extends Screen {
     }
 
     private void connect() {
-        if (connectSent || client == null) return;
+        if (connectSent || client == null || Boolean.getBoolean("kata.stay")) return; // (kata.stay: at the title, for watching replays in the lab)
         connectSent = true;
         connectAt = System.nanoTime();
         String addr = address();

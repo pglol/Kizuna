@@ -27,7 +27,7 @@ public final class Clips {
     }
 
     static void start(int entity, Clip c) {
-        PLAYING.put(entity, new Playing(c, System.nanoTime()));
+        PLAYING.put(entity, new Playing(c, Clock.now()));
         if (PLAYING.size() > 256) PLAYING.clear();
     }
 
@@ -54,7 +54,7 @@ public final class Clips {
         }
         Playing p = PLAYING.get(e.getId());
         if (p == null) return;
-        float s = (System.nanoTime() - p.start()) / 1e9f;
+        float s = (Clock.now() - p.start()) / 1e9f;
         if (!p.clip().loop && s > p.clip().length) {
             PLAYING.remove(e.getId());
             return;

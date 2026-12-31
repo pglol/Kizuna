@@ -37,7 +37,7 @@ public final class Sense {
         Vec3d right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3d fwd = new Vec3d(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
         Vec3d up = right.crossProduct(fwd).normalize();
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (Fight.Threat t : threats) {
             Entity e = t.e();
             Vec3d at = e.getLerpedPos(td).add(0, e.getHeight() + 0.42, 0).subtract(c);
@@ -89,7 +89,7 @@ public final class Sense {
             int col = t.heavy() ? 0xFFFF463C : 0xFFFFC83C;
             float urgent = MathHelper.clamp(1 - t.left() / 0.8f, 0, 1);
             boolean now = t.left() <= WINDOW;
-            float pulse = now ? 1 + 0.18f * MathHelper.sin(System.nanoTime() / 1e9f * 26) : 1;
+            float pulse = now ? 1 + 0.18f * MathHelper.sin(Clock.now() / 1e9f * 26) : 1;
             // Sized from the screen (a big screen at a big GUI scale still gets a big, clear mark).
             int s = Math.round(Math.min(w, h) * (0.03f + 0.02f * urgent) * pulse);
             int th = Math.max(2, s / 5);

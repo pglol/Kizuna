@@ -66,7 +66,7 @@ public final class Edge implements VertexConsumer {
             for (Vector3f o : l) had |= o.dot(q.n) > 0.85f;
             if (!had) l.add(q.n);
         }
-        long beat = System.nanoTime() / 83_000_000L; // (drawn again twelve times a second)
+        long beat = Clock.now() / 83_000_000L; // (drawn again twelve times a second)
         Map<Long, Vector3f> pushed = new HashMap<>();
         for (Quad q : quads) for (Vector3f p : q.p) pushed.computeIfAbsent(key(p), k -> {
             Vector3f d = new Vector3f();

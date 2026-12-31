@@ -12,7 +12,7 @@ public abstract class HudMixin {
     /** The impact frames redraw the picture before anything of the HUD is on it. */
     @Inject(method = "render", at = @At("HEAD"))
     private void kata$frames(net.minecraft.client.gui.DrawContext c, net.minecraft.client.render.RenderTickCounter t, CallbackInfo ci) {
-        net.pglol.kata.client.KataClient.frames();
+        if (!net.pglol.kata.client.Clock.replaying()) net.pglol.kata.client.KataClient.frames();
     }
 
     @Inject(method = "renderHotbar", at = @At("HEAD"), cancellable = true)

@@ -150,7 +150,7 @@ final class AuraKin {
                     if (q.squaredDistanceTo(then) > 1e-6) go = go.normalize().lerp(q.subtract(then).normalize(), l.hit);
                 }
             }
-            double sent = (System.nanoTime() - l.fight.sentAt) / 1e9 / 0.75;
+            double sent = (net.pglol.kata.client.Clock.now() - l.fight.sentAt) / 1e9 / 0.75;
             if (l.fight.sentAt != 0 && sent < 1 && k % 5 != 0) {
                 // (sent off with a heavy: out all together, and round, and home)
                 double u = clamp(sent * 1.3 - 0.3 * hash(id + k)), reach = 2.6 * (0.55 + 0.6 * l.fight.sent) * Math.sin(Math.PI * u);

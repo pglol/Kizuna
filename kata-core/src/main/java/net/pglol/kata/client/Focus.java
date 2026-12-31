@@ -109,11 +109,11 @@ public final class Focus {
     }
 
     private static float since() {
-        return pulse == 0 ? 1e6f : (System.nanoTime() - pulse) / 1e9f;
+        return pulse == 0 ? 1e6f : (Clock.now() - pulse) / 1e9f;
     }
 
     private static void pulse(MinecraftClient mc) {
-        pulse = System.nanoTime();
+        pulse = Clock.now();
         from = mc.player.getPos().add(0, 1.1, 0);
         ANSWERS.clear();
         if (dusk < 0.05f) {
@@ -183,7 +183,7 @@ public final class Focus {
     public static void render(float td) {
         MinecraftClient mc = MinecraftClient.getInstance();
         WORDS.clear();
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = frame == 0 ? 0 : MathHelper.clamp((now - frame) / 1e9f, 0, 0.1f), t = since();
         frame = now;
         boolean on = mc.player != null && t < LAST;
@@ -854,7 +854,7 @@ public final class Focus {
     /** The tag: what's looked at, its name, small, and under it what sort of thing it is, in Kata's red or gold. Nothing else is named. */
     static void hud(DrawContext c) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = hudAt == 0 ? 0 : Math.min(0.1f, (now - hudAt) / 1e9f);
         hudAt = now;
         if (dusk < 0.2f || mc.options.hudHidden || mc.currentScreen != null) {

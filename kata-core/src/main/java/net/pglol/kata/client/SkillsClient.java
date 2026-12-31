@@ -37,7 +37,7 @@ public final class SkillsClient {
 
     static void tick(MinecraftClient mc) {
         for (int i = 0; i < Skills.SLOTS; i++)
-            while (KEYS[i].wasPressed()) if (mc.currentScreen == null && SLOTS[i] != null && System.nanoTime() >= READY[i]) Fight.send(KataNet.SKILL_USE, i, 0);
+            while (KEYS[i].wasPressed()) if (mc.currentScreen == null && SLOTS[i] != null && Clock.now() >= READY[i]) Fight.send(KataNet.SKILL_USE, i, 0);
     }
 
     /** From the server (only ever about you). */
@@ -68,7 +68,7 @@ public final class SkillsClient {
                 int slot = a >> 16, ticks = a & 0xFFFF;
                 if (slot >= 0 && slot < Skills.SLOTS) {
                     COOL[slot] = ticks / 20f;
-                    READY[slot] = System.nanoTime() + ticks * 50_000_000L;
+                    READY[slot] = Clock.now() + ticks * 50_000_000L;
                 }
             }
             default -> { }
@@ -109,7 +109,7 @@ public final class SkillsClient {
 
     /** The cooldown left on a slot, 0..1. */
     static float cooling(int slot) {
-        long left = READY[slot] - System.nanoTime();
+        long left = READY[slot] - Clock.now();
         return left <= 0 || COOL[slot] <= 0 ? 0 : Math.min(1, left / 1e9f / COOL[slot]);
     }
 

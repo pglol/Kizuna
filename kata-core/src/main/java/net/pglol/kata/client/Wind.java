@@ -122,7 +122,7 @@ public final class Wind {
         Strand s = new Strand();
         s.entity = e.getId();
         s.axis = axis;
-        s.born = System.nanoTime();
+        s.born = Clock.now();
         s.wait = wait;
         s.until = s.born + (long) ((wait + held) * 1e9);
         s.life = life;
@@ -141,7 +141,7 @@ public final class Wind {
     private static void ring(Vec3d c, Vec3d n, Vec3d go) {
         boolean flat = Math.abs(n.y) > 0.9;
         Vec3d u = flat ? new Vec3d(1, 0, 0) : new Vec3d(-n.z, 0, n.x), v = flat ? new Vec3d(0, 0, 1) : new Vec3d(0, 1, 0);
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (int k = 0; k < 6; k++) {
             Strand s = new Strand();
             s.born = s.until = now;
@@ -167,7 +167,7 @@ public final class Wind {
 
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam, float td) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = last == 0 || mc.isPaused() ? 0 : Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         if (mc.world == null) STRANDS.clear();

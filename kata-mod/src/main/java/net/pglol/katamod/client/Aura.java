@@ -255,7 +255,7 @@ public final class Aura extends Spirit {
             doing = 0;
             return;
         }
-        double s = (System.nanoTime() - LIT.get(me).since) / 1e9;
+        double s = (net.pglol.kata.client.Clock.now() - LIT.get(me).since) / 1e9;
         if (doing == 2 && !run) {
             spent = true;
             doing = 1;
@@ -292,9 +292,9 @@ public final class Aura extends Spirit {
     /** The bow's key, every tick: let go quickly it's a bow (true, once); held, it's the aura. */
     @Override
     public boolean tapped(MinecraftClient mc, KeyBinding bow) {
-        while (bow.wasPressed()) if (mc.currentScreen == null && holding == 0) holding = System.nanoTime();
+        while (bow.wasPressed()) if (mc.currentScreen == null && holding == 0) holding = net.pglol.kata.client.Clock.now();
         if (holding == 0) return false;
-        long held = holding < 0 ? 0 : System.nanoTime() - holding;
+        long held = holding < 0 ? 0 : net.pglol.kata.client.Clock.now() - holding;
         if (holding > 0 && bow.isPressed() && held > 280_000_000L) {
             holding = -1; // (done; nothing more till it's let go)
             begin(mc, bow);
@@ -313,7 +313,7 @@ public final class Aura extends Spirit {
         l.leak = a == 4 ? 0.22 : a == 5 ? 0.42 : 1;
         if (l.on == (a != 0)) return;
         l.on = a != 0;
-        l.since = System.nanoTime();
+        l.since = net.pglol.kata.client.Clock.now();
     }
 
     static boolean on(int id) {
@@ -327,7 +327,7 @@ public final class Aura extends Spirit {
         Lit l = LIT.get(id);
         if (l == null) return;
         l.wantSwell = wind;
-        if (wind > 0.5) l.fight.loaded = System.nanoTime();
+        if (wind > 0.5) l.fight.loaded = net.pglol.kata.client.Clock.now();
     }
 
     /** The colour their strikes take from it, or what they'd have been. */
@@ -430,7 +430,7 @@ public final class Aura extends Spirit {
         l.faces.clear();
         l.faces.addAll(faces);
         l.boxes = boxes;
-        l.seen = System.nanoTime();
+        l.seen = net.pglol.kata.client.Clock.now();
     }
 
     private static Hitbox.Box box(net.pglol.kata.Fighting.Part part, Vec3d from, Vec3d to, Vec3d[] cap, Vec3d cam) {
@@ -443,7 +443,7 @@ public final class Aura extends Spirit {
 
     /** Their parts, as they're drawn if they are, or as they stand. */
     private static java.util.List<Hitbox.Box> body(LivingEntity e, Lit l, float td) {
-        return l.boxes != null && System.nanoTime() - l.seen < 60_000_000L ? l.boxes : Hitbox.of(e, td);
+        return l.boxes != null && net.pglol.kata.client.Clock.now() - l.seen < 60_000_000L ? l.boxes : Hitbox.of(e, td);
     }
 
     /** The line round the body itself, while it's out. */
@@ -464,7 +464,7 @@ public final class Aura extends Spirit {
     public void render(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam, float td) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || LIT.isEmpty()) return;
-        long now = System.nanoTime();
+        long now = net.pglol.kata.client.Clock.now();
         LIT.entrySet().removeIf(x -> !x.getValue().on && x.getValue().level < 0.01f && now - x.getValue().since > 1_000_000_000L);
         for (var it : LIT.entrySet()) {
             Lit l = it.getValue();
@@ -721,7 +721,7 @@ public final class Aura extends Spirit {
 
     /** How long since it last let go (s), and how hard that's still felt (0..1; Night's comes as two beats of a heart, then goes). */
     private static double since(Lit l) {
-        return l.kickAt == 0 ? 99 : (System.nanoTime() - l.kickAt) / 1e9;
+        return l.kickAt == 0 ? 99 : (net.pglol.kata.client.Clock.now() - l.kickAt) / 1e9;
     }
 
     static double felt(Lit l, int style) {
@@ -737,7 +737,7 @@ public final class Aura extends Spirit {
     private static long shadeAt;
 
     static void hud(net.minecraft.client.gui.DrawContext c) {
-        long now = System.nanoTime();
+        long now = net.pglol.kata.client.Clock.now();
         float dt = Math.min(0.1f, (now - shadeAt) / 1e9f);
         shadeAt = now;
         shade += (unease - shade) * (1 - (float) Math.exp(-dt * (unease > shade ? 5 : 2.2)));
@@ -774,10 +774,10 @@ public final class Aura extends Spirit {
         if (l == null || l.open <= 0 || l.at == null) return;
         int style = Math.min(STYLES.length - 1, Spirit.it.form(e)), c = colour(e);
         int hot = style == NIGHT ? mix(BODY[c], EDGE[c], 0.34f) : mix(EDGE[c], 0xFFFFFF, 0.2f + 0.4f * (float) l.flash), light = mix(BODY[c], EDGE[c], style == NIGHT ? 0.18f : 0.45f), full = style == NIGHT ? mix(BODY[c], 0x100810, 0.62f) : BODY[c], low = style == NIGHT ? 0x0E080E : mix(BODY[c], 0x200A10, 0.25f);
-        double t = System.nanoTime() / 1e9 + e.getId() * 0.37, big = e.getHeight() / 1.8, px = Hitbox.PX * big;
+        double t = net.pglol.kata.client.Clock.now() / 1e9 + e.getId() * 0.37, big = e.getHeight() / 1.8, px = Hitbox.PX * big;
         double felt = style == STORM ? 0 : felt(l, style);
         Vec3d heart = Focus.chest(e, td);
-        if (System.nanoTime() - l.seen > 60_000_000L) return;
+        if (net.pglol.kata.client.Clock.now() - l.seen > 60_000_000L) return;
         for (Face q : l.faces) {
             boolean head = q.part == 0;
             int n = q.part * 13 + q.which;
@@ -809,7 +809,7 @@ public final class Aura extends Spirit {
                         case INFINITY -> { double band = Math.log(far + 0.06) / Math.log(2) - t * 0.55; yield 0.42 * Math.pow(1 - (band - Math.floor(band)), 3) - 0.05; }
                         case DRAGON -> ((u / 2 + (v / 2) % 2 * 1 + v / 2) % 2 == 0 ? 0.24 : -0.12) + 0.14 * Math.sin(y * 7 - t * 3);
                         case BLOOM -> { double h = hash(n * 613L + u / 3 * 31L + v / 3 * 1009L); yield 0.5 * Math.max(0, Math.sin(t * (0.7 + h) + h * 40)) - 0.12; }
-                        case KOTODAMA -> { double w = Math.sin(y * 9 - t * 3 + 1.4 * Math.sin(u * 0.7 + n)); yield (w > 0.55 ? 0.42 : -0.1) + 0.4 * Math.exp(-(System.nanoTime() - l.noteAt) / 2.5e8); } // (written on)
+                        case KOTODAMA -> { double w = Math.sin(y * 9 - t * 3 + 1.4 * Math.sin(u * 0.7 + n)); yield (w > 0.55 ? 0.42 : -0.1) + 0.4 * Math.exp(-(net.pglol.kata.client.Clock.now() - l.noteAt) / 2.5e8); } // (written on)
                         case MURMUR -> 0.3 * Math.sin(y * 6 + 2 * Math.sin(u * 0.6 + t * 1.3 + n) - t * 4);
                         case ONI -> (Math.sin(y * 11 + 2.2 * Math.abs(u - 4) * 0.5) > 0.6 ? 0.4 : -0.12) + 0.1 * Math.sin(t * 1.9); // (painted for war)
                         // (charged: one even glow, shivering; the lightning's what's bright)
@@ -1153,7 +1153,7 @@ public final class Aura extends Spirit {
     public void struck(int id, Vec3d at) {
         Lit l = LIT.get(id);
         if (l == null) return;
-        long now = System.nanoTime();
+        long now = net.pglol.kata.client.Clock.now();
         boolean fresh = now - l.struck > 90_000_000L;
         if (fresh) {
             double least = 1e9;
@@ -1271,7 +1271,7 @@ public final class Aura extends Spirit {
     @Override
     public double open(int id) {
         Lit l = LIT.get(id);
-        return l == null || l.leak < 1 || l.px == null || System.nanoTime() - l.drawn > 100_000_000L ? 0 : l.open;
+        return l == null || l.leak < 1 || l.px == null || net.pglol.kata.client.Clock.now() - l.drawn > 100_000_000L ? 0 : l.open;
     }
 
     /** How much darker the middle of it is than its edge. */
@@ -1494,7 +1494,7 @@ public final class Aura extends Spirit {
     @Override
     public Pixels show(int id, Vec3d[] mid) {
         Lit l = LIT.get(id);
-        if (l == null || l.show == null || l.mid == null || l.flow <= 0 && l.burst <= 0.03 && (!l.on || System.nanoTime() - l.since > 1_400_000_000L)) return null;
+        if (l == null || l.show == null || l.mid == null || l.flow <= 0 && l.burst <= 0.03 && (!l.on || net.pglol.kata.client.Clock.now() - l.since > 1_400_000_000L)) return null;
         mid[0] = l.mid;
         return l.show;
     }
@@ -1502,7 +1502,7 @@ public final class Aura extends Spirit {
     @Override
     public boolean again(int id, java.util.function.Consumer<Pixels> with, Vec3d[] mid, int[] crest) {
         Lit l = LIT.get(id);
-        if (l == null || l.level < 0.03f || l.px == null || l.mid == null || System.nanoTime() - l.drawn > 100_000_000L) return false;
+        if (l == null || l.level < 0.03f || l.px == null || l.mid == null || net.pglol.kata.client.Clock.now() - l.drawn > 100_000_000L) return false;
         mid[0] = l.mid;
         crest[0] = l.crest;
         with.accept(l.px);
@@ -1668,7 +1668,7 @@ public final class Aura extends Spirit {
             }
         }
         // The bolts: each there for a twentieth of a second or two, brightest first, into whatever's really there to be struck.
-        long now = System.nanoTime();
+        long now = net.pglol.kata.client.Clock.now();
         for (int j = 0; j < 6; j++) {
             long lap = (long) Math.floor(t * (8.5 + j * 0.9) + j * 0.37) * 613 + j * 97L + id;
             if (lap == l.beats[j]) continue;
@@ -1722,7 +1722,7 @@ public final class Aura extends Spirit {
     private static Bolt strike(LivingEntity e, Vec3d at, double yaw, long lap, double big) {
         Bolt b = new Bolt();
         b.seed = lap;
-        b.born = System.nanoTime();
+        b.born = net.pglol.kata.client.Clock.now();
         var world = e.getWorld();
         Vec3d mid = at.add(0, 1.05 * big, 0);
         if (hash(lap + 11) < 0.5) {
@@ -1802,10 +1802,10 @@ public final class Aura extends Spirit {
     /** Yours, flat, behind you on the menu's picture of you (feet at x, y; a block is `size` across). */
     @Override
     public void preview(net.minecraft.client.gui.DrawContext c, float x, float y, float size, float a) {
-        int style = Math.max(0, mine()), t = Look.mine(Look.TINT), f = (int) (System.nanoTime() / 1e9 * FPS) & FRAMES - 1;
+        int style = Math.max(0, mine()), t = Look.mine(Look.TINT), f = (int) (net.pglol.kata.client.Clock.now() / 1e9 * FPS) & FRAMES - 1;
         if (style > STORM) {
             // (the rarer ones as they're worn, seen from straight in front: the furthest first)
-            double t2 = System.nanoTime() / 1e9 % 10000;
+            double t2 = net.pglol.kata.client.Clock.now() / 1e9 % 10000;
             Vec3d heart = new Vec3d(0, 1.25, 0);
             SHOWN.clear();
             AuraForms.low = 0.02;

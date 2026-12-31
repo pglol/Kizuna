@@ -25,13 +25,13 @@ public final class HitFx {
 
     static void add(Vec3d at, Vec3d along, boolean heavy, float power, int look) {
         if (FX.size() > 32) FX.remove(0);
-        long now = System.nanoTime();
+        long now = Clock.now();
         FX.add(new Fx(at, along, now, heavy, power, now ^ (long) (at.x * 1000) ^ (long) (at.z * 7919), look));
     }
 
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Vec3d cam) {
         if (FX.isEmpty()) return;
-        long now = System.nanoTime();
+        long now = Clock.now();
         Matrix4f m = ms.peek().getPositionMatrix();
         // The look's mark first, in its own colour laid over what's behind it (added light turns white against the sky).
         VertexConsumer body = vcp.getBuffer(RenderLayer.getDebugQuads());

@@ -58,10 +58,10 @@ public final class Steps {
      * taken in one go, let out over a moment. td: the frame's tick fraction.
      */
     static float offset(PlayerEntity p, float td) {
-        double[] s = EASE.computeIfAbsent(p.getId(), k -> new double[] {Double.NaN, 0, System.nanoTime()});
+        double[] s = EASE.computeIfAbsent(p.getId(), k -> new double[] {Double.NaN, 0, Clock.now()});
         if (EASE.size() > 256) EASE.clear();
         double y = MathHelper.lerp(td, p.prevY, p.getY());
-        long now = System.nanoTime();
+        long now = Clock.now();
         double dt = MathHelper.clamp((now - s[2]) / 1e9, 0, 0.1);
         s[2] = now;
         if (Double.isNaN(s[0])) s[0] = y;

@@ -28,7 +28,7 @@ final class ThiefMark {
 
     static void init() {
         ClientPlayNetworking.registerGlobalReceiver(Thief.ID, (p, ctx) -> {
-            if (p.has()) WHO.put(p.entity(), System.nanoTime());
+            if (p.has()) WHO.put(p.entity(), net.pglol.kata.client.Clock.now());
             else WHO.remove(p.entity());
         });
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> WHO.clear());
@@ -37,7 +37,7 @@ final class ThiefMark {
             SEEN.set(ctx.projectionMatrix()).mul(ctx.positionMatrix());
             eye = ctx.camera().getPos();
         });
-        HudRenderCallback.EVENT.register((c, tick) -> hud(c, tick.getTickDelta(false)));
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying()) hud(c, tick.getTickDelta(false)); });
     }
 
     private static void hud(DrawContext c, float part) {
@@ -51,7 +51,7 @@ final class ThiefMark {
             Vector4f v = SEEN.transform(new Vector4f((float) at.x, (float) at.y, (float) at.z, 1));
             boolean behind = v.w <= 0.05f;
             float x = v.x / Math.max(0.05f, Math.abs(v.w)), y = -v.y / Math.max(0.05f, Math.abs(v.w));
-            float since = (System.nanoTime() - one.getValue()) / 1e9f, in = MathHelper.clamp(since / 0.25f, 0, 1), pop = 1 + 0.9f * (1 - in) * (1 - in);
+            float since = (net.pglol.kata.client.Clock.now() - one.getValue()) / 1e9f, in = MathHelper.clamp(since / 0.25f, 0, 1), pop = 1 + 0.9f * (1 - in) * (1 - in);
             float size = (float) MathHelper.clamp(6.5 - at.length() * 0.06, 4, 6) * pop;
             if (!behind && Math.abs(x) < 0.94f && Math.abs(y) < 0.9f) arrow(c, (x + 1) * w / 2, (y + 1) * h / 2 + MathHelper.sin(since * 3) * 0.8f, 0, 1, size, in);
             else {

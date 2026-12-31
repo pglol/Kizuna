@@ -345,9 +345,9 @@ public final class Parkour {
     public static float hangYaw(PlayerEntity p) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player != null && p.getId() == mc.player.getId()) {
-            if (mode == Mode.CORNER) return MathHelper.lerpAngleDegrees(ease((progress(Mode.CORNER, (System.nanoTime() - started) / 1e9f) - 0.15f) / 0.8f), yawFrom, yawTo);
+            if (mode == Mode.CORNER) return MathHelper.lerpAngleDegrees(ease((progress(Mode.CORNER, (Clock.now() - started) / 1e9f) - 0.15f) / 0.8f), yawFrom, yawTo);
             if (mode == Mode.HOP && hopTurn != null) {
-                float k = (progress(Mode.HOP, (System.nanoTime() - started) / 1e9f) - hopWindShare()) / (1 - hopWindShare());
+                float k = (progress(Mode.HOP, (Clock.now() - started) / 1e9f) - hopWindShare()) / (1 - hopWindShare());
                 // (Out of a slide, the turn is done early, before the hands arrive.)
                 if (side == 3) k = Math.min(1, k / 0.6f);
                 return MathHelper.lerpAngleDegrees(ease(MathHelper.clamp(k, 0, 1)), yawFrom, yawTo);
@@ -407,14 +407,14 @@ public final class Parkour {
             if (mode == Mode.CORNER && handsFrom != null) {
                 // Hand over hand round the corner: the leading hand reaches round onto the next face first,
                 // the body follows it round, then the trailing hand lets go and comes round after it.
-                float k = progress(Mode.CORNER, (System.nanoTime() - started) / 1e9f);
+                float k = progress(Mode.CORNER, (Clock.now() - started) / 1e9f);
                 int l = cornerLead;
                 Vec3d[] h = new Vec3d[2];
                 h[l] = round(handsFrom[l], handsTo[l], ease((k - 0.0f) / 0.5f));
                 h[1 - l] = round(handsFrom[1 - l], handsTo[1 - l], ease((k - 0.45f) / 0.5f));
                 return lowered(p.getWorld(), h);
             }
-            if (mode == Mode.PULL && pullFrom != null && pullHands != null) return handOver(pullFrom, pullHands, progress(mode, (System.nanoTime() - started) / 1e9f));
+            if (mode == Mode.PULL && pullFrom != null && pullHands != null) return handOver(pullFrom, pullHands, progress(mode, (Clock.now() - started) / 1e9f));
             if ((mode == Mode.PULL || mode == Mode.MANTLE) && pullHands != null) return pullHands;
             return null;
         }
@@ -525,16 +525,16 @@ public final class Parkour {
         else {
             // The same mode again (their heartbeat): keep when it started, note we heard it.
             Remote was = REMOTE.get(entity);
-            long start = was != null && was.mode == md ? was.started : System.nanoTime();
+            long start = was != null && was.mode == md ? was.started : Clock.now();
             // Out of a held spider catch: the burst plays from where it was held.
             if (md == Mode.LAND && was != null && was.mode == Mode.LAND && (s & SPIDER_BURST) != 0 && (was.side & SPIDER_BURST) == 0)
-                start = System.nanoTime() - (long) (Math.round(landTicksOf(LAND_SPIDER, 0.5f) * SPIDER_SET) / 20f * 1e9f);
+                start = Clock.now() - (long) (Math.round(landTicksOf(LAND_SPIDER, 0.5f) * SPIDER_SET) / 20f * 1e9f);
             if (md == Mode.PULL && was != null && was.mode == Mode.HANG) {
                 var pw = MinecraftClient.getInstance().world;
                 Vec3d[][] up = pw != null && pw.getEntityById(entity) instanceof PlayerEntity pe ? remotePull(pe, s) : null;
                 if (up != null) REMOTE_PULL.put(entity, up);
             } else if (md != Mode.PULL) REMOTE_PULL.remove(entity);
-            REMOTE.put(entity, new Remote(md, s, start, System.nanoTime()));
+            REMOTE.put(entity, new Remote(md, s, start, Clock.now()));
             if (md == Mode.VAULT && (was == null || was.mode != Mode.VAULT)) {
                 var w = MinecraftClient.getInstance().world;
                 RemoteVault rv = w != null && w.getEntityById(entity) instanceof PlayerEntity pe ? remoteVault(pe) : null;
@@ -550,18 +550,18 @@ public final class Parkour {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player != null && p.getId() == mc.player.getId()) {
             if (mode == Mode.NONE) return View.NONE;
-            float secs = (System.nanoTime() - started) / 1e9f;
+            float secs = (Clock.now() - started) / 1e9f;
             float pr = mode == Mode.VAULT ? Math.min(1, secs / (vaultTicks(side) / 20f)) : progress(mode, secs);
             if (mode == Mode.LAND && (side & SPIDER_HOLD) != 0) pr = Math.min(pr, SPIDER_SET);
             return new View(mode, pr, side, phase, secs, landRough);
         }
         Remote r = REMOTE.get(p.getId());
         if (r == null) return View.NONE;
-        float secs = (System.nanoTime() - r.started) / 1e9f;
+        float secs = (Clock.now() - r.started) / 1e9f;
         // Short moves fade on their own; a hang or a ragdoll lasts until their game says otherwise (it
         // keeps saying so every second; if that stops for 4 s, they are let go of).
         boolean lasting = r.mode == Mode.HANG || r.mode == Mode.RAGDOLL || (r.mode == Mode.LAND && (r.side & SPIDER_HOLD) != 0);
-        if (lasting ? (System.nanoTime() - r.heard) / 1e9f > 4 : secs > (r.mode == Mode.SPLAT ? 3.2f : 2)) return View.NONE; // lasting: until their heartbeat stops
+        if (lasting ? (Clock.now() - r.heard) / 1e9f > 4 : secs > (r.mode == Mode.SPLAT ? 3.2f : 2)) return View.NONE; // lasting: until their heartbeat stops
         if (r.mode == Mode.PULL || r.mode == Mode.MANTLE) secs = Math.max(0, secs - 0.1f); // (their body gets here that much after the word of it)
         float moved = (float) Math.sqrt(p.squaredDistanceTo(p.prevX, p.prevY, p.prevZ));
         int landT = (r.side & FROM_FLOOR) != 0 ? FLOOR_ROLL : landTicksOf(landKind(r.side), 0.5f);
@@ -1279,7 +1279,7 @@ public final class Parkour {
                         // Settled low: it stays there, ready, until you move.
                         ticks = set;
                         side |= SPIDER_HOLD;
-                        started = System.nanoTime() - (long) (set / 20f * 1e9f);
+                        started = Clock.now() - (long) (set / 20f * 1e9f);
                         p.setVelocity(0, v.y, 0);
                         p.setSprinting(false);
                         break;
@@ -1292,7 +1292,7 @@ public final class Parkour {
                         side = (side & ~SPIDER_HOLD) | SPIDER_BURST;
                         ticks = set;
                         landTicks = set + BURST_TICKS;
-                        started = System.nanoTime() - (long) (set / 20f * 1e9f);
+                        started = Clock.now() - (long) (set / 20f * 1e9f);
                         // Straight into the pace it's going to keep (no dash and stall before the run picks
                         // up): the speed of the run (or the walk) it's going into, the way you're going.
                         boolean run = fwd > 0.1f && Move.sprintHeld(MinecraftClient.getInstance()) && !Move.winded();
@@ -2944,7 +2944,7 @@ public final class Parkour {
 
     /** A move begun (a vault, a leap, a slide, a climb): linked to the last within a breath, the chain grows. */
     private static void flowNote() {
-        long now = System.nanoTime();
+        long now = Clock.now();
         flow = now - flowAt < 1_800_000_000L ? flow + 1 : 1;
         flowAt = now;
         if (flow >= 3) Hud.pop("FLOW " + flow, flow >= 8 ? 0xFFFF5A4A : flow >= 5 ? 0xFFFFC54A : 0xFFFFFFFF);
@@ -2952,7 +2952,7 @@ public final class Parkour {
 
     /** The chain's hold on your speed now (0 none .. 3): it fades if you stop linking moves. */
     static int flowLevel() {
-        if (System.nanoTime() - flowAt > 2_500_000_000L) flow = 0;
+        if (Clock.now() - flowAt > 2_500_000_000L) flow = 0;
         return flow >= 3 ? Math.min(3, flow - 2) : 0;
     }
 
@@ -2977,7 +2977,7 @@ public final class Parkour {
         ticks = 0;
         side = 0;
         catchSide = 0;
-        started = System.nanoTime();
+        started = Clock.now();
     }
 
     private static int beatTicks;

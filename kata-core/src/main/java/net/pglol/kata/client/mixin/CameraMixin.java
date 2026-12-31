@@ -21,6 +21,7 @@ public abstract class CameraMixin {
 
     @Inject(method = "update", at = @At("TAIL"))
     private void kata$shoulder(BlockView area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
+        if (net.pglol.kata.client.Clock.replaying()) return; // (a replay's camera is whoever's directing it)
         KataCam.Cam cam = KataCam.camera(tickDelta);
         float[] shake = net.pglol.kata.client.ImpactFrames.shake(); // a heavy landing jolts the view
         float[] air = net.pglol.kata.client.SpeedFx.buffet(); // the air buffeting it at speed

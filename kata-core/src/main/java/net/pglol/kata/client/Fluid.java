@@ -157,7 +157,7 @@ public final class Fluid {
      * speeding into contact included, passes untouched.
      */
     public static void settle(int id, Pose out) {
-        long now = System.nanoTime();
+        long now = Clock.now();
         Last l = LAST.get(id);
         if (l == null) {
             if (LAST.size() > 512) LAST.clear();
@@ -276,7 +276,7 @@ public final class Fluid {
             if (LAST.size() > 512) LAST.clear();
             LAST.put(id, l = new Last());
         }
-        l.at = System.nanoTime();
+        l.at = Clock.now();
         for (int i = 0; i < LIMBS.length; i++) {
             Bone b = LIMBS[i];
             if (hinge(b)) {

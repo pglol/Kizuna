@@ -57,12 +57,10 @@ public class Dummy extends PathAwareEntity {
     /** Reactions shown on the client: 1 blocked from the right, 2 from the left, 3 parried, 4 caught a kick, 5 guard broken. */
     public static final int BLOCK_R = 1, BLOCK_L = 2, PARRY = 3, CATCH = 4, BROKEN = 5;
 
-    /** What they look like (see Looks; 0 the plain gi), and 1: has something to say, 2: comes and goes quietly. */
-    /** What their body's at, going about their day (see settle). */
-    private static final TrackedData<Integer> DOING = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
     public static final int SIT = 1, EAT = 2, FLOOR = 3, LIE = 4, WORK = 5, BROWSE = 6, PHONE = 7, TRAIN = 8, POCKETS = 9;
     private Vec3d seat, seatFrom;
     private float seatYaw;
+    /** What they look like (see Looks; 0 the plain gi), and 1: has something to say, 2: comes and goes quietly. */
     private static final TrackedData<Integer> LOOK = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> WAYS = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
 
@@ -75,6 +73,9 @@ public class Dummy extends PathAwareEntity {
 
     /** How good it is, for the screens: someone used to fighting carries it in the chest (see Focus). */
     private static final TrackedData<Integer> NERVE = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
+    // (Anything new goes at the end, here: these are numbered in order, and a replay recorded before it holds the old numbers.)
+    /** What their body's at, going about their day (see settle). */
+    private static final TrackedData<Integer> DOING = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
 
     /** How near the surface what's in it is (0..1): nothing in anyone who's never fought, most in someone good who's in a fight. */
     public float nerve() {

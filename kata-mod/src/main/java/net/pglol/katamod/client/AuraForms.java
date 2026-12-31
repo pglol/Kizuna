@@ -219,7 +219,7 @@ final class AuraForms {
         boolean shown = l == Aura.MODEL;
         double felt = Aura.felt(l, Spirit.DRAGON), out = shown ? 1 : l.coil, b = l.burst * (0.8 + 0.2 * l.push) * (1 + 0.25 * l.fight.fed), born = shown ? -1e9 : l.born, home = shown ? 1e9 : l.home;
         double grown = (1 + 1.15 * b) * (1 + 0.22 * l.fight.charge), long_ = TURNS * 0.72 * grown * big + 5 * l.loose.out;
-        double sent = (System.nanoTime() - l.fight.sentAt) / 1e9 / 0.7, gone = l.fight.sentAt == 0 || sent > 1 ? 0 : Math.sin(Math.PI * Math.pow(sent, 0.7)), reach = 2.9 * (0.5 + 0.6 * l.fight.sent) * gone * big;
+        double sent = (net.pglol.kata.client.Clock.now() - l.fight.sentAt) / 1e9 / 0.7, gone = l.fight.sentAt == 0 || sent > 1 ? 0 : Math.sin(Math.PI * Math.pow(sent, 0.7)), reach = 2.9 * (0.5 + 0.6 * l.fight.sent) * gone * big;
         Vec3d first = new Vec3d(Math.cos(born), 0, Math.sin(born)), over = Aura.over(l), mid = new Vec3d(0, 0.95 * big, 0);
         Path path = u -> {
             // Every bit of it goes where its head went: `s` is how far along that is.

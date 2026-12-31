@@ -67,7 +67,7 @@ public final class Grip {
             if (HOLDS.size() > 128) HOLDS.clear();
         } else if (kind == KataNet.GRIP) {
             float g = (a & 0xFF) / 100f;
-            if (g < grip - 0.05f) hurtAt = System.nanoTime();
+            if (g < grip - 0.05f) hurtAt = Clock.now();
             grip = g;
             drag = ((a >> 8) & 0xFF) / 100f;
             phase = (a >> 16) & 0xF;
@@ -75,16 +75,16 @@ public final class Grip {
         } else if (kind == KataNet.CLINCH_TRY) {
             tried(holder);
         } else if (kind == KataNet.THROW_AIM) {
-            if (a == 1) AIMS.put(holder, System.nanoTime());
+            if (a == 1) AIMS.put(holder, Clock.now());
             else AIMS.remove(holder);
         } else if (kind == KataNet.CLINCH_HIT) {
-            HITS.put(holder, System.nanoTime());
+            HITS.put(holder, Clock.now());
             HIT_KIND.put(holder, a);
             if (a == 3) AIMS.remove(holder);
             Hold hd = HOLDS.get(holder);
             THREW.put(holder, a == 3 && hd != null && hd.phase == Grapple.DRAG);
             Slam was = SLAMS.get(holder);
-            boolean again = was != null && System.nanoTime() - was.at < 4_000_000_000L;
+            boolean again = was != null && Clock.now() - was.at < 4_000_000_000L;
             if (a == Grapple.DRAG && hd != null) SLAMS.put(holder, new Slam(hd.held, again));
             if (SLAMS.size() > 64) SLAMS.clear();
             // The view takes the size of it in: back for a slam, further for the next one, and a throw off the back of one.
@@ -125,7 +125,7 @@ public final class Grip {
 
     /** Being slammed, or just driven into the ground by one: it's going down, whatever wall it's beside (never stuck to that). */
     static boolean slammed(int id) {
-        long now = System.nanoTime();
+        long now = Clock.now();
         for (Slam s : SLAMS.values()) if (s.body == id && (now - s.at) / 1e9f < (s.second ? 2.5f : SLAM_END)) return true;
         return false;
     }
@@ -156,7 +156,7 @@ public final class Grip {
     private static final float TRY_CONTACT = 0.14f, TRY_LEN = 0.32f;
 
     static void tried(int entity) {
-        TRIES.put(entity, System.nanoTime());
+        TRIES.put(entity, Clock.now());
         if (TRIES.size() > 128) TRIES.clear();
     }
 
@@ -168,7 +168,7 @@ public final class Grip {
                 // Wound up: the click is the throw, held for power and let go to throw.
                 if (!charging) {
                     charging = true;
-                    chargeAt = System.nanoTime();
+                    chargeAt = Clock.now();
                 }
                 return true;
             }
@@ -180,8 +180,8 @@ public final class Grip {
             Fight.send(KataNet.STRUGGLE, 0, 0);
             return true;
         }
-        if (mc.options.useKey.isPressed() && KitClient.kata(p) && Fight.fists(p) && System.nanoTime() > nextTry) {
-            tryAt = System.nanoTime();
+        if (mc.options.useKey.isPressed() && KitClient.kata(p) && Fight.fists(p) && Clock.now() > nextTry) {
+            tryAt = Clock.now();
             nextTry = tryAt + AGAIN;
             tryDone = false;
             tried(p.getId());
@@ -229,7 +229,7 @@ public final class Grip {
     private static boolean useWas = true;
 
     static float charge() {
-        return charging ? MathHelper.clamp((System.nanoTime() - chargeAt) / 1e9f / CHARGE_FULL, 0, 1) : 0;
+        return charging ? MathHelper.clamp((Clock.now() - chargeAt) / 1e9f / CHARGE_FULL, 0, 1) : 0;
     }
 
     static void tick(MinecraftClient mc) {
@@ -238,8 +238,8 @@ public final class Grip {
             HOLDS.clear();
             return;
         }
-        if (holding()) nextTry = System.nanoTime() + AFTER;
-        if (!tryDone && (System.nanoTime() - tryAt) / 1e9f >= TRY_CONTACT) reach(mc, p);
+        if (holding()) nextTry = Clock.now() + AFTER;
+        if (!tryDone && (Clock.now() - tryAt) / 1e9f >= TRY_CONTACT) reach(mc, p);
         // G holding someone: drag them (worn down) or let go.
         while (grabKey.wasPressed()) if (mc.currentScreen == null && holding()) Fight.send(KataNet.CLINCH, -1, 0);
         boolean use = mc.options.useKey.isPressed() && mc.currentScreen == null;
@@ -250,7 +250,7 @@ public final class Grip {
             // without throwing and it's back to the hold.
             if (use && !useWas && !aiming) {
                 aiming = true;
-                AIMS.put(p.getId(), System.nanoTime());
+                AIMS.put(p.getId(), Clock.now());
                 Fight.send(KataNet.THROW_AIM, 1, 0);
             }
             if (aiming && !use && !charging) {
@@ -311,7 +311,7 @@ public final class Grip {
 
     private static float since(Map<Integer, Long> m, int id) {
         Long t = m.get(id);
-        return t == null ? 99 : (System.nanoTime() - t) / 1e9f;
+        return t == null ? 99 : (Clock.now() - t) / 1e9f;
     }
 
     /** The slam's arc, from its start (seconds): lifted overhead, brought down hard in front, the arm back. */
@@ -320,7 +320,7 @@ public final class Grip {
     /** A slam under way: whose body, when it began, whether it's been let go into the ground yet; where its hips were as it was lifted. */
     private static final class Slam {
         final int body;
-        final long at = System.nanoTime();
+        final long at = Clock.now();
         final boolean second;
         boolean down;
         Vec3d hips, head;
@@ -355,7 +355,7 @@ public final class Grip {
             float a = smooth(since(AIMS, id) / 0.3f);
             MinecraftClient mc = MinecraftClient.getInstance();
             float c = mc.player != null && mc.player.getId() == id ? charge() : MathHelper.clamp((since(AIMS, id) - 0.3f) / CHARGE_FULL, 0, 1);
-            float sh = c * (float) Math.sin(System.nanoTime() / 1e9 * 40) * 0.03f;
+            float sh = c * (float) Math.sin(Clock.now() / 1e9 * 40) * 0.03f;
             return mix(rest, by(holder, td, 0.5 + sh, 1.6 + 0.3 * c, -0.6 - 0.35 * c), a);
         }
         return rest;
@@ -370,7 +370,7 @@ public final class Grip {
             if (!(by instanceof LivingEntity lb) || !(t instanceof LivingEntity lt)) continue;
             Ragdoll r = Ragdoll.of(lt);
             Slam sl = SLAMS.get(en.getKey());
-            float s = sl == null ? 99 : (System.nanoTime() - sl.at) / 1e9f;
+            float s = sl == null ? 99 : (Clock.now() - sl.at) / 1e9f;
             if (r != null && (s < SLAM_DOWN || s >= SLAM_TAKE)) r.headAt(hand(lb, td).add(0, -0.12, 0));
         }
         // Slams: swung right up over the holder, feet over the top, and whipped down flat in front; there it's let
@@ -378,7 +378,7 @@ public final class Grip {
         for (var it = SLAMS.entrySet().iterator(); it.hasNext(); ) {
             var en = it.next();
             Slam sl = en.getValue();
-            float s = (System.nanoTime() - sl.at) / 1e9f;
+            float s = (Clock.now() - sl.at) / 1e9f;
             if (s > 4) {
                 it.remove();
                 continue;
@@ -439,14 +439,14 @@ public final class Grip {
         int byId = heldBy(id);
         MinecraftClient mc = MinecraftClient.getInstance();
         float td = mc.getRenderTickCounter().getTickDelta(false);
-        float t = (System.nanoTime() % 62_831_853_000L) / 1e9f;
+        float t = (Clock.now() % 62_831_853_000L) / 1e9f;
         // A second slam, a throw: the hold's over the moment it lands or leaves the hand, the swing of it isn't.
         int last = HIT_KIND.getOrDefault(id, 0);
         if (mine == null && byId < 0 && (last == 2 && since(HITS, id) < SLAM_END || last == 3 && THREW.getOrDefault(id, false) && since(HITS, id) < 0.5f)) mine = new Hold(-1, Grapple.DRAG);
         if (mine == null && byId < 0) {
             Long tr = TRIES.get(id);
             if (tr == null) return;
-            float u = (System.nanoTime() - tr) / 1e9f / TRY_LEN;
+            float u = (Clock.now() - tr) / 1e9f / TRY_LEN;
             if (u >= 1) {
                 TRIES.remove(id);
                 return;
@@ -575,7 +575,7 @@ public final class Grip {
             Ui.text(c, tr, "SLAMS " + (2 - slams), x + bw - 40, y - 9, 0.6f, 0xFFF0E9DC);
             return;
         }
-        float hurt = MathHelper.clamp(1 - (System.nanoTime() - hurtAt) / 1e9f / 0.4f, 0, 1);
+        float hurt = MathHelper.clamp(1 - (Clock.now() - hurtAt) / 1e9f / 0.4f, 0, 1);
         String label = me ? "BREAK FREE" : "THEIR GRIP";
         Ui.text(c, tr, label, x, y - 9, 0.6f, me ? 0xFFF0E9DC : 0xFFA79F8E);
         c.fill(x - 1, y - 1, x + bw + 1, y + 6, 0xAA0E0F11);

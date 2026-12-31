@@ -318,7 +318,7 @@ public final class KataCam {
             if (room(p, mid, off(wallSide)) < room(p, mid, off(-wallSide)) - 0.4) wallSide = -wallSide;
             wallLen = Double.NaN;
             // The hit itself: the world holds its breath, the view's thrown in at them, tipped over, lines closing on them.
-            wallAt = System.nanoTime();
+            wallAt = Clock.now();
             wallMid = mid = real;
             Fight.slowDown();
             wallHit = real;
@@ -332,7 +332,7 @@ public final class KataCam {
                 on = false;
             }
         }
-        if (on && !Parkour.splatted() && wallNow > 0 && System.nanoTime() - wallAt > 1_500_000_000L) { // the moment's gone: yours to see from again
+        if (on && !Parkour.splatted() && wallNow > 0 && Clock.now() - wallAt > 1_500_000_000L) { // the moment's gone: yours to see from again
             wallLost = true;
             on = false;
         }
@@ -349,7 +349,7 @@ public final class KataCam {
         }
         float s = wallNow * wallNow * wallNow * (wallNow * (wallNow * 6 - 15) + 10) * k;
         // In tight and low at the hit, drawn back and round as it hangs there.
-        float since = (System.nanoTime() - wallAt) / 1e9f, ease = 1 - (float) Math.exp(-since * 2.6f);
+        float since = (Clock.now() - wallAt) / 1e9f, ease = 1 - (float) Math.exp(-since * 2.6f);
         wallTilt = -wallSide * s * (4 + 15 * (float) Math.exp(-since * 2.2f));
         Vec3d o = off(wallSide).multiply(0.5 + 0.5 * ease).add(0, -0.85 * (1 - ease), 0);
         double len = o.length(), ok = room(p, mid, o);

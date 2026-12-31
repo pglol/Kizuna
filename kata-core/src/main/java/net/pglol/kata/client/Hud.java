@@ -33,7 +33,7 @@ public final class Hud {
     public static void pop(String text, int color) {
         popText = text;
         popColor = color;
-        popAt = System.nanoTime();
+        popAt = Clock.now();
     }
     private static long last, hurtAt;
     private static float hpVis, stVis;
@@ -48,7 +48,7 @@ public final class Hud {
         ClientPlayerEntity p = mc.player;
         if (p == null || p.isSpectator() || mc.options.hudHidden) return;
         FlowFx.hud(c);
-        long now = System.nanoTime();
+        long now = Clock.now();
         float dt = last == 0 ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, 0.1f);
         last = now;
 

@@ -313,6 +313,7 @@ public final class Telemetry {
                     String c = Files.readString(cmd, StandardCharsets.UTF_8).trim();
                     Files.deleteIfExists(cmd);
                     String r = c.equals("stop") ? stop() : c.equals("deck") ? Deck.reread() : c.equals("start me") ? start(true) : c.equals("start") ? start(false)
+                        : c.startsWith("replay ") ? Replays.order(c.substring(7))
                         : c.startsWith("mark ") ? markReply(c.substring(5)) : "unknown command: " + c;
                     Files.writeString(base.resolve("command.reply"), r, StandardCharsets.UTF_8);
                 }

@@ -2200,5 +2200,6 @@ public final class Fighting {
         for (ServerPlayerEntity o : PlayerLookup.tracking(p)) {
             if (o != p && ServerPlayNetworking.canSend(o, KataNet.FightOf.ID)) ServerPlayNetworking.send(o, new KataNet.FightOf(p.getId(), kind, value));
         }
+        KataNet.echo(p, new KataNet.FightOf(p.getId(), kind, value));
     }
 }

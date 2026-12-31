@@ -53,7 +53,7 @@ public final class Move {
      */
     private static void crouch(MinecraftClient mc, ClientPlayerEntity p, boolean sprintHeld) {
         boolean key = mc.currentScreen == null && mc.options.sneakKey.isPressed();
-        long now = System.nanoTime();
+        long now = Clock.now();
         boolean movingNow = Math.abs(p.input.movementForward) + Math.abs(p.input.movementSideways) > 0.1f;
         if (key && !sneakWas) {
             sneakDownAt = now;

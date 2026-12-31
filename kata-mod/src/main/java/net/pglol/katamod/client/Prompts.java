@@ -46,8 +46,8 @@ public final class Prompts {
         String k = (party ? "p:" : "f:") + name.toLowerCase();
         if (ANSWERED.contains(k)) return;
         for (Prompt p : QUEUE) if (p.party == party && p.name.equalsIgnoreCase(name)) return;
-        QUEUE.add(new Prompt(party, name, System.nanoTime()));
-        if (QUEUE.size() == 1) shownAt = System.nanoTime();
+        QUEUE.add(new Prompt(party, name, net.pglol.kata.client.Clock.now()));
+        if (QUEUE.size() == 1) shownAt = net.pglol.kata.client.Clock.now();
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player != null) mc.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.3f);
     }
@@ -60,7 +60,7 @@ public final class Prompts {
     private static void answer(boolean accept) {
         Prompt p = QUEUE.poll();
         if (p == null) return;
-        shownAt = System.nanoTime();
+        shownAt = net.pglol.kata.client.Clock.now();
         ANSWERED.add((p.party ? "p:" : "f:") + p.name.toLowerCase());
         if (p.party) SocialPanel.act(accept ? "accept" : "decline", "from", p.name);
         else if (accept) SocialPanel.act("add", "name", p.name);
@@ -70,7 +70,7 @@ public final class Prompts {
 
     static void tick(MinecraftClient mc) {
         // A friend request waits until answered; a party invite runs out after two minutes.
-        QUEUE.removeIf(p -> p.party && (System.nanoTime() - p.at) / 1e9f > 120);
+        QUEUE.removeIf(p -> p.party && (net.pglol.kata.client.Clock.now() - p.at) / 1e9f > 120);
         while (yes.wasPressed()) if (mc.currentScreen == null) answer(true);
         while (no.wasPressed()) if (mc.currentScreen == null) answer(false);
     }
@@ -87,7 +87,7 @@ public final class Prompts {
         if (p == null) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         var tr = mc.textRenderer;
-        float in = Math.min(1, (System.nanoTime() - shownAt) / 1e9f / 0.25f);
+        float in = Math.min(1, (net.pglol.kata.client.Clock.now() - shownAt) / 1e9f / 0.25f);
         in = 1 - (1 - in) * (1 - in) * (1 - in);
         int w = 196, h = 48, x = c.getScaledWindowWidth() - w - 10 + (int) (24 * (1 - in)), y = 34;
         float a = in;

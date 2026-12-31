@@ -452,7 +452,7 @@ public final class KitClient {
     }
 
     static void grabbed(int entity, Vec3d at) {
-        GRABS.put(entity, System.nanoTime());
+        GRABS.put(entity, Clock.now());
         if (at != null) GRAB_AT.put(entity, at);
         else GRAB_AT.remove(entity);
         if (GRABS.size() > 128) {
@@ -469,7 +469,7 @@ public final class KitClient {
     static void grabPose(PlayerEntity p, Pose out) {
         Long at = GRABS.get(p.getId());
         if (at == null) return;
-        float u = (System.nanoTime() - at) / 1e9f / 0.5f;
+        float u = (Clock.now() - at) / 1e9f / 0.5f;
         if (u >= 1) {
             GRABS.remove(p.getId());
             GRAB_AT.remove(p.getId());

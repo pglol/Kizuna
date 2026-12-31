@@ -34,16 +34,16 @@ public final class Bow {
 
     static void heard(int entity, int kind, int a) {
         if (kind == KataNet.BOW && a == 1) {
-            HONOURED.put(entity, System.nanoTime());
+            HONOURED.put(entity, Clock.now());
             if (HONOURED.size() > 128) HONOURED.clear();
         } else if (kind == KataNet.BOW) {
-            BOWS.put(entity, System.nanoTime());
+            BOWS.put(entity, Clock.now());
             if (BOWS.size() > 128) BOWS.clear();
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player != null && entity == mc.player.getId()) asked = false; // taken
         } else if (kind == KataNet.BOW_ASK) {
             asked = a == 1;
-            askedAt = System.nanoTime();
+            askedAt = Clock.now();
         }
     }
 
@@ -57,7 +57,7 @@ public final class Bow {
                      net.minecraft.client.render.VertexConsumerProvider vcp) {
         Long at = HONOURED.get(e.getId());
         if (at == null) return;
-        float t = (System.nanoTime() - at) / 1e9f / CLIMB;
+        float t = (Clock.now() - at) / 1e9f / CLIMB;
         if (t >= 1) return;
         // (Heights are from the eye here: the model's feet are 1.5 below its middle, drawn upside down.)
         org.joml.Vector3f feet = ms.peek().getPositionMatrix().transformPosition(0, 1.5f, 0, new org.joml.Vector3f());
@@ -79,10 +79,10 @@ public final class Bow {
             if (!(mc.world.getEntityById(id) instanceof LivingEntity e)) continue;
             Long b = BOWS.get(id), h = HONOURED.get(id);
             if (b != null) { // (a thread of paper white under the ink, so it's seen on a dark floor too)
-                stroke(vc, m, e, cam, td, (System.nanoTime() - b) / 1e9f, 0.95f, 0.125f, 0xF4EEDF, id, 0.012f);
-                stroke(vc, m, e, cam, td, (System.nanoTime() - b) / 1e9f, 0.95f, 0.1f, 0x15131A, id, 0.02f);
+                stroke(vc, m, e, cam, td, (Clock.now() - b) / 1e9f, 0.95f, 0.125f, 0xF4EEDF, id, 0.012f);
+                stroke(vc, m, e, cam, td, (Clock.now() - b) / 1e9f, 0.95f, 0.1f, 0x15131A, id, 0.02f);
             }
-            if (h != null) stroke(vc, m, e, cam, td, (System.nanoTime() - h) / 1e9f, 1.12f, 0.05f, 0xF2B632, id + 7, 0.026f);
+            if (h != null) stroke(vc, m, e, cam, td, (Clock.now() - h) / 1e9f, 1.12f, 0.05f, 0xF2B632, id + 7, 0.026f);
         }
     }
 
@@ -112,22 +112,22 @@ public final class Bow {
     }
 
     static void tick(MinecraftClient mc) {
-        HONOURED.values().removeIf(at -> System.nanoTime() - at > 3_000_000_000L);
+        HONOURED.values().removeIf(at -> Clock.now() - at > 3_000_000_000L);
         if (mc.player == null) {
             asked = false;
             return;
         }
         if (Spirit.it.tapped(mc, key)) {
             if (mc.currentScreen != null || Grip.involved() || Rigging.active() || !mc.player.isOnGround()) return;
-            if ((System.nanoTime() - sentAt) / 1e9f < LEN) return;
-            sentAt = System.nanoTime();
+            if ((Clock.now() - sentAt) / 1e9f < LEN) return;
+            sentAt = Clock.now();
             Fight.send(KataNet.BOW, 0, 0);
         }
     }
 
     public static boolean bowing(LivingEntity e) {
         Long at = BOWS.get(e.getId());
-        return at != null && (System.nanoTime() - at) / 1e9f < LEN;
+        return at != null && (Clock.now() - at) / 1e9f < LEN;
     }
 
     private static float smooth(float x) {
@@ -138,7 +138,7 @@ public final class Bow {
     static void pose(LivingEntity e, Pose out) {
         Long at = BOWS.get(e.getId());
         if (at == null) return;
-        float s = (System.nanoTime() - at) / 1e9f;
+        float s = (Clock.now() - at) / 1e9f;
         if (s >= LEN) {
             if (s >= RING) BOWS.remove(e.getId());
             return;
@@ -167,8 +167,8 @@ public final class Bow {
         String k = key.getBoundKeyLocalizedText().getString().toUpperCase(java.util.Locale.ROOT), label = "Bow";
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
         int kw = tr.getWidth(k) + 8, lw = tr.getWidth(label), total = kw + 6 + lw;
-        float in = smooth((System.nanoTime() - askedAt) / 1e9f / 0.3f);
-        float pulse = 0.75f + 0.25f * MathHelper.sin((System.nanoTime() % 6_283_000_000L) / 1e9f * 4);
+        float in = smooth((Clock.now() - askedAt) / 1e9f / 0.3f);
+        float pulse = 0.75f + 0.25f * MathHelper.sin((Clock.now() % 6_283_000_000L) / 1e9f * 4);
         int x = w / 2 - total / 2, y = (int) (h * 0.62f + 8 * (1 - in));
         c.fill(x - 4, y - 3, x + total + 4, y + 12, Ui.alpha(0x0E0F11, 0.6f * in));
         c.fill(x, y - 1, x + kw, y + 10, Ui.alpha(0xE0A64A, in * pulse));

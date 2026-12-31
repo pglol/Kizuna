@@ -230,6 +230,12 @@ public final class Ragdoll {
         return ACTIVE.get(p.getId());
     }
 
+    static void forget() {
+        ACTIVE.clear();
+        HEARD.clear();
+        SWEPT.clear();
+    }
+
     public static void stop(LivingEntity p) {
         ACTIVE.remove(p.getId());
     }
@@ -242,7 +248,7 @@ public final class Ragdoll {
     /** Their feet are going out from under them: the fall about to start turns them right over. */
     static void sweep(int id) {
         if (SWEPT.size() > 64) SWEPT.clear();
-        SWEPT.put(id, System.nanoTime());
+        SWEPT.put(id, Clock.now());
     }
 
     /** Go limp from the pose last shown, carrying on at velocity v (blocks per second). */
@@ -294,7 +300,7 @@ public final class Ragdoll {
         // watching), it doesn't sail off standing; and the guard it had falls open.
         double go = Math.hypot(v.x, v.z);
         Long sw = SWEPT.remove(p.getId());
-        if (sw != null && System.nanoTime() - sw < 1_000_000_000L && go > 0.5) {
+        if (sw != null && Clock.now() - sw < 1_000_000_000L && go > 0.5) {
             // Slipped: the head goes the way the blow went, the feet up the other way, clean over in the air.
             r.measure();
             double w = 9.5 / 240;
@@ -1163,6 +1169,18 @@ public final class Ragdoll {
         }
     }
 
+    /** The whole body borne along to where its hips are known to be (all but the last of the way, never a jump), falling as it will about them. */
+    void along(Vec3d hips, float dt) {
+        if (dt <= 0) return;
+        Vec3d off = hips.subtract(pelvis());
+        double k = off.lengthSquared() > 25 ? 1 : 1 - Math.exp(-14 * dt);
+        for (int i = 0; i < N; i++) {
+            x[i] += off.x * k; px[i] += off.x * k;
+            y[i] += off.y * k; py[i] += off.y * k;
+            z[i] += off.z * k; pz[i] += off.z * k;
+        }
+    }
+
     /** Shown just as another game has it at this moment: the points (x, y, z in the world) and how fast each is going (m/s). */
     void playAs(double[] at, double[] v, float k) {
         for (int i = 0; i < N; i++) {
@@ -1186,20 +1204,20 @@ public final class Ragdoll {
         if (points.length < N * 3 + 1) return;
         if (HEARD.size() > 64) HEARD.clear();
         var q = HEARD.computeIfAbsent(entity, k -> new java.util.ArrayDeque<>());
-        q.addLast(new Heard(System.nanoTime(), points));
+        q.addLast(new Heard(Clock.now(), points));
         while (q.size() > 8) q.removeFirst();
     }
 
     /** What their game last said of this body, if it's still saying (a quarter of a second). */
     static short[] latest(int entity) {
         var q = HEARD.get(entity);
-        return q == null || q.isEmpty() || System.nanoTime() - q.peekLast().at > 250_000_000L ? null : q.peekLast().points;
+        return q == null || q.isEmpty() || Clock.now() - q.peekLast().at > 250_000_000L ? null : q.peekLast().points;
     }
 
     /** Their body's points as of where they're drawn now (between the two heard either side of it), if heard in the last half second. */
     static short[] heardFor(int entity) {
         var q = HEARD.get(entity);
-        long now = System.nanoTime(), t = now - BEHIND;
+        long now = Clock.now(), t = now - BEHIND;
         if (q == null || q.isEmpty() || now - q.peekLast().at > 500_000_000L) return null;
         Heard a = null, b = null;
         for (Heard h : q) {
@@ -1272,7 +1290,7 @@ public final class Ragdoll {
 
     void launch(Vec3d v) {
         impulse(v);
-        launched = System.nanoTime();
+        launched = Clock.now();
         launchedFrom = null;
     }
 
@@ -1280,7 +1298,7 @@ public final class Ragdoll {
     boolean ahead(Vec3d at) {
         if (launched == 0) return false;
         if (launchedFrom == null) launchedFrom = at;
-        if (at.squaredDistanceTo(launchedFrom) < 0.8 * 0.8 && System.nanoTime() - launched < 600_000_000L) return true;
+        if (at.squaredDistanceTo(launchedFrom) < 0.8 * 0.8 && Clock.now() - launched < 600_000_000L) return true;
         // (what carries it from here is where they go: the speed it had of its own comes off, or it'd go twice as fast)
         launched = 0;
         measure();
@@ -1439,9 +1457,9 @@ public final class Ragdoll {
 
     /** It hit one hard enough to feel: whoever works this body's fall out tells the server, once a hit. */
     private void met() {
-        if (followsOwner || dead || trunk != null || pinHead != null && bump < 8 || System.nanoTime() - metAt < 250_000_000L || !(bumpSolid instanceof net.minecraft.entity.Entity s)) return;
+        if (followsOwner || dead || trunk != null || pinHead != null && bump < 8 || Clock.now() - metAt < 250_000_000L || !(bumpSolid instanceof net.minecraft.entity.Entity s)) return;
         for (var en : ACTIVE.entrySet()) if (en.getValue() == this) {
-            metAt = System.nanoTime();
+            metAt = Clock.now();
             net.pglol.kata.Solids.tell.accept(new net.pglol.kata.Solids.Met(en.getKey(), s.getId(), bumpAt, bumpWay, (float) (bump / 20), false));
         }
     }

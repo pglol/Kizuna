@@ -40,7 +40,7 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
     /** This frame's glow on someone's striking limb: k is the strike's progress (negative loading), wind a heavy's charge. */
     static void set(int id, int limb, boolean heavy, float k, float wind, float power) {
         float a;
-        if (wind > 0) a = 0.3f + 0.45f * wind + 0.1f * MathHelper.sin((System.nanoTime() % 6_283_185_307L) / 1e9f * 9);
+        if (wind > 0) a = 0.3f + 0.45f * wind + 0.1f * MathHelper.sin((Clock.now() % 6_283_185_307L) / 1e9f * 9);
         else a = k < 0 ? 0.25f + 0.5f * Math.min(1, -k / 0.4f) : 0.75f * Math.max(0, k) + 0.05f;
         if (a < 0.04f) {
             GLOWS.remove(id);
@@ -81,7 +81,7 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
                 limb.accept(new Middle(sum, n));
                 tip[0] = sum.div(Math.max(1, n[0]));
                 Object[] w = WAS.get(id);
-                long now = System.nanoTime();
+                long now = Clock.now();
                 org.joml.Vector3f drag = new org.joml.Vector3f();
                 if (w != null) {
                     float dt = Math.max(0.002f, (now - (long) w[1]) / 1e9f);

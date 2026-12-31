@@ -42,7 +42,7 @@ final class LeapTurn {
     static void apply(PlayerEntity p, Pose out) {
         Parkour.View v = Parkour.view(p);
         boolean leaping = v.mode() == Parkour.Mode.VAULT && is(v.side());
-        long now = System.nanoTime();
+        long now = Clock.now();
         Turn t = TURNS.get(p.getId());
         if (leaping) {
             long start = now - (long) (v.secs() * 1e9);
