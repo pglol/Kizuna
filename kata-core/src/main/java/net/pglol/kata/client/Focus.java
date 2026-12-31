@@ -370,7 +370,7 @@ public final class Focus {
         return was[1] != 0 && now - was[1] < 300_000_000L;
     }
 
-    private static final Pixels FINE = new Pixels(Pixels.FINE), COARSE = new Pixels(Pixels.FINE * 1.8);
+    private static final Pixels FINE = new Pixels(Pixels.FINE), COARSE = new Pixels(Pixels.FINE * 1.8), FINEST = new Pixels(Pixels.FINE / 2), TINY = new Pixels(Pixels.FINE / 3);
 
     private static void look(MinecraftClient mc, Vec3d cam, long now, float td, List<Runnable> out) {
         double t = now / 1e9 % 10000;
@@ -571,7 +571,8 @@ public final class Focus {
         int[] top = new int[1];
         if (Spirit.it.leak(e.getId()) != null) Spirit.it.again(e.getId(), p -> draw(p, stood[0].subtract(cam), top[0], 1), stood, top);
         else if (open >= 1 && Spirit.it.again(e.getId(), p -> draw(p, stood[0].subtract(cam), top[0], 1), stood, top)) return;
-        Pixels px = mid.distanceTo(cam) > 13 ? COARSE : FINE;
+        double off = mid.distanceTo(cam);
+        Pixels px = off > 22 ? COARSE : off > 9 ? FINE : style == Spirit.DRAGON || style == Spirit.STORM ? TINY : FINEST;
         px.clear();
         int body = style == Spirit.NIGHT ? 0x1C1430 : Spirit.BODY[c], light = mix(Spirit.BODY[c], Spirit.EDGE[c], 0.6f), hot = mix(Spirit.EDGE[c], 0xFFFFFF, 0.6f);
         double in = there(k), hurt = 1 - MathHelper.clamp(e.getHealth() / Math.max(1, e.getMaxHealth()), 0, 1);
@@ -588,16 +589,15 @@ public final class Focus {
             double o = open;
             boolean out = Spirit.it.again(e.getId(), p -> draw(p, stood[0].subtract(cam), top[0], 1), stood, top);
             double left = MathHelper.clamp(1.6 - o * 2.2, 0, 1), grow = switch (style) {
-                case Spirit.BLAZE -> 1 + 2.4 * Math.sin(Math.min(1, o * 1.7) * Math.PI * 0.5);
-                case Spirit.SHROUD -> 1 + 1.2 * Math.min(1, o * 3);
-                case Spirit.STORM -> 1 + 1.3 * Pixels.hash((long) (o * 16) * 31 + e.getId());
+                case Spirit.BLAZE -> 1 + 0.9 * Math.sin(Math.min(1, o * 1.7) * Math.PI * 0.5);
+                case Spirit.SHROUD -> 1 + 0.5 * Math.min(1, o * 3);
+                case Spirit.STORM -> 1 + 0.7 * Pixels.hash((long) (o * 16) * 31 + e.getId());
                 case Spirit.DRAGON -> 1; // (it only uncurls: it's the same one that comes out)
                 default -> Math.max(0.3, 1 - 3.2 * o); // (drawn in tight, before it goes)
             };
             if (left > 0) {
-                cup(px, style, 0.1, body, light, hot, t + e.getId(), left, e.getId());
-                if (style == Spirit.DRAGON) curled(px, 0.1, body, light, hot, t + e.getId(), Math.min(1, o * 1.7));
-                else core(px, style, 0.1 * grow * Math.min(1, left * 1.5), body, light, hot, t + e.getId());
+                boolean coiled = style == Spirit.DRAGON;
+                Souls.draw(px, style, coiled ? 1 : grow * Math.min(1, left * 1.5), body, light, hot, t + e.getId(), coiled ? Math.min(1, o * 1.7) : 0, e.getId());
             }
             if (style == Spirit.STORM && o < 0.92) {
                 // It breaks out of them, a bolt at a time.
@@ -616,20 +616,14 @@ public final class Focus {
             within(e, td, px, from.subtract(cam), style == Spirit.NIGHT ? light : -1, Math.min(1, o * 3));
             if (out || left > 0) return;
         }
-        double r = 0.1 * (0.75 + 0.25 * (1 - hurt)) * (1 + 0.14 * beat * miss) * Math.max(0.3, in);
-        if (e instanceof net.pglol.kata.Dummy d && d.nerve() > 0.1f && in > 0.6) egg(px, r, body, light, hot, t, d.nerve(), beat * miss, e.getId());
-        cup(px, style, r, body, light, hot, t + e.getId(), in, e.getId());
-        core(px, style, r, body, light, hot, t + e.getId());
+        double r = (0.78 + 0.22 * (1 - hurt)) * (1 + 0.1 * beat * miss) * Math.max(0.3, in);
+        boolean shut = e instanceof net.pglol.kata.Dummy d && d.nerve() > 0.1f && in > 0.6;
+        if (shut) egg(px, 0.1, body, light, hot, t, ((net.pglol.kata.Dummy) e).nerve(), beat * miss, e.getId());
+        Souls.draw(px, style, shut ? 0.62 * r : r, body, light, hot, t + e.getId(), 0, e.getId());
+        // (it comes together out of the air of them, as it's first seen)
+        if (in < 1) px.thin((x, y, z) -> in * 1.3);
         if (kata) within(e, td, px, seat.subtract(cam), style == Spirit.NIGHT ? light : -1, 0);
         else draw(px, seat.subtract(cam), style == Spirit.NIGHT ? light : -1, 1);
-    }
-
-    /** The dragon asleep, `gone` of it (0..1, from its head) out of there already. */
-    private static void curled(Pixels px, double r, int body, int light, int hot, double t, double gone) {
-        for (int i = 34; i >= (int) Math.ceil(gone * 35); i--) {
-            double u = i / 34.0, a = t * 1.6 - u * 8.2, q = r * (0.55 + 0.75 * u), fat = r * 0.36 * Math.pow(1 - u, 0.6);
-            px.ball(Math.cos(a) * q, 0.09 - 0.16 * u, Math.sin(a) * q, fat, i < 4 ? hot : i % 4 < 2 ? light : body);
-        }
     }
 
     /** One pixel of the aura on its way out of the chest, `o` of the way there (0..1): where it is by now, if it's out at all. */
@@ -731,169 +725,6 @@ public final class Focus {
                 double go = Math.max(0, Math.sin(t * (1.6 + 2 * Pixels.hash(own)) + 40 * Pixels.hash(own + 1))) * much;
                 if (Pixels.hash(own + 2) > 0.45) continue;
                 for (double q = g; q < 0.02 + 0.07 * go; q += g) px.put(x * (1 + q / wide), y * (1 + q / tall) - 0.02, z * (1 + q / wide), q < 0.05 ? hot : light);
-            }
-        }
-    }
-
-    private static void cup(Pixels px, int style, double r, int body, int light, int hot, double t, double in, long id) {
-        double wide = 0.17, g = px.g;
-        int round = (int) (Math.PI * 2 * wide / g * 1.3);
-        for (int i = 0; i < round; i++) {
-            double a = Math.PI * 2 * i / round, lip = 0.5 + 0.5 * Math.cos(a * 2 + t * 0.35), turn = a / (Math.PI * 2), high = 0.15 * (0.55 + 0.75 * lip), out = 1, gap = 0.22, from = 0.25;
-            switch (style) {
-                case Spirit.BLAZE -> { // (its lip all small flames, licking)
-                    high = 0.12 + 0.05 * Math.sin(a * 5 + t * 5) + 0.035 * Math.sin(a * 8 - t * 7.3);
-                    gap = 0;
-                }
-                case Spirit.SHROUD -> { // (full to the brim, and it slops from side to side)
-                    high = 0.13 + 0.05 * Math.sin(a + t * 1.7) + 0.015 * Math.sin(a * 4 - t * 3);
-                    gap = 0;
-                }
-                case Spirit.NIGHT -> { // (three blades, curved in round it, drawing slowly shut and open)
-                    double own = (turn * 3 + t * 0.06) % 1;
-                    high = 0.3 * Math.pow(1 - own, 1.4);
-                    out = 1.05 - 0.12 * Math.sin(t * 0.9);
-                    if (own > 0.8) continue;
-                    gap = 0;
-                }
-                case Spirit.CINDER -> { // (burnt through in places: broken, its edges still catching)
-                    double own = Pixels.hash(id + (long) (turn * 11) * 31);
-                    high = 0.06 + 0.13 * own;
-                    if (own < 0.18) continue;
-                    gap = 0;
-                }
-                case Spirit.STORM -> { // (never still: it jumps, and part of it's gone and back)
-                    long beat = (long) (t * 9);
-                    out = 1 + 0.16 * (Pixels.hash(id + beat * 31 + i / 4) - 0.5);
-                    if (Pixels.hash(id + beat * 17 + i / 6) < 0.22) continue;
-                }
-                case Spirit.VOID -> { // (dragged round and down into it)
-                    double own = (turn * 4 + t * 0.35) % 1;
-                    high = 0.17 * own;
-                    out = 0.72 + 0.4 * own;
-                    gap = 0;
-                }
-                case Spirit.INFINITY -> { // (in pieces that hang a hair apart, and close up on each other, and never touch)
-                    double own = turn * 8 % 1, near = 0.16 + 0.12 * Math.sin(t * 0.8);
-                    if (own < near) continue;
-                    high = 0.17;
-                    out = 1.06 + 0.1 * Math.sin(t * 0.8);
-                    gap = 0;
-                }
-                case Spirit.DRAGON -> { // (a tail's length of it wound round, scales along the top)
-                    high = 0.05 + 0.13 * ((turn + t * 0.05) % 1) + (i % 4 < 2 ? 0.02 : 0);
-                    gap = 0;
-                }
-                case Spirit.BLOOM -> { // (five leaves round the bud, easing open as it does)
-                    double own = Math.abs((turn * 5 + t * 0.24) % 1 - 0.5) * 2, breath = 0.5 + 0.5 * Math.sin(t * 1.3);
-                    high = 0.2 * Math.sqrt(1 - own * own) * (1 - 0.35 * breath);
-                    out = 1 + 0.22 * breath;
-                    if (own > 0.92) continue;
-                    gap = 0;
-                }
-                default -> { }
-            }
-            for (double u = from; u <= 1; u += g / wide * 0.7) {
-                // (the two sides stand higher than the gaps between them)
-                if (u > 0.75 && lip < gap) continue;
-                double twist = style == Spirit.VOID ? a + 0.9 * (1 - u) : style == Spirit.NIGHT ? a + 0.5 * u : a, q = wide * Math.sin(u * 1.5) * (1 + (out - 1) * u);
-                int rgb = u <= 0.86 ? body : style == Spirit.CINDER && Pixels.hash(id + i + (long) (t * 3) * 13) < 0.4 || style == Spirit.STORM && Pixels.hash(i + (long) (t * 14)) < 0.2 ? hot : light;
-                loose(px, Math.cos(twist) * q, -0.16 + high * u * u, Math.sin(twist) * q, in, id * 17 + i * 40L + (long) (u * 20), rgb);
-            }
-        }
-    }
-
-    /** The thing itself, small, each kind its own shape, sat in the cup. */
-    private static void core(Pixels px, int style, double r, int body, int light, int hot, double t) {
-        double g = px.g;
-        switch (style) {
-            case Spirit.BLAZE, Spirit.NIGHT -> { // (a flame, licking up; a dark one, lit along its edge, smoulders)
-                double tall = r * (style == Spirit.NIGHT ? 3.6 : 3.1), fast = style == Spirit.NIGHT ? 0.45 : 1;
-                for (int i = 0; i * g < tall; i++) {
-                    double u = i * g / tall, w = r * 0.95 * Math.sqrt(Math.min(1, u / 0.25 + 0.3)) * Math.pow(1 - u, 0.8);
-                    double x = 0.05 * Math.sin(t * 6 * fast - u * 5) * u, z = 0.05 * Math.cos(t * 5 * fast - u * 4) * u, y = -0.07 + i * g;
-                    if (style == Spirit.NIGHT) {
-                        px.ball(x, y, z, w, u > 0.7 ? light : body);
-                        if (i % 2 == 0) px.put(x + Math.cos(t * 2 + i) * (w + g), y, z + Math.sin(t * 2 + i) * (w + g), light);
-                    } else px.ball(x, y, z, w, u < 0.4 ? hot : u < 0.7 ? light : body);
-                }
-                for (int k = 0; k < 2; k++) {
-                    double q = (t * 0.9 * fast + k * 0.5) % 1;
-                    px.put(0.05 * Math.sin(t * 3 + k * 3), tall * 0.8 + q * 0.16, 0.05 * Math.cos(t * 2.6 + k * 3), q < 0.5 ? light : body);
-                }
-            }
-            case Spirit.SHROUD -> { // (a drop of light, floating, one ring round it)
-                double y = 0.03 + 0.02 * Math.sin(t * 1.8);
-                px.ball(0, y, 0, r * 0.8, light);
-                px.ball(0, y + g, 0, r * 0.3, hot);
-                px.put(0, y + r * 0.8 + g, 0, hot);
-                for (int i = 0; i < 22; i++) {
-                    double a = Math.PI * 2 * i / 22;
-                    if ((i + (int) (t * 8)) % 11 > 1) px.put(Math.cos(a) * r * 1.7, y + 0.045 * Math.sin(a + t * 1.4), Math.sin(a) * r * 1.7, body);
-                }
-            }
-            case Spirit.CINDER -> { // (a heap of coals, glowing and dimming, sparks up off them)
-                for (int k = 0; k < 7; k++) {
-                    double a = k * 2.4, q = r * 0.8 * Math.sqrt(k / 7.0), glow = Math.sin(t * 2.2 + k * 1.9);
-                    px.ball(Math.cos(a) * q, -0.08 + (7 - k) * 0.011, Math.sin(a) * q, g, glow > 0.4 ? hot : glow > -0.4 ? light : body);
-                }
-                for (int k = 0; k < 4; k++) {
-                    double q = (t * 0.6 + k * 0.25) % 1;
-                    px.put(0.05 * Math.sin(t * 2 + k * 1.7), q * 0.3, 0.05 * Math.cos(t * 1.7 + k * 2.1), q < 0.4 ? hot : q < 0.7 ? light : body);
-                }
-            }
-            case Spirit.VOID -> { // (a hole no bigger than a marble, and a thin bright ring going round it, tipped over)
-                px.ball(0, 0.02, 0, r * 0.62, 0x07050E);
-                for (int lane = 0; lane < 3; lane++) for (int i = 0; i < 40; i++) {
-                    double a = Math.PI * 2 * i / 40, q = r * (1.0 + 0.32 * lane), turn = a - t * (3.4 - lane * 0.8);
-                    if (lane > 0 && Pixels.hash(lane * 31L + (long) Math.floor((turn % (Math.PI * 2) + Math.PI * 2) * 2.2)) < 0.25 + 0.2 * lane) continue;
-                    px.put(Math.cos(a) * q, 0.02 + 0.42 * q * Math.cos(a + 0.6), Math.sin(a) * q, lane == 0 ? hot : lane == 1 ? light : body);
-                }
-            }
-            case Spirit.INFINITY -> { // (a grain of light; what leaves it goes slower and slower, and hangs there)
-                px.ball(0, 0.02, 0, r * 0.4, hot);
-                for (int k = 0; k < 26; k++) {
-                    double q = (t * 0.3 + Pixels.hash(k * 37L)) % 1, f = 1 - Math.pow(0.5, q * 9), far = r * (0.4 + 1.6 * f), up = 1 - 2 * (k + 0.5) / 26, w = Math.sqrt(1 - up * up), a = k * 2.4;
-                    for (double x = 0; x <= (1 - f) * r + g; x += g) px.put(Math.cos(a) * w * (far - x), 0.02 + up * (far - x), Math.sin(a) * w * (far - x), x < g ? light : body);
-                }
-            }
-            case Spirit.DRAGON -> { // (curled up asleep, going round, its head on its tail)
-                curled(px, r, body, light, hot, t, 0);
-            }
-            case Spirit.BLOOM -> { // (a bud that opens and closes as they breathe)
-                double wide = 0.55 + 0.45 * Math.sin(t * 1.3);
-                for (int k = 0; k < 5; k++) for (double u = 0; u <= 1; u += 0.14) {
-                    double a = Math.PI * 2 * k / 5 + t * 0.3, out = r * 1.7 * u * (0.35 + 0.65 * wide), up = -0.05 + r * 1.9 * u * (1 - 0.65 * wide), side = r * 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.8));
-                    for (double d = -side; d <= side; d += g * 0.8) px.put(Math.cos(a) * out - Math.sin(a) * d, up, Math.sin(a) * out + Math.cos(a) * d, u > 0.75 ? hot : u > 0.35 ? light : body);
-                }
-                px.ball(0, -0.03, 0, g, hot);
-            }
-            case Spirit.RESONANCE -> { // (a plate of sand no bigger than a coin, humming, and its figure changing)
-                double n = 2 + Math.floor(t * 0.5) % 3, m = n + 1 + Math.floor(t * 0.5) % 2, q = r * 1.9;
-                for (double x = -q; x <= q; x += g * 0.6) for (double z = -q; z <= q; z += g * 0.6) {
-                    double f = Math.abs(Math.cos(n * Math.PI * x / q) * Math.cos(m * Math.PI * z / q) - Math.cos(m * Math.PI * x / q) * Math.cos(n * Math.PI * z / q));
-                    if (x * x + z * z < q * q && f < 0.3) px.put(x, 0.02 + 0.35 * z + 0.012 * Math.sin(t * 40 + x * 90), z, f < 0.1 ? hot : f < 0.2 ? light : body);
-                }
-            }
-            case Spirit.MURMUR -> { // (a knot of them, never still, folding through itself)
-                for (int k = 0; k < 54; k++) {
-                    double a = t * 2.6 - Pixels.hash(k) * 4.5, w = (Pixels.hash(k * 3L) - 0.5) * 0.11, q = r * (1.05 + 0.4 * Math.sin(a * 1.7));
-                    px.put(Math.cos(a) * q, 0.03 + 0.09 * Math.sin(a * 0.7) + w * Math.sin(a * 1.9), Math.sin(a) * q, Math.sin(a * 1.9) > 0.7 ? hot : k % 3 == 0 ? body : light);
-                }
-            }
-            case Spirit.LODESTONE -> { // (a black drop, that bristles and lies down again)
-                int black = mix(body, 0x07070C, 0.7f);
-                px.ball(0, 0.02, 0, r * 0.62, black);
-                for (int k = 0; k < 26; k++) {
-                    double up = 1 - 2 * (k + 0.5) / 26, w = Math.sqrt(1 - up * up), a = k * 2.399963, len = r * (0.75 + 0.75 * Math.pow(Math.max(0, Math.sin(t * 2.2 - up * 2)), 2));
-                    for (double d = r * 0.5; d < len; d += g * 0.8) px.put(Math.cos(a) * w * d, 0.02 + up * d, Math.sin(a) * w * d, d > len - g ? hot : d > len - g * 2 ? light : black);
-                }
-            }
-            default -> { // (a small whirl standing in it)
-                for (int i = 0; i < 46; i++) {
-                    double u = i / 46.0, a = u * Math.PI * 5 - t * 7, q = r * (0.25 + 1.1 * u);
-                    px.put(Math.cos(a) * q, -0.09 + u * 0.27, Math.sin(a) * q, u < 0.3 ? hot : i % 9 < 5 ? light : body);
-                }
             }
         }
     }
