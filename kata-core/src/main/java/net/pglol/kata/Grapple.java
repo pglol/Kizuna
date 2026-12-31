@@ -86,8 +86,27 @@ public final class Grapple {
         return holding(e) != null || heldIn(e) != null;
     }
 
+    /** When each player last reached for a grab, and the soonest they may again: no grabbing over and over. */
+    private static final java.util.Map<java.util.UUID, int[]> TRIED = new java.util.HashMap<>();
+
+    /** Reaching for a grab: does it count? */
+    static boolean reach(ServerPlayerEntity p) {
+        int now = p.getServer().getTicks();
+        int[] t = TRIED.get(p.getUuid());
+        if (t != null && now < t[1] && t[1] - now < 200) return false;
+        TRIED.put(p.getUuid(), new int[] {now, now + 40});
+        return true;
+    }
+
     /** G: grab whoever's in front (an entity id); holding, take them into a drag (worn down) or let go. */
     static void clinch(ServerPlayerEntity p, int target) {
+        int now = p.getServer().getTicks();
+        if (holding(p) != null) TRIED.put(p.getUuid(), new int[] {-99, now + 58}); // (whatever comes of it: the next is a while off)
+        else {
+            int[] t = TRIED.get(p.getUuid());
+            if (t == null || now - t[0] > 14) return; // (no reach before it, or one that didn't count)
+            t[0] = -99;
+        }
         clinch(p, p.getWorld().getEntityById(target) instanceof LivingEntity t ? t : null);
     }
 

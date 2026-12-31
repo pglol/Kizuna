@@ -571,6 +571,12 @@ public final class Rigging {
         needChoice = !p.isOnGround();
         choiceT = 0;
         cooldown = 8;
+        // Let go of with the feet a little into something: put on top of it, not dropped through it.
+        for (double up = 0; up <= 0.6; up += 0.05) {
+            if (!clear(p.getWorld(), p, p.getPos().add(0, up, 0))) continue;
+            if (up > 0) p.setPosition(p.getX(), p.getY() + up, p.getZ());
+            break;
+        }
         p.setVelocity(v);
         double hs = Math.hypot(v.x, v.z);
         if (hs > 0.2) {
@@ -1563,7 +1569,7 @@ public final class Rigging {
 
     /** Room for the body at feet (whatever you're holding doesn't count). */
     private static boolean clear(World w, PlayerEntity p, Vec3d feet) {
-        net.minecraft.util.math.Box box = p.getDimensions(p.getPose()).getBoxAt(feet).contract(0.02);
+        net.minecraft.util.math.Box box = p.getDimensions(p.getPose()).getBoxAt(feet).contract(0.02).withMinY(feet.y + 1.0e-4); // (never the feet a hair into a floor: the game lets a body that's in one fall through it)
         BlockPos.Mutable m = new BlockPos.Mutable();
         for (int x = MathHelper.floor(box.minX); x <= MathHelper.floor(box.maxX); x++)
             for (int y = MathHelper.floor(box.minY); y <= MathHelper.floor(box.maxY); y++)

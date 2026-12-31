@@ -265,13 +265,13 @@ public final class Fight {
     /** Knocked flat (ragdoll, faceplant): no will, so no hands either. */
     static boolean limp(ClientPlayerEntity p) {
         Parkour.Mode m = Parkour.view(p).mode();
-        return m == Parkour.Mode.RAGDOLL || m == Parkour.Mode.FACEPLANT;
+        return m == Parkour.Mode.RAGDOLL || m == Parkour.Mode.FACEPLANT || net.pglol.kata.api.Seated.on(p); // (sat down: no fighting from a chair)
     }
 
     /** Bare fists, free to fight (on your feet or in the air). */
     public static boolean fists(ClientPlayerEntity p) {
         Parkour.Mode m = Parkour.view(p).mode();
-        return p.getMainHandStack().isEmpty() && !p.isSpectator() && (m == Parkour.Mode.NONE || m == Parkour.Mode.LAND);
+        return p.getMainHandStack().isEmpty() && !p.isSpectator() && !net.pglol.kata.api.Seated.on(p) && (m == Parkour.Mode.NONE || m == Parkour.Mode.LAND);
     }
 
     private static boolean airborne(ClientPlayerEntity p) {

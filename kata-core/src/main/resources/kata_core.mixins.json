@@ -24,7 +24,7 @@
     "GravityMixin",
     "CameraMixin", "ViewBobMixin", "FocusMixin",
     "NametagMixin",
-    "CrouchToggleMixin",
+    "CrouchToggleMixin", "DismountHintMixin",
     "HurtTintMixin", "MobHitMixin",
     "HurtTiltMixin",
     "GameMenuMixin",

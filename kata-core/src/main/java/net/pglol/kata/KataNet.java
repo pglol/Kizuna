@@ -394,6 +394,11 @@ public final class KataNet {
         });
         ServerPlayNetworking.registerGlobalReceiver(Fight.ID, (payload, ctx) -> {
             ServerPlayerEntity p = ctx.player();
+            if (net.pglol.kata.api.Seated.on(p)) switch (payload.kind()) { // sat down: nothing of a fight
+                case DODGE, FLOW, COUNTER_REQ, CHARGE, SMASH_LAND, STRIKE, WINDUP, CLINCH, PUMMEL, CLINCH_HIT, CLINCH_THROW, CLINCH_TRY, SKILL_USE -> { return; }
+                case GUARD -> { if (payload.a() != 0) return; }
+                default -> { }
+            }
             switch (payload.kind()) {
                 case GUARD -> Fighting.guard(p, payload.a());
                 case DODGE -> Fighting.dodge(p, payload.a());
@@ -418,7 +423,7 @@ public final class KataNet {
                 case CLINCH_HIT -> Grapple.hit(p, payload.a());
                 case CLINCH_THROW -> Grapple.throwThem(p, payload.a(), payload.b());
                 case STRUGGLE -> Grapple.struggle(p, payload.a());
-                case CLINCH_TRY -> Fighting.relay(p, CLINCH_TRY, 0); // the reach for a grab, for everyone to see
+                case CLINCH_TRY -> { if (Grapple.reach(p)) Fighting.relay(p, CLINCH_TRY, 0); } // the reach for a grab, for everyone to see
                 case BOW -> Courtesy.bow(p);
                 case FLY -> Fighting.remember(p, FLY, payload.a() != 0 && p.getAbilities().allowFlying ? 1 : 0); // (allowed to: the flying flag itself may land a moment after)
                 case GAIT -> Fighting.remember(p, GAIT, payload.a() & 7);

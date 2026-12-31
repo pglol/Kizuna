@@ -322,6 +322,13 @@ public final class Animator {
             for (Bone b : FIGHT_BONES) for (int a = 0; a < 3; a++) want.set(b, a, MathHelper.lerp(fw[0], want.get(b, a), guard.get(b, a)));
         }
 
+        boolean sat = net.pglol.kata.api.Seated.on(p);
+        if (sat) {
+            want = Daily.sat(net.pglol.kata.api.Seated.kind(p), p.getVehicle().getY() - Math.floor(p.getVehicle().getY()), (p.age + td) / 20f, p.getId());
+            s.crouch = s.land = s.air = s.gaitW = 0;
+            s.stillFace = s.runFace = Float.NaN;
+        }
+
         if (s.first) {
             s.first = false;
             for (Bone b : Bone.values()) for (int a = 0; a < 3; a++) s.ang[b.ordinal()][a] = want.get(b, a);
@@ -364,7 +371,7 @@ public final class Animator {
         // (see Rig.neck), so it keeps Minecraft's own look exactly; nothing to undo, nothing to roll.
         Pose sh = s.shown;
         float turn = 0;
-        if (want.gait && !(Fight.previewing && p == MinecraftClient.getInstance().player)) { // the deck preview faces where it's drawn
+        if (want.gait && !sat && !(Fight.previewing && p == MinecraftClient.getInstance().player)) { // the deck preview faces where it's drawn
             float body = MathHelper.lerpAngleDegrees(td, p.prevBodyYaw, p.bodyYaw);
             float face = MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw);
             // Standing still and not fighting, looking around turns the head, not the body: the body keeps

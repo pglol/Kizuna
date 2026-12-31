@@ -149,7 +149,9 @@ public final class Grip {
 
     /** Reaching for a grab, by whose id, since when (for the arms, everyone's). */
     private static final Map<Integer, Long> TRIES = new HashMap<>();
-    private static long tryAt;
+    private static long tryAt, nextTry;
+    /** Between one grab and the next (the server holds to a little less): after a reach, and after letting go of someone. */
+    private static final long AGAIN = 2_200_000_000L, AFTER = 3_200_000_000L;
     private static boolean tryDone = true;
     private static final float TRY_CONTACT = 0.14f, TRY_LEN = 0.32f;
 
@@ -178,8 +180,9 @@ public final class Grip {
             Fight.send(KataNet.STRUGGLE, 0, 0);
             return true;
         }
-        if (mc.options.useKey.isPressed() && KitClient.kata(p) && Fight.fists(p) && (System.nanoTime() - tryAt) / 1e9f > 0.6f) {
+        if (mc.options.useKey.isPressed() && KitClient.kata(p) && Fight.fists(p) && System.nanoTime() > nextTry) {
             tryAt = System.nanoTime();
+            nextTry = tryAt + AGAIN;
             tryDone = false;
             tried(p.getId());
             Fight.send(KataNet.CLINCH_TRY, 0, 0);
@@ -235,6 +238,7 @@ public final class Grip {
             HOLDS.clear();
             return;
         }
+        if (holding()) nextTry = System.nanoTime() + AFTER;
         if (!tryDone && (System.nanoTime() - tryAt) / 1e9f >= TRY_CONTACT) reach(mc, p);
         // G holding someone: drag them (worn down) or let go.
         while (grabKey.wasPressed()) if (mc.currentScreen == null && holding()) Fight.send(KataNet.CLINCH, -1, 0);

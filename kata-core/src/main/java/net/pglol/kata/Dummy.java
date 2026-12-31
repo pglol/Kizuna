@@ -182,6 +182,15 @@ public class Dummy extends PathAwareEntity {
         hold();
     }
 
+    @Override
+    protected float turnHead(float body, float head) {
+        int what = doing();
+        if (what != SIT && what != EAT && what != FLOOR && what != LIE) return super.turnHead(body, head);
+        bodyYaw = prevBodyYaw = getYaw();
+        headYaw = bodyYaw + MathHelper.clamp(MathHelper.wrapDegrees(headYaw - bodyYaw), -65, 65);
+        return head;
+    }
+
     public boolean seated() {
         return seat != null;
     }

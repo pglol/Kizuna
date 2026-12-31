@@ -37,6 +37,11 @@ public abstract class PlayerModelMixin {
         Rig.tag(jacket, Rig.Role.JACKET);
     }
 
+    @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
+    private void kata$sat(LivingEntity entity, float limbAngle, float limbDistance, float age, float headYaw, float headPitch, CallbackInfo ci) {
+        if (Rig.current != null && net.pglol.kata.api.Seated.on(entity)) ((BipedEntityModel<?>) (Object) this).riding = false; // (sat our way: see Daily)
+    }
+
     @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void kata$pose(LivingEntity entity, float limbAngle, float limbDistance, float age, float headYaw, float headPitch, CallbackInfo ci) {
         // The pose of the player being drawn (set by the renderer for this frame).
@@ -53,7 +58,7 @@ public abstract class PlayerModelMixin {
         // Minecraft's own walk swing (and its sneak tilt) is taken out wherever Kata poses the limbs: walking,
         // and anything else that poses them itself (a chain, a rope, a grapple, a bow). Only riding, gliding,
         // swimming and flying keep Minecraft's.
-        boolean vanillaLimbs = entity.hasVehicle() || entity.isFallFlying() || (entity.isInSwimmingPose() && !(entity instanceof net.minecraft.entity.player.PlayerEntity ps && net.pglol.kata.KataNet.sliding(ps)));
+        boolean vanillaLimbs = entity.hasVehicle() && !net.pglol.kata.api.Seated.on(entity) || entity.isFallFlying() || (entity.isInSwimmingPose() && !(entity instanceof net.minecraft.entity.player.PlayerEntity ps && net.pglol.kata.KataNet.sliding(ps)));
         if (p.gait || (!vanillaLimbs && entity instanceof net.minecraft.entity.player.PlayerEntity)) {
             // Our walk cycle replaces Minecraft's stick-leg swing (everything else it does stays).
             float c = net.minecraft.util.math.MathHelper.cos(limbAngle * 0.6662f);
