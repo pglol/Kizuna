@@ -75,12 +75,6 @@ final class MoveForm {
         legs(o, (phase - MathHelper.PI) / (MathHelper.PI * 2), w, knees, WALK_THIGH, WALK_KNEE, down(speed, strides, WALK_THIGH, WALK_KNEE), 0.3f, 0.5f);
     }
 
-    /** The sprint's legs alone (an NPC's run). */
-    static void sprint(Pose o, float phase, float w, float[] knees, float speed, float strides) {
-        if (w <= 0.001f) return;
-        legs(o, (phase - MathHelper.PI) / (MathHelper.PI * 2), w, knees, THIGH, KNEE, down(speed, strides, THIGH, KNEE), 0.8f, 1.7f);
-    }
-
     /** Both legs through the stride, and the hips held up on them. Gives back: thighs, how hard each foot's just come down. */
     private static float[] legs(Pose o, float u, float w, float[] knees, float[] th, float[] kn, float down, float give, float spring) {
         float lean = o.get(Bone.ROOT, Pose.PITCH), rq = shaped(u, down), lq = shaped(u + 0.5f, down), rl = load(rq), ll = load(lq);

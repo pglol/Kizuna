@@ -30,7 +30,21 @@ public final class DummyAnim {
 
     private static final class State {
         /** How much its legs are in a planted stride this frame. */
-        float stepping;
+        float stepping, running;
+        /** How hard it's turning (-1 left .. 1 right), evened out. */
+        private float turning, facing = Float.NaN;
+        private long turnedAt;
+
+        float bank(float yaw) {
+            long t = System.nanoTime();
+            float dt = turnedAt == 0 ? 1 : (t - turnedAt) / 1e9f;
+            turnedAt = t;
+            if (dt > 0.3f || Float.isNaN(facing)) facing = yaw;
+            if (dt > 0) turning += ((float) Math.tanh(MathHelper.wrapDegrees(yaw - facing) / Math.max(dt, 0.004f) / 150) - turning) * Math.min(1, dt * 8);
+            facing = yaw;
+            return turning;
+        }
+
         private float going;
         private long goingAt;
 
@@ -366,7 +380,7 @@ public final class DummyAnim {
             for (float[] v : s.vel) java.util.Arrays.fill(v, 0);
         }
 
-        s.stepping = 0;
+        s.stepping = s.running = 0;
         Pose want = target(d, td);
         // Springs (stiffer for arms in a strike).
         boolean striking = d.move() >= 0;
@@ -386,6 +400,7 @@ public final class DummyAnim {
         Pose out = new Pose();
         for (Bone b : Bone.values()) for (int a = 0; a < 3; a++) out.set(b, a, dt > 0 ? s.ang[b.ordinal()][a] : want.get(b, a));
         System.arraycopy(want.offset, 0, out.offset, 0, 3);
+        out.gait = want.gait;
         Pose before = out.copy();
         StrikeGlow.clear(d.getId());
         strike(d, td, by, out);
@@ -402,6 +417,12 @@ public final class DummyAnim {
             for (Bone b : new Bone[] {Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN})
                 out.set(b, Pose.PITCH, MathHelper.lerp(s.stepping, out.get(b, Pose.PITCH), want.get(b, Pose.PITCH)));
             out.offset[1] = MathHelper.lerp(s.stepping, out.offset[1], want.offset[1]);
+            // (and a run's arms and shoulders go with its legs, or they'd trail them)
+            if (s.running > 0.01f) {
+                for (Bone b : new Bone[] {Bone.ROOT, Bone.CHEST, Bone.RIGHT_ARM, Bone.LEFT_ARM, Bone.RIGHT_FOREARM, Bone.LEFT_FOREARM})
+                    for (int a = 0; a < 3; a++) out.set(b, a, MathHelper.lerp(s.running, out.get(b, a), want.get(b, a)));
+                out.offset[2] = want.offset[2];
+            }
             if (s.stepping > 0.8f) Fluid.striding(d.getId());
         }
         s.prev = out.copy();
@@ -429,11 +450,19 @@ public final class DummyAnim {
 
     /**
      * Its stride, a player's: the legs swing with how fast it's really going, the knees fold through the
-     * swing (more running); running (sprinting) the arms sweep back as a player's run does, and the body
-     * leans into it. Squared up and stepping (fighting), only the legs: the hands stay up.
+     * swing (more running); running (sprinting) it's a player's run altogether: arms
+     * driving, shoulders going, tipped into it. Squared up and stepping (fighting), only the legs: the hands stay up.
      */
     private static void gait(Dummy d, float td, Pose o, boolean squared) {
         float speed = MathHelper.clamp(d.limbAnimator.getSpeed(td), 0, 1.2f);
+        if (!squared) o.gait = true; // (Minecraft's own swing off: it's a different step, and the two together are neither)
+        if (!squared && !d.isOnGround() && running(d, STATES.get(d.getId()))) { // off an edge, or over something: a leap, not a stand
+            float vy = (float) (d.getY() - d.prevY);
+            float[] knees = {o.get(Bone.RIGHT_SHIN, Pose.PITCH), o.get(Bone.LEFT_SHIN, Pose.PITCH)};
+            MoveForm.air(o, 1, (d.getId() + d.age / 16 & 1) == 0, vy, 0.2f, MathHelper.clamp((speed - 0.5f) * 2, 0, 1), knees);
+            o.set(Bone.RIGHT_SHIN, Pose.PITCH, knees[0]).set(Bone.LEFT_SHIN, Pose.PITCH, knees[1]);
+            return;
+        }
         if (speed < 0.05f || !d.isOnGround()) return;
         float w = Math.min(1, speed * 1.4f);
         // (Running only while it really goes at a run: a walk is a walk, whatever was last set.)
@@ -471,27 +500,38 @@ public final class DummyAnim {
         o.offset[1] += w * (0.5f + 1.2f * run * Math.abs(c));
         if (!squared) {
             // A planted foot stays where it's put, as a player's does.
-            float strides = rate * speed * 20 * 0.6662f / (MathHelper.PI * 2);
+            float strides = strides(rate, speed);
             float[] knees = {o.get(Bone.RIGHT_SHIN, Pose.PITCH), o.get(Bone.LEFT_SHIN, Pose.PITCH)};
             MoveForm.walk(o, phase, w * (1 - run), knees, going, strides);
-            MoveForm.sprint(o, phase, w * run, knees, going, strides);
             o.set(Bone.RIGHT_SHIN, Pose.PITCH, knees[0]);
             o.set(Bone.LEFT_SHIN, Pose.PITCH, knees[1]);
             if (st != null) st.stepping = w;
         }
         if (run > 0) {
-            // The run: arms swept back loose, the chest into it.
-            float k = w;
-            o.set(Bone.RIGHT_ARM, MathHelper.lerp(k, o.get(Bone.RIGHT_ARM, Pose.PITCH), 66 + c * 18), 12 * k, MathHelper.lerp(k, o.get(Bone.RIGHT_ARM, Pose.ROLL), 20));
-            o.set(Bone.LEFT_ARM, MathHelper.lerp(k, o.get(Bone.LEFT_ARM, Pose.PITCH), 66 - c * 18), -12 * k, MathHelper.lerp(k, o.get(Bone.LEFT_ARM, Pose.ROLL), -20));
-            o.set(Bone.RIGHT_FOREARM, Pose.PITCH, MathHelper.lerp(k, o.get(Bone.RIGHT_FOREARM, Pose.PITCH), 18));
-            o.set(Bone.LEFT_FOREARM, Pose.PITCH, MathHelper.lerp(k, o.get(Bone.LEFT_FOREARM, Pose.PITCH), 18));
-            o.set(Bone.CHEST, Pose.PITCH, o.get(Bone.CHEST, Pose.PITCH) + 16 * k);
+            // The run, a player's own: tipped into it from the feet, the shoulders thrown round against the hips, the arms
+            // driving. Leaning into its turns, and no two of them quite alike.
+            float k = w * run, own = (float) Pixels.hash(d.getId() * 31L), loose = 0.85f + 0.3f * (float) Pixels.hash(d.getId() * 7L), pace = MathHelper.clamp((going - 3) / 4, 0, 1);
+            float bank = st == null ? 0 : st.bank(by) * k;
+            o.set(Bone.ROOT, o.get(Bone.ROOT, Pose.PITCH) * (1 - k) + (15 + 6 * own + 5 * pace) * k, o.get(Bone.ROOT, Pose.YAW), o.get(Bone.ROOT, Pose.ROLL) - 9 * bank);
+            float[] knees = {o.get(Bone.RIGHT_SHIN, Pose.PITCH), o.get(Bone.LEFT_SHIN, Pose.PITCH)};
+            MoveForm.run(o, phase, k, knees, Look.SCRAPPY, going, strides(rate, speed));
+            o.set(Bone.RIGHT_SHIN, Pose.PITCH, knees[0]);
+            o.set(Bone.LEFT_SHIN, Pose.PITCH, knees[1]);
+            o.set(Bone.CHEST, Pose.YAW, MathHelper.lerp(k, o.get(Bone.CHEST, Pose.YAW), o.get(Bone.CHEST, Pose.YAW) * loose) - 8 * bank);
+            o.set(Bone.CHEST, Pose.ROLL, o.get(Bone.CHEST, Pose.ROLL) - 10 * bank);
+            o.set(Bone.HEAD, Pose.ROLL, o.get(Bone.HEAD, Pose.ROLL) + 11 * bank);
+            o.set(Bone.HEAD, Pose.PITCH, o.get(Bone.HEAD, Pose.PITCH) - 12 * k); // (eyes up, on where it's going)
+            if (st != null) st.running = k;
         } else if (!squared) {
             float amp = 30 * w;
             o.set(Bone.RIGHT_ARM, Pose.PITCH, -c * amp);
             o.set(Bone.LEFT_ARM, Pose.PITCH, c * amp);
         }
+    }
+
+    /** Strides a second. */
+    private static float strides(float rate, float speed) {
+        return rate * speed * 20 * 0.6662f / (MathHelper.PI * 2);
     }
 
     /** Really running (and for a moment after, so a hop or a change of mind on the way doesn't flick the hands up and down). */
