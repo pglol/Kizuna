@@ -48,7 +48,9 @@ final class Swing {
 
     /** The hands above the feet, along the chain. */
     static final double REACH = 1.92;
-    private static final double G = 0.105, PUMP = 0.023;
+    private static final double G = 0.085, PUMP = 0.0165;
+    /** The most a swing keeps (blocks a tick): anything over it is soaked up by the arms and the chain in a moment. */
+    private static final double EASY = 0.46;
 
     private static boolean link(World w, BlockPos b) {
         BlockState s = w.getBlockState(b);
@@ -86,7 +88,7 @@ final class Swing {
         // All the speed it came with goes on along the swing (a fall as well: down and through).
         Vec3d n = d.multiply(1 / r);
         Vec3d flat = new Vec3d(vel.x, 0, vel.z);
-        double sp = Math.min(1.05, flat.length() * 1.08 + Math.max(0, -vel.y) * 0.45);
+        double sp = Math.min(0.72, flat.length() * 0.9 + Math.max(0, -vel.y) * 0.25);
         Vec3d t = flat.lengthSquared() < 1e-4 ? Vec3d.ZERO : flat.subtract(n.multiply(flat.dotProduct(n)));
         v = t.lengthSquared() < 1e-6 ? Vec3d.ZERO : t.normalize().multiply(sp);
         beat = 0;
@@ -129,8 +131,10 @@ final class Swing {
             }
         }
         v = v.subtract(n.multiply(v.dotProduct(n)));
-        v = v.multiply(wish.lengthSquared() > 0.04 ? 0.997 : 0.984);
-        if (out > 1.25) v = v.multiply(0.9);
+        double pace = v.length();
+        if (pace > EASY) v = v.multiply((pace - (pace - EASY) * 0.2) / pace);
+        v = v.multiply(wish.lengthSquared() > 0.04 ? 0.99 : 0.966);
+        if (out > 0.95) v = v.multiply(0.9);
         Vec3d to = d.add(v).normalize().multiply(r);
         Vec3d feet = on.pivot().add(to);
         if (!clear.test(feet)) {
@@ -176,7 +180,7 @@ final class Swing {
     /** Where the speed goes at a jump off it: thrown a little further than it was going, and up. */
     static Vec3d thrown() {
         double hs = Math.hypot(v.x, v.z);
-        double k = Math.min(1.22, 0.86 / Math.max(0.01, hs)); // (never further than a roof you could see to land on)
+        double k = Math.min(1.75, 0.86 / Math.max(0.01, hs)); // (never further than a roof you could see to land on)
         return new Vec3d(v.x * k, MathHelper.clamp(v.y * 0.75 + 0.3 + hs * 0.12, 0.3, 0.58), v.z * k);
     }
 
@@ -205,7 +209,7 @@ final class Swing {
                         if (Math.abs(a == Direction.Axis.X ? dir.z : dir.x) < 0.5) continue;
                         if (mine != null && m.getY() == mine.getY() && (a == Direction.Axis.X ? m.getZ() == mine.getZ() : m.getX() == mine.getX())) continue;
                         double to = m.getY() + 0.35, s = (1 - along) * 12 + far * 0.2 + Math.abs(to - hands) * 0.1;
-                        Vec3d go = s >= score ? null : arc(far, to - hands, hs * 1.45 + 0.3);
+                        Vec3d go = s >= score ? null : arc(far, to - hands, hs * 1.75 + 0.34);
                         if (go != null) {
                             score = s;
                             best = new Vec3d(hx / far * go.x, go.y, hz / far * go.x);
@@ -219,7 +223,7 @@ final class Swing {
                     double grab = MathHelper.clamp(hands - 0.4, c.low.getY() + 1.0, c.high.getY() - 2.2);
                     double s = (1 - along) * 12 + far * 0.2;
                     if (s >= score) break;
-                    Vec3d go = arc(far, grab - hands, hs * 1.45 + 0.3);
+                    Vec3d go = arc(far, grab - hands, hs * 1.75 + 0.34);
                     if (go == null) break;
                     score = s;
                     best = new Vec3d(hx / far * go.x, go.y, hz / far * go.x);

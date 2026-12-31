@@ -76,6 +76,8 @@ public final class Rigging {
     private static BlockPos lastLine;
 
     private static final double HANG_R = 2.0, COM_R = 1.25, G = 0.08;
+    /** Swinging under a cable that gives: how hard it's drawn back under it, and the pace (radians a tick) past which the hands and the give of it soak the rest up. */
+    private static final double SPAN_G = 0.062, EASY = 0.115;
     /** The strung chain you hang from (null: a rod, a stiff one), and how far it's given under you. */
     private static Span.Line span;
     private static double sag, sagV;
@@ -458,8 +460,9 @@ public final class Rigging {
                 theta = th0;
                 sag = far0 - HANG_R;
                 // A chain gives: all the speed there was goes on into it (a fall as well, down and through).
-                double across = v.dotProduct(n), sp = Math.abs(across) * 1.1 + Math.max(0, -v.y) * 0.35;
-                omega = Math.abs(across) < 0.05 ? across / COM_R : MathHelper.clamp(Math.signum(across) * sp / COM_R, -0.34, 0.34);
+                // (Come at it as fast as you like, what's left is a swing you'd keep hold of.)
+                double across = v.dotProduct(n), sp = Math.abs(across) * 0.8 + Math.max(0, -v.y) * 0.2;
+                omega = Math.abs(across) < 0.05 ? across / COM_R : MathHelper.clamp(Math.signum(across) * sp / (HANG_R + sag), -0.2, 0.2);
                 sagV = MathHelper.clamp(-v.y * 0.35, -0.12, 0.3);
             }
             goodTheta = 0;
@@ -1282,12 +1285,13 @@ public final class Rigging {
             return true;
         }
         // (All the swing there is in it, wherever in it you are: at the very top of it as much as going up.)
-        double all = len * Math.sqrt(omega * omega + 0.2 / com * (1 - Math.cos(theta)));
+        double all = len * Math.sqrt(omega * omega + (span != null ? 2 * SPAN_G : 0.2) / com * (1 - Math.cos(theta)));
         boolean going = Math.abs(theta) < 0.3 || theta * omega > 0 || Math.abs(omega) < 0.05;
         if (jumpEdge && span != null && all > 0.14 && going) {
             // Off a chain with the swing in it: on to the next hold ahead if it'll carry you there, else thrown.
             Vec3d wish0 = keyed(p) ? wantDir(p) : Vec3d.ZERO;
-            double hs = Math.max(Math.hypot(swingV.x, swingV.z), all * 0.8);
+            // (The jump's most of it: the swing's an easy one, the legs throw you off the front of it.)
+            double hs = Math.min(0.8, 0.22 + 1.3 * Math.max(Math.hypot(swingV.x, swingV.z), all * 0.8));
             Vec3d dir = n.multiply(Math.abs(theta) < 0.3 ? Math.signum(omega) : Math.signum(theta));
             if (dir.dotProduct(wish0) > -0.2) {
                 Vec3d aim = dir.add(wish0).normalize(), off = Swing.next(p, aim, hs, at);
@@ -1375,18 +1379,19 @@ public final class Rigging {
             sagV = (sagV + (want - sag) * 0.16) * 0.72;
             sag = Math.max(0, sag + sagV);
         } else sag = 0;
-        omega += -((span != null ? 0.1 : G) / com) * Math.sin(theta);
+        omega += -((span != null ? SPAN_G : G) / com) * Math.sin(theta);
         boolean pumping = Math.abs(wc) > 0.3;
         if (pumping && Math.cos(theta) > 0.5) {
             // Pumping it: the legs drive it on, harder the way you want to go (from still: that way).
             double dirC = Math.signum(wc);
             if (Math.abs(omega) < 0.004) omega += 0.004 * dirC;
-            else omega += (Math.signum(omega) == dirC ? 0.0058 * dirC : 0.0022 * Math.signum(omega)) * (span != null && Math.signum(omega) == dirC ? 1.5 : 1);
+            else omega += (Math.signum(omega) == dirC ? 0.0058 * dirC : 0.0022 * Math.signum(omega)) * (span != null ? 0.8 : 1);
         }
         // A swing dies away and the body comes to rest under its hands (kept going by pumping it).
-        omega *= pumping ? 0.988 : span != null ? 0.978 : 0.965;
+        if (span != null && Math.abs(omega) > EASY) omega -= (omega - Math.signum(omega) * EASY) * 0.22;
+        omega *= pumping ? span != null ? 0.972 : 0.988 : span != null ? 0.95 : 0.965;
         theta += omega;
-        double most = span != null ? 1.3 : 1.05;
+        double most = span != null ? 0.9 : 1.05;
         if (Math.abs(theta) > most) {
             theta = Math.signum(theta) * most;
             omega = 0;
