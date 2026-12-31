@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/station_poster_hill","y":0},"facing=east":{"model":"kata:block/station_poster_hill","y":90},"facing=south":{"model":"kata:block/station_poster_hill","y":180},"facing=west":{"model":"kata:block/station_poster_hill","y":270}}}

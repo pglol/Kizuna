@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"harbour_spray_sign":"kata:block/harbour_spray_sign","particle":"kata:block/harbour_spray_sign"},"elements":[{"from":[-16,-4,15.7],"to":[32,20,15.8],"faces":{"north":{"texture":"#harbour_spray_sign","uv":[0,0,16,16]}}}]}

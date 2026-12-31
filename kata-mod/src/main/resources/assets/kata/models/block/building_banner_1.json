@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"building_banner_1":"kata:block/building_banner_1","building_mesh":"kata:block/building_mesh","particle":"kata:block/building_banner_1"},"elements":[{"from":[0,-16,14.2],"to":[32,32,14.6],"faces":{"north":{"texture":"#building_banner_1","uv":[0,0,16,16]},"south":{"texture":"#building_mesh","uv":[0,0,16,16]}}}]}

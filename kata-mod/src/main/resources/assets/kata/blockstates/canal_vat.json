@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/canal_vat","y":0},"facing=east":{"model":"kata:block/canal_vat","y":90},"facing=south":{"model":"kata:block/canal_vat","y":180},"facing=west":{"model":"kata:block/canal_vat","y":270}}}

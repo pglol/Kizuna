@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/bath_temp_mild","y":0},"facing=east":{"model":"kata:block/bath_temp_mild","y":90},"facing=south":{"model":"kata:block/bath_temp_mild","y":180},"facing=west":{"model":"kata:block/bath_temp_mild","y":270}}}

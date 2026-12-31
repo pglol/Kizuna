@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"canal_crest":"kata:block/canal_crest","particle":"kata:block/canal_crest"},"elements":[{"from":[-3,-3,14.6],"to":[19,19,15.8],"faces":{"north":{"texture":"#canal_crest","uv":[0,0,16,16]}}}]}

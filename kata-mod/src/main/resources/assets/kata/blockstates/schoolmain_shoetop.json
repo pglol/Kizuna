@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/schoolmain_shoetop","y":0},"facing=east":{"model":"kata:block/schoolmain_shoetop","y":90},"facing=south":{"model":"kata:block/schoolmain_shoetop","y":180},"facing=west":{"model":"kata:block/schoolmain_shoetop","y":270}}}

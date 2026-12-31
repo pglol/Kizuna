@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/neon_pod","y":0},"facing=east":{"model":"kata:block/neon_pod","y":90},"facing=south":{"model":"kata:block/neon_pod","y":180},"facing=west":{"model":"kata:block/neon_pod","y":270}}}

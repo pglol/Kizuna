@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"forestroad_sign_pennants":"kata:block/forestroad_sign_pennants","particle":"kata:block/forestroad_sign_pennants"},"elements":[{"from":[-7,0,15.6],"to":[23,15,15.8],"faces":{"north":{"texture":"#forestroad_sign_pennants","uv":[0,0,16,16]}}}]}

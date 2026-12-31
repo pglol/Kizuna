@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"canal_sign_menu_dango":"kata:block/canal_sign_menu_dango","particle":"kata:block/canal_sign_menu_dango"},"elements":[{"from":[-8,2,15.4],"to":[24,14,15.5],"faces":{"north":{"texture":"#canal_sign_menu_dango","uv":[0,0,16,16]}}}]}

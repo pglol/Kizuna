@@ -107,8 +107,8 @@ board_sushi prop 13 0 1 12 16 15 16
 board_bento prop 13 0 1 12 16 15 16
 board_works prop 13 0 1 12 16 15 16
 board_soko prop 13 0 1 12 16 15 16
-vend prop 12 1 0 3 15 16 15
-vend_blue prop 12 1 0 3 15 16 15
+vend prop 12 1 0 4 15 16 16
+vend_blue prop 12 1 0 4 15 16 16
 aircon prop 0 1 0 6 15 12 15
 crate prop 0 1 0 2 15 9 14
 crate_stack prop 0 1 0 2 15 16 14
@@ -117,10 +117,10 @@ crate_y_stack prop 0 1 0 2 15 16 14
 plant_1 prop 0 3 0 3 13 14 13
 plant_2 prop 0 3 0 3 13 14 13
 hedge prop 0 0 0 3 16 15 13
-pole prop 0 5 0 5 11 16 11
+pole hold 0 5 0 5 11 16 11
 pole_arms prop 0 5 0 5 11 16 11
 pole_box prop 0 5 0 5 11 16 11
-pole_ad prop 0 5 0 5 11 16 11
+pole_ad hold 0 5 0 5 11 16 11
 street_lamp prop 15 5 0 5 11 16 11
 mirror prop 0 6 0 7 10 16 11
 rail prop 0 0 0 6 16 14 11
@@ -134,7 +134,7 @@ balcony prop 0 0 0 13 16 16 16
 balcony_corner prop 0 0 0 13 16 16 16 13 0 0 16 16 16
 balcony_rail prop 0 0 0 13 16 16 15
 balcony_rail_corner prop 0 0 0 13 16 16 15 13 0 0 15 16 16
-laundry prop 0 1 5 10 15 16 16
+laundry prop 0 1 0 10 15 1 16
 pipe prop 0 0 1 6 16 14 16
 drum prop 0 2 0 2 14 15 14
 cone prop 0 3 0 3 13 15 13
@@ -183,7 +183,7 @@ wire_fall walk 0 0 5 4 16 12 12
 tank prop 0 0 0 0 16 16 16
 duct prop 0 2 0 7 14 16 16
 vent prop 0 1 0 2 15 15 16
-drain prop 0 5 0 12 10 16 16
+drain hold 0 5 0 12 10 16 16
 aerial prop 0 7 0 7 9 16 9
 parapet prop 0 0 0 13 16 16 16
 coping prop 0 0 0 0 16 3 16
@@ -395,20 +395,21 @@ lathe prop 0 0 0 3 16 16 14
 press prop 0 2 0 2 14 16 16
 pallet prop 0 0 0 0 16 4 16
 pallet_load prop 0 0 0 0 16 16 16
-chain_hoist prop 0 7 0 7 9 16 9
-hook prop 0 4 3 6 11 16 10
 spool prop 0 0 0 1 16 16 15
 skip prop 0 0 0 1 16 16 15
 ledge prop 0 0 13 0 16 16 16
 unit prop 0 0 2 3 16 16 16
 duct_run prop 0 0 5 3 16 16 16
 grate prop 0 0 13 0 16 16 16
-timber_steel prop 0 6 0 6 10 16 10
+timber_steel hold 0 6 0 6 10 16 10
 walllamp prop 14 4 6 4 12 10 16
 grate_step prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+grate_step_l prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+grate_step_r prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+grate_step_m prop 0 0 0 0 16 16 8 0 0 8 16 8 16
 rail_steel prop 0 0 0 14 16 16 16
 rail_steel_corner prop 0 0 0 14 16 16 16 14 0 0 16 16 16
-post_steel prop 0 6 0 0 10 16 3
+post_steel hold 0 6 0 0 10 16 3
 trash prop 0 1 0 2 15 8 15
 mall_0 prop 11 0 0 12 16 16 15
 mall_1 prop 11 0 0 12 16 16 15
@@ -434,6 +435,2857 @@ barrier prop 0 0 0 5 16 14 10
 bin prop 0 1 0 3 15 16 15
 floor_mall cube 0
 upper upper 0 0 0 0 16 16 16
+chain_hoist line 0
+hook line 0
+bath_floor cube 0
+bath_floor_slab slab bath_floor
+bath_floor_stairs stairs bath_floor
+bath_tub cube 0
+bath_tub_slab slab bath_tub
+bath_tub_stairs stairs bath_tub
+bath_wall cube 0
+bath_wall_slab slab bath_wall
+bath_wall_stairs stairs bath_wall
+bath_wallband cube 0
+bath_rim cube 0
+bath_rim_slab slab bath_rim
+bath_rim_stairs stairs bath_rim
+bath_hinoki cube 0
+bath_hinoki_slab slab bath_hinoki
+bath_hinoki_stairs stairs bath_hinoki
+bath_sky cube 0
+bath_sky_slab slab bath_sky
+bath_sky_stairs stairs bath_sky
+bath_gotenjo cube 0
+bath_brick cube 0
+bath_brick_slab slab bath_brick
+bath_brick_stairs stairs bath_brick
+bath_conc cube 0
+bath_conc_slab slab bath_conc
+bath_conc_stairs stairs bath_conc
+bath_iron cube 0
+bath_iron_slab slab bath_iron
+bath_iron_stairs stairs bath_iron
+bath_earth cube 0
+bath_earth_slab slab bath_earth
+bath_earth_stairs stairs bath_earth
+bath_tape turn 0
+bath_tapex turn 0
+bath_sand cube 0
+bath_whale cube 0
+bath_whale_slab slab bath_whale
+bath_whale_stairs stairs bath_whale
+bath_belly cube 0
+bath_belly_slab slab bath_belly
+bath_belly_stairs stairs bath_belly
+bath_terrazzo cube 0
+bath_terrazzo_slab slab bath_terrazzo
+bath_terrazzo_stairs stairs bath_terrazzo
+bath_whale_l1 prop 0 0 0 0 16 4 16
+bath_whale_l2 prop 0 0 0 0 16 8 16
+bath_whale_l3 prop 0 0 0 0 16 12 16
+bath_belly_l1 prop 0 0 0 0 16 4 16
+bath_belly_l2 prop 0 0 0 0 16 8 16
+bath_belly_l3 prop 0 0 0 0 16 12 16
+bath_terrazzo_l1 prop 0 0 0 0 16 4 16
+bath_terrazzo_l2 prop 0 0 0 0 16 8 16
+bath_terrazzo_l3 prop 0 0 0 0 16 12 16
+bath_earth_l1 prop 0 0 0 0 16 4 16
+bath_earth_l2 prop 0 0 0 0 16 8 16
+bath_earth_l3 prop 0 0 0 0 16 12 16
+bath_sand_l1 prop 0 0 0 0 16 4 16
+bath_sand_l2 prop 0 0 0 0 16 8 16
+bath_sand_l3 prop 0 0 0 0 16 12 16
+bath_logs prop 0 0 0 0 16 16 16
+bath_logs_top prop 0 0 0 0 16 7 16
+bath_tansu cube 0
+bath_lamp prop 15 3 0 3 13 16 13
+bath_lamp_post prop 15 6 0 6 10 16 10
+bath_post prop 0 6 0 6 10 16 10
+bath_post_foot prop 0 5 0 5 11 16 11
+bath_tubelight prop 15 0 13 6 16 16 10
+bath_flood prop 15 4 0 2 12 13 10
+bath_win prop 6 0 0 0 16 16 16
+bath_win_up prop 6 0 0 0 16 16 16
+bath_louvre prop 0 0 0 0 16 16 16
+bath_lattice prop 0 0 0 6 16 16 10
+bath_gable prop 0 0 0 0 16 16 16
+bath_hafu prop 0 0 4 0 16 15 3
+bath_sash slide 0 0 0 7 16 16 9
+bath_clearwin prop 0 0 0 7 16 16 9
+bath_fence prop 0 0 0 6 16 15 10
+bath_beam prop 0 0 0 3 16 16 13
+bath_shime prop 0 0 0 11 16 10 16
+bath_kara_0 prop 0 0 0 0 16 6.620766166235945 16
+bath_karaf_0 prop 0 0 0 0 16 6.620766166235945 16
+bath_kara_1 prop 0 0 0 0 16 12.332016212479097 16
+bath_karaf_1 prop 0 0 0 0 16 12.332016212479097 16
+bath_kara_2 prop 0 0 0 0 16 5.141426931187716 16
+bath_karaf_2 prop 0 0 0 0 16 5.141426931187716 16
+bath_kara_3 prop 0 0 0 0 16 13.58844266418155 16
+bath_karaf_3 prop 0 0 0 0 16 13.58844266418155 16
+bath_kara_4 prop 0 0 0 0 16 2.991195599996189 16
+bath_karaf_4 prop 0 0 0 0 16 2.991195599996189 16
+bath_kara_5 prop 0 0 0 0 16 3.95923383376406 16
+bath_karaf_5 prop 0 0 0 0 16 3.95923383376406 16
+bath_kara_6 prop 0 0 0 0 16 2.991195599996189 16
+bath_karaf_6 prop 0 0 0 0 16 2.991195599996189 16
+bath_kara_7 prop 0 0 0 0 16 13.58844266418155 16
+bath_karaf_7 prop 0 0 0 0 16 13.58844266418155 16
+bath_kara_8 prop 0 0 0 0 16 5.141426931187716 16
+bath_karaf_8 prop 0 0 0 0 16 5.141426931187716 16
+bath_kara_9 prop 0 0 0 0 16 12.332016212479097 16
+bath_karaf_9 prop 0 0 0 0 16 12.332016212479097 16
+bath_kara_10 prop 0 0 0 0 16 6.620766166235945 16
+bath_karaf_10 prop 0 0 0 0 16 6.620766166235945 16
+bath_relief prop 0 0 0 5 16 12 8
+bath_porch_beam prop 0 0 0 3 16 16 13
+bath_porch_post prop 0 3 0 3 13 16 13
+bath_porch_foot prop 0 1 0 1 15 16 15
+bath_chimney prop 0 0 0 0 16 16 16
+bath_chimney_band prop 0 0 0 0 16 16 16
+bath_chimney_face prop 0 0 0 0 16 16 16
+bath_ch0 prop 0 0 0 15 16 16 16
+bath_ch1 prop 0 0 0 15 16 16 16
+bath_ch2 prop 0 0 0 15 16 16 16
+bath_ch3 prop 0 0 0 15 16 16 16
+bath_rungs bar 0
+bath_yu_0 prop 0 0 8 12 16 16 14
+bath_yu_1 prop 0 0 8 12 16 16 14
+bath_noren_m prop 0 0 4 12 16 16 14
+bath_noren_w prop 0 0 4 12 16 16 14
+bath_shoes_0 prop 0 0 0 6 16 16 16
+bath_shoes_1 prop 0 0 0 6 16 16 16
+bath_shoes_2 prop 0 0 0 6 16 16 16
+bath_brollies prop 0 1 0 5 15 12 15
+bath_prices prop 0 0 1 14 16 16 16
+bath_hours prop 0 3 0 15 13 16 16
+bath_bandai prop 0 0 0 0 16 11 4
+bath_bandai_end prop 0 0 0 0 16 11 4
+bath_lockers_0 prop 0 0 0 5 16 16 16
+bath_lockers_1 prop 0 0 0 5 16 16 16
+bath_lockers_2 prop 0 0 0 5 16 16 16
+bath_lockers_open prop 0 0 0 5 16 16 16
+bath_basket prop 0 2 0 2 14 7 14
+bath_baskets prop 0 2 0 2 14 15 14
+bath_scales prop 0 2 0 1 14 16 14
+bath_massage prop 0 1 0 1 15 9 15
+bath_dryer prop 0 2 0 2 14 9 14
+bath_milk prop 9 0 0 4 16 16 16
+bath_clock prop 0 4 0 12 12 14 16
+bath_mirror prop 0 0 0 14 16 16 16
+bath_mirror2 prop 0 0 0 14 16 16 16
+bath_vanity prop 0 0 0 7 16 12 16
+bath_rattan prop 0 0 0 3 16 8 15
+bath_bench prop 0 0 0 2 16 8 14
+bath_shogi prop 0 0 0 2 16 10 14
+bath_ceilfan prop 0 5 0 5 11 16 11
+bath_rules prop 0 2 0 15 14 16 16
+bath_film prop 0 2 0 15 14 16 16
+bath_goldfish prop 0 0 0 4 16 16 15
+bath_mat walk 0 0 0 1 16 1 15
+bath_wash prop 0 0 0 9 16 16 16
+bath_shower prop 0 2 0 13 14 14 16
+bath_island prop 0 0 0 3 16 16 13
+bath_stool prop 0 3 0 5 13 7 13
+bath_stool_set prop 0 1 0 4 16 7 13
+bath_buckets prop 0 1 0 5 15 14 14
+bath_bucket prop 0 5 0 5 11 4 11
+bath_spout prop 0 2 0 4 14 11 16
+bath_temp_hot prop 0 0 5 14 16 11 16
+bath_temp_mild prop 0 0 5 14 16 11 16
+bath_temp_herb prop 0 0 5 14 16 11 16
+bath_grab prop 0 6 0 0 9 13 15
+bath_scrub prop 0 2 0 6 15 8 14
+bath_mural_a0 prop 0 0 0 15 16 16 16
+bath_mural_a1 prop 0 0 0 15 16 16 16
+bath_mural_a2 prop 0 0 0 15 16 16 16
+bath_mural_a3 prop 0 0 0 15 16 16 16
+bath_mural_a4 prop 0 0 0 15 16 16 16
+bath_mural_a5 prop 0 0 0 15 16 16 16
+bath_mural_a6 prop 0 0 0 15 16 16 16
+bath_mural_a7 prop 0 0 0 15 16 16 16
+bath_mural_b0 prop 0 0 0 15 16 16 16
+bath_mural_b1 prop 0 0 0 15 16 16 16
+bath_mural_b2 prop 0 0 0 15 16 16 16
+bath_mural_b3 prop 0 0 0 15 16 16 16
+bath_mural_c0 prop 0 0 0 15 16 16 16
+bath_hatch swing 0 0 0 0 16 16 2
+bath_paints prop 0 2 0 2 15 7 14
+bath_trestle prop 0 1 0 3 15 16 13
+bath_scroll_rack prop 0 1 0 3 15 16 13
+bath_study_dawn prop 0 0 0 14 16 16 16
+bath_lean_dawn prop 0 0 0 2 16 16 14
+bath_study_snow prop 0 0 0 14 16 16 16
+bath_lean_snow prop 0 0 0 2 16 16 14
+bath_study_rust prop 0 0 0 14 16 16 16
+bath_lean_rust prop 0 0 0 2 16 16 14
+bath_study_night prop 0 0 0 14 16 16 16
+bath_lean_night prop 0 0 0 2 16 16 14
+bath_boiler_0_0_0 prop 0 2 0 3 16 16 16
+bath_boiler_0_0_1 prop 0 2 0 0 16 16 16
+bath_boiler_0_0_2 prop 0 2 0 0 16 16 16
+bath_boiler_0_0_3 prop 0 2 0 0 16 16 12
+bath_boiler_0_1_0 prop 0 4 0 4.4 16 16 16
+bath_boiler_0_1_1 prop 0 3 0 0 16 16 16
+bath_boiler_0_1_2 prop 0 3 0 0 16 16 16
+bath_boiler_0_1_3 prop 0 3 0 0 16 16 12
+bath_boiler_0_2_0 prop 0 4 0 4.4 16 12.743666678706873 16
+bath_boiler_0_2_1 prop 0 4 0 0 16 12.743666678706873 16
+bath_boiler_0_2_2 prop 0 4 0 0 16 12.743666678706873 16
+bath_boiler_0_2_3 prop 0 4 0 0 16 12.743666678706873 12
+bath_boiler_1_0_0 prop 0 0 0 3 16 16 16
+bath_boiler_1_0_1 prop 0 0 0 0 16 16 16
+bath_boiler_1_0_2 prop 0 0 0 0 16 16 16
+bath_boiler_1_0_3 prop 0 0 0 0 16 16 12
+bath_boiler_1_1_0 prop 0 0 0 4.4 16 16 16
+bath_boiler_1_1_1 prop 0 0 0 0 16 16 16
+bath_boiler_1_1_2 prop 0 0 0 0 16 16 16
+bath_boiler_1_1_3 prop 0 0 0 0 16 16 12
+bath_boiler_1_2_0 prop 0 0 0 4.4 16 13.864331631686156 16
+bath_boiler_1_2_1 prop 0 0 0 0 16 16 16
+bath_boiler_1_2_2 prop 0 0 0 0 16 16 16
+bath_boiler_1_2_3 prop 0 0 0 0 16 13.864331631686156 12
+bath_boiler_2_0_0 prop 0 0 0 3 14 16 16
+bath_boiler_2_0_1 prop 0 0 0 0 14 16 16
+bath_boiler_2_0_2 prop 0 0 0 0 14 16 16
+bath_boiler_2_0_3 prop 0 0 0 0 14 16 12
+bath_boiler_2_1_0 prop 0 0 0 4.4 12 16 16
+bath_boiler_2_1_1 prop 0 0 0 0 13 16 16
+bath_boiler_2_1_2 prop 0 0 0 0 13 16 16
+bath_boiler_2_1_3 prop 0 0 0 0 13 16 12
+bath_boiler_2_2_0 prop 0 0 0 4.4 12 12.743666678706873 16
+bath_boiler_2_2_1 prop 0 0 0 0 12 12.743666678706873 16
+bath_boiler_2_2_2 prop 0 0 0 0 12 12.743666678706873 16
+bath_boiler_2_2_3 prop 0 0 0 0 12 12.743666678706873 12
+bath_boiler_1_3_1 prop 0 2 0 12 14 12 16
+bath_boiler_1_3_2 prop 0 2 0 0 14 12 8
+bath_firedoor prop 12 0 0 14 16 14 16
+bath_pipes prop 0 0 2 9 16 14 16
+bath_valve prop 0 0 5 4 16 16 14
+bath_shovel prop 0 1 0 8 15 16 16
+bath_block prop 0 3 0 3 13 8 13
+bath_truck_0_0_1 prop 0 4 0 0 16 16 16
+bath_truck_0_0_2 prop 0 4 6 0 16 16 16
+bath_truck_0_0_3 prop 0 4 0 0 16 16 16
+bath_truck_0_0_4 prop 0 4 6 0 16 16 6
+bath_truck_1_0_1 prop 0 0 0 0 12 16 16
+bath_truck_1_0_2 prop 0 0 6 0 12 16 16
+bath_truck_1_0_3 prop 0 0 0 0 12 16 16
+bath_truck_1_0_4 prop 0 0 6 0 12 16 6
+bath_truck_0_1_1 prop 0 1.6 0 0.6 16 12.399999999999999 16
+bath_truck_0_1_2 prop 0 4 0 0 16 12.399999999999999 2.6000000000000014
+bath_truck_1_1_1 prop 0 0 0 0.6 14.399999999999999 12.399999999999999 16
+bath_truck_1_1_2 prop 0 0 0 0 12 12.399999999999999 2.6000000000000014
+bath_truck_0_0_0 prop 0 12.6 7.4 15.8 16 9.4 16
+bath_truck_1_0_0 prop 0 0 7.4 15.8 3.3999999999999986 9.4 16
+bath_scrap prop 0 0 0 0 16 9 16
+bath_towels_0 walk 0 0 0 6 16 16 10
+bath_towels_1 walk 0 0 0 6 16 16 10
+bath_towels_2 walk 0 0 0 6 16 16 10
+bath_pole_foot prop 0 5 0 5 11 16 11
+bath_pole_fork prop 0 6 0 6 10 16 10
+bath_firepails prop 0 0 4 11 16 15 16
+bath_bar_b bar 0
+bath_knot_b bar 0
+bath_bar_y bar 0
+bath_knot_y bar 0
+bath_bar_r bar 0
+bath_knot_r bar 0
+bath_bar_g bar 0
+bath_knot_g bar 0
+bath_swing line 0
+bath_swing_seat line 0
+bath_tyre_b prop 0 4 0 0 12 11 16
+bath_tyre_y prop 0 4 0 0 12 11 16
+bath_tyre_r prop 0 4 0 0 12 11 16
+bath_tyre_g prop 0 4 0 0 12 11 16
+bath_eye prop 0 0 0 14 16 16 16
+bath_fluke_1_0_1 prop 0 4 0 14 16 8 16
+bath_fluke_1_0_2 prop 0 4 0 0 16 16 16
+bath_fluke_1_0_3 prop 0 4 0 0 16 8 2
+bath_fluke_1_1_1 prop 0 2.0 0 0 16 16 16
+bath_fluke_1_1_2 prop 0 2.0 0 0 16 16 16
+bath_fluke_1_1_3 prop 0 2.0 0 0 16 16 16
+bath_fluke_1_1_0 prop 0 2.0 12 12 16 16 16
+bath_fluke_1_1_4 prop 0 2.0 12 0 16 16 4
+bath_fluke_2_1_0 prop 0 0 12 12 0.3999999999999986 16 16
+bath_fluke_2_1_1 prop 0 0 12 0 0.3999999999999986 16 16
+bath_fluke_2_1_2 prop 0 0 12 0 0.3999999999999986 16 16
+bath_fluke_2_1_3 prop 0 0 12 0 0.3999999999999986 16 16
+bath_fluke_2_1_4 prop 0 0 12 0 0.3999999999999986 16 4
+bath_fluke_1_2_0 prop 0 0 0 0 16 12 16
+bath_fluke_1_2_1 prop 0 0 0 0 16 12 16
+bath_fluke_1_2_2 prop 0 0 0 0 16 4 16
+bath_fluke_2_2_0 prop 0 0 0 0 1.6000000000000014 12 16
+bath_fluke_2_2_1 prop 0 0 0 0 1.6000000000000014 12 16
+bath_fluke_2_2_2 prop 0 0 0 0 0.7999999999999972 4 16
+bath_fluke_1_2_3 prop 0 0 0 0 16 12 16
+bath_fluke_1_2_4 prop 0 0 0 0 16 12 16
+bath_fluke_2_2_3 prop 0 0 0 0 1.6000000000000014 12 16
+bath_fluke_2_2_4 prop 0 0 0 0 1.6000000000000014 12 16
+bath_fluke_0_2_0 prop 0 12.0 4 0 16 12 16
+bath_fluke_0_2_1 prop 0 12.0 4 0 16 12 12
+bath_fluke_0_2_3 prop 0 12.0 4 4 16 12 16
+bath_fluke_0_2_4 prop 0 12.0 4 0 16 12 16
+bath_fin prop 0 0 0 0 16 4 16
+bath_grille prop 0 0 0 0 16 16 16
+bath_rider prop 0 3 0 2 13 15 14
+bath_castle prop 0 2 0 3 13 6 13
+bath_fount prop 0 1 0 3 15 14 16
+bath_timepiece prop 9 0 2 4 16 16 12
+bath_board prop 0 0 5 7 16 16 11
+bath_parkstone prop 0 0 0 4 16 15 13
+bath_hoopbar prop 0 0 0 6 16 13 10
+bath_wicket walk 0 4 0 7 12 9 9
+bath_goalpin walk 0 3 0 3 13 8 13
+bath_score prop 0 0 0 6 16 16 9
+bath_mallets prop 0 0 0 2 16 11 10
+bath_cart_0_0_1 prop 0 1.4000000000000001 5 1 16 16 16
+bath_cart_0_0_2 prop 0 1.4000000000000001 0 0 16 16 12
+bath_cart_1_0_1 prop 0 0 5 1 16 16 16
+bath_cart_1_0_2 prop 0 0 5 0 16 16 12
+bath_cart_2_0_1 prop 0 0 5 1 16 16 16
+bath_cart_2_0_2 prop 0 0 0 0 16 16 12
+bath_cart_0_1_1 prop 0 4 0 4 16 16 16
+bath_cart_0_2_1 prop 0 0 0 0 16 13 16
+bath_cart_0_1_2 prop 0 1.8 0 0 16 16 12
+bath_cart_0_2_2 prop 0 0 0 0 16 13 16
+bath_cart_2_1_1 prop 0 0 0 4 12 16 16
+bath_cart_2_2_1 prop 0 0 0 0 16 13 16
+bath_cart_2_1_2 prop 0 0 0 0 14.199999999999996 16 12
+bath_cart_2_2_2 prop 0 0 0 0 16 13 16
+bath_cart_0_2_0 prop 0 0 8 12 16 9.600000000000001 16
+bath_cart_1_2_0 prop 0 0 8 12 16 9.600000000000001 16
+bath_cart_1_2_1 prop 0 0 5 0 16 13 16
+bath_cart_1_2_2 prop 0 0 5 0 16 13 16
+bath_cart_2_2_0 prop 0 0 8 12 16 9.600000000000001 16
+bath_cart_1_1_1 prop 0 0 0 6 16 10 16
+bath_cart_1_1_2 prop 0 0 0 0 16 10 10
+bath_cart_3_0_1 prop 0 0 9 9 14 10.6 16
+bath_cart_3_0_2 prop 0 0 9 0 14 10.6 11
+bath_cartcloth walk 0 0 4 7 16 14 9
+bath_steambowl prop 0 4 0 4 12 3 12
+bath_turtle prop 0 2 0 2 14 12 14
+bath_iris walk 0 2 0 2 14 14 14
+bath_lily walk 0 1 0 1 15 1 15
+bath_hokora prop 0 1 0 2 15 16 16
+bath_cat_a prop 0 4 0 2 13 5 14
+bath_cat_b prop 0 4 0 2 13 5 14
+bath_stay prop 0 6 0 6 10 16 10
+bath_wc_m prop 0 3 0 15 13 15 16
+bath_wc_w prop 0 3 0 15 13 15 16
+bath_urinal prop 0 3 3 6 13 16 16
+bath_horns prop 0 6 0 6 10 16 10
+bath_wisteria walk 0 1 2 1 15 16 15
+borders_kenchi cube 0
+borders_kenchi_slab slab borders_kenchi
+borders_kenchi_stairs stairs borders_kenchi
+borders_frame cube 0
+borders_frame_slab slab borders_frame
+borders_frame_stairs stairs borders_frame
+borders_cliff cube 0
+borders_cliff_slab slab borders_cliff
+borders_cliff_stairs stairs borders_cliff
+borders_cliff_wet cube 0
+borders_cliff_wet_slab slab borders_cliff_wet
+borders_cliff_wet_stairs stairs borders_cliff_wet
+borders_cliff_moss cube 0
+borders_cliff_moss_slab slab borders_cliff_moss
+borders_cliff_moss_stairs stairs borders_cliff_moss
+borders_sand cube 0
+borders_sand_slab slab borders_sand
+borders_sand_stairs stairs borders_sand
+borders_sand_l1 prop 0 0 0 0 16 4 16
+borders_sand_l2 prop 0 0 0 0 16 8 16
+borders_sand_l3 prop 0 0 0 0 16 12 16
+borders_sand_wet cube 0
+borders_litter cube 0
+borders_litter_l1 prop 0 0 0 0 16 4 16
+borders_litter_l2 prop 0 0 0 0 16 8 16
+borders_litter_l3 prop 0 0 0 0 16 12 16
+borders_path cube 0
+borders_path_l1 prop 0 0 0 0 16 4 16
+borders_path_l2 prop 0 0 0 0 16 8 16
+borders_path_l3 prop 0 0 0 0 16 12 16
+borders_mud cube 0
+borders_ballast cube 0
+borders_brick cube 0
+borders_brick_slab slab borders_brick
+borders_brick_stairs stairs borders_brick
+borders_voussoir cube 0
+borders_cb cube 0
+borders_seawall cube 0
+borders_seawall_slab slab borders_seawall
+borders_seawall_stairs stairs borders_seawall
+borders_straw cube 0
+borders_cedar cube 0
+borders_log prop 0 0 0 0 16 16 16
+borders_sign_slope prop 0 0 0 6 16 16 10
+borders_sign_route prop 0 4.0 0 6 12.0 16 10
+borders_sign_rockfall prop 0 0 0 6 16 16 10
+borders_sign_fall prop 0 0 0 6 16 16 10
+borders_sign_swim prop 0 0 0 6 16 16 10
+borders_sign_level prop 0 1.0 4.5 14 15.0 11.5 16
+borders_sign_fence prop 0 2.5 4.791666666666666 14 13.5 11.208333333333332 16
+borders_sign_keep prop 0 1.5 5.5625 14 14.5 10.4375 16
+borders_sign_track prop 0 3.0 3.5555555555555554 14 13.0 12.444444444444445 16
+borders_sign_works prop 0 2.0 2.0 14 14.0 14.0 16
+borders_sign_rent prop 0 0.5 4.25 14 15.5 11.75 16
+borders_sign_summer prop 0 0.5 3.0 14 15.5 13.0 16
+borders_sign_hut prop 0 0 2.0 14 16 14.0 16
+borders_sign_deadend prop 0 0 3.875 14 16 12.125 16
+borders_sign_closed prop 0 3 1 15 13 15 16
+borders_weep prop 0 4 8 3 12 16 16
+borders_mikan_1 prop 0 1 0 1 15 16 15
+borders_mikan_2 prop 0 1 0 1 15 16 15
+borders_crate prop 0 1 0 2 15 9 14
+borders_crates prop 0 1 0 2 15 16 14
+borders_trays prop 0 0 0 2 16 16 16
+borders_scales prop 0 2 0 2 14 16 14
+borders_stand prop 0 0 0 2 16 10 15
+borders_mono prop 0 5 0 0 11 12 16
+borders_mono_up prop 0 5 0 0 11 9 16
+borders_mono_leg prop 0 6 0 6 10 16 10
+borders_mono_engine prop 0 2 0 0 14 16 16
+borders_mono_cart prop 0 0 0 0 16 16 16
+borders_deerfence prop 0 0 0 7 16 16 9
+borders_deerfence_wired prop 0 0 0 5 16 16 9
+borders_sasa walk 0 0 0 0 16 16 16
+borders_pylon_leg prop 0 6 0 6 10 16 10
+borders_pylon_x prop 0 7 0 0 9 16 16
+borders_pylon_arm prop 0 6 4 0 10 11 16
+borders_insulator prop 0 6 0 6 10 16 10
+borders_pylon_plate prop 0 4 0 5 12 16 10
+borders_power_dn_0 walk 0 0 0 7 16 2 9
+borders_power_lv_0 walk 0 0 0 7 16 2 9
+borders_power_up_0 walk 0 0 0 7 16 2 9
+borders_power_dn_1 walk 0 0 4 7 16 6 9
+borders_power_lv_1 walk 0 0 4 7 16 6 9
+borders_power_up_1 walk 0 0 4 7 16 6 9
+borders_power_dn_2 walk 0 0 8 7 16 10 9
+borders_power_lv_2 walk 0 0 8 7 16 10 9
+borders_power_up_2 walk 0 0 8 7 16 10 9
+borders_power_dn_3 walk 0 0 12 7 16 14 9
+borders_power_lv_3 walk 0 0 12 7 16 14 9
+borders_power_up_3 walk 0 0 12 7 16 14 9
+borders_power_tie walk 0 6 14 7 10 16 9
+borders_radio prop 6 2 0 4 14 9 11
+borders_bowl prop 0 3 0 3 13 7 13
+borders_kotatsu_mikan prop 0 0 0 0 16 7 16
+borders_jizo prop 0 3 0 4 13 16 14
+borders_hokora prop 5 0 0 1 16 16 16
+borders_net prop 0 0 0 13 16 16 16
+borders_fall walk 0 0 0 2 16 16 10
+borders_fall_lip walk 0 0 0 3 16 14 16
+borders_foam walk 0 0 0 0 16 4 16
+borders_walkway prop 0 0 12 0 16 16 16
+borders_walkway_bust prop 0 0 13 0 4 16 16
+borders_span prop 0 0 12 0 16 15 16
+borders_span_lo prop 0 0 4 0 16 7 16
+borders_span_rope prop 0 0 0 14 16 16 16
+borders_span_rope_lo prop 0 0 0 14 16 8 16
+borders_frog prop 0 0 0 4 16 16 12
+borders_post_gate prop 0 4 0 4 12 16 12
+borders_chain_gate prop 0 0 0 6 16 16 10
+borders_fudo prop 0 0 0 2 16 16 16
+borders_candles prop 12 0 0 5 16 7 13
+borders_yaen prop 0 0 0 0 16 8 16
+borders_tetra_a prop 0 1 0 1 15 16 15
+borders_tetra_b prop 0 1 0 1 15 16 15
+borders_wavewall prop 0 0 0 4 16 16 16
+borders_buoy prop 0 2 0 2 14 10 14
+borders_floats walk 0 0 0 6 16 2 10
+borders_beacon prop 0 1 0 1 15 16 15
+borders_beacon_top prop 15 4 0 4 12 14 12
+borders_squid prop 0 6 0 6 10 14 10
+borders_squid_motor prop 0 3 0 3 13 9 13
+borders_netdry walk 0 0 0 6 16 16 9
+borders_boat_mid prop 0 0 0 0 16 13 16
+borders_boat_stern prop 0 0 0 0 16 13 16
+borders_boat_bow prop 0 0 0 0 16 14 16
+borders_yoshizu prop 0 0 0 10 16 16 13
+borders_glassfloats prop 0 1 0 2 15 10 15
+borders_bottles prop 0 1 0 5 15 9 13
+borders_cat prop 0 2 0 3 12 6 12
+borders_driftwood prop 0 0 0 5 14 3 10
+borders_shells walk 0 0 0 0 16 1 16
+borders_iceflag prop 0 7 0 7 9 16 9
+borders_gatewheel prop 0 2 0 4 14 14 12
+borders_bollard prop 0 3 0 4 13 12 12
+borders_tyre prop 0 1 1 11 15 15 16
+borders_rice walk 0 0 0 0 16 14 16
+borders_rice_green walk 0 0 0 0 16 14 16
+borders_stubble walk 0 0 0 0 16 3 16
+borders_lily walk 0 0 0 0 16 12 16
+borders_sheaf prop 0 0 0 4 16 16 12
+borders_kakashi_a prop 0 3 0 4 13 16 12
+borders_kakashi_b prop 0 3 0 4 13 16 12
+borders_kakashi_c prop 0 3 0 4 13 16 12
+borders_kakashi_leg prop 0 6 0 6 10 16 10
+borders_sluice prop 0 0 0 6 16 16 10
+borders_poleladder prop 0 3 0 12 13 16 15
+borders_cannon prop 0 4 0 0 16 12 14
+borders_tiller prop 0 0 0 1 16 13 15
+borders_sacks prop 0 0 0 2 16 15 15
+borders_stump prop 0 1 0 1 15 7 15
+borders_bough prop 0 5 8 0 11 16 16
+borders_bus_side prop 0 0 0 4 16 16 12
+borders_bus_wheel prop 0 0 0 4 16 16 12
+borders_bus_roof prop 0 0 0 0 16 6 16
+borders_bus_frame prop 0 0 0 6 16 16 10
+borders_bus_board prop 0 0 0 7 16 8 10
+borders_bus_nose_l prop 0 0 0 4 16 16 12
+borders_bus_nose_r prop 0 0 0 4 16 16 12
+borders_bus_floor prop 0 0 0 0 16 16 16
+borders_bus_seat prop 0 1 0 2 15 9 14
+borders_stack_logs prop 0 6 0 6 10 16 10
+borders_track prop 0 0 0 0 16 4 16
+borders_track_old prop 0 0 0 0 16 4 16
+borders_wagon prop 0 0 0 0 16 16 16
+borders_wagon_edge prop 0 0 9 3 16 16 16
+borders_bogie prop 0 0 0 0 16 16 16
+borders_buffer prop 0 0 0 0 16 14 16
+borders_stopblock prop 0 0 0 0 16 16 16
+borders_cont_azuki cube 0
+borders_cont_azuki_slab slab borders_cont_azuki
+borders_cont_azuki_stairs stairs borders_cont_azuki
+borders_cont_ai cube 0
+borders_cont_ai_slab slab borders_cont_ai
+borders_cont_ai_stairs stairs borders_cont_ai
+borders_cont_koke cube 0
+borders_cont_koke_slab slab borders_cont_koke
+borders_cont_koke_stairs stairs borders_cont_koke
+borders_contname prop 0 0 3 15 16 14 16
+borders_contdoor prop 0 0 0 14 16 16 16
+borders_noise prop 0 0 0 6 16 16 10
+borders_noise_post prop 0 0 0 5 16 16 11
+borders_catwire walk 0 0 2 7 16 14 9
+borders_catarm prop 0 6 2 0 10 15 16
+borders_trough prop 0 0 0 3 16 6 13
+borders_kmpost prop 0 5 0 6 11 13 10
+borders_sigpost prop 9 3 0 5 13 16 12
+borders_link prop 0 0 0 7 16 16 9
+borders_link_lock prop 0 0 0 7 16 16 9
+borders_scaffold prop 0 0 13 0 16 15 16
+borders_sheet walk 0 0 0 13 16 16 15
+borders_oldtile cube 0
+borders_greentile cube 0
+borders_stationname prop 0 0 1 14 16 15 16
+borders_timetable prop 0 0 0 14 16 16 16
+borders_clock prop 0 1 1 13 15 15 16
+borders_wicket prop 0 5 0 0 11 16 16
+borders_ticketwindow prop 0 0 0 5 16 16 16
+borders_oldlamp prop 14 2 2 2 14 10 14
+borders_bulkhead prop 13 5 5 10 11 13 16
+borders_lamp prop 14 4 11 4 12 16 12
+building_steel cube 0
+building_ochre cube 0
+building_plate cube 0
+building_cast cube 0
+building_cast_slab slab building_cast
+building_cast_stairs stairs building_cast
+building_floor cube 0
+building_galv cube 0
+building_ply cube 0
+building_ply_slab slab building_ply
+building_ply_stairs stairs building_ply
+building_gypsum cube 0
+building_hoard prop 0 0 0 0 16 16 5
+building_prefab cube 0
+building_prefab_slab slab building_prefab
+building_prefab_stairs stairs building_prefab
+building_lino cube 0
+building_checker cube 0
+building_mud cube 0
+building_mud_slab slab building_mud
+building_mud_stairs stairs building_mud
+building_sand cube 0
+building_sand_slab slab building_sand
+building_sand_stairs stairs building_sand
+building_tarp cube 0
+building_tarp_slab slab building_tarp
+building_tarp_stairs stairs building_tarp
+building_pile cube 0
+building_beam prop 0 0 0 3 16 16 13
+building_beam_rib prop 0 0 0 3 16 16 13
+building_beam_joint prop 0 0 0 3 16 16 13
+building_column prop 0 2 0 2 14 16 14
+building_column_joint prop 0 2 0 2 14 16 14
+building_column_end prop 0 2 0 2 14 11 14
+building_deck prop 0 0 11 0 16 16 16
+building_net prop 0 0 12 0 16 13 16
+building_plank prop 0 0 13 0 16 16 16
+building_brace walk 0 0 0 0 3 16 16
+building_bamboo_deck prop 0 0 12 0 16 16 16
+building_trestle prop 0 2 0 2 14 16 14
+building_guard prop 0 0 0 13 16 15 16
+building_mesh prop 0 0 0 14 16 16 16
+building_ladder bar 0
+building_tora line 0
+building_hose line 0
+building_shore_foot bar 0
+building_shore bar 0
+building_rebar bar 0
+building_starter walk 0 1 0 2 14 10 14
+building_rebar_mat walk 0 0 0 0 16 2 16
+building_joist prop 0 0 9 0 16 16 16
+building_form prop 0 0 0 3 16 16 11
+building_stud prop 0 0 0 6 16 16 10
+building_stud_foot prop 0 0 0 6 16 16 10
+building_stud_head prop 0 0 0 6 16 16 10
+building_drywall prop 0 0 0 5 16 16 11
+building_sheets prop 0 0 0 0 16 11 16
+building_hoard_top prop 0 0 0 0 16 16 5
+building_sign_name prop 0 0 0 14 16 16 16
+building_sign_first prop 0 0 0 14 16 16 16
+building_sign_plan prop 0 0 0 14 16 16 16
+building_sign_sorry prop 0 0 0 14 16 16 16
+building_sign_days prop 0 0 0 14 16 16 16
+building_sign_no prop 0 0 0 14 16 16 16
+building_sign_head prop 0 0 0 14 16 16 16
+building_sign_hole prop 0 0 0 14 16 16 16
+building_sign_morning prop 0 0 0 14 16 16 16
+building_sign_plan_wall prop 0 0 0 14 16 16 16
+building_banner_0 prop 0 0 0 14 16 16 15
+building_banner_1 prop 0 0 0 14 16 16 15
+building_banner_2 prop 0 0 0 14 16 16 15
+building_banner_3 prop 0 0 0 14 16 16 15
+building_frogbar prop 0 0 4 6 16 13 10
+building_frog prop 0 0 0 4 16 14 12
+building_gate prop 0 6 0 0 10 16 16
+building_mast_post prop 0 1 0 1 6 16 6
+building_mast_x prop 0 1 0 0 5 16 16
+building_mast_h prop 0 1 6 0 5 10 16
+building_jib prop 0 2 0 0 14 16 16
+building_lattice prop 0 1 0 1 15 16 15
+building_tie_0 walk 0 7 0 0 9 16 16
+building_tie_1 walk 0 7 0 0 9 16 16
+building_tie_1b walk 0 7 0 0 9 16 4
+building_tie_2 walk 0 7 0 0 9 16 16
+building_tie_3 walk 0 7 0 0 9 16 16
+building_tie_4 walk 0 7 0 0 9 16 16
+building_tie_4b walk 0 7 0 0 9 16 4
+building_tie_5 walk 0 7 0 0 9 16 16
+building_tie_6 walk 0 7 0 0 9 16 16
+building_tie_6b walk 0 7 0 0 9 16 4
+building_tie_7 walk 0 7 0 0 9 16 16
+building_tie_8 walk 0 7 0 0 9 16 16
+building_tie_9 walk 0 7 0 0 9 16 16
+building_tie_9b walk 0 7 0 0 9 16 4
+building_tie_10 walk 0 7 0 0 9 16 16
+building_tie_11 walk 0 7 0 0 9 16 16
+building_trolley prop 0 1 3 1 15 16 15
+building_hook prop 0 3 0 4 13 16 12
+building_seat prop 0 1 0 3 15 8 14
+building_boom prop 0 3 0 0 13 16 8 3 0 8 13 8 16
+building_boom_pipe walk 0 6 0 0 10 16 16
+building_boom_flat prop 0 4 6 0 12 16 16
+building_knuckle prop 0 3 0 1 13 16 15
+building_ram prop 0 5 0 5 11 16 11
+building_pumper_0 prop 12 0 0 0 16 16 16
+building_pumper_1 prop 0 0 0 0 16 16 16
+building_pumper_2 prop 0 0 0 0 16 16 16
+building_pumper_3 prop 0 0 0 0 16 12 16
+building_pumper_4 prop 0 0 8 0 16 16 16
+building_pumper_5 prop 0 0 0 0 16 16 16
+building_pumper_6 prop 12 0 0 0 16 16 16
+building_pumper_7 prop 0 0 0 0 12 12 16
+building_solid_0 prop 0 0 0 0 16 16 16
+building_solid_1 prop 0 0 4 0 16 16 16
+building_solid_2 prop 0 0 8 0 16 16 16
+building_solid_3 prop 0 0 0 0 16 12 16
+building_solid_4 prop 0 0 0 0 16 12 12
+building_solid_5 prop 0 0 0 0 16 8 16
+building_solid_6 prop 0 0 0 0 16 4 16
+building_solid_7 prop 0 4 8 0 16 16 16
+building_solid_8 prop 0 0 8 0 12 16 16
+building_solid_9 prop 0 4 0 0 16 12 16
+building_solid_10 prop 0 0 0 0 16 16 12
+building_solid_11 prop 0 0 0 4 16 16 16
+building_mixer_0 prop 12 0 0 0 16 16 16
+building_mixer_1 prop 0 0 0 0 16 16 16
+building_mixer_2 prop 0 0 0 0 16 16 16
+building_mixer_3 prop 0 4 12 0 12 16 12
+building_mixer_4 prop 0 0 0 0 16 12 16
+building_mixer_5 prop 0 0 0 0 16 12 16
+building_mixer_6 prop 0 0 0 0 16 12 16
+building_mixer_7 prop 12 0 0 0 16 16 16
+building_mixer_8 prop 0 0 0 0 16 16 16
+building_mixer_9 prop 0 0 0 0 16 16 16
+building_mixer_10 prop 0 0 0 0 12 12 16
+building_mixer_11 prop 0 0 0 0 12 12 16
+building_mixer_12 prop 0 0 0 0 12 12 16
+building_solid_12 prop 0 0 0 0 12 12 16
+building_solid_13 prop 0 4 0 0 16 16 16
+building_solid_14 prop 0 4 0 0 16 8 16
+building_solid_15 prop 0 0 0 0 12 16 16
+building_solid_16 prop 0 0 0 0 12 8 16
+building_solid_17 prop 0 0 0 0 12 16 12
+building_solid_18 prop 0 12 0 0 16 12 8
+building_solid_19 prop 0 0 0 0 16 12 8
+building_solid_20 prop 0 0 0 0 4 12 8
+building_digger_0 prop 0 0 0 0 16 16 16
+building_digger_1 prop 0 0 0 0 16 16 12
+building_solid_21 prop 0 0 0 0 12 16 8
+building_solid_22 prop 0 4 0 0 16 16 8
+building_solid_23 prop 0 0 4 12 16 16 16
+building_solid_24 prop 0 0 4 0 16 16 12
+building_solid_25 prop 0 0 0 8 16 16 16
+building_solid_26 prop 0 0 0 8 16 8 16
+building_solid_27 prop 0 4 0 0 16 4 8
+building_solid_28 prop 0 0 0 0 16 4 8
+building_solid_29 prop 0 0 0 8 8 16 16
+building_solid_30 prop 0 0 0 0 16 16 8
+building_bucket prop 0 1 1 1 15 15 11
+building_hume_0 walk 0 4 4 4 12 12 12
+building_hume_1 prop 0 0 0 0 16 16 16
+building_hume_2 prop 0 0 0 0 16 16 16
+building_hume_3 prop 0 0 0 0 12 12 16
+building_solid_31 prop 0 4 4 0 16 16 16
+building_solid_32 prop 0 0 4 0 12 16 16
+building_cage prop 0 0 0 14 16 16 16
+building_cage_post prop 0 0 0 14 16 16 16 0 0 0 2 16 16
+building_hoist_gate prop 0 0 0 13 16 15 16
+building_controls prop 0 4 0 12 12 16 16
+building_chute prop 0 0 0 0 16 10 8 0 0 8 16 2 16
+building_chute_rib walk 0 0 0 0 16 16 16
+building_lamps walk 15 0 8 6 16 16 10
+building_balloon_foot prop 0 6 0 6 10 16 10
+building_balloon prop 15 1 3 1 15 16 15
+building_flood prop 15 6 0 6 10 16 10
+building_beacon walk 9 5 0 5 11 9 11
+building_tubes prop 0 0 0 1 16 15 15
+building_beams prop 0 0 0 0 16 16 16
+building_bars prop 0 0 0 1 16 9 15
+building_cement prop 0 0 0 0 16 16 16
+building_bag prop 0 1 0 1 15 14 15
+building_bag_dark prop 0 1 0 1 15 14 15
+building_barrow prop 0 2 0 0 14 10 16
+building_gas prop 0 2 0 5 14 16 14
+building_fire prop 0 1 0 8 15 15 15
+building_elec prop 0 1 0 8 15 16 15
+building_genset_0 prop 0 0 0 0 16 16 16
+building_flex walk 0 0 0 5 16 1 11
+building_drain walk 0 0 0 5 16 3 11
+building_raft prop 0 0 8 0 16 16 16
+building_pump prop 0 3 0 3 13 12 13
+building_sheetpile prop 0 0 0 4 16 16 16
+building_curtain walk 0 0 0 6 16 16 9
+building_toilet prop 0 0 0 1 16 16 16
+building_toilet_top prop 0 0 0 1 16 16 16
+building_locker prop 0 0 0 6 16 16 16
+building_helmets prop 0 0 0 8 16 16 16
+building_harness prop 0 0 0 13 16 15 16
+building_table prop 0 0 0 1 16 12 15
+building_drawings walk 0 0 0 1 14 1 13
+building_chair prop 0 3 0 3 13 9 13
+building_jug prop 0 3 0 3 13 14 13
+building_printer prop 0 1 0 2 15 16 15
+building_boots prop 0 1 0 7 16 9 16
+building_records prop 0 0 0 14 16 16 16
+building_chalk_up walk 0 0 0 15 16 16 16
+building_chalk_on walk 0 0 0 15 16 16 16
+building_chalk_time walk 0 0 0 15 16 16 16
+building_chalk_time2 walk 0 0 0 15 16 16 16
+building_chalk_hands walk 0 0 0 15 16 16 16
+building_chalk_mark walk 0 0 0 15 16 16 16
+building_chalk_tag walk 0 0 0 15 16 16 16
+building_floor_arrow walk 0 0 0 0 16 1 16
+building_radio prop 0 1 0 4 15 11 11
+building_cooler prop 0 1 0 3 15 11 13
+building_shoes walk 0 1 0 3 13 3 16
+building_shoes_hung walk 0 5 2 5 12 16 9
+building_thermos prop 0 3 0 3 13 6 13
+canal_setts cube 0
+canal_setts_slab slab canal_setts
+canal_setts_stairs stairs canal_setts
+canal_stone cube 0
+canal_stone_slab slab canal_stone
+canal_stone_stairs stairs canal_stone
+canal_wet cube 0
+canal_brick cube 0
+canal_earth cube 0
+canal_namako cube 0
+canal_void cube 0
+canal_plank cube 0
+canal_plank_slab slab canal_plank
+canal_plank_stairs stairs canal_plank
+canal_arch_lo prop 0 0 0 0 16 5 16
+canal_rail_lo_u prop 0 0 0 13 16 5 16
+canal_rail_lo_d prop 0 0 0 13 16 5 16
+canal_arch_hi prop 0 0 0 0 16 13 16
+canal_rail_hi_u prop 0 0 0 13 16 13 16
+canal_rail_hi_d prop 0 0 0 13 16 13 16
+canal_arch_cap prop 0 0 0 0 16 3 16
+canal_rail_cap_u prop 0 0 0 13 16 3 16
+canal_rail_cap_d prop 0 0 0 13 16 3 16
+canal_arch_flat prop 0 0 0 0 16 4 16
+canal_rail_flat_u prop 0 0 0 13 16 3 16
+canal_newel prop 0 5 0 5 11 16 11
+canal_parapet prop 0 0 0 4 16 13 12
+canal_pile prop 0 4 0 4 12 16 12
+canal_pile_wet prop 0 4 0 4 12 16 12
+canal_bollard prop 0 4 0 4 12 12 12
+canal_jut prop 0 1 10 1 15 16 16
+canal_grille prop 0 0 0 6 16 16 9
+canal_turtle prop 0 0 0 0 16 16 16
+canal_boat prop 0 0 0 0 16 16 16
+canal_boat_seat prop 0 0 0 0 16 16 16
+canal_boat_bow prop 0 0 0 0 16 16 16
+canal_boat_stern prop 0 0 0 0 16 16 16
+canal_barge prop 0 0 0 0 16 16 16
+canal_barge_side prop 0 0 0 0 16 16 16
+canal_barge_end prop 0 0 0 0 16 16 16
+canal_barge_corner prop 0 0 0 0 16 16 16
+canal_barge_corner_r prop 0 0 0 0 16 16 16
+canal_toma prop 0 0 0 0 16 15 16
+canal_livebox prop 0 0 0 0 16 16 16
+canal_duck walk 0 4 0 2 12 6 14
+canal_ducklings walk 0 2 0 2 14 4 14
+canal_tawara prop 0 0 0 0 16 15 16
+canal_taru prop 0 1 0 1 15 15 15
+canal_buckets prop 0 0 0 1 16 13 16
+canal_tub prop 0 1 0 1 15 7 15
+canal_gate prop 0 0 0 4 16 16 10
+canal_screw prop 0 6 0 6 10 16 10
+canal_winch prop 0 1 0 1 15 16 15
+canal_foam walk 0 0 0 0 16 1 16
+canal_wheel_84 prop 0 1 0 0 16 16 16
+canal_wheel_54 prop 0 1 0 0 16 16 16
+canal_wheel_74 prop 0 1 0 0 16 16 16
+canal_wheel_64 prop 0 1 0 0 16 16 16
+canal_wheel_85 prop 0 1 0 0 16 16 16
+canal_wheel_86 prop 0 1 0 0 16 16 16
+canal_wheel_77 prop 0 1 0 0 16 16 16
+canal_wheel_55 prop 0 1 0 0 16 16 16
+canal_wheel_66 prop 0 1 0 0 16 16 16
+canal_wheel_58 prop 0 1 0 0 16 12 16
+canal_wheel_68 prop 0 1 0 0 16 12 16
+canal_wheel_48 prop 0 1 0 0 16 12 16
+canal_wheel_45 prop 0 1 0 0 16 16 16
+canal_wheel_47 prop 0 1 0 0 16 16 16
+canal_wheel_46 prop 0 1 0 0 16 16 16
+canal_wheel_38 prop 0 1 0 0 16 12 16
+canal_wheel_28 prop 0 1 0 0 16 12 16
+canal_wheel_17 prop 0 1 0 0 16 16 16
+canal_wheel_35 prop 0 1 0 0 16 16 16
+canal_wheel_26 prop 0 1 0 0 16 16 16
+canal_wheel_05 prop 0 1 0 0 16 16 16
+canal_wheel_06 prop 0 1 0 0 16 16 16
+canal_wheel_04 prop 0 1 0 0 16 16 16
+canal_wheel_34 prop 0 1 0 0 16 16 16
+canal_wheel_14 prop 0 1 0 0 16 16 16
+canal_wheel_24 prop 0 1 0 0 16 16 16
+canal_wheel_03 prop 0 1 0 0 16 16 16
+canal_wheel_02 prop 0 1 0 0 16 16 16
+canal_wheel_11 prop 0 1 0 0 16 16 16
+canal_wheel_33 prop 0 1 0 0 16 16 16
+canal_wheel_22 prop 0 1 0 0 16 16 16
+canal_wheel_31 prop 0 1 0 0 16 16 16
+canal_wheel_21 prop 0 1 0 0 16 16 16
+canal_wheel_41 prop 0 1 0 0 16 16 16
+canal_wheel_43 prop 0 1 0 0 16 16 16
+canal_wheel_42 prop 0 1 0 0 16 16 16
+canal_wheel_51 prop 0 1 0 0 16 16 16
+canal_wheel_61 prop 0 1 0 0 16 16 16
+canal_wheel_71 prop 0 1 0 0 16 16 16
+canal_wheel_53 prop 0 1 0 0 16 16 16
+canal_wheel_62 prop 0 1 0 0 16 16 16
+canal_wheel_83 prop 0 1 0 0 16 16 16
+canal_wheel_82 prop 0 1 0 0 16 16 16
+canal_wheel_44 prop 0 1 0 0 16 16 16
+canal_gear prop 0 4 0 0 12 16 16
+canal_mortar prop 0 2 0 2 14 16 14
+canal_quern prop 0 1 0 1 15 13 15
+canal_flour prop 0 1 0 3 15 13 15
+canal_bolt_ai line 0
+canal_bolt_ai_end line 0
+canal_sheet_ai line 0
+canal_sheet_ai_end line 0
+canal_afloat_ai walk 0 0 0 2 16 1 14
+canal_bolt_asagi line 0
+canal_bolt_asagi_end line 0
+canal_sheet_asagi line 0
+canal_sheet_asagi_end line 0
+canal_bolt_nami line 0
+canal_bolt_nami_end line 0
+canal_sheet_nami line 0
+canal_sheet_nami_end line 0
+canal_afloat_nami walk 0 0 0 2 16 1 14
+canal_bolt_kaki line 0
+canal_bolt_kaki_end line 0
+canal_sheet_kaki line 0
+canal_sheet_kaki_end line 0
+canal_bolt_beni line 0
+canal_bolt_beni_end line 0
+canal_sheet_beni line 0
+canal_sheet_beni_end line 0
+canal_afloat_beni walk 0 0 0 2 16 1 14
+canal_vat prop 0 0 0 0 16 11 16 0 0 0 16 16 2 0 0 14 16 16 16 0 0 0 2 16 16 14 0 0 16 16 16
+canal_vat_lid prop 0 0 0 0 16 16 16
+canal_rolls prop 0 0 0 5 16 16 16
+canal_skeins prop 0 0 2 6 16 15 10
+canal_dyebench prop 0 0 0 2 16 12 16
+canal_koshi prop 7 0 0 3 16 16 11
+canal_koshi_up prop 7 0 0 3 16 16 11
+canal_mushiko prop 0 0 0 0 16 16 16
+canal_blind prop 0 0 0 8 16 16 9
+canal_blind_up prop 0 0 11 6 16 16 10
+canal_skirt prop 0 0 0 5 16 13 16
+canal_drawer cube 0
+canal_hako prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+canal_lowtable prop 0 0 0 0 16 6 16
+canal_lowtable_set prop 0 0 0 0 16 7 16
+canal_kamado prop 9 0 0 2 16 16 16
+canal_noodles prop 0 1 0 2 15 6 14
+canal_hearth prop 10 0 0 0 16 16 16
+canal_board_soba prop 0 0 2 12 16 15 16
+canal_board_dango prop 0 0 2 12 16 15 16
+canal_board_kasa prop 0 0 2 12 16 15 16
+canal_board_unagi prop 0 0 2 12 16 15 16
+canal_board_ai prop 0 0 2 12 16 15 16
+canal_board_tea prop 0 0 2 12 16 15 16
+canal_board_boat prop 0 0 2 12 16 15 16
+canal_noren_soba prop 0 0 13 13 16 16 14
+canal_noren_dango prop 0 0 13 13 16 16 14
+canal_noren_kasa prop 0 0 13 13 16 16 14
+canal_noren_unagi prop 0 0 13 13 16 16 14
+canal_noren_ai prop 0 0 13 13 16 16 14
+canal_noren_tea prop 0 0 13 13 16 16 14
+canal_lamp_yanagi prop 15 4 0 4 12 16 12
+canal_lamp_unagi prop 15 4 0 4 12 16 12
+canal_lamp_tea prop 15 4 0 4 12 16 12
+canal_andon prop 15 5 0 5 11 16 11
+canal_floorlamp prop 14 4 0 4 12 14 12
+canal_flag_boat prop 0 2 0 6 6 16 10
+canal_flag_dango prop 0 2 0 6 6 16 10
+canal_ice prop 0 1 14 12 15 16 13
+canal_notice prop 0 1 0 7 15 16 10
+canal_keepout prop 0 1 3 14 15 14 16
+canal_bridgename prop 0 3 0 4 13 16 12
+canal_lifering prop 0 4 0 6 12 16 10
+canal_leaf prop 0 1 0 10 15 16 16
+canal_shutters prop 0 0 0 0 16 16 16
+canal_block prop 0 5 0 5 11 16 11
+canal_rung prop 0 2 0 13 14 16 15
+canal_crest prop 0 0 0 14 16 16 16
+canal_endai prop 0 0 0 2 16 8 14
+canal_parasol prop 0 0 4 0 16 14 16
+canal_parasol_pole prop 0 6 0 6 10 16 10
+canal_kasa_red prop 0 0 0 3 16 16 12
+canal_kasa_hung_red prop 0 2 2 2 14 16 14
+canal_kasa_blue prop 0 0 0 3 16 16 12
+canal_kasa_hung_blue prop 0 2 2 2 14 16 14
+canal_kasa_ochre prop 0 0 0 3 16 16 12
+canal_kasa_hung_ochre prop 0 2 2 2 14 16 14
+canal_kasa_sage prop 0 0 0 3 16 16 12
+canal_kasa_hung_sage prop 0 2 2 2 14 16 14
+canal_ribs prop 0 0 0 2 16 10 16
+canal_dango prop 0 0 0 3 16 4 14
+canal_grill prop 9 0 0 4 16 11 15
+canal_eeltub prop 0 1 0 1 15 9 15
+canal_kaki line 0
+canal_wash_1 prop 0 0 5 6 16 15 10
+canal_wash_2 prop 0 0 5 6 16 15 10
+canal_washpost prop 0 6 0 6 10 16 10
+canal_willow line 0
+canal_willow_tip line 0
+canal_jizo prop 0 1 0 3 15 16 15
+canal_bamboofence prop 0 0 0 6 16 14 10
+canal_well prop 0 0 0 0 16 12 16
+canal_nets prop 0 1 0 2 15 10 13
+canal_masthead_z prop 0 4 0 4 12 13 12
+canal_masthead_x prop 0 4 0 4 12 13 12
+canal_masthead prop 0 4 0 4 12 13 12
+canal_gangway prop 0 0 11 0 16 16 16
+canal_gangway_leg prop 0 0 11 0 16 16 16
+canal_mat turn 0
+canal_handle bar 0
+canal_kimono_beni prop 0 0 0 6 16 16 12
+canal_kimono_ai prop 0 0 0 6 16 16 12
+canal_menu_soba prop 0 0 2 15 16 14 16
+canal_menu_unagi prop 0 0 2 15 16 14 16
+canal_menu_dango prop 0 0 2 15 16 14 16
+canal_spill walk 0 0 0 0 16 1 16
+canal_koi walk 0 2 0 2 14 1 14
+festival_earth cube 0
+festival_earth_worn cube 0
+festival_sando cube 0
+festival_sando_slab slab festival_sando
+festival_sando_stairs stairs festival_sando
+festival_moss cube 0
+festival_moss_slab slab festival_moss
+festival_moss_stairs stairs festival_moss
+festival_greywood cube 0
+festival_greywood_slab slab festival_greywood
+festival_greywood_stairs stairs festival_greywood
+festival_straw cube 0
+festival_dohyo cube 0
+festival_lacquer cube 0
+festival_lacquer_slab slab festival_lacquer
+festival_lacquer_stairs stairs festival_lacquer
+festival_carved cube 0
+festival_carved_slab slab festival_carved
+festival_carved_stairs stairs festival_carved
+festival_gate_post prop 0 2 0 2 14 16 14
+festival_gate_post_ho prop 0 2 0 2 14 16 14
+festival_gate_post_no prop 0 2 0 2 14 16 14
+festival_gate_post_sho prop 0 2 0 2 14 16 14
+festival_gate_post_ten prop 0 2 0 2 14 16 14
+festival_gate_post_gai prop 0 2 0 2 14 16 14
+festival_gate_post_kai prop 0 2 0 2 14 16 14
+festival_gate_foot prop 0 1 0 1 15 16 15
+festival_gate_tie prop 0 0 3 5 16 13 11
+festival_gate_tie_post prop 0 2 0 2 14 16 14
+festival_gate_top prop 0 0 0 2 16 14 14
+festival_gate_tip prop 0 0 0 2 16 14 14
+festival_name prop 8 1 0 2 15 13 9
+festival_old_post prop 0 2 0 2 14 16 14
+festival_old_top prop 0 0 0 2 16 13 14
+festival_old_tip prop 0 2 0 2 16 13 14
+festival_old_beam prop 0 0 0 3 16 8 12
+festival_lantern prop 15 3 2 3 13 16 13
+festival_lantern_w prop 15 3 1 3 13 16 13
+festival_swag walk 0 0 6 0 16 10 16
+festival_swag_red walk 14 0 0 4 8 10 16
+festival_swag_w walk 14 0 0 4 8 10 16
+festival_votive_1 prop 11 0 0 4 16 16 12
+festival_votive_2 prop 11 0 0 4 16 16 12
+festival_votive_3 prop 11 0 0 4 16 16 12
+festival_votive_4 prop 11 0 0 4 16 16 12
+festival_votive_5 prop 11 0 0 4 16 16 12
+festival_votive_6 prop 11 0 0 4 16 16 12
+festival_votive_cap prop 0 0 0 3 16 4 15
+festival_andon_1 prop 13 3 0 3 13 15 13
+festival_andon_2 prop 13 3 0 3 13 15 13
+festival_bulb prop 15 6 1 6 10 16 10
+festival_brazier prop 15 3 0 3 13 16 13
+festival_tent_lo_red prop 0 0 0 0 16 6 16
+festival_tent_hi_red prop 0 0 0 0 16 12 16
+festival_counter_red prop 0 0 0 0 16 16 16
+festival_side_red prop 0 0 0 0 16 16 2
+festival_tent_lo_indigo prop 0 0 0 0 16 6 16
+festival_tent_hi_indigo prop 0 0 0 0 16 12 16
+festival_counter_indigo prop 0 0 0 0 16 16 16
+festival_side_indigo prop 0 0 0 0 16 16 2
+festival_tent_lo_ochre prop 0 0 0 0 16 6 16
+festival_tent_hi_ochre prop 0 0 0 0 16 12 16
+festival_counter_ochre prop 0 0 0 0 16 16 16
+festival_side_ochre prop 0 0 0 0 16 16 2
+festival_tent_lo_green prop 0 0 0 0 16 6 16
+festival_tent_hi_green prop 0 0 0 0 16 12 16
+festival_counter_green prop 0 0 0 0 16 16 16
+festival_side_green prop 0 0 0 0 16 16 2
+festival_tent_lo_white prop 0 0 0 0 16 6 16
+festival_tent_hi_white prop 0 0 0 0 16 12 16
+festival_counter_white prop 0 0 0 0 16 16 16
+festival_side_white prop 0 0 0 0 16 16 2
+festival_title_men prop 9 0 0 0 16 11 2
+festival_title_fish prop 9 0 0 0 16 11 2
+festival_title_floss prop 9 0 0 0 16 11 2
+festival_title_soba prop 9 0 0 0 16 11 2
+festival_title_gun prop 9 0 0 0 16 11 2
+festival_title_ice prop 9 0 0 0 16 11 2
+festival_title_apple prop 9 0 0 0 16 11 2
+festival_title_yoyo prop 9 0 0 0 16 11 2
+festival_title_miki prop 9 0 0 0 16 11 2
+festival_pole_l prop 0 0 0 2 2 16 4
+festival_pole_r prop 0 14 0 2 16 16 4
+festival_rail_red prop 0 0 0 0 16 14 4
+festival_rail_corner_red prop 0 0 0 0 16 14 4 0 0 0 4 14 16
+festival_rail_wood prop 0 0 0 0 16 14 4
+festival_rail_corner_wood prop 0 0 0 0 16 14 4 0 0 0 4 14 16
+festival_masks_1 prop 0 0 0 12 16 16 16
+festival_masks_2 prop 0 0 0 12 16 16 16
+festival_pinwheels prop 0 4 0 4 12 15 12
+festival_vat prop 0 0 0 0 16 8 16
+festival_fishbags walk 0 0 2 6 16 14 10
+festival_flossdrum prop 0 1 0 1 15 10 15
+festival_flossbags walk 0 0 1 5 16 16 11
+festival_griddle prop 0 0 0 0 16 16 16
+festival_packs prop 0 1 0 2 15 8 15
+festival_guns prop 0 0 0 0 16 3 16
+festival_tier prop 0 0 0 0 16 16 16
+festival_prizes_1 prop 0 0 0 5 16 8 12
+festival_prizes_2 prop 0 0 0 5 16 8 12
+festival_prizes_3 prop 0 0 0 5 16 8 12
+festival_ducks walk 0 0 0 6 16 1 10
+festival_shaver prop 0 2 0 3 15 16 13
+festival_syrups prop 0 1 0 5 15 8 14
+festival_iceflag prop 0 14 0 2 16 16 4
+festival_iceblock prop 0 1 0 2 15 9 14
+festival_apples prop 0 1 0 3 15 10 14
+festival_yoyo prop 0 0 0 0 16 7 16
+festival_ramune prop 0 0 0 1 16 9 15
+festival_genset prop 0 0 0 1 16 14 15
+festival_gas prop 0 1 0 5 15 16 14
+festival_lead walk 0 0 0 6 16 1 11
+festival_cooler prop 0 1 0 3 15 11 13
+festival_nobori_1 prop 0 2 0 7 4 16 9
+festival_nobori_2 prop 0 2 0 7 4 16 9
+festival_nobori_3 prop 0 2 0 7 4 16 9
+festival_nobori_foot prop 0 0 0 5 6 16 11
+festival_plan prop 7 0 0 7 16 16 9
+festival_stop prop 0 0 3 7 16 12 9
+festival_fence prop 0 0 0 5 16 15 12
+festival_fence_post prop 0 3 0 3 13 16 13
+festival_curtain walk 0 0 0 1 16 16 3
+festival_curtain_top walk 0 0 0 1 16 14 3
+festival_streamer_1 walk 0 3 0 3 13 16 13
+festival_streamer_2 walk 0 3 0 3 13 16 13
+festival_streamer_3 walk 0 3 0 3 13 16 13
+festival_chimes walk 0 1 0 3 15 16 12
+festival_parasol prop 0 0 7 0 16 12 16
+festival_parasol_foot prop 0 6 0 6 10 16 10
+festival_seat prop 0 0 0 1 16 7 15
+festival_drum_flat prop 0 1 0 1 15 14 15
+festival_drum prop 0 0 0 1 16 16 15
+festival_ladder bar 0
+festival_wheel prop 0 5 0 0 11 16 16
+festival_floatcloth prop 0 0 0 1 16 16 3
+festival_floatrail prop 0 0 0 0 16 11 3
+festival_lac_post prop 0 4 0 4 12 16 12
+festival_doll prop 0 3 0 3 13 16 13
+festival_lac_lo prop 0 0 0 0 16 5 16
+festival_lac_hi prop 0 0 0 0 16 13 16
+festival_lac_ridge prop 0 0 0 3 16 9 13
+festival_lac_end prop 0 0 0 3 16 9 13
+festival_spear prop 0 4 0 4 12 16 12
+festival_haul walk 0 0 0 6 16 2 10
+festival_rope_1 prop 0 0 5 5 16 11 11
+festival_rope_2 prop 0 0 3 3 16 13 13
+festival_rope_3 prop 0 0 2 2 16 14 14
+festival_rope_4 prop 0 0 0 0 16 16 16
+festival_shide walk 0 4 0 7 13 16 9
+festival_tassel prop 0 3 0 3 13 16 13
+festival_bell prop 0 2 2 2 14 16 14
+festival_bellrope line 0
+festival_coinbox prop 0 0 0 1 16 12 15
+festival_altar prop 10 0 0 4 16 16 16
+festival_wand prop 0 5 0 5 11 16 11
+festival_horns prop 0 5 0 4 11 16 12
+festival_billet prop 0 4 0 0 12 6 16
+festival_dog_a prop 0 4 0 2 12 16 15
+festival_dog_un prop 0 4 0 2 12 16 15
+festival_fox prop 0 5 0 4 11 16 16
+festival_fox_old prop 0 5 0 4 11 11 16
+festival_ema prop 0 0 0 6 16 16 10
+festival_ema_roof prop 0 0 0 2 16 7 16
+festival_fortunes prop 0 0 0 7 16 16 9
+festival_charms prop 0 0 0 11 16 16 16
+festival_charmtray prop 0 0 0 1 16 2 15
+festival_sake_1 prop 0 0 0 0 16 16 16
+festival_sake_2 prop 0 0 0 0 16 16 16
+festival_sake_3 prop 0 0 0 0 16 16 16
+festival_reedring walk 0 6 0 0 10 16 16
+festival_reedring_foot prop 0 4 0 0 12 1 16
+festival_basin prop 0 0 0 1 16 12 15
+festival_basin_end prop 0 0 0 1 16 12 15
+festival_pine_0 prop 0 0 0 12 16 16 16
+festival_pine_1 prop 0 0 0 12 16 16 16
+festival_pine_2 prop 0 0 0 12 16 16 16
+festival_fivecolour walk 0 0 0 7 16 16 9
+festival_board_stage prop 9 0 2 13 16 13 16
+festival_board_office prop 9 0 2 13 16 13 16
+festival_board_store prop 0 0 2 13 16 13 16
+festival_mikoshi prop 0 0 0 0 16 16 16
+festival_mikopole prop 0 0 12 3 16 16 13
+festival_trestle prop 0 1 0 0 15 16 16
+festival_old_doors prop 0 0 0 7 16 16 9
+festival_ofuda walk 0 0 2 15 16 13 16
+festival_candles prop 11 3 0 4 13 4 13
+festival_lantern_torn walk 0 4 3 4 12 16 12
+festival_planks prop 0 0 0 3 16 16 6
+festival_lath prop 0 0 0 7 16 16 9
+festival_bale prop 0 0 0 5 16 4 11
+festival_bale_turn prop 0 0 0 7 9 4 16
+festival_ringline walk 0 1 0 6 15 1 8
+festival_board_bank prop 0 3 2 14 13 14 16
+forestarena_earth cube 0
+forestarena_litter cube 0
+forestarena_litter_l1 prop 0 0 0 0 16 4 16
+forestarena_litter_l2 prop 0 0 0 0 16 8 16
+forestarena_litter_l3 prop 0 0 0 0 16 12 16
+forestarena_moss cube 0
+forestarena_moss_l1 prop 0 0 0 0 16 4 16
+forestarena_moss_l2 prop 0 0 0 0 16 8 16
+forestarena_moss_l3 prop 0 0 0 0 16 12 16
+forestarena_trod cube 0
+forestarena_trod_l1 prop 0 0 0 0 16 4 16
+forestarena_trod_l2 prop 0 0 0 0 16 8 16
+forestarena_trod_l3 prop 0 0 0 0 16 12 16
+forestarena_rockmoss cube 0
+forestarena_bark cube 0
+forestarena_bark_moss cube 0
+forestarena_heart cube 0
+forestarena_r0 turn 0
+forestarena_r1 turn 0
+forestarena_r2 turn 0
+forestarena_r3 turn 0
+forestarena_split walk 0 0 0 0 16 1 16
+forestarena_log prop 0 0 0 0 16 16 16
+forestarena_log_low prop 0 0 0 0 16 9 16
+forestarena_poles prop 0 0 0 0 16 16 16
+forestarena_cap_1 walk 0 0 0 0 16 2 16
+forestarena_cap_2 walk 0 0 0 0 16 2 16
+forestarena_cap_3 walk 0 0 0 0 16 2 16
+forestarena_fern walk 0 1 0 1 15 12 15
+forestarena_sasa walk 0 1 0 1 15 12 15
+forestarena_spray walk 0 1 4 1 15 16 15
+forestarena_mooncap walk 8 2 1 10 14 13 16
+forestarena_mooncap_floor walk 8 2 0 2 14 8 14
+forestarena_shelf prop 0 1 9 2 15 14 16
+forestarena_weed walk 0 0 0 0 16 1 16
+forestarena_stone prop 0 0 0 0 16 16 16
+forestarena_logstep prop 0 0 0 0 16 8 16
+forestarena_fall walk 0 0 0 9 16 16 14
+forestarena_foam walk 0 0 0 0 16 2 16
+forestarena_lip prop 0 0 0 0 16 16 16
+forestarena_mesh prop 0 0 0 7 16 16 9
+forestarena_mesh_ivy prop 0 0 0 7 16 16 9
+forestarena_mesh_post prop 0 0 0 7 16 16 9
+forestarena_mesh_corner prop 0 6 0 6 10 16 10 0 0 7 16 16 9
+forestarena_barb prop 0 0 0 4 16 11 9
+forestarena_steel cube 0
+forestarena_leaf prop 0 0 0 6 16 16 10
+forestarena_leaf_brace prop 0 0 0 6 16 16 10
+forestarena_girder prop 0 2 0 2 14 16 14
+forestarena_lintel prop 0 0 2 3 16 14 13
+forestarena_no1 prop 0 0 0 13 16 16 16
+forestarena_no2 prop 0 0 0 13 16 16 16
+forestarena_no3 prop 0 0 0 13 16 16 16
+forestarena_no4 prop 0 0 0 13 16 16 16
+forestarena_no5 prop 0 0 0 13 16 16 16
+forestarena_no6 prop 0 0 0 13 16 16 16
+forestarena_no7 prop 0 0 0 13 16 16 16
+forestarena_no8 prop 0 0 0 13 16 16 16
+forestarena_chain prop 0 0 0 13 16 14 16
+forestarena_w_bear prop 0 0 0 6 16 16 9
+forestarena_w_keep prop 0 0 0 6 16 16 9
+forestarena_w_throw prop 0 0 0 6 16 16 9
+forestarena_w_flood prop 0 0 0 6 16 16 9
+forestarena_rules prop 0 0 0 6 16 16 10
+forestarena_map prop 0 0 0 6 16 16 10
+forestarena_name prop 0 0 1 12 16 15 15
+forestarena_plate prop 0 4 0 14 12 16 16
+forestarena_way_tower prop 0 6 0 6 10 16 10
+forestarena_way_river prop 0 6 0 6 10 16 10
+forestarena_way_back prop 0 6 0 6 10 16 10
+forestarena_tape_pink walk 0 0 5 15 16 9 16
+forestarena_tape_yellow walk 0 0 5 15 16 9 16
+forestarena_tape_blue walk 0 0 5 15 16 9 16
+forestarena_span_1 prop 0 0 1 0 16 4 16
+forestarena_span_side_1 prop 0 0 1 0 16 4 16 0 1 0 1 16 16
+forestarena_span_2 prop 0 0 5 0 16 8 16
+forestarena_span_side_2 prop 0 0 5 0 16 8 16 0 5 0 1 16 16
+forestarena_span_3 prop 0 0 9 0 16 12 16
+forestarena_span_side_3 prop 0 0 9 0 16 12 16 0 9 0 1 16 16
+forestarena_span_4 prop 0 0 13 0 16 16 16
+forestarena_span_side_4 prop 0 0 13 0 16 16 16 0 13 0 1 16 16
+forestarena_bridge_post prop 0 4 0 4 12 16 12
+forestarena_ropeladder line 0
+forestarena_centipede bar 0
+forestarena_shimenawa prop 0 0 6 11 16 12 16
+forestarena_nestbox prop 0 2 0 5 14 13 16
+forestarena_hodagi prop 0 0 0 3 16 16 13
+forestarena_hodagi_end prop 0 0 0 3 16 16 13
+forestarena_sawhorse prop 0 0 0 4 16 14 12
+forestarena_chainsaw prop 0 2 0 2 14 11 14
+forestarena_lantern prop 14 4 0 4 12 12 12
+forestarena_lantern_hung prop 14 4 1 4 12 16 12
+forestarena_lamppost prop 15 6 0 8 10 16 12
+forestarena_speakers prop 0 5 0 5 11 16 11
+forestarena_weather prop 0 1 0 1 15 16 15
+forestarena_tagbox prop 0 0 0 2 16 13 15
+forestarena_tagboard prop 0 0 0 14 16 16 16
+forestarena_bell prop 0 3 0 3 13 16 13
+forestarena_brace prop 0 6 0 0 10 16 16
+forestarena_scope prop 0 5 0 5 11 16 11
+forestarena_radio prop 0 1 0 6 15 9 14
+forestarena_irori prop 13 0 0 0 16 5 16
+forestarena_cot prop 0 1 0 0 15 9 16
+forestarena_meds prop 0 0 0 7 16 16 16
+forestarena_aid prop 0 0 1 13 16 15 16
+forestarena_eyechart walk 0 4 0 15 12 14 16
+forestarena_stretcher prop 0 3 0 11 13 16 14
+forestarena_tent_lo prop 0 0 0 0 16 7 16
+forestarena_tent_hi prop 0 0 0 0 16 14 16
+forestarena_tent_name prop 0 0 0 0 16 7 16
+forestarena_fold_table prop 0 0 0 1 16 12 15
+forestarena_monorack prop 0 3 0 0 13 16 16
+forestarena_truck_cab prop 0 0 0 1 16 16 16
+forestarena_truck_bed prop 0 0 0 0 16 7 16
+forestarena_truck_tail prop 0 0 0 0 16 7 16
+forestarena_hokora prop 0 2 0 1 14 16 15
+forestarena_jizo prop 0 3 0 3 13 16 13
+forestarena_grille cube 0
+forestarena_worn cube 0
+forestarena_step prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+forestarena_busstop prop 0 3 0 3 13 16 13
+forestarena_makiwara prop 0 5 0 5 11 16 10
+forestarena_net prop 0 0 0 7 16 16 9
+forestroad_edge_l1 prop 0 0 0 0 16 4 16
+forestroad_edge_l2 prop 0 0 0 0 16 8 16
+forestroad_edge_l3 prop 0 0 0 0 16 12 16
+forestroad_edge_l4 prop 0 0 0 0 16 16 16
+forestroad_mid_l1 prop 0 0 0 0 16 4 16
+forestroad_mid_l2 prop 0 0 0 0 16 8 16
+forestroad_mid_l3 prop 0 0 0 0 16 12 16
+forestroad_mid_l4 prop 0 0 0 0 16 16 16
+forestroad_skew_l1 prop 0 0 0 0 16 4 16
+forestroad_skew_l2 prop 0 0 0 0 16 8 16
+forestroad_skew_l3 prop 0 0 0 0 16 12 16
+forestroad_skew_l4 prop 0 0 0 0 16 16 16
+forestroad_skewmid_l1 prop 0 0 0 0 16 4 16
+forestroad_skewmid_l2 prop 0 0 0 0 16 8 16
+forestroad_skewmid_l3 prop 0 0 0 0 16 12 16
+forestroad_skewmid_l4 prop 0 0 0 0 16 16 16
+forestroad_gutter_l1 prop 0 0 0 0 16 4 16
+forestroad_gutter_l2 prop 0 0 0 0 16 8 16
+forestroad_gutter_l3 prop 0 0 0 0 16 12 16
+forestroad_gutter_l4 prop 0 0 0 0 16 16 16
+forestroad_rail_l0 prop 0 0 0 5 16 13 12
+forestroad_railskew_a0 prop 0 2 0 0 14 13 16
+forestroad_railskew_b0 prop 0 2 0 0 14 13 16
+forestroad_rail_l1 prop 0 0 0 5 16 16 12 0 0 0 16 4 16
+forestroad_railskew_a1 prop 0 2 0 0 14 16 16 0 0 0 16 4 16
+forestroad_railskew_b1 prop 0 2 0 0 14 16 16 0 0 0 16 4 16
+forestroad_rail_l2 prop 0 0 0 5 16 16 12 0 0 0 16 8 16
+forestroad_railskew_a2 prop 0 2 0 0 14 16 16 0 0 0 16 8 16
+forestroad_railskew_b2 prop 0 2 0 0 14 16 16 0 0 0 16 8 16
+forestroad_rail_l3 prop 0 0 0 5 16 16 12 0 0 0 16 12 16
+forestroad_railskew_a3 prop 0 2 0 0 14 16 16 0 0 0 16 12 16
+forestroad_railskew_b3 prop 0 2 0 0 14 16 16 0 0 0 16 12 16
+forestroad_delineator prop 0 6 0 6 10 14 10
+forestroad_slow walk 0 0 0 0 16 1 16
+forestroad_thirty walk 0 0 0 0 16 1 16
+forestroad_litter walk 0 0 0 0 16 1 16
+forestroad_litter_2 walk 0 0 0 0 16 1 16
+forestroad_crack walk 0 0 0 0 16 1 16
+forestroad_kenchi cube 0
+forestroad_kenchi_moss cube 0
+forestroad_infill cube 0
+forestroad_frame_a prop 0 0 0 0 16 16 16
+forestroad_frame_b prop 0 0 0 0 16 16 16
+forestroad_frame_c prop 0 0 0 0 16 16 16
+forestroad_frame_d prop 0 0 0 0 16 16 16
+forestroad_weep bar 0
+forestroad_chute prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+forestroad_net prop 0 0 0 14 16 16 16
+forestroad_ashlar cube 0
+forestroad_ashlar_slab slab forestroad_ashlar
+forestroad_ashlar_stairs stairs forestroad_ashlar
+forestroad_brick cube 0
+forestroad_brick_slab slab forestroad_brick
+forestroad_brick_stairs stairs forestroad_brick
+forestroad_brick_soot cube 0
+forestroad_haunch prop 0 0 8 0 16 16 16
+forestroad_haunch_stone prop 0 0 8 0 16 16 16
+forestroad_keystone prop 0 0 0 0 16 16 16
+forestroad_sign_tunnel prop 0 0 2 13 16 14 16
+forestroad_sodium prop 15 1 4 10 15 12 16
+forestroad_tray prop 0 0 2 4 16 5 16
+forestroad_sos prop 8 3 0 11 13 16 16
+forestroad_irongate prop 0 0 0 7 16 16 9
+forestroad_irongate_open prop 0 0 0 7 2 16 16
+forestroad_mirrorpole bar 0
+forestroad_mirrors prop 0 1 0 4 15 16 12
+forestroad_warn_narrow prop 0 6 0 6 10 16 10
+forestroad_warn_rocks prop 0 6 0 6 10 16 10
+forestroad_warn_tanuki prop 0 6 0 6 10 16 10
+forestroad_warn_bends prop 0 6 0 6 10 16 10
+forestroad_sign_high prop 0 1 1 15 15 15 16
+forestroad_sign_ahead prop 0 0 0 6 16 16 8
+forestroad_sign_forest prop 0 0 0 6 16 15 9
+forestroad_busstop prop 0 3 0 3 13 16 13
+forestroad_enamel prop 0 0 0 15 16 16 16
+forestroad_times prop 0 3 0 15 13 14 16
+forestroad_umbrellas prop 0 3 0 4 13 12 12
+forestroad_phonebox prop 13 0 0 0 16 16 16
+forestroad_jizo prop 0 0 0 5 16 13 15
+forestroad_kakashi prop 0 5 0 5 11 16 11
+forestroad_rice walk 0 1 0 1 15 9 15
+forestroad_let0 prop 0 0 0 5 16 16 10
+forestroad_let1 prop 0 0 0 5 16 16 10
+forestroad_let2 prop 0 0 0 5 16 16 10
+forestroad_let3 prop 0 0 0 5 16 16 10
+forestroad_let4 prop 0 0 0 5 16 16 10
+forestroad_let5 prop 0 0 0 5 16 16 10
+forestroad_let_up prop 0 0 0 5 16 15 10
+forestroad_let_fallen prop 0 0 0 0 16 3 16
+forestroad_fascia cube 0
+forestroad_pylon prop 0 0 0 5 16 16 11
+forestroad_pylon_up prop 0 0 0 5 16 16 11
+forestroad_udon prop 13 0 0 3 16 16 16
+forestroad_toast prop 0 0 0 3 16 16 16
+forestroad_closed prop 0 3 1 15 13 14 16
+forestroad_boarded prop 0 0 0 7 16 16 16
+forestroad_tableup prop 0 0 0 0 16 16 16
+forestroad_strips prop 0 0 1 15 16 14 16
+forestroad_pennants prop 0 0 0 15 16 15 16
+forestroad_bear prop 0 3 0 4 14 12 13
+forestroad_gametable prop 6 0 0 0 16 11 16
+forestroad_tubeoff prop 0 6 13 0 10 16 16
+forestroad_gasbottles prop 0 1 0 6 15 16 14
+forestroad_busside prop 0 0 0 0 16 16 2
+forestroad_busside_c prop 0 0 0 0 16 16 2 0 0 0 2 16 16
+forestroad_buswin prop 0 0 0 0 16 16 2
+forestroad_buswin_c prop 0 0 0 0 16 16 2 0 0 0 2 16 16
+forestroad_bushole prop 0 0 0 0 16 16 2
+forestroad_bushole_c prop 0 0 0 0 16 16 2 0 0 0 2 16 16
+forestroad_busnose prop 0 0 0 0 16 16 2
+forestroad_busnose_c prop 0 0 0 0 16 16 2 0 0 0 2 16 16
+forestroad_bushead prop 0 0 0 0 16 16 2
+forestroad_bushead_c prop 0 0 0 0 16 16 2 0 0 0 2 16 16
+forestroad_busboard prop 0 0 0 0 16 10 1
+forestroad_busroof prop 0 0 0 0 16 3 16
+forestroad_bushatch prop 0 0 0 0 16 3 1
+forestroad_busseat prop 0 1 0 2 15 8 12
+forestroad_buswheel prop 0 0 0 0 16 10 1
+forestroad_redsteel cube 0
+forestroad_redsteel_slab slab forestroad_redsteel
+forestroad_redsteel_stairs stairs forestroad_redsteel
+forestroad_girder prop 0 0 0 1 16 16 15
+forestroad_parapet prop 0 0 0 5 16 16 11
+forestroad_bridgepost0 prop 0 2 0 2 14 16 14
+forestroad_bridgepost1 prop 0 2 0 2 14 16 14
+forestroad_bridgepost2 prop 0 2 0 2 14 16 14
+forestroad_bridgepost3 prop 0 2 0 2 14 16 14
+forestroad_koi_k_head line 0
+forestroad_koi_k line 0
+forestroad_koi_k_tail line 0
+forestroad_koi_r_head line 0
+forestroad_koi_r line 0
+forestroad_koi_r_tail line 0
+forestroad_koi_b_head line 0
+forestroad_koi_b line 0
+forestroad_koi_b_tail line 0
+forestroad_fall walk 0 0 0 10 16 16 16
+forestroad_foam walk 0 0 0 0 16 2 16
+forestroad_sasa_1 walk 0 0 0 0 16 14 16
+forestroad_sasa_2 walk 0 0 0 0 16 14 16
+forestroad_stub prop 0 5 0 5 11 9 11
+forestroad_shoot prop 0 5 0 5 11 12 11
+forestroad_fence prop 0 0 0 6 16 13 10
+forestroad_logs prop 0 0 0 0 16 11 14
+forestroad_timber prop 0 0 0 0 16 16 16
+forestroad_tea prop 0 0 0 1 16 12 15
+forestroad_frostfan prop 0 5 0 5 11 14 11
+forestroad_step_a prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+forestroad_step_b prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+forestroad_step_c prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+forestroad_step_d prop 0 0 0 0 16 12 8 0 0 8 16 6 16
+forestroad_cheek prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+forestroad_handrail prop 0 6 0 0 10 14 8 6 0 8 10 6 16
+forestroad_handrail_flat prop 0 6 0 0 10 15 16
+forestroad_torii_post prop 0 1 0 1 15 16 15
+forestroad_torii_foot prop 0 0 0 0 16 16 16
+forestroad_torii_nuki prop 0 0 4 4 16 13 12
+forestroad_torii_beam prop 0 0 0 0 16 14 16
+forestroad_torii_tip prop 0 0 0 0 16 14 16
+forestroad_gaku prop 0 2 0 1 14 13 3
+forestroad_kitsune prop 0 1 0 1 15 16 15
+forestroad_saisen prop 0 0 0 2 16 12 15
+forestroad_suzu prop 0 3 2 3 13 16 13
+forestroad_suzuo line 0
+forestroad_suzuo_end line 0
+forestroad_shimenawa prop 0 0 8 5 16 13 11
+forestroad_greatrope line 0
+forestroad_temizu prop 0 0 0 1 16 12 15
+forestroad_ema prop 0 0 0 6 16 16 10
+forestroad_omikuji prop 0 0 0 7 16 16 9
+forestroad_scope prop 0 5 0 5 11 16 11
+forestroad_legend prop 0 0 0 7 16 16 10
+forestroad_nobori prop 0 3 0 7 5 16 9
+forestroad_broom prop 0 5 0 4 11 8 14
+forestroad_curb prop 0 0 0 0 16 13 16
+forestroad_windlass prop 0 0 4 5 16 12 11
+forestroad_mono prop 0 5 0 0 11 16 16
+forestroad_mono_flat prop 0 5 0 0 11 10 16
+forestroad_monocart prop 0 3 0 0 13 16 16
+forestroad_monotruck prop 0 1 0 0 15 14 16
+forestroad_cask prop 0 1 0 1 15 16 15
+forestroad_vat prop 0 0 0 0 16 16 16
+forestroad_bottles prop 0 0 0 3 16 16 16
+forestroad_kura prop 0 0 2 14 16 13 16
+forestroad_keepout prop 0 2 3 15 14 13 16
+forestroad_track walk 0 0 0 0 16 1 16
+forestroad_trolley prop 0 0 0 0 16 6 16
+forestroad_tamagaki prop 0 0 0 6 16 14 10
+forestroad_tamagaki_post prop 0 3 0 3 13 16 13
+forestroad_charms prop 0 0 0 2 16 8 14
+harbour_box_red cube 0
+harbour_box_red_lo cube 0
+harbour_box_red_hi cube 0
+harbour_end_red prop 0 0 0 13 16 16 16
+harbour_leaf_red prop 0 0 0 14 16 16 16
+harbour_box_blue cube 0
+harbour_box_blue_lo cube 0
+harbour_box_blue_hi cube 0
+harbour_end_blue prop 0 0 0 13 16 16 16
+harbour_leaf_blue prop 0 0 0 14 16 16 16
+harbour_box_green cube 0
+harbour_box_green_lo cube 0
+harbour_box_green_hi cube 0
+harbour_end_green prop 0 0 0 13 16 16 16
+harbour_leaf_green prop 0 0 0 14 16 16 16
+harbour_box_ochre cube 0
+harbour_box_ochre_lo cube 0
+harbour_box_ochre_hi cube 0
+harbour_end_ochre prop 0 0 0 13 16 16 16
+harbour_leaf_ochre prop 0 0 0 14 16 16 16
+harbour_box_grey cube 0
+harbour_box_grey_lo cube 0
+harbour_box_grey_hi cube 0
+harbour_end_grey prop 0 0 0 13 16 16 16
+harbour_leaf_grey prop 0 0 0 14 16 16 16
+harbour_side_kairo walk 0 0 0 0 16 1 16
+harbour_side_hoshio walk 0 0 0 0 16 1 16
+harbour_side_towa walk 0 0 0 0 16 1 16
+harbour_side_nagi walk 0 0 0 0 16 1 16
+harbour_side_setoumi walk 0 0 0 0 16 1 16
+harbour_ply cube 0
+harbour_ply_slab slab harbour_ply
+harbour_ply_stairs stairs harbour_ply
+harbour_quay cube 0
+harbour_quay_slab slab harbour_quay
+harbour_quay_stairs stairs harbour_quay
+harbour_quay_low cube 0
+harbour_edge turn 0
+harbour_wet cube 0
+harbour_cobble cube 0
+harbour_cobble_slab slab harbour_cobble
+harbour_cobble_stairs stairs harbour_cobble
+harbour_plate cube 0
+harbour_plate_slab slab harbour_plate
+harbour_plate_stairs stairs harbour_plate
+harbour_curb prop 0 0 0 9 16 4 15
+harbour_bollard prop 0 3 0 3 13 12 13
+harbour_fender prop 0 1 1 11 15 15 16
+harbour_lifering prop 0 6 0 8 10 16 12
+harbour_ladder bar 0
+harbour_ladder_z bar 0
+harbour_lamp prop 15 4 0 4 12 16 12
+harbour_lamp_post prop 0 6 0 6 10 16 10
+harbour_lamp_foot prop 0 5 0 5 11 16 11
+harbour_banner prop 0 6 0 6 10 16 10
+harbour_flood prop 15 6 0 6 10 12 10
+harbour_floodwall prop 15 3 5 6 13 12 16
+harbour_work_light prop 15 4 4 4 12 16 12
+harbour_sheet cube 0
+harbour_sheet_slab slab harbour_sheet
+harbour_sheet_stairs stairs harbour_sheet
+harbour_dado cube 0
+harbour_rooftex cube 0
+harbour_skytex cube 5
+harbour_rooftex_new cube 0
+harbour_rooftex_old cube 0
+harbour_roof_lo prop 0 0 0 0 16 5 16
+harbour_roof_hi prop 0 0 8 0 16 14 16
+harbour_roofnew_lo prop 0 0 0 0 16 5 16
+harbour_roofnew_hi prop 0 0 8 0 16 14 16
+harbour_roofold_lo prop 0 0 0 0 16 5 16
+harbour_roofold_hi prop 0 0 8 0 16 14 16
+harbour_sky_lo prop 5 0 0 0 16 5 16
+harbour_sky_hi prop 5 0 8 0 16 14 16
+harbour_roof_eave prop 0 0 0 0 16 5 16
+harbour_roof_ridge prop 0 0 0 0 16 4 16
+harbour_pilaster prop 0 3 0 11 13 16 16
+harbour_girt prop 0 0 6 13 16 11 16
+harbour_louvre prop 0 0 0 4 16 16 10
+harbour_column prop 0 4 0 4 12 16 12
+harbour_column_foot prop 0 3 0 3 13 16 13
+harbour_truss prop 0 6 0 0 10 16 16
+harbour_beam prop 0 5 0 0 11 10 16
+harbour_rafter prop 0 6 7 0 10 16 16
+harbour_led walk 14 0 0 0 16 1 16
+harbour_hoist_rail prop 0 5 6 0 11 16 16
+harbour_hoist_trolley prop 0 3 0 0 13 16 16
+harbour_strips walk 0 0 0 0 16 1 16
+harbour_shutter_box prop 0 0 0 4 16 16 16
+harbour_ice cube 0
+harbour_ice_slab slab harbour_ice
+harbour_ice_stairs stairs harbour_ice
+harbour_foam_tai prop 0 0 0 2 16 7 14
+harbour_stall_tai prop 0 0 0 1 16 13 16
+harbour_foam_aji prop 0 0 0 2 16 7 14
+harbour_stall_aji prop 0 0 0 1 16 13 16
+harbour_foam_sanma prop 0 0 0 2 16 7 14
+harbour_stall_sanma prop 0 0 0 1 16 13 16
+harbour_foam_ika prop 0 0 0 2 16 7 14
+harbour_stall_ika prop 0 0 0 1 16 13 16
+harbour_foam_kani prop 0 0 0 2 16 7 14
+harbour_stall_kani prop 0 0 0 1 16 13 16
+harbour_foam_tako prop 0 0 0 2 16 7 14
+harbour_stall_tako prop 0 0 0 1 16 13 16
+harbour_foam_stack prop 0 0 0 2 16 16 14
+harbour_case prop 0 0 0 1 16 7 15
+harbour_case_stack prop 0 0 0 1 16 16 15
+harbour_case_y prop 0 0 0 1 16 7 15
+harbour_case_y_stack prop 0 0 0 1 16 16 15
+harbour_tuna prop 0 0 0 1 16 14 15
+harbour_tuna_frost prop 0 0 0 1 16 14 15
+harbour_tuna_bare prop 0 0 0 2 16 11 14
+harbour_line_tail line 0
+harbour_line_body line 0
+harbour_line_head line 0
+harbour_line_hook line 0
+harbour_line_bag line 0
+harbour_auction prop 13 0 0 6 16 16 10
+harbour_podium prop 0 0 0 0 16 8 16
+harbour_tier cube 0
+harbour_tier_slab slab harbour_tier
+harbour_tier_stairs stairs harbour_tier
+harbour_scale prop 0 0 0 0 16 3 16 2 3 12 14 16 16
+harbour_scale_hang prop 0 3 2 6 13 16 10
+harbour_tank prop 6 0 0 0 16 15 16
+harbour_hose prop 0 3 3 12 13 16 16
+harbour_buckets prop 0 1 0 2 15 7 15
+harbour_boots prop 0 0 0 9 16 16 16
+harbour_bandsaw prop 0 0 0 2 16 12 15
+harbour_filleting prop 0 0 0 1 16 14 15
+harbour_turret prop 3 0 0 0 16 8 16
+harbour_turret_load prop 3 0 0 0 16 16 16
+harbour_forklift prop 0 0 0 0 16 16 16
+harbour_cart prop 0 1 0 0 15 13 16
+harbour_catch prop 0 0 0 14 16 16 16
+harbour_frost cube 0
+harbour_colddoor slide 0 0 0 7 16 16 10
+harbour_frost_rack prop 0 0 0 3 16 16 16
+harbour_coldlamp prop 14 6 13 0 10 16 16
+harbour_sorter prop 0 0 0 0 16 11 16
+harbour_net line 0
+harbour_net_floats line 0
+harbour_net_foot line 0
+harbour_netpile prop 0 0 0 0 16 11 16
+harbour_pots prop 0 0 0 2 16 15 14
+harbour_trap prop 0 0 0 0 16 16 16
+harbour_buoy prop 0 1 0 1 15 12 15
+harbour_dryrack prop 0 0 0 3 16 16 13
+harbour_squid_ring prop 0 6 0 6 10 16 10
+harbour_squid_foot prop 0 3 0 3 13 16 13
+harbour_anchor prop 0 1 0 4 15 16 12
+harbour_gull walk 0 0 0 0 16 1 16
+harbour_cat walk 0 0 0 0 16 1 16
+harbour_cat_black walk 0 0 0 0 16 1 16
+harbour_fence prop 0 0 0 7 16 16 9
+harbour_fence_top prop 0 0 0 7 16 16 9
+harbour_tetra_0 prop 0 2 0 2 14 16 14
+harbour_tetra_1 prop 0 2 0 2 14 16 14
+harbour_pontoon prop 0 0 0 0 16 8 16
+harbour_solar prop 13 5 0 5 11 7 11
+harbour_hull cube 0
+harbour_hull_low cube 0
+harbour_hatch cube 0
+harbour_bulwark prop 0 0 0 0 16 14 4
+harbour_bow_a_1_m1_0 prop 0 0 0 13.840314965511974 4 16 16 4 0 9.632035634788064 8 16 16 8 0 6.402909331369578 12 16 16 12 0 3.6806299310239474 16 16 16
+harbour_bow_a_1_1_0 prop 0 0 0 0 4 16 2.1596850344880263 4 0 0 8 16 6.367964365211936 8 0 0 12 16 9.597090668630422 12 0 0 16 16 12.319370068976053
+harbour_bow_a_2_m2_0 prop 0 4 0 15.113955718113822 8 16 16 8 0 13.120000000000001 12 16 16 12 0 11.264071269576128 16 16 16
+harbour_bow_a_2_m1_0 prop 0 0 0 1.2822536328974756 4 16 16 4 0 0 8 16 16 8 0 0 12 16 16 12 0 0 16 16 16
+harbour_bow_a_2_1_0 prop 0 0 0 0 4 16 14.717746367102524 4 0 0 8 16 16 8 0 0 12 16 16 12 0 0 16 16 16
+harbour_bow_a_2_2_0 prop 0 4 0 0 8 16 0.8860442818861785 8 0 0 12 16 2.879999999999999 12 0 0 16 16 4.735928730423872
+harbour_bow_a_3_m2_0 prop 0 0 0 9.520944896535916 4 16 16 4 0 7.872254981091501 8 16 16 8 0 6.3041367524142515 12 16 16 12 0 4.805818662739156 16 16 16
+harbour_bow_a_3_2_0 prop 0 0 0 0 4 16 6.479055103464084 4 0 0 8 16 8.127745018908499 8 0 0 12 16 9.695863247585748 12 0 0 16 16 11.194181337260844
+harbour_bow_a_4_m3_0 prop 0 12 0 15.361259862047895 16 16 16
+harbour_bow_a_4_m2_0 prop 0 0 0 3.368734665589294 4 16 16 4 0 1.9859394434112048 8 16 16 8 0 0.6517090587151415 12 16 16 12 0 0 16 16 16
+harbour_bow_a_4_2_0 prop 0 0 0 0 4 16 12.631265334410706 4 0 0 8 16 14.014060556588795 8 0 0 12 16 15.348290941284858 12 0 0 16 16 16
+harbour_bow_a_4_3_0 prop 0 12 0 0 16 16 0.6387401379521052
+harbour_bow_a_5_m3_0 prop 0 0 0 14.110545479798859 4 16 16 4 0 12.896106904364196 8 16 16 8 0 11.714959636464151 12 16 16 12 0 10.564507265794951 16 16 16
+harbour_bow_a_5_3_0 prop 0 0 0 0 4 16 1.8894545202011415 4 0 0 8 16 3.1038930956358044 8 0 0 12 16 4.285040363535849 12 0 0 16 16 5.435492734205049
+harbour_bow_a_6_m3_0 prop 0 0 0 9.442474292548582 4 16 16 4 0 8.346853199395113 8 16 16 8 0 7.275862244673846 12 16 16 12 0 6.227911436227643 16 16 16
+harbour_bow_a_6_3_0 prop 0 0 0 0 4 16 6.557525707451418 4 0 0 8 16 7.653146800604887 8 0 0 12 16 8.724137755326154 12 0 0 16 16 9.772088563772357
+harbour_bow_a_0_m1_1 prop 0 8 0 14.83484861008832 12 16 16 12 0 10.0 16 16 16
+harbour_bow_a_0_0_1 prop 0 8 0 0 12 16 16 12 0 0 16 16 16
+harbour_bow_a_0_1_1 prop 0 8 0 0 12 16 1.1651513899116797 12 0 0 16 16 6.0
+harbour_bow_a_1_m2_1 prop 0 12 0 14.62284491910096 16 16 16
+harbour_bow_a_1_m1_1 prop 0 0 0 6.450071225215758 4 16 16 4 0 3.506098468080804 8 16 16 8 0 0.9348748106584068 12 16 16 12 0 0 16 16 16
+harbour_bow_a_1_1_1 prop 0 0 0 0 4 16 9.549928774784242 4 0 0 8 16 12.493901531919196 8 0 0 12 16 15.065125189341593 12 0 0 16 16 16
+harbour_bow_a_1_2_1 prop 0 12 0 0 16 16 1.3771550808990405
+harbour_bow_a_2_m2_1 prop 0 0 0 12.50454583026496 4 16 16 4 0 10.538160274687527 8 16 16 8 0 8.695048315002943 12 16 16 12 0 6.954576716283391 16 16 16
+harbour_bow_a_2_2_1 prop 0 0 0 0 4 16 3.4954541697350408 4 0 0 8 16 5.461839725312473 8 0 0 12 16 7.304951684997057 12 0 0 16 16 9.045423283716609
+harbour_bow_a_3_m2_1 prop 0 0 0 5.301296854205056 4 16 16 4 0 3.7232857055658926 8 16 16 8 0 2.211112744617637 12 16 16 12 0 0.757166259302835 16 16 16
+harbour_bow_a_3_2_1 prop 0 0 0 0 4 16 10.698703145794944 4 0 0 8 16 12.276714294434107 8 0 0 12 16 13.788887255382363 12 0 0 16 16 15.242833740697165
+harbour_bow_a_4_m3_1 prop 0 0 0 15.35519713419685 4 16 16 4 0 14.0 8 16 16 8 0 12.687184344584566 12 16 16 12 0 11.413006380784097 16 16 16
+harbour_bow_a_4_3_1 prop 0 0 0 0 4 16 0.6448028658031504 4 0 0 8 16 2.0 8 0 0 12 16 3.3128156554154344 12 0 0 16 16 4.586993619215903
+harbour_bow_a_5_m3_1 prop 0 0 0 10.174243050441603 4 16 16 4 0 8.968095934780607 8 16 16 8 0 7.7921168272241985 12 16 16 12 0 6.644149282987733 16 16 16
+harbour_bow_a_5_3_1 prop 0 0 0 0 4 16 5.8257569495583965 4 0 0 8 16 7.031904065219393 8 0 0 12 16 8.207883172775801 12 0 0 16 16 9.355850717012267
+harbour_bow_a_6_m3_1 prop 0 0 0 5.52228214350415 4 16 16 4 0 4.424812167089492 8 16 16 8 0 3.350213675647268 12 16 16 12 0 2.297113671609793 16 16 16
+harbour_bow_a_6_3_1 prop 0 0 0 0 4 16 10.47771785649585 4 0 0 8 16 11.575187832910508 8 0 0 12 16 12.649786324352732 12 0 0 16 16 13.702886328390207
+harbour_bow_a_0_m1_2 prop 0 4 0 11.03851860318428 8 16 16 8 0 7.266799469318489 12 16 14.03851860318428 12 0 4.201010126776669 16 16 10.266799469318489
+harbour_bow_a_0_0_2 prop 0 0 0 0.5166852264521165 4 16 8 0 0 8 4 16 15.483314773547884 4 0 0 8 16 3.5166852264521165 4 0 12.483314773547884 8 16 16
+harbour_bow_a_0_1_2 prop 0 4 0 0 8 16 4.961481396815721 8 0 1.9614813968157208 12 16 8.733200530681511 12 0 5.733200530681511 16 16 11.79898987322333
+harbour_bow_a_1_m2_2 prop 0 4 0 15.180652708018286 8 16 16 8 0 13.018524873535917 12 16 16 12 0 11.017246507621124 16 16 16
+harbour_bow_a_1_m1_2 prop 0 0 0 1.5500556793563511 4 16 7.201010126776669 4 0 0 8 16 4.550055679356351 8 0 0 12 16 2.180652708018286
+harbour_bow_a_1_1_2 prop 0 0 0 8.79898987322333 4 16 14.449944320643649 4 0 11.449944320643649 8 16 16 8 0 13.819347291981714 12 16 16
+harbour_bow_a_1_2_2 prop 0 4 0 0 8 16 0.819347291981714 8 0 0 12 16 2.9814751264640833 12 0 0 16 16 4.982753492378876
+harbour_bow_a_2_m2_2 prop 0 0 0 9.145502758916976 4 16 14.017246507621124 4 0 7.380987139399821 8 16 12.145502758916976 8 0 5.707143601035511 12 16 10.38098713939982 12 0 4.1112831101472835 16 15.96 8.707143601035511
+harbour_bow_a_2_2_2 prop 0 0 0 1.982753492378876 4 16 6.854497241083024 4 0 3.854497241083024 8 16 8.61901286060018 8 0 5.619012860600179 12 16 10.292856398964489 12 0 7.292856398964489 16 15.96 11.888716889852716
+harbour_bow_a_3_m3_2 prop 0 12 0 14.33466668800068 16 14 16
+harbour_bow_a_3_m2_2 prop 0 0 0 2.583426132260584 4 15.32 7.1112831101472835 4 0 1.1155558095528377 8 14.68 5.583426132260584 8 0 0 12 14.04 4.115555809552838 12 0 0 16 14 2.701116640780228
+harbour_bow_a_3_2_2 prop 0 0 0 8.888716889852716 4 15.32 13.416573867739416 4 0 10.416573867739416 8 14.68 14.884444190447162 8 0 11.884444190447162 12 14.04 16 12 0 13.298883359219772 16 14 16
+harbour_bow_a_3_3_2 prop 0 12 0 0 16 14 1.6653333119993192
+harbour_bow_a_4_m3_2 prop 0 0 0 13.011629479590646 4 14 16 4 0 11.728112757642684 8 14 16 8 0 10.480773293035838 12 14 14.728112757642684 12 0 9.266714217808314 16 14 13.480773293035838
+harbour_bow_a_4_m2_2 prop 0 0 0 0 4 14 1.3346666880006808
+harbour_bow_a_4_2_2 prop 0 0 0 14.66533331199932 4 14 16
+harbour_bow_a_4_3_2 prop 0 0 0 0 4 14 2.9883705204093545 4 0 0 8 14 4.271887242357316 8 0 1.271887242357316 12 14 5.519226706964162 12 0 2.5192267069641616 16 14 6.733285782191686
+harbour_bow_a_5_m3_2 prop 0 0 0 8.083405797156246 4 14 12.266714217808314 4 0 6.928623414458812 8 14 11.083405797156246 8 0 5.80039840795547 12 14 9.928623414458812 12 0 4.696978646477355 16 14 8.80039840795547
+harbour_bow_a_5_3_2 prop 0 0 0 3.733285782191686 4 14 7.916594202843754 4 0 4.916594202843754 8 14 9.071376585541188 8 0 6.071376585541188 12 14 10.19960159204453 12 0 7.19960159204453 16 14 11.303021353522645
+harbour_bow_a_6_m3_2 prop 0 0 0 3.6167965851648205 4 14 7.696978646477355 4 0 2.5584431364504496 8 14 6.6167965851648205 8 0 1.5206461124950579 12 14 5.55844313645045 12 0 0.502252297953568 16 14 4.520646112495058
+harbour_bow_a_6_3_2 prop 0 0 0 8.303021353522645 4 14 12.38320341483518 4 0 9.38320341483518 8 14 13.44155686354955 8 0 10.44155686354955 12 14 14.479353887504942 12 0 11.479353887504942 16 14 15.497747702046432
+harbour_bow_b_1_m1_0 prop 0 0 0 15.413498966400809 4 16 16 4 0 11.856853784953424 8 16 16 8 0 9.12774395056352 12 16 16 12 0 6.826997932801618 16 16 16
+harbour_bow_b_1_1_0 prop 0 0 0 0 4 16 0.5865010335991911 4 0 0 8 16 4.143146215046576 8 0 0 12 16 6.87225604943648 12 0 0 16 16 9.173002067198382
+harbour_bow_b_2_m1_0 prop 0 0 0 4.800000000000001 4 16 16 4 0 2.967453791801624 8 16 16 8 0 1.2822536328974792 12 16 16 12 0 0 16 16 16
+harbour_bow_b_2_1_0 prop 0 0 0 0 4 16 11.2 4 0 0 8 16 13.032546208198376 8 0 0 12 16 14.71774636710252 12 0 0 16 16 16
+harbour_bow_b_3_m2_0 prop 0 0 0 14.240496899202423 4 16 16 4 0 12.847099602436572 8 16 16 8 0 11.521797809552655 12 16 16 12 0 10.25548790112704 16 16 16
+harbour_bow_b_3_2_0 prop 0 0 0 0 4 16 1.759503100797577 4 0 0 8 16 3.152900397563428 8 0 0 12 16 4.478202190447345 12 0 0 16 16 5.74451209887296
+harbour_bow_b_4_m2_0 prop 0 0 0 9.040930246533566 4 16 16 4 0 7.872254981091501 8 16 16 8 0 6.744624494677559 12 16 16 12 0 5.653995865603235 16 16 16
+harbour_bow_b_4_2_0 prop 0 0 0 0 4 16 6.959069753466434 4 0 0 8 16 8.127745018908499 8 0 0 12 16 9.25537550532244 12 0 0 16 16 10.346004134396765
+harbour_bow_b_0_m1_1 prop 0 12 0 12.167840433800768 16 16 16
+harbour_bow_b_0_0_1 prop 0 8 0 0.25403330758516596 12 16 15.745966692414834 12 0 0 16 16 16
+harbour_bow_b_0_1_1 prop 0 12 0 0 16 16 3.8321595661992323
+harbour_bow_b_1_m1_1 prop 0 0 0 9.167603025808674 4 16 16 4 0 6.679491924311229 8 16 16 8 0 4.506411310382074 12 16 16 12 0 2.5523894104727844 16 16 16
+harbour_bow_b_1_1_1 prop 0 0 0 0 4 16 6.832396974191326 4 0 0 8 16 9.320508075688771 8 0 0 12 16 11.493588689617926 12 0 0 16 16 13.447610589527216
+harbour_bow_b_2_m2_1 prop 0 4 0 15.100200804022535 8 16 16 8 0 13.542486889354095 12 16 16 12 0 12.071519912462119 16 16 16
+harbour_bow_b_2_m1_1 prop 0 0 0 0.7620999227554961 4 16 16 4 0 0 8 16 16 8 0 0 12 16 16 12 0 0 16 16 16
+harbour_bow_b_2_1_1 prop 0 0 0 0 4 16 15.237900077244504 4 0 0 8 16 16 8 0 0 12 16 16 12 0 0 16 16 16
+harbour_bow_b_2_2_1 prop 0 4 0 0 8 16 0.8997991959774652 8 0 0 12 16 2.4575131106459054 12 0 0 16 16 3.9284800875378814
+harbour_bow_b_3_m2_1 prop 0 0 0 10.67424340276964 4 16 16 4 0 9.340580566488214 8 16 16 8 0 8.062561154657377 12 16 16 12 0 6.8337520964460055 16 16 16
+harbour_bow_b_3_2_1 prop 0 0 0 0 4 16 5.3257565972303595 4 0 0 8 16 6.659419433511786 8 0 0 12 16 7.937438845342623 12 0 0 16 16 9.166247903553995
+harbour_bow_b_4_m2_1 prop 0 0 0 5.648871925364666 4 16 16 4 0 4.5035213014023014 8 16 16 8 0 3.393989564553749 12 16 16 12 0 2.31711263716646 16 16 16
+harbour_bow_b_4_2_1 prop 0 0 0 0 4 16 10.351128074635334 4 0 0 8 16 11.496478698597699 8 0 0 12 16 12.606010435446251 12 0 0 16 16 13.68288736283354
+harbour_bow_b_0_m1_2 prop 0 4 0 13.04554884989668 8 16 16 8 0 9.857864376269049 12 16 16 12 0 7.266799469318489 16 16 12.857864376269049
+harbour_bow_b_0_0_2 prop 0 0 0 1.675444679663241 4 16 8 0 0 8 4 16 14.32455532033676 4 0 0 8 16 4.675444679663241 4 0 11.32455532033676 8 16 16
+harbour_bow_b_0_1_2 prop 0 4 0 0 8 16 2.9544511501033206 8 0 0 12 16 6.142135623730951 12 0 3.142135623730951 16 16 8.733200530681511
+harbour_bow_b_1_m2_2 prop 0 12 0 15.50510257216822 16 16 16
+harbour_bow_b_1_m1_2 prop 0 0 0 5.026334038989724 4 16 10.266799469318489 4 0 3.0238230365969656 8 16 8.026334038989724 8 0 1.196491498017238 12 16 6.023823036596966 12 0 0 16 16 4.196491498017238
+harbour_bow_b_1_1_2 prop 0 0 0 5.733200530681511 4 16 10.973665961010276 4 0 7.973665961010276 8 16 12.976176963403034 8 0 9.976176963403034 12 16 14.803508501982762 12 0 11.803508501982762 16 16 16
+harbour_bow_b_1_2_2 prop 0 12 0 0 16 16 0.4948974278317806
+harbour_bow_b_2_m2_2 prop 0 0 0 13.923190379189407 4 16 16 4 0 12.431902495819557 8 16 16 8 0 11.01724650762112 12 16 15.431902495819557 12 0 9.6684982237938 16 15.96 14.01724650762112
+harbour_bow_b_2_m1_2 prop 0 0 0 0 4 16 2.5051025721682194 4 0 0 8 16 0.9231903791894069
+harbour_bow_b_2_1_2 prop 0 0 0 13.49489742783178 4 16 16 4 0 15.076809620810593 8 16 16
+harbour_bow_b_2_2_2 prop 0 0 0 0 4 16 2.076809620810593 4 0 0 8 16 3.568097504180443 8 0 0.568097504180443 12 16 4.98275349237888 12 0 1.9827534923788797 16 15.96 6.331501776206199
+harbour_bow_b_3_m2_2 prop 0 0 0 8.377223398316204 4 15.32 12.6684982237938 4 0 7.1366465496900275 8 14.68 11.377223398316204 8 0 5.941227268147202 12 14.04 10.136646549690028 12 0 4.7863662766819814 16 14 8.941227268147202
+harbour_bow_b_3_2_2 prop 0 0 0 3.331501776206199 4 15.32 7.622776601683796 4 0 4.622776601683796 8 14.68 8.863353450309972 8 0 5.8633534503099725 12 14.04 10.058772731852798 12 0 7.058772731852798 16 14 11.213633723318019
+harbour_bow_b_4_m2_2 prop 0 0 0 3.668195750830101 4 14 7.7863662766819814 4 0 2.583426132260584 8 14 6.668195750830101 8 0 1.529231876657306 12 14 5.583426132260584 12 0 0.5031646837370047 16 14 4.529231876657306
+harbour_bow_b_4_2_2 prop 0 0 0 8.213633723318019 4 14 12.331804249169899 4 0 9.331804249169899 8 14 13.416573867739416 8 0 10.416573867739416 12 14 14.470768123342694 12 0 11.470768123342694 16 14 15.496835316262995
+harbour_cabin cube 0
+harbour_cabin_slab slab harbour_cabin
+harbour_cabin_stairs stairs harbour_cabin
+harbour_cabin_win prop 0 0 0 6 16 16 10
+harbour_helm prop 5 0 0 5 16 12 16
+harbour_jigger prop 0 0 0 4 16 16 13
+harbour_bulbs line 15
+harbour_flags line 0
+harbour_radar prop 0 5 0 5 11 11 11
+harbour_rack_float prop 0 1 0 2 15 12 15
+harbour_skiff_bow prop 0 0 0 0 16 7 16
+harbour_skiff_mid prop 0 0 0 0 16 7 16
+harbour_skiff_stern prop 0 0 0 0 16 7 16
+harbour_outboard prop 0 5 0 9 11 16 15
+harbour_winch prop 0 1 0 3 15 13 13
+harbour_icepanel cube 0
+harbour_icepanel_slab slab harbour_icepanel
+harbour_icepanel_stairs stairs harbour_icepanel
+harbour_kori prop 10 0 0 14 16 16 16
+harbour_koriflag walk 0 0 0 0 16 1 16
+harbour_iceblock prop 0 0 0 1 16 14 15
+harbour_icecans prop 0 0 0 0 16 15 16
+harbour_icesaw prop 0 0 0 1 16 11 15
+harbour_chiller prop 0 0 0 2 16 16 14
+harbour_frostpipe prop 0 5 0 5 11 16 11
+harbour_frostpipe_flat prop 0 0 5 5 16 11 11
+harbour_chute_lo prop 0 0 0 0 16 4 16
+harbour_chute_hi prop 0 0 6 0 16 12 16
+harbour_chute_end prop 0 1 0 1 15 5 15
+harbour_auger prop 0 0 0 0 16 9 16
+harbour_crane prop 0 0 0 0 16 16 16
+harbour_crane_pale prop 0 0 0 0 16 16 16
+harbour_bogie prop 0 0 0 3 16 16 13
+harbour_crane_rail prop 0 0 0 5 16 2 11
+harbour_trolley prop 0 0 4 0 16 15 16
+harbour_spreader prop 0 0 4 2 16 16 14
+harbour_cab_win prop 0 0 0 7 16 16 9
+harbour_cab_seat prop 0 2 0 3 14 8 14
+harbour_tower cube 0
+harbour_tower_red cube 0
+harbour_tower_round prop 0 6 0 6 16 16 16 0 0 12 6 16 16 12 0 0 16 16 6
+harbour_tower_red_round prop 0 6 0 6 16 16 16 0 0 12 6 16 16 12 0 0 16 16 6
+harbour_porthole prop 0 0 0 4 16 16 12
+harbour_lens prop 15 2 0 2 14 16 14
+harbour_dome prop 0 0 0 0 16 16 16
+harbour_vane prop 0 4 0 4 12 9 12
+harbour_soffit prop 0 0 0 0 16 1 16
+harbour_lantern_glass prop 0 0 0 7 16 16 9
+harbour_lantern_post prop 0 6 0 6 10 16 10
+harbour_corbel prop 0 6 0 0 10 16 16
+harbour_weight prop 0 4 0 4 12 16 12
+harbour_market_0 prop 11 0 0 12 16 16 15
+harbour_market_1 prop 11 0 0 12 16 16 15
+harbour_market_2 prop 11 0 0 12 16 16 15
+harbour_sign_diner prop 13 0 1 13 16 15 16
+harbour_sign_tackle prop 12 0 1 13 16 15 16
+harbour_sign_ice prop 10 0 1 13 16 15 16
+harbour_sign_yard prop 10 0 1 13 16 15 16
+harbour_sign_crane prop 0 0 1 13 16 15 16
+harbour_sign_boat prop 0 0 1 13 16 15 16
+harbour_sign_stall prop 12 0 1 13 16 15 16
+harbour_nobori_meshi prop 0 4 0 4 12 16 12
+harbour_nobori_esa prop 0 4 0 4 12 16 12
+harbour_note_keep prop 0 6 0 7 10 16 11
+harbour_note_waves prop 0 6 0 7 10 16 11
+harbour_note_hours prop 0 6 0 7 10 16 11
+harbour_spray walk 0 0 0 0 16 1 16
+harbour_menu walk 0 0 0 0 16 1 16
+harbour_teishoku prop 0 0 0 0 16 12 16
+harbour_table prop 0 0 0 0 16 12 16
+harbour_seat prop 0 3 0 3 13 9 13
+harbour_floatlamp prop 15 4 1 4 12 16 12
+harbour_parasol prop 0 7 0 7 9 16 9 0 14 0 16 16 16
+harbour_string line 14
+harbour_rods prop 0 0 0 10 16 16 16
+harbour_lures prop 0 0 0 13 16 16 16
+harbour_freezer prop 4 0 0 2 16 13 16
+harbour_tide prop 0 0 0 15 16 16 16
+harbour_radio prop 0 0 0 3 16 13 16
+home_clap cube 0
+home_clap_slab slab home_clap
+home_clap_stairs stairs home_clap
+home_sage cube 0
+home_sage_slab slab home_sage
+home_sage_stairs stairs home_sage
+home_tin cube 0
+home_tin_slab slab home_tin
+home_tin_stairs stairs home_tin
+home_mortar cube 0
+home_mortar_slab slab home_mortar
+home_mortar_stairs stairs home_mortar
+home_cb cube 0
+home_cb_slab slab home_cb
+home_cb_stairs stairs home_cb
+home_bathtile cube 0
+home_bathtile_slab slab home_bathtile
+home_bathtile_stairs stairs home_bathtile
+home_porch cube 0
+home_porch_slab slab home_porch
+home_porch_stairs stairs home_porch
+home_dirt cube 0
+home_sand cube 0
+home_oldmat turn 0
+home_oldwall cube 0
+home_oldwall_slab slab home_oldwall
+home_oldwall_stairs stairs home_oldwall
+home_tako cube 0
+home_tako_slab slab home_tako
+home_tako_stairs stairs home_tako
+home_tansu cube 0
+home_tansu_slab slab home_tansu
+home_tansu_stairs stairs home_tansu
+home_wall prop 0 0 0 5 16 16 11
+home_wall_top prop 0 0 0 5 16 16 11
+home_pier prop 0 4 0 4 12 16 12
+home_pier_top prop 0 4 0 4 12 16 12
+home_wall_pierced prop 0 0 0 5 16 16 11
+home_earth prop 0 0 0 4 16 16 12
+home_earth_foot prop 0 0 0 4 16 16 12
+home_earth_post prop 0 4 0 4 12 16 12
+home_earth_corner prop 0 4 0 4 12 16 12
+home_tilecap prop 0 0 0 1 16 8 15
+home_tilecap_post prop 0 1 0 1 15 8 15
+home_bamboo prop 0 0 0 6 16 16 10
+home_net prop 0 0 0 7 16 16 9
+home_amado prop 0 0 0 0 16 16 16
+home_boarded prop 0 0 0 0 16 16 16
+home_loose_board walk 0 0 9 2 5 16 4
+home_out prop 0 0 0 0 16 16 16
+home_out_up prop 0 0 0 0 16 16 16
+home_condemn prop 0 0 0 0 16 16 16
+home_condemn_up prop 0 0 0 0 16 16 16
+home_curtain walk 0 0 0 12 5 16 15
+home_ivy walk 0 0 0 14 16 16 16
+home_ivy_b walk 0 0 0 14 16 16 16
+home_ivy_end walk 0 0 0 14 16 16 16
+home_pole_plate prop 0 5 0 5 11 16 11
+home_pole_guard prop 0 5 0 5 11 16 11
+home_pole_bolts prop 0 5 0 5 11 16 11
+home_pole_tangle prop 0 5 0 5 11 16 11
+home_siren prop 0 5 0 5 11 16 11
+home_mark_to walk 0 0 0 0 16 1 16
+home_mark_ma walk 0 0 0 0 16 1 16
+home_mark_re walk 0 0 0 0 16 1 16
+home_stop prop 0 6 0 6 10 16 10
+home_kid prop 0 4 0 6 12 16 10
+home_notice prop 0 0 0 6 16 16 10
+home_crownet prop 0 0 0 2 16 9 14
+home_firesign prop 0 5 0 14 11 16 16
+home_gomi prop 0 0 0 15 16 10 16
+home_ball prop 0 0 0 7 16 12 9
+home_parksign prop 0 0 0 4 16 11 12
+home_parking prop 0 0 0 7 16 16 9
+home_brigade prop 0 0 3 14 16 11 16
+home_exting prop 0 3 0 8 13 16 16
+home_gas prop 0 0 0 7 16 16 16
+home_heater prop 0 3 0 10 13 16 16
+home_dish prop 0 2 2 6 14 14 16
+home_kero prop 0 1 0 6 15 12 14
+home_foam prop 0 0 0 4 16 7 13
+home_pots prop 0 0 0 3 16 9 16
+home_nanten prop 0 3 0 3 13 16 13
+home_asagao prop 0 4 0 4 12 16 12
+home_hose prop 0 1 0 8 15 9 15
+home_broom prop 0 2 0 5 15 8 16
+home_umbrellas prop 0 3 0 4 13 12 12
+home_milk prop 0 4 0 9 12 10 16
+home_crates prop 0 0 0 6 16 16 16
+home_cat walk 0 5 0 4 11 14 13
+home_cat_black walk 0 5 0 4 11 14 13
+home_cat_loaf walk 0 2 0 4 13 5 11
+home_bottles walk 0 0 0 6 16 6 10
+home_bike_kid prop 0 5 0 2 11 11 14
+home_wash_shirts walk 0 0 0 6 16 16 10
+home_wash_school walk 0 0 0 6 16 16 10
+home_wash_towels walk 0 0 0 6 16 16 10
+home_wash_sheet walk 0 0 0 6 16 16 10
+home_wash_socks walk 0 0 0 6 16 16 10
+home_daikon walk 0 0 0 6 16 16 10
+home_rail_futon prop 0 0 0 13 16 16 15
+home_rail_quilt prop 0 0 0 6 16 16 10
+home_drypost prop 0 3 0 3 13 16 13
+home_drypost_mid prop 0 6 0 6 10 16 10
+home_drypost_top prop 0 5 0 5 11 12 11
+home_kaki line 0
+home_rainchain line 0
+home_ladder bar 0
+home_swing line 0
+home_swing_seat line 0
+home_swing_z line 0
+home_swing_seat_z line 0
+home_bar_blue bar 0
+home_bar_yellow bar 0
+home_knot bar 0 6 0 6 10 10 10
+home_chute_lo prop 0 0 0 0 16 5 16
+home_chute_hi prop 0 0 0 0 16 13 16
+home_chute_end prop 0 0 0 0 16 1 16
+home_eye walk 0 0 0 15 16 16 16
+home_snout prop 0 3 3 7 13 13 16
+home_tyre prop 0 1 0 4 15 9 12
+home_tyre_y prop 0 1 0 4 15 9 12
+home_panda prop 0 4 0 0 12 11 15
+home_tap prop 0 2 0 2 14 13 14
+home_clock prop 7 3 0 6 13 14 10
+home_sandtoys walk 0 2 0 3 14 5 13
+home_shop prop 8 0 1 13 16 13 16
+home_tobacco prop 9 6 0 2 10 16 16
+home_sweets prop 0 0 0 4 16 14 16
+home_toys prop 0 0 0 14 16 16 16
+home_icebox prop 5 0 0 3 16 14 16
+home_gacha prop 5 2 0 4 14 16 14
+home_kiosk prop 7 0 0 0 16 16 16
+home_brace prop 0 7 0 0 9 16 16
+home_leg prop 0 6 0 6 10 16 10
+home_bell prop 0 3 2 3 13 16 13
+home_truck_000 prop 0 3 0 0 16 16 16
+home_truck_001 prop 0 4 4 0 16 16 16
+home_truck_002 prop 0 4 0 0 16 16 16
+home_truck_010 prop 0 3 0 3 16 13 16
+home_truck_011 prop 0 4 0 0 16 13 16
+home_truck_012 prop 0 8 0 0 16 11 6
+home_truck_100 prop 0 0 0 0 13 16 16
+home_truck_101 prop 0 0 4 0 12 16 16
+home_truck_102 prop 0 0 0 0 12 16 16
+home_truck_110 prop 0 0 0 3 13 13 16
+home_truck_111 prop 0 0 0 0 12 13 16
+home_truck_112 prop 0 0 0 0 8 11 6
+home_van_000 prop 0 3 0 0 16 16 16
+home_van_001 prop 0 3 4 0 16 16 16
+home_van_002 prop 0 3 0 0 16 16 16
+home_van_010 prop 0 2 0 6 16 15 16
+home_van_011 prop 0 4 0 0 16 15 16
+home_van_012 prop 0 4 0 0 16 15 16
+home_van_100 prop 0 0 0 0 13 16 16
+home_van_101 prop 0 0 4 0 13 16 16
+home_van_102 prop 0 0 0 0 13 16 16
+home_van_110 prop 0 0 0 6 14 15 16
+home_van_111 prop 0 0 0 0 12 15 16
+home_van_112 prop 0 0 0 0 12 15 16
+home_cabbages prop 0 0 0 3 16 7 13
+home_leeks walk 0 0 0 4 16 4 12
+home_scarecrow prop 0 6 0 6 10 16 10
+home_weeds walk 0 1 0 1 15 14 15
+home_fruit prop 0 0 0 0 16 16 16
+home_furo prop 0 0 0 0 16 11 16
+home_furo_lid prop 0 0 0 0 16 12 16
+home_shower walk 0 1 0 3 15 6 16
+home_washer prop 0 1 0 3 15 16 16
+home_cupboard prop 0 0 0 6 16 16 16
+home_rice prop 0 0 0 2 16 15 16
+home_board prop 0 0 0 2 16 15 16
+home_supper prop 0 0 0 0 16 7 16
+home_altar prop 4 0 0 4 16 16 16
+home_scroll prop 0 3 0 15 13 14 16
+home_ikebana prop 0 1 0 3 15 8 13
+home_ceil prop 15 3 13 3 13 16 13
+home_drawings prop 0 0 1 15 16 16 16
+home_kiddesk prop 7 0 0 2 16 12 16
+home_satchel walk 0 4 2 10 12 16 16
+home_toytrain walk 0 1 0 1 15 3 15
+home_bunk prop 0 0 0 0 16 9 16
+home_bunk_foot prop 0 0 0 0 16 9 16
+home_bed prop 0 0 0 0 16 8 16
+home_bed_head prop 0 0 0 0 16 8 16
+home_oshiire prop 0 0 0 2 16 16 16
+home_coats walk 0 0 0 11 16 16 16
+home_paraffin prop 9 2 0 3 14 12 13
+home_name_kurata walk 0 5 2 15 11 14 16
+home_name_seto walk 0 5 2 15 11 14 16
+home_name_onishi walk 0 5 2 15 11 14 16
+home_name_tamaki walk 0 5 2 15 11 14 16
+home_post walk 0 3 6 10 13 14 16
+home_hina prop 0 0 0 8 16 16 16 0 0 0 16 8 8
+home_hina1 prop 0 0 0 8 16 16 16 0 0 0 16 8 8
+home_hina_top prop 0 0 0 0 16 8 16
+home_web walk 0 0 0 0 16 16 16
+home_sheeted prop 0 1 0 2 15 15 14
+home_rubble walk 0 1 0 1 15 3 15
+home_camplamp prop 14 5 0 5 11 12 11
+home_comics prop 0 2 0 3 15 9 13
+home_plan walk 0 0 0 15 16 16 16
+home_tarp_lo prop 0 0 0 0 16 5 16
+home_batten_lo prop 0 0 0 0 16 5 16
+home_tarp_hi prop 0 0 0 0 16 13 16
+home_batten_hi prop 0 0 0 0 16 13 16
+home_sorry prop 0 0 0 6 16 16 9
+home_tilestack prop 0 0 0 2 16 13 14
+home_felt cube 0
+home_bonbori prop 13 4 0 4 12 16 12
+home_wheelstop walk 0 1 0 6 15 3 9
+home_lattdoor prop 6 0 0 0 16 16 16
+home_lattdoor_up prop 6 0 0 0 16 16 16
+home_papers walk 0 3 0 4 13 7 13
+home_plank prop 0 0 12 0 16 15 16
+stair_rail prop 0 14 0 0 16 16 16
+stair_rail_l prop 0 0 0 0 2 16 16
+stair_rail_steel prop 0 14 0 0 16 16 16
+stair_rail_steel_l prop 0 0 0 0 2 16 16
+stair_guard prop 0 0 0 13 16 16 16
+stair_guard_corner prop 0 0 0 13 16 16 16 13 0 0 16 16 16
+house_floor cube 0
+door_post prop 0 0 0 4 16 16 13
+door_head prop 0 0 0 4 16 16 13
+neon_brick cube 0
+neon_brick_slab slab neon_brick
+neon_brick_stairs stairs neon_brick
+neon_black cube 0
+neon_black_slab slab neon_black
+neon_black_stairs stairs neon_black
+neon_ochre cube 0
+neon_ochre_slab slab neon_ochre
+neon_ochre_stairs stairs neon_ochre
+neon_wine cube 0
+neon_carpet cube 0
+neon_checker cube 0
+neon_checker_slab slab neon_checker
+neon_checker_stairs stairs neon_checker
+neon_dark cube 0
+neon_dark_slab slab neon_dark
+neon_dark_stairs stairs neon_dark
+neon_gate_0_4 prop 14 0 0 5 16 14.45 11
+neon_gate_0_3 prop 14 8 9.63 5 16 16 11
+neon_gate_1_3 prop 14 0 0 5 16 16 11
+neon_gate_1_4 prop 14 0 0 5 8 3.02 11
+neon_gate_1_2 prop 14 8 8.18 5 16 16 11
+neon_gate_2_2 prop 14 0 0 5 16 16 11
+neon_gate_2_3 prop 14 0 0 5 16 9.31 11
+neon_gate_2_1 prop 14 8 10.34 5 16 16 11
+neon_gate_3_1 prop 14 0 0 5 16 16 11
+neon_gate_3_2 prop 14 0 0 5 16 16 11
+neon_gate_3_3 prop 14 0 0 5 4 1.32 11
+neon_gate_4_0 prop 14 0 8.62 5 16 16 11
+neon_gate_4_1 prop 14 0 0 5 16 16 11
+neon_gate_4_2 prop 14 0 0 5 16 11.02 11
+neon_gate_5_0 prop 14 0 4.2 5 16 16 11
+neon_gate_5_1 prop 14 0 0 5 16 16 11
+neon_gate_5_2 prop 14 0 0 5 16 6.41 11
+neon_gate_6_0 prop 14 0 2.24 5 16 16 11
+neon_gate_6_1 prop 14 0 0 5 16 16 11
+neon_gate_6_2 prop 14 0 0 5 16 3.44 11
+neon_gate_7_0 prop 14 0 2.01 5 16 16 11
+neon_gate_7_1 prop 14 0 0 5 16 16 11
+neon_gate_7_2 prop 14 0 0 5 16 2.1 11
+neon_gate_post prop 14 3 0 4 13 16 12
+neon_gate_foot prop 10 2 0 3 14 16 13
+neon_name_0 prop 14 0 0 6 16 16 10
+neon_name_1 prop 14 0 0 6 16 16 10
+neon_snack_0 prop 13 6 0 0 10 16 16
+neon_snack_1 prop 13 6 0 0 10 16 16
+neon_snack_2 prop 13 6 0 0 10 16 16
+neon_mahjong_0 prop 13 6 0 0 10 16 16
+neon_mahjong_1 prop 13 6 0 0 10 16 16
+neon_mahjong_2 prop 13 6 0 0 10 16 16
+neon_yaki_0 prop 13 6 0 0 10 16 16
+neon_yaki_1 prop 13 6 0 0 10 16 16
+neon_yaki_2 prop 13 6 0 0 10 16 16
+neon_bar_0 prop 13 6 0 0 10 16 16
+neon_bar_1 prop 13 6 0 0 10 16 16
+neon_bar_2 prop 13 6 0 0 10 16 16
+neon_sake_0 prop 13 6 0 0 10 16 16
+neon_sake_1 prop 13 6 0 0 10 16 16
+neon_sake_2 prop 13 6 0 0 10 16 16
+neon_pool_0 prop 13 6 0 0 10 16 16
+neon_pool_1 prop 13 6 0 0 10 16 16
+neon_pool_2 prop 13 6 0 0 10 16 16
+neon_seitai_0 prop 13 6 0 0 10 16 16
+neon_seitai_1 prop 13 6 0 0 10 16 16
+neon_seitai_2 prop 13 6 0 0 10 16 16
+neon_manga_0 prop 13 6 0 0 10 16 16
+neon_manga_1 prop 13 6 0 0 10 16 16
+neon_manga_2 prop 13 6 0 0 10 16 16
+neon_uranai_0 prop 13 6 0 0 10 16 16
+neon_uranai_1 prop 13 6 0 0 10 16 16
+neon_uranai_2 prop 13 6 0 0 10 16 16
+neon_koshitsu_0 prop 13 6 0 0 10 16 16
+neon_koshitsu_1 prop 13 6 0 0 10 16 16
+neon_koshitsu_2 prop 13 6 0 0 10 16 16
+neon_sauna_0 prop 13 6 0 0 10 16 16
+neon_sauna_1 prop 13 6 0 0 10 16 16
+neon_sauna_2 prop 13 6 0 0 10 16 16
+neon_blank_0 prop 13 6 0 0 10 16 16
+neon_blank_1 prop 13 6 0 0 10 16 16
+neon_blank_2 prop 13 6 0 0 10 16 16
+neon_kara_0 prop 13 5 0 0 11 16 16
+neon_kara_1 prop 13 5 0 0 11 16 16
+neon_kara_2 prop 13 5 0 0 11 16 16
+neon_kara_3 prop 13 5 0 0 11 16 16
+neon_f1 prop 11 6 0 0 10 16 16
+neon_f2 prop 11 6 0 0 10 16 16
+neon_f3 prop 11 6 0 0 10 16 16
+neon_f4 prop 11 6 0 0 10 16 16
+neon_f5 prop 11 6 0 0 10 16 16
+neon_f6 prop 11 6 0 0 10 16 16
+neon_f7 prop 11 6 0 0 10 16 16
+neon_f8 prop 11 6 0 0 10 16 16
+neon_bracket prop 0 6 0 0 10 15 16
+neon_drug prop 13 0 1 12 16 15 16
+neon_tachi prop 13 0 1 12 16 15 16
+neon_game prop 13 0 1 12 16 15 16
+neon_mayu prop 13 0 1 12 16 15 16
+neon_kodama prop 13 0 1 12 16 15 16
+neon_hotaru prop 13 0 1 12 16 15 16
+neon_linen prop 13 0 1 12 16 15 16
+neon_kissa prop 13 0 1 12 16 15 16
+neon_pachi prop 13 0 1 12 16 15 16
+neon_gyoza prop 13 0 1 12 16 15 16
+neon_eye prop 13 0 1 12 16 15 16
+neon_boardcafe prop 13 0 1 12 16 15 16
+neon_ballroom prop 13 0 1 12 16 15 16
+neon_late prop 13 0 1 12 16 15 16
+neon_party prop 13 0 1 12 16 15 16
+neon_drink prop 13 0 1 12 16 15 16
+neon_bat prop 13 0 1 12 16 15 16
+neon_ramune_0 prop 11 0 0 5 16 16 9
+neon_ramune_1 prop 11 0 0 5 16 16 9
+neon_vision_0 prop 15 0 0 11 16 16 16
+neon_vision_1 prop 15 0 0 11 16 16 16
+neon_stand_beer prop 10 1 0 5 15 16 11
+neon_stand_sing prop 10 1 0 5 15 16 11
+neon_stand_open prop 10 1 0 5 15 16 11
+neon_tube_cat prop 9 0 0 14 16 16 16
+neon_tube_glass prop 9 0 0 14 16 16 16
+neon_tube_note prop 9 0 0 14 16 16 16
+neon_tenants prop 9 1 3 13 15 16 16
+neon_tenants_up prop 9 1 0 13 15 14 16
+neon_note_broken prop 0 1 3 15 15 13 16
+neon_note_kashikiri prop 0 1 5 15 15 12 16
+neon_note_junbi prop 0 1 5 15 15 12 16
+neon_note_member prop 0 1 5 15 15 12 16
+neon_lamp_post prop 0 6 0 6 10 16 10
+neon_lamp_foot prop 0 4 0 4 12 16 12
+neon_lamp_head prop 15 4 0 4 12 16 12
+neon_festoon line 10
+neon_vend prop 12 0 0 3 16 16 16
+neon_vend_up prop 12 0 0 3 16 15 16
+neon_vend_red prop 12 0 0 3 16 16 16
+neon_vend_red_up prop 12 0 0 3 16 15 16
+neon_cab_a prop 9 0 0 1 16 16 16
+neon_cab_a_up prop 9 0 0 1 16 12 16
+neon_cab_b prop 9 0 0 1 16 16 16
+neon_cab_b_up prop 9 0 0 1 16 12 16
+neon_cab_c prop 9 0 0 1 16 16 16
+neon_cab_c_up prop 9 0 0 1 16 12 16
+neon_seat prop 0 3 0 3 13 8 13
+neon_crane_a_view prop 12 0 0 2 16 16 16
+neon_crane_a_view_up prop 12 0 0 2 16 16 16
+neon_crane_b_view prop 12 0 0 2 16 16 16
+neon_crane_b_view_up prop 12 0 0 2 16 16 16
+neon_dance prop 11 0 0 8 16 16 16
+neon_dance_up prop 11 0 0 8 16 15 16
+neon_dance_pad prop 8 0 0 0 16 3 16
+neon_dance_bar prop 8 0 0 0 16 3 16 0 3 13 16 15 16
+neon_drumgame prop 10 1 0 1 15 16 16
+neon_drumgame_up prop 10 1 0 1 15 14 16
+neon_racer prop 9 1 0 4 15 16 16
+neon_racer_up prop 9 1 0 4 15 14 16
+neon_racer_seat prop 0 2 0 1 14 9 14
+neon_change prop 9 2 0 5 14 16 16
+neon_change_up prop 9 2 0 5 14 10 16
+neon_booth prop 9 0 0 0 16 16 16
+neon_booth_up prop 9 0 0 0 16 16 16
+neon_claw_post prop 9 4 0 4 12 16 12
+neon_claw_name prop 12 0 0 4 16 16 8
+neon_claw_trolley prop 0 1 2 1 15 15 15
+neon_claw prop 0 3 0 3 13 16 13
+neon_plush walk 0 0 0 0 16 12 16
+neon_plush_big prop 0 2 0 2 14 16 13
+neon_plush_big_up prop 0 2 0 2 14 8 13
+neon_pachi_a prop 10 0 0 1 16 16 15
+neon_pachi_a_up prop 10 0 0 1 16 16 15
+neon_pachi_b prop 10 0 0 1 16 16 15
+neon_pachi_b_up prop 10 0 0 1 16 16 15
+neon_pachi_end prop 9 0 0 1 16 16 15
+neon_pachi_end_up prop 9 0 0 1 16 16 15
+neon_balls prop 0 2 0 3 14 10 13
+neon_pod prop 9 0 0 0 16 16 16
+neon_pod_up prop 9 0 0 0 16 16 16
+neon_pod_shut prop 0 0 0 0 16 16 16
+neon_podladder prop 0 5 0 12 11 16 16
+neon_lockers prop 0 0 0 5 16 16 16
+neon_lockers_up prop 0 0 0 5 16 15 16
+neon_keys prop 0 0 2 14 16 16 16
+neon_yukata prop 0 0 0 5 16 16 16
+neon_slippers prop 0 1 0 5 15 2 11
+neon_sofa prop 0 0 0 2 16 8 16 0 8 11 16 16 16
+neon_sofa_corner prop 0 0 0 2 16 8 16 0 8 11 16 16 16 11 8 2 16 16 11
+neon_ktable prop 0 0 0 1 16 8 15
+neon_kscreen prop 12 0 0 13 16 16 16
+neon_mirrorball prop 8 3 2 3 13 16 13
+neon_cove prop 13 0 12 13 16 16 16
+neon_bottles prop 7 0 0 8 16 16 16
+neon_bartop prop 0 0 0 1 16 16 16
+neon_bartop_set prop 0 0 0 1 16 16 16
+neon_bartop_tap prop 0 0 0 1 16 16 16
+neon_stool prop 0 4 0 4 12 12 12
+neon_glasslamp prop 14 3 2 3 13 9 13
+neon_strips prop 0 0 2 15 16 14 16
+neon_grill prop 9 0 0 2 16 15 16
+neon_cratetable prop 0 0 0 0 16 16 16
+neon_keg prop 0 0 0 2 16 11 13
+neon_komodaru prop 0 1 0 3 15 16 16
+neon_komodaru_up prop 0 1 0 3 15 16 16
+neon_net prop 0 0 0 7 16 16 9
+neon_net_top prop 0 0 13 0 16 16 16
+neon_net_pole prop 0 5 0 5 11 16 11
+neon_net_beam prop 0 0 6 6 16 10 10
+neon_pitcher prop 0 1 0 3 15 16 15
+neon_pitcher_up prop 0 1 0 3 15 11 15
+neon_plate walk 0 0 0 0 16 1 16
+neon_homer prop 9 0 0 8 16 16 11
+neon_bats prop 0 0 0 8 16 16 16
+neon_coinbox prop 7 3 0 5 13 16 13
+neon_flood prop 15 4 0 5 12 16 10
+neon_gas prop 0 0 0 6 16 15 16
+neon_vent prop 0 3 0 3 13 12 13
+neon_steam_view walk 0 2 0 2 14 16 14
+neon_umbrellas prop 0 3 0 5 13 13 13
+neon_tanuki prop 0 3 0 4 13 16 13
+neon_tanuki_up prop 0 3 0 4 13 5 13
+neon_sheet walk 0 0 0 7 16 16 9
+neon_cart prop 0 1 0 2 15 12 14
+neon_scaffold prop 0 0 14 0 16 16 16
+neon_parasol prop 0 0 0 0 16 12 16
+neon_fox prop 0 2 0 2 14 16 14
+neon_fox_up prop 0 2 0 2 14 9 14
+neon_hokora prop 7 0 0 0 16 16 16
+neon_hokora_up prop 7 0 0 0 16 10 16
+neon_saisen prop 0 0 0 3 16 10 13
+neon_ema prop 0 0 0 8 16 16 12
+neon_firedoor prop 0 0 0 14 16 16 16
+neon_firedoor_up prop 0 0 0 14 16 16 16
+neon_bardoor_a prop 0 0 0 14 16 16 16
+neon_bardoor_a_up prop 0 0 0 14 16 15 16
+neon_bardoor_b prop 0 0 0 14 16 16 16
+neon_bardoor_b_up prop 0 0 0 14 16 15 16
+neon_mini_ichi prop 11 6 3 0 10 15 16
+neon_mini_neko prop 11 6 3 0 10 15 16
+neon_mini_juu prop 11 6 3 0 10 15 16
+neon_mini_nami prop 11 6 3 0 10 15 16
+neon_mini_ao prop 11 6 3 0 10 15 16
+neon_mini_yoru prop 11 6 3 0 10 15 16
+neon_note_staff prop 0 1 5 15 15 12 16
+neon_note_full prop 0 1 5 15 15 12 16
+neon_note_fix prop 0 1 5 15 15 12 16
+neon_curtain walk 0 0 0 4 16 16 6
+neon_park_0 prop 12 6 0 0 10 16 16
+neon_park_1 prop 12 6 0 0 10 16 16
+neon_park_2 prop 12 6 0 0 10 16 16
+neon_ladder bar 0
+neon_cradle prop 0 0 0 1 16 2 15
+neon_bell prop 0 3 3 3 13 16 13
+neon_noren walk 0 0 4 12 16 16 14
+office_granite cube 0
+office_granite_slab slab office_granite
+office_granite_stairs stairs office_granite
+office_granite_dk cube 0
+office_granite_dk_slab slab office_granite_dk
+office_granite_dk_stairs stairs office_granite_dk
+office_paving cube 0
+office_paving_slab slab office_paving
+office_paving_stairs stairs office_paving
+office_paving_dk cube 0
+office_paving_dk_slab slab office_paving_dk
+office_paving_dk_stairs stairs office_paving_dk
+office_court cube 0
+office_panel cube 0
+office_panel_slab slab office_panel
+office_panel_stairs stairs office_panel
+office_spandrel turn 0
+office_louvre turn 0
+office_ga0 turn 0
+office_ga1 turn 0
+office_ga2 turn 0
+office_gb0 turn 0
+office_gb1 turn 0
+office_gb2 turn 0
+office_gc0 turn 7
+office_gc1 turn 7
+office_gc2 turn 7
+office_gd0 turn 0
+office_gd1 turn 0
+office_gd2 turn 0
+office_ha0 turn 0
+office_ha1 turn 0
+office_hb0 turn 0
+office_hb1 turn 0
+office_hc0 turn 7
+office_hc1 turn 7
+office_hd0 turn 0
+office_hd1 turn 0
+office_view prop 0 0 0 0 16 16 4
+office_view_foot prop 0 0 0 0 16 16 4
+office_view_head prop 0 0 0 0 16 16 4
+office_shade prop 0 0 12 3 16 15 16
+office_slit prop 9 0 0 0 16 16 16
+office_carpet turn 0
+office_carpet_b turn 0
+office_carpet_c turn 0
+office_marble turn 0
+office_marble_dk turn 0
+office_raw turn 0
+office_raw_tiled turn 0
+office_access prop 0 0 6 0 16 8 16
+office_pedestal prop 0 0 0 0 16 1 16
+office_floortiles prop 0 1 0 1 15 11 15
+office_wall turn 0
+office_wall_foot turn 0
+office_walnut turn 0
+office_part prop 0 0 0 7 16 16 9
+office_part_mid prop 0 0 0 7 16 16 9
+office_part_foot prop 0 0 0 7 16 16 9
+office_part_head prop 0 0 0 7 16 16 9
+office_glassdoor swing 0 0 0 7 16 16 9
+office_led prop 15 1 14 1 15 16 15
+office_tube prop 13 1 13 7 15 16 9
+office_bar_light prop 15 0 3 7 16 6 9
+office_bar_cords prop 0 7 0 7 9 16 9
+office_name_0_0 prop 8 0 0 14.4 16 16 16
+office_name_1_0 prop 8 0 0 14.4 16 16 16
+office_name_2_0 prop 8 0 0 14.4 16 16 16
+office_name_3_0 prop 8 0 0 14.4 16 16 16
+office_name_4_0 prop 8 0 0 14.4 16 16 16
+office_name_5_0 prop 8 0 0 14.4 16 16 16
+office_name_6_0 prop 8 0 0 14.4 16 16 16
+office_name_7_0 prop 8 0 0 14.4 16 16 16
+office_bank_0_0 prop 11 0 0 14.4 16 16 16
+office_bank_1_0 prop 11 0 0 14.4 16 16 16
+office_bank_2_0 prop 11 0 0 14.4 16 16 16
+office_bank_3_0 prop 11 0 0 14.4 16 16 16
+office_bank_4_0 prop 11 0 0 14.4 16 16 16
+office_bank_5_0 prop 11 0 0 14.4 16 16 16
+office_bank_6_0 prop 11 0 0 14.4 16 16 16
+office_atm_name_0_0 prop 11 0 0 14.4 16 16 16
+office_atm_name_1_0 prop 11 0 0 14.4 16 16 16
+office_atm_name_2_0 prop 11 0 0 14.4 16 16 16
+office_tsukinowa_0_0 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_0_1 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_1_0 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_1_1 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_2_0 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_2_1 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_3_0 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_3_1 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_4_0 prop 0 0 0 14.8 16 16 16
+office_tsukinowa_4_1 prop 0 0 0 14.8 16 16 16
+office_refit_0_0 prop 0 0 0 14.4 16 16 16
+office_refit_0_1 prop 0 0 0 14.4 16 16 16
+office_refit_1_0 prop 0 0 0 14.4 16 16 16
+office_refit_1_1 prop 0 0 0 14.4 16 16 16
+office_refit_2_0 prop 0 0 0 14.4 16 16 16
+office_refit_2_1 prop 0 0 0 14.4 16 16 16
+office_refit_3_0 prop 0 0 0 14.4 16 16 16
+office_refit_3_1 prop 0 0 0 14.4 16 16 16
+office_drill_0_0 prop 0 0 0 15.4 16 16 16
+office_drill_1_0 prop 0 0 0 15.4 16 16 16
+office_drill_2_0 prop 0 0 0 15.4 16 16 16
+office_drill_3_0 prop 0 0 0 15.4 16 16 16
+office_kitchen_shut_0_0 prop 8 0 0 14.4 16 16 16
+office_kitchen_shut_1_0 prop 8 0 0 14.4 16 16 16
+office_kitchen_shut_2_0 prop 8 0 0 14.4 16 16 16
+office_kitchen_shut_3_0 prop 8 0 0 14.4 16 16 16
+office_floors_0_0 prop 5 0 0 14.4 16 16 16
+office_floors_0_1 prop 5 0 0 14.4 16 16 16
+office_floors_0_2 prop 5 0 0 14.4 16 16 16
+office_floors_0_3 prop 5 0 0 14.4 16 16 16
+office_floors_1_0 prop 5 0 0 14.4 16 16 16
+office_floors_1_1 prop 5 0 0 14.4 16 16 16
+office_floors_1_2 prop 5 0 0 14.4 16 16 16
+office_floors_1_3 prop 5 0 0 14.4 16 16 16
+office_floors_2_0 prop 5 0 0 14.4 16 16 16
+office_floors_2_1 prop 5 0 0 14.4 16 16 16
+office_floors_2_2 prop 5 0 0 14.4 16 16 16
+office_floors_2_3 prop 5 0 0 14.4 16 16 16
+office_closed prop 0 2.0 3 14 14.0 13 16
+office_bank_hours prop 0 1.0 3 14 15.0 14 16
+office_keepout prop 0 1.0 4 14 15.0 13 16
+office_inspect prop 0 2.0 6 14 14.0 16 16
+office_meet_a prop 0 4.0 8 14 12.0 13 16
+office_meet_b prop 0 4.0 8 14 12.0 13 16
+office_smoke_sign prop 0 1.0 6 14 15.0 12 16
+office_store_sign prop 0 3.5 9 14 12.5 14 16
+office_lifttime prop 6 4.0 3 14 12.0 7 16
+office_lifttime_no prop 5 4.0 3 14 12.0 7 16
+office_schedule prop 0 0 0 14 16 16 16
+office_whiteboard prop 0 0 0 6 16 16 10
+office_hang_one prop 0 0 2 7 16 12 9
+office_hang_two prop 0 0 2 7 16 12 9
+office_hang_general prop 0 0 2 7 16 12 9
+office_gate prop 3 4 0 0 12 15 16
+office_reception prop 6 0 0 2 16 16 16
+office_tablet prop 4 5 0 5 11 16 11
+office_umbrellas prop 0 1 0 4 15 13 12
+office_bagger prop 0 3 0 3 13 16 13
+office_rope prop 0 6 0 6 10 13 10
+office_lounge prop 0 0 0 2 16 9 15
+office_lowtable prop 0 0 0 1 16 7 15
+office_pachira prop 0 3 0 3 13 16 13
+office_lift_btn prop 0 6 4 14 10 13 16
+office_lift_0_0 prop 0 0 0 2 16 16 16
+office_lift_0_1 prop 0 0 0 2 16 16 16
+office_lift_1_0 prop 0 0 0 2 16 16 16
+office_lift_1_1 prop 0 0 0 2 16 16 16
+office_lift_2_0 prop 0 0 0 2 16 16 16
+office_lift_2_1 prop 0 0 0 2 16 16 16
+office_firedoor_0_0 prop 0 0 0 2 16 16 16
+office_firedoor_0_1 prop 0 0 0 2 16 16 16
+office_desk prop 3 0 0 1 16 13 16
+office_desk_b prop 3 0 0 1 16 13 16
+office_desk_c prop 3 0 0 1 16 13 16
+office_chair prop 0 3 0 3 13 9 13
+office_chair_jacket prop 0 3 0 3 13 9 13
+office_chair_meet prop 0 3 0 3 13 9 13
+office_chair_boss prop 0 2 0 2 14 10 14
+office_screenlet prop 0 0 12 7 16 16 9
+office_cabinet prop 0 0 0 4 16 16 16
+office_files prop 0 0 0 4 16 16 16
+office_locker prop 0 0 0 4 16 16 16
+office_copier prop 3 0 0 3 16 16 15
+office_shredder prop 0 1 0 3 16 12 16
+office_water prop 0 4 0 4 12 16 12
+office_pantry prop 2 0 0 3 16 16 16
+office_meeting prop 0 0 0 0 16 13 16
+office_meeting_set prop 0 0 0 0 16 13 16
+office_talk prop 8 0 2 13 16 16 16
+office_bossdesk prop 0 0 0 0 16 13 16
+office_trophies prop 0 0 0 5 16 16 16
+office_golf prop 0 3 0 0 13 1 16
+office_motto prop 0 0 2 14 16 14 16
+office_boxes prop 0 0 0 2 16 14 16
+office_parcels prop 0 1 0 0 15 11 16
+office_parcel prop 0 0 0 6 16 16 16
+office_nap prop 0 0 0 0 16 7 16
+office_uniforms prop 0 0 1 5 16 16 11
+office_manga prop 0 2 0 3 15 9 12
+office_guide prop 0 4 0 12 12 16 16
+office_weight prop 0 0 0 4 16 16 12
+office_car prop 0 0 0 0 16 16 16
+office_car_top prop 0 0 0 0 16 5 16
+office_buffer prop 0 4 0 4 12 11 12
+office_sill prop 0 0 13 6 16 16 16
+office_switch prop 3 0 0 4 16 16 16
+office_cctv prop 6 0 1 13 16 16 16
+office_pump prop 0 1 0 3 16 11 13
+office_ahu prop 0 0 0 0 16 16 16
+office_ahu_fan prop 0 0 0 0 16 16 16
+office_bigduct prop 0 0 1 0 16 15 16
+office_pipe bar 0
+office_pipe_hot bar 0
+office_loom line 0
+office_ladder bar 0
+office_ladder_x bar 0
+office_valve prop 0 4 0 4 12 9 12
+office_tray prop 0 0 12 0 16 15 16
+office_studs prop 0 0 0 6 16 16 10
+office_board turn 0
+office_boards prop 0 0 0 0 16 13 16
+office_steps prop 0 2 0 0 14 16 16
+office_worklight prop 14 6 0 5 10 16 11
+office_saw prop 0 0 0 2 16 13 14
+office_sheet prop 0 0 0 7 16 16 9
+office_helmets prop 0 0 1 10 16 14 16
+office_paint prop 0 1 0 1 15 7 15
+office_plank prop 0 0 13 0 16 16 16
+office_mesh prop 0 0 0 14 16 16 16
+office_mesh_0_0 prop 0 0 0 14.6 16 16 16
+office_mesh_0_1 prop 0 0 0 14.6 16 16 16
+office_mesh_1_0 prop 0 0 0 14.6 16 16 16
+office_mesh_1_1 prop 0 0 0 14.6 16 16 16
+office_mesh_2_0 prop 0 0 0 14.6 16 16 16
+office_mesh_2_1 prop 0 0 0 14.6 16 16 16
+office_mesh_3_0 prop 0 0 0 14.6 16 16 16
+office_mesh_3_1 prop 0 0 0 14.6 16 16 16
+office_chutepipe prop 0 3 0 3 13 16 13
+office_guard prop 0 0 0 7 16 16 9
+office_cradle prop 0 0 0 1 16 3 15
+office_cradle_end prop 0 0 0 1 16 3 15
+office_cradle_end_l prop 0 0 0 1 16 3 15
+office_wire prop 0 7 0 7 9 16 9
+office_davit prop 0 4 0 8 12 16 16
+office_bosun prop 0 2 0 5 14 4 11
+office_roofcar prop 0 0 0 0 16 16 16
+office_boom prop 0 6 3 0 10 10 16
+office_track prop 0 0 0 3 16 2 13
+office_net prop 0 0 4 0 16 6 16
+office_banner_0 prop 0 0 0 14 16 16 16
+office_banner_1 prop 0 0 0 14 16 16 16
+office_banner_2 prop 0 0 0 14 16 16 16
+office_banner_3 prop 0 0 0 14 16 16 16
+office_banner_4 prop 0 0 0 14 16 16 16
+office_banner_5 prop 0 0 0 14 16 16 16
+office_banner_6 prop 0 0 0 14 16 16 16
+office_banner_7 prop 0 0 0 14 16 16 16
+office_slide prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+office_slide_under prop 0 0 12 0 16 16 8
+office_ring_4_13 prop 0 1.5 0.5600497608571757 0 14.5 16 8.099999999999994
+office_ring_5_13 prop 0 1.5 0 0 14.5 15.439950239142824 8.099999999999994
+office_ring_6_12 prop 0 1.5 0 5.686169885615254 14.5 15.392046558452723 16
+office_ring_7_12 prop 0 1.5 0 0 14.5 16 16
+office_ring_8_11 prop 0 1.5 0 0 14.5 16 16
+office_ring_9_10 prop 0 1.5 0 0.9389546856884969 14.5 10.308897300046116 16
+office_ring_9_9 prop 0 1.5 0 3.4134043027607213 14.5 15.911363707215404 16
+office_ring_9_8 prop 0 1.5 3.0999999999999943 0 14.5 16 16
+office_ring_9_7 prop 0 1.5 0 0 14.5 15.911363707215404 12.586595697239286
+office_ring_9_6 prop 0 1.5 0 0 14.5 10.308897300046116 15.06104531431151
+office_ring_8_5 prop 0 1.5 0 0 14.5 16 16
+office_ring_7_4 prop 0 1.5 0 0 14.5 16 16
+office_ring_6_4 prop 0 1.5 0 0 14.5 15.392046558452723 10.31383011438474
+office_ring_5_3 prop 0 1.5 0 7.900000000000006 14.5 15.439950239142838 16
+office_ring_4_3 prop 0 1.5 0.5600497608571899 7.900000000000006 14.5 16 16
+office_ring_3_4 prop 0 1.5 0.6079534415472914 0 14.5 16 10.313830114384732
+office_ring_2_4 prop 0 1.5 0 0 14.5 16 16
+office_ring_1_5 prop 0 1.5 0 0 14.5 16 16
+office_ring_0_6 prop 0 1.5 5.691102699953857 0 14.5 16 15.061045314311524
+office_ring_0_7 prop 0 1.5 0.08863629278456564 0 14.5 16 12.586595697239305
+office_ring_0_8 prop 0 1.5 0 0 14.5 12.900000000000007 16
+office_ring_0_9 prop 0 1.5 0.0886362927845763 3.4134043027607355 14.5 16 16
+office_ring_0_10 prop 0 1.5 5.691102699953875 0.9389546856885111 14.5 16 16
+office_ring_1_11 prop 0 1.5 0 0 14.5 16 16
+office_ring_2_12 prop 0 1.5 0 0 14.5 16 16
+office_ring_3_12 prop 0 1.5 0.6079534415472985 5.686169885615268 14.5 16 16
+office_ring_5_12 prop 0 1.5 9.361350275089066 11.199383398207658 14.5 16 16
+office_ring_8_12 prop 0 1.5 0 0 14.5 9.043059095329909 2
+office_ring_8_10 prop 0 1.5 8.20768176487087 11.897665431849319 14.5 16 16
+office_ring_8_6 prop 0 1.5 8.20768176487087 0 14.5 16 4.102334568150688
+office_ring_8_4 prop 0 1.5 0 14 14.5 9.043059095329909 16
+office_ring_5_4 prop 0 1.5 9.36135027508908 0 14.5 16 4.800616601792328
+office_ring_4_4 prop 0 1.5 0 0 14.5 6.638649724910948 4.800616601792328
+office_ring_1_4 prop 0 1.5 6.9569409046701125 14 14.5 16 16
+office_ring_1_6 prop 0 1.5 0 0 14.5 7.792318235129148 4.102334568150681
+office_ring_1_10 prop 0 1.5 0 11.897665431849319 14.5 7.792318235129148 16
+office_ring_1_12 prop 0 1.5 6.956940904670091 0 14.5 16 2
+office_ring_4_12 prop 0 1.5 0 11.199383398207672 14.5 6.638649724910948 16
+office_link_7_11 prop 0 2.5 0 2.5 13.5 16 13.5
+office_link_8_11 prop 0 2.5 0 0 13.5 16 13.387484174704147
+office_link_9_10 prop 0 2.5 0 0 13.5 16 16
+office_link_10_9 prop 0 2.5 0 0 13.5 11.147484174704152 16
+office_link_10_8 prop 0 2.5 0.2599999999999909 0 13.5 11.259999999999991 16
+office_link_10_7 prop 0 2.5 0 0 13.5 11.147484174704152 16
+office_link_9_6 prop 0 2.5 0 0 13.5 16 16
+office_link_8_5 prop 0 2.5 0 2.612515825295853 13.5 16 16
+office_link_7_5 prop 0 2.5 0 2.5 13.5 16 13.5
+office_link_6_5 prop 0 2.5 0.5473327424586785 2.612515825295846 13.5 15.05606886979345 16
+office_link_5_5 prop 0 2.5 7.726321623157958 6.266298264754086 13.5 16 16
+office_link_5_6 prop 0 2.5 0 0 13.5 15.024956848650218 16
+office_link_4_7 prop 0 2.5 0.37251582529584404 0 13.5 16 16
+office_link_4_8 prop 0 2.5 0.2600000000000051 0 13.5 11.260000000000005 16
+office_link_4_9 prop 0 2.5 0.37251582529585825 0 13.5 16 16
+office_link_5_10 prop 0 2.5 0 0 13.5 15.024956848650218 16
+office_link_5_11 prop 0 2.5 7.726321623157958 0 13.5 16 9.733701735245914
+office_link_6_11 prop 0 2.5 0.5473327424586785 0 13.5 15.05606886979345 13.387484174704154
+office_link_9_11 prop 0 2.5 0 0 13.5 4.432390499032181 3.9180533249157747
+office_link_10_10 prop 0 2.5 0 0 13.5 2 6.6723904990321685
+office_link_10_6 prop 0 2.5 0 9.327609500967839 13.5 2 16
+office_link_9_5 prop 0 2.5 0 12.081946675084229 13.5 4.432390499032181 16
+office_link_4_6 prop 0 2.5 9.841946675084216 9.327609500967839 13.5 16 16
+office_link_4_10 prop 0 2.5 9.84194667508423 0 13.5 16 6.672390499032161
+office_plaque prop 0 4 0 5 12 8 11
+office_bench prop 0 0 0 2 16 9 14
+office_post prop 0 6 0 6 10 16 10
+office_lamp prop 15 4 0 4 12 15 12
+office_bollard prop 11 5 0 5 11 12 11
+office_upl prop 11 0 0 0 16 16 16
+office_trunk prop 0 5 0 5 11 16 11
+office_bamboo prop 0 3 0 4 13 16 14
+office_bamboo_top prop 0 3 0 4 13 14 14
+office_fall prop 0 0 0 0 16 16 16
+office_fall_lip prop 0 0 0 0 16 16 16
+office_handrail prop 0 7 0 0 9 14 16
+office_cafe prop 11 0 1 12 16 15 16
+office_espresso prop 0 1 0 3 15 13 14
+office_bar prop 0 0 0 1 16 16 16
+office_brew prop 0 2 0 14 14 16 16
+office_parasol prop 0 0 0 0 16 12 16
+office_parasol_top prop 0 0 0 0 16 6 16
+office_parasol_pole prop 0 7 0 7 9 16 9
+office_rack prop 0 7 0 1 9 12 15
+office_ash prop 0 5 0 5 11 13 11
+office_atm prop 8 1 0 3 15 16 16
+office_assembly prop 0 7 0 7 9 16 9
+office_arc_0_1 turn 0
+office_arc_0_4 turn 0
+office_arc_0_8 turn 0
+office_arc_0_9 turn 0
+office_arc_1_0 turn 0
+office_arc_1_1 turn 0
+office_arc_1_4 turn 0
+office_arc_1_8 turn 0
+office_arc_1_9 turn 0
+office_arc_2_3 turn 0
+office_arc_2_4 turn 0
+office_arc_2_8 turn 0
+office_arc_3_2 turn 0
+office_arc_3_3 turn 0
+office_arc_3_4 turn 0
+office_arc_3_7 turn 0
+office_arc_3_8 turn 0
+office_arc_4_0 turn 0
+office_arc_4_1 turn 0
+office_arc_4_2 turn 0
+office_arc_4_3 turn 0
+office_arc_4_7 turn 0
+office_arc_4_8 turn 0
+office_arc_5_6 turn 0
+office_arc_5_7 turn 0
+office_arc_6_5 turn 0
+office_arc_6_6 turn 0
+office_arc_6_7 turn 0
+office_arc_7_3 turn 0
+office_arc_7_4 turn 0
+office_arc_7_5 turn 0
+office_arc_7_6 turn 0
+office_arc_8_0 turn 0
+office_arc_8_1 turn 0
+office_arc_8_2 turn 0
+office_arc_8_3 turn 0
+office_arc_8_4 turn 0
+office_arc_9_0 turn 0
+office_arc_9_1 turn 0
+office_heli turn 0
+office_helo_0_7 turn 0
+office_helo_1_6 turn 0
+office_helo_1_7 turn 0
+office_helo_2_6 turn 0
+office_helo_2_7 turn 0
+office_helo_3_6 turn 0
+office_helo_3_7 turn 0
+office_helo_4_5 turn 0
+office_helo_4_6 turn 0
+office_helo_5_4 turn 0
+office_helo_5_5 turn 0
+office_helo_6_1 turn 0
+office_helo_6_2 turn 0
+office_helo_6_3 turn 0
+office_helo_6_4 turn 0
+office_helo_7_0 turn 0
+office_helo_7_1 turn 0
+office_helo_7_2 turn 0
+office_helo_7_3 turn 0
+office_helih turn 0
+office_helinet prop 0 0 5 0 16 7 16
+office_decklight prop 9 5 0 5 11 3 11
+office_beacon prop 9 5 0 5 11 11 11
+office_sock prop 0 7 0 7 9 16 9
+office_mast prop 0 3 0 3 13 16 13
+office_mast_dish prop 0 3 0 3 13 16 13
+office_bed prop 0 0 0 0 16 9 16
+office_beans prop 0 0 0 0 16 12 16
+office_hokora prop 0 1 0 3 15 16 15
+office_torii prop 0 0 0 7 16 16 9
+office_solar prop 0 0 0 0 16 11 16
+office_chiller prop 0 0 0 0 16 16 16
+office_skylight prop 0 0 0 0 16 5 16
+office_cubicle prop 0 0 0 1 16 16 16
+old_step_lo prop 0 0 0 0 16 4 16 0 4 0 16 8 8
+old_step_hi prop 0 0 0 0 16 12 16 0 12 0 16 16 8
+old_kerb_lo prop 0 0 0 0 16 8 16
+old_kerb_hi prop 0 0 0 0 16 16 16
+old_slabs cube 0
+old_slabs_slab slab old_slabs
+old_slabs_stairs stairs old_slabs
+old_mossy cube 0
+old_mossy_slab slab old_mossy
+old_mossy_stairs stairs old_mossy
+old_cedar cube 0
+old_cedar_slab slab old_cedar
+old_cedar_stairs stairs old_cedar
+old_bengara cube 0
+old_bengara_slab slab old_bengara
+old_bengara_stairs stairs old_bengara
+old_floor cube 0
+old_floor_slab slab old_floor
+old_floor_stairs stairs old_floor
+old_grey cube 0
+old_grey_slab slab old_grey
+old_grey_stairs stairs old_grey
+old_ochre cube 0
+old_ochre_slab slab old_ochre
+old_ochre_stairs stairs old_ochre
+old_earth cube 0
+old_namako cube 0
+old_post_ochre prop 0 0 0 0 16 16 16
+old_beam_ochre prop 0 0 0 0 16 16 16
+old_cross_ochre prop 0 0 0 0 16 16 16
+old_post_earth prop 0 0 0 0 16 16 16
+old_beam_earth prop 0 0 0 0 16 16 16
+old_cross_earth prop 0 0 0 0 16 16 16
+old_cedar_post prop 0 0 0 0 16 16 16
+old_cedar_beam prop 0 0 0 0 16 16 16
+old_koshi prop 0 0 0 1 16 16 6
+old_koshi_top prop 0 0 0 1 16 16 6
+old_koshi_dark prop 0 0 0 0 16 16 16
+old_koshi_dark_top prop 0 0 0 0 16 16 16
+old_koshi_lit prop 7 0 0 0 16 16 16
+old_koshi_lit_top prop 7 0 0 0 16 16 16
+old_koshi_red prop 0 0 0 1 16 16 6
+old_koshi_red_top prop 0 0 0 1 16 16 6
+old_koshi_red_dark prop 0 0 0 0 16 16 16
+old_koshi_red_dark_top prop 0 0 0 0 16 16 16
+old_koshi_red_lit prop 7 0 0 0 16 16 16
+old_koshi_red_lit_top prop 7 0 0 0 16 16 16
+old_mushiko prop 0 0 0 0 16 16 16
+old_mushiko_ochre prop 0 0 0 0 16 16 16
+old_amado prop 0 0 0 0 16 16 16
+old_boarded prop 0 0 0 0 16 16 16
+old_inuyarai prop 0 0 0 4 16 14 16
+old_bamboo_fence prop 0 0 0 6 16 14 10
+old_fence prop 0 0 0 5 16 16 11
+old_cap prop 0 0 0 1 16 6 15
+old_sudare walk 0 0 0 6 16 16 10
+old_sudare_end walk 0 0 0 6 16 16 10
+old_chimes walk 0 0 0 6 16 16 10
+old_persimmons walk 0 0 0 6 16 16 10
+old_sign_kashi prop 0 6 0 1 10 16 16
+old_sign_kasa prop 0 6 0 1 10 16 16
+old_sign_cha prop 0 6 0 1 10 16 16
+old_sign_sake prop 0 6 0 1 10 16 16
+old_sign_yado prop 0 6 0 1 10 16 16
+old_sign_b_kashi prop 0 0 1 12 16 16 16
+old_sign_b_kasa prop 0 0 1 12 16 16 16
+old_sign_b_cha prop 0 0 1 12 16 16 16
+old_sign_b_sake prop 0 0 1 12 16 16 16
+old_sign_b_yado prop 0 0 1 12 16 16 16
+old_noren_kashi prop 0 0 13 12 16 16 14
+old_noren_kasa prop 0 0 13 12 16 16 14
+old_noren_cha prop 0 0 13 12 16 16 14
+old_noren_sake prop 0 0 13 12 16 16 14
+old_noren_yado prop 0 0 13 12 16 16 14
+old_note_works prop 0 2 1 15 14 15 16
+old_note_shut prop 0 2 1 15 14 15 16
+old_note_keep prop 0 2 1 15 14 15 16
+old_marker prop 0 2 0 2 14 16 14
+old_lamp_post prop 0 6 0 6 10 16 10
+old_lamp_foot prop 0 5 0 5 11 16 11
+old_lamp prop 15 4 0 4 12 15 12
+old_andon prop 14 4 0 4 12 14 12
+old_walllamp prop 14 4 2 7 12 13 16
+old_bulb prop 12 6 4 6 10 16 10
+old_case prop 8 0 0 1 16 16 16
+old_counter prop 0 0 0 2 16 16 16
+old_wraps prop 0 1 0 4 15 7 13
+old_kamado prop 6 0 0 2 16 16 16
+old_worktable prop 0 0 0 1 16 13 15
+old_shelf_tea prop 0 0 0 8 16 16 16
+old_shelf_sake prop 0 0 0 8 16 16 16
+old_shelf_paper prop 0 0 0 8 16 16 16
+old_keg prop 0 1 0 1 15 15 15
+old_sugidama prop 0 2 0 2 14 16 14
+old_vat prop 0 1 0 1 16 16 16
+old_vat_top prop 0 1 0 1 16 14 16
+old_buckets prop 0 0 0 1 16 16 15
+old_kasa_red prop 0 1 8 1 15 13 15
+old_kasa_navy prop 0 1 8 1 15 13 15
+old_kasa_cream prop 0 1 8 1 15 13 15
+old_kasa_plum prop 0 1 8 1 15 13 15
+old_kasa_green prop 0 1 8 1 15 13 15
+old_kasa_rack prop 0 0 0 4 16 16 12
+old_kasa_ribs prop 0 2 0 2 14 12 14
+old_parasol prop 0 0 4 0 16 9 16
+old_parasol_pole prop 0 7 0 7 9 16 9
+old_parasol_foot prop 0 5 0 5 11 16 11
+old_bench prop 0 0 0 2 16 8 14
+old_bench_tray prop 0 0 0 2 16 8 14
+old_chabudai prop 0 0 0 0 16 6 16
+old_zabuton prop 0 1 0 1 15 2 15
+old_irori prop 11 0 0 0 16 3 16
+old_kettle prop 0 5 0 5 11 16 11
+old_tansu prop 0 0 0 0 16 16 16
+old_tansu_step prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+old_byobu prop 0 0 0 8 16 16 12
+old_scroll prop 0 3 0 15 13 14 16
+old_vase prop 0 0 0 4 16 9 16
+old_reception prop 0 0 0 2 16 15 16
+old_keys prop 0 0 0 13 16 16 16
+old_bath prop 0 0 0 0 16 10 16
+old_bath_end prop 0 0 0 0 16 10 16
+old_pail prop 0 1 0 2 15 5 14
+old_cat_calico walk 0 5 0 4 11 12 13
+old_cat_black walk 0 5 0 4 11 12 13
+old_cat_ginger walk 0 5 0 4 11 12 13
+old_cat_asleep walk 0 3 0 3 13 6 13
+old_cat_walk walk 0 5 0 0 11 12 15
+old_bowls walk 0 1 0 2 15 2 13
+old_jizo prop 0 3 0 3 13 16 13
+old_hokora prop 0 1 0 2 15 16 15
+old_vend prop 11 1 0 4 15 16 16
+old_rickshaw prop 0 0 0 0 16 12 15
+old_tile_stack prop 0 1 0 2 15 12 14
+old_scaffold prop 0 0 13 0 16 15 16
+old_tarp_lo prop 0 0 0 0 16 5 16
+old_tarp_hi prop 0 0 0 0 16 13 16
+old_rubble prop 0 1 0 1 15 3 15
+old_broom prop 0 2 0 11 14 14 16
+old_pickles prop 0 0 0 2 16 10 14
+old_bell prop 0 0 0 0 16 16 16
+old_striker prop 0 5 4 0 11 10 16
+old_brace prop 0 6 0 0 10 16 16
+old_pillar prop 0 2 0 2 14 16 14
+old_girt prop 0 0 4 4 16 13 12
+old_rainchain line 0
+old_willow line 0
+old_willow_leaf walk 0 2 0 2 14 16 14
+old_willow_tip walk 0 2 0 2 14 16 14
+old_ladder bar 0
+old_ladder_z bar 0
+old_fire_ladder bar 0
+old_fire_bell prop 0 4 2 4 12 16 12
+old_handrail_lo prop 0 6 0 0 10 16 16
+old_handrail_hi prop 0 6 0 0 10 16 16
+old_black_beam prop 0 0 0 0 16 16 16
+old_black_cross prop 0 0 0 0 16 16 16
+old_cedar_cross prop 0 0 0 0 16 16 16
+old_doorstep cube 0
+old_cane bar 0
+old_stalk bar 0
+old_smoke_vent prop 0 0 0 0 16 16 16
+old_wash walk 0 0 0 6 16 16 10
+old_gate_beam prop 0 0 5 4 16 16 12
 play_awning prop 0 0 8 0 16 10 16
 play_mat prop 0 0 0 0 16 9 16
 play_fan prop 0 0 0 0 16 11 16
@@ -451,3 +3303,1132 @@ line_vine line 0
 bar_steel bar 0
 bar_bamboo bar 0
 bar_red bar 0
+schoolgrounds_floor cube 0
+schoolgrounds_court_0 turn 0
+schoolgrounds_court_1 turn 0
+schoolgrounds_court_2 turn 0
+schoolgrounds_court_3 turn 0
+schoolgrounds_court_4 turn 0
+schoolgrounds_court_5 turn 0
+schoolgrounds_court_6 turn 0
+schoolgrounds_court_7 turn 0
+schoolgrounds_court_8 turn 0
+schoolgrounds_court_9 turn 0
+schoolgrounds_court_10 turn 0
+schoolgrounds_court_11 turn 0
+schoolgrounds_court_12 turn 0
+schoolgrounds_court_13 turn 0
+schoolgrounds_court_14 turn 0
+schoolgrounds_court_15 turn 0
+schoolgrounds_court_16 turn 0
+schoolgrounds_court_17 turn 0
+schoolgrounds_court_18 turn 0
+schoolgrounds_court_19 turn 0
+schoolgrounds_court_20 turn 0
+schoolgrounds_court_21 turn 0
+schoolgrounds_court_22 turn 0
+schoolgrounds_court_23 turn 0
+schoolgrounds_court_24 turn 0
+schoolgrounds_court_25 turn 0
+schoolgrounds_court_26 turn 0
+schoolgrounds_court_27 turn 0
+schoolgrounds_court_28 turn 0
+schoolgrounds_court_29 turn 0
+schoolgrounds_court_30 turn 0
+schoolgrounds_court_31 turn 0
+schoolgrounds_court_32 turn 0
+schoolgrounds_court_33 turn 0
+schoolgrounds_court_34 turn 0
+schoolgrounds_court_35 turn 0
+schoolgrounds_court_36 turn 0
+schoolgrounds_court_37 turn 0
+schoolgrounds_court_38 turn 0
+schoolgrounds_court_39 turn 0
+schoolgrounds_court_40 turn 0
+schoolgrounds_court_41 turn 0
+schoolgrounds_court_42 turn 0
+schoolgrounds_court_43 turn 0
+schoolgrounds_court_44 turn 0
+schoolgrounds_court_45 turn 0
+schoolgrounds_court_46 turn 0
+schoolgrounds_court_47 turn 0
+schoolgrounds_court_48 turn 0
+schoolgrounds_court_49 turn 0
+schoolgrounds_court_50 turn 0
+schoolgrounds_court_51 turn 0
+schoolgrounds_court_52 turn 0
+schoolgrounds_court_53 turn 0
+schoolgrounds_court_54 turn 0
+schoolgrounds_court_55 turn 0
+schoolgrounds_court_56 turn 0
+schoolgrounds_yard cube 0
+schoolgrounds_yard_line turn 0
+schoolgrounds_yard_scorched cube 0
+schoolgrounds_sand cube 0
+schoolgrounds_sand_slab slab schoolgrounds_sand
+schoolgrounds_sand_stairs stairs schoolgrounds_sand
+schoolgrounds_wall cube 0
+schoolgrounds_wall_slab slab schoolgrounds_wall
+schoolgrounds_wall_stairs stairs schoolgrounds_wall
+schoolgrounds_brick cube 0
+schoolgrounds_brick_slab slab schoolgrounds_brick
+schoolgrounds_brick_stairs stairs schoolgrounds_brick
+schoolgrounds_roof cube 0
+schoolgrounds_roof_slab slab schoolgrounds_roof
+schoolgrounds_roof_stairs stairs schoolgrounds_roof
+schoolgrounds_slat cube 0
+schoolgrounds_board cube 0
+schoolgrounds_gallery cube 0
+schoolgrounds_stage cube 0
+schoolgrounds_pooltile cube 0
+schoolgrounds_poolline turn 0
+schoolgrounds_pooldeck cube 0
+schoolgrounds_pooldeck_slab slab schoolgrounds_pooldeck
+schoolgrounds_pooldeck_stairs stairs schoolgrounds_pooldeck
+schoolgrounds_poolmat cube 0
+schoolgrounds_coping turn 0
+schoolgrounds_firebrick cube 0
+schoolgrounds_firebrick_slab slab schoolgrounds_firebrick
+schoolgrounds_firebrick_stairs stairs schoolgrounds_firebrick
+schoolgrounds_gaterail turn 0
+schoolgrounds_frost cube 0
+schoolgrounds_skin_brick prop 0 0 0 0 16 16 16
+schoolgrounds_skin_slat prop 0 0 0 0 16 16 16
+schoolgrounds_skin_board prop 0 0 0 0 16 16 16
+schoolgrounds_storedoor prop 0 0 0 13 16 16 16
+schoolgrounds_duckboard prop 0 0 0 0 16 2 16
+schoolgrounds_picket prop 0 0 0 6 16 14 10
+schoolgrounds_gate prop 0 0 0 6 16 16 10
+schoolgrounds_gate_end prop 0 0 0 6 16 16 10
+schoolgrounds_gatelamp prop 15 2 0 2 14 14 14
+schoolgrounds_sign_name prop 0 3 1 14 13 16 16
+schoolgrounds_sign_zone prop 0 6 0 7 10 16 10
+schoolgrounds_flags prop 0 4 0 5 12 16 11
+schoolgrounds_sign_entry prop 0 0 0 4 16 16 11
+schoolgrounds_table prop 0 0 0 2 16 12 15
+schoolgrounds_table_forms prop 0 0 0 2 16 12 15
+schoolgrounds_stall_kendo prop 0 0 0 2 16 12 15
+schoolgrounds_stall_kyudo prop 0 0 0 2 16 12 15
+schoolgrounds_stall_swim prop 0 0 0 2 16 12 15
+schoolgrounds_stall_yakyu prop 0 0 0 2 16 12 15
+schoolgrounds_stall_brass prop 0 0 0 2 16 12 15
+schoolgrounds_sign_hand_0 prop 0 4 0 5 12 16 12
+schoolgrounds_sign_hand_1 prop 0 4 0 5 12 16 12
+schoolgrounds_sign_hand_2 prop 0 4 0 5 12 16 12
+schoolgrounds_shedroof prop 0 0 12 0 16 16 16
+schoolgrounds_rack walk 0 0 0 0 16 1 16
+schoolgrounds_sign_bikes prop 0 0 3 7 16 16 9
+schoolgrounds_wallbars prop 0 0 0 12 16 16 16
+schoolgrounds_hoop_lo prop 0 2 0 12 16 16 16
+schoolgrounds_hoop_shut_lo prop 0 2 0 12 16 16 16
+schoolgrounds_hoop_hi prop 0 0 0 12 14 16 16
+schoolgrounds_hoop_shut_hi prop 0 0 0 12 14 16 16
+schoolgrounds_truss prop 0 4 0 0 12 16 16
+schoolgrounds_gymlamp prop 15 2 1 2 14 16 14
+schoolgrounds_tube prop 15 6 12 0 10 16 16
+schoolgrounds_ropeend line 0
+schoolgrounds_batten bar 0
+schoolgrounds_spot prop 13 5 4 3 11 16 13
+schoolgrounds_curtain prop 0 0 0 5 16 16 11
+schoolgrounds_curtain_hem prop 0 0 0 5 16 16 11
+schoolgrounds_valance prop 0 0 0 5 16 16 10
+schoolgrounds_sign_crest_lo prop 0 0 0 15 16 16 16
+schoolgrounds_sign_crest_hi prop 0 0 0 15 16 16 16
+schoolgrounds_sign_motto prop 0 0 0 14 16 16 16
+schoolgrounds_sign_song prop 0 0 0 14 16 16 16
+schoolgrounds_sign_gym_lo prop 0 0 0 15 16 16 16
+schoolgrounds_sign_gym_hi prop 0 0 0 15 16 16 16
+schoolgrounds_sign_stage_lo prop 0 0 0 14 16 16 16
+schoolgrounds_sign_stage_hi prop 0 0 0 14 16 16 16
+schoolgrounds_sign_shoes prop 0 0 6 15 16 12 16
+schoolgrounds_sign_exit prop 9 0 5 14 16 11 16
+schoolgrounds_sign_store prop 0 0 5 14 16 11 16
+schoolgrounds_sign_booth prop 0 0 5 14 16 11 16
+schoolgrounds_sign_boys prop 0 0 5 14 16 11 16
+schoolgrounds_sign_girls prop 0 0 5 14 16 11 16
+schoolgrounds_sign_drop_a0 prop 0 0 0 15 16 16 16
+schoolgrounds_sign_drop_a1 prop 0 0 0 15 16 16 16
+schoolgrounds_sign_drop_b0 prop 0 0 0 15 16 16 16
+schoolgrounds_sign_drop_b1 prop 0 0 0 15 16 16 16
+schoolgrounds_tobi prop 0 1 0 1 15 16 15
+schoolgrounds_tobi_top prop 0 3 0 2 13 10 14
+schoolgrounds_springboard prop 0 1 0 0 15 6 16
+schoolgrounds_mats prop 0 0 0 0 16 16 16
+schoolgrounds_ballcart prop 0 0 0 0 16 16 16
+schoolgrounds_chairs prop 0 0 0 2 16 16 14
+schoolgrounds_hurdle prop 0 0 0 7 16 15 9
+schoolgrounds_lectern prop 0 0 0 1 16 16 14
+schoolgrounds_piano_000 prop 0 0 0 3 16 16 16
+schoolgrounds_piano_001 prop 0 0 9 0 16 16 16
+schoolgrounds_piano_002 prop 0 0 0 0 16 16 12
+schoolgrounds_piano_100 prop 0 0 0 3 8 16 16
+schoolgrounds_piano_101 prop 0 0 9 0 8 16 16
+schoolgrounds_piano_102 prop 0 0 9 0 8 16 12
+schoolgrounds_piano_010 prop 0 2 0 10 16 6 16
+schoolgrounds_piano_011 prop 0 2 0 0 16 0.3999999999999986 16
+schoolgrounds_piano_012 prop 0 2 0 0 16 0.3999999999999986 2
+schoolgrounds_piano_110 prop 0 0 0 10 4 6 16
+schoolgrounds_piano_111 prop 0 0 0 0 4 0.3999999999999986 16
+schoolgrounds_piano_112 prop 0 0 0 0 4 0.3999999999999986 2
+schoolgrounds_bigball_001 prop 0 2 1.759999999999998 0 16 16 16
+schoolgrounds_bigball_011 prop 0 2 0 0 16 16 16
+schoolgrounds_bigball_101 prop 0 0 0 0 16 16 16
+schoolgrounds_bigball_111 prop 0 0 0 0 16 16 16
+schoolgrounds_bigball_201 prop 0 0 1.759999999999998 0 14 16 16
+schoolgrounds_bigball_211 prop 0 0 0 0 14 16 16
+schoolgrounds_bigball_121 prop 0 0 0 0 16 12 16
+schoolgrounds_bigball_100 prop 0 0 1.759999999999998 2 16 16 16
+schoolgrounds_bigball_102 prop 0 0 1.759999999999998 0 16 16 14
+schoolgrounds_bigball_110 prop 0 0 0 2 16 16 16
+schoolgrounds_bigball_112 prop 0 0 0 0 16 16 14
+schoolgrounds_bigball_021 prop 0 3.759999999999998 0 0 16 10.240000000000002 16
+schoolgrounds_bigball_221 prop 0 0 0 0 12.240000000000002 10.240000000000002 16
+schoolgrounds_bigball_000 prop 0 3.759999999999998 3.080000000000002 3.759999999999998 16 16 16
+schoolgrounds_bigball_002 prop 0 3.759999999999998 3.080000000000002 0 16 16 12.240000000000002
+schoolgrounds_bigball_010 prop 0 3.759999999999998 0 3.759999999999998 16 16 16
+schoolgrounds_bigball_012 prop 0 3.759999999999998 0 0 16 16 12.240000000000002
+schoolgrounds_bigball_200 prop 0 0 3.080000000000002 3.759999999999998 12.240000000000002 16 16
+schoolgrounds_bigball_202 prop 0 0 3.080000000000002 0 12.240000000000002 16 12.240000000000002
+schoolgrounds_bigball_210 prop 0 0 0 3.759999999999998 12.240000000000002 16 16
+schoolgrounds_bigball_212 prop 0 0 0 0 12.240000000000002 16 12.240000000000002
+schoolgrounds_bigball_120 prop 0 0 0 3.759999999999998 16 10.240000000000002 16
+schoolgrounds_bigball_122 prop 0 0 0 0 16 10.240000000000002 12.240000000000002
+schoolgrounds_bigball_020 prop 0 5.080000000000002 0 5.080000000000002 16 8.920000000000002 16
+schoolgrounds_bigball_022 prop 0 5.080000000000002 0 0 16 8.920000000000002 10.920000000000002
+schoolgrounds_bigball_220 prop 0 0 0 5.080000000000002 10.920000000000002 8.920000000000002 16
+schoolgrounds_bigball_222 prop 0 0 0 0 10.920000000000002 8.920000000000002 10.920000000000002
+schoolgrounds_basket_pole prop 0 7 0 7 9 16 9
+schoolgrounds_basket prop 0 7 0 7 9 16 9
+schoolgrounds_basket_top prop 0 1 0 1 15 11 15
+schoolgrounds_strayball prop 0 4 0 4 12 8 12
+schoolgrounds_strayball_b prop 0 3 0 4 12 9 14
+schoolgrounds_score prop 0 0 0 6 16 16 9
+schoolgrounds_clock prop 0 0 0 14 16 16 16
+schoolgrounds_clock_mid prop 0 8 0 14 16 16 16
+schoolgrounds_clock_two prop 0 1 0 5 15 16 11
+schoolgrounds_speaker prop 0 2 2 8 14 14 16
+schoolgrounds_horns prop 0 0 2 2 16 12 16
+schoolgrounds_hydrant prop 6 0 0 11 16 16 16
+schoolgrounds_pigeonholes prop 0 0 0 8 16 16 16
+schoolgrounds_kohaku prop 0 0 0 15 16 16 16
+schoolgrounds_kohaku_top prop 0 0 0 15 16 16 16
+schoolgrounds_kohaku_low prop 0 0 0 15 16 16 16
+schoolgrounds_desk_sound prop 0 0 0 3 16 15 16
+schoolgrounds_lowwin_view prop 0 0 0 6 16 16 14
+schoolgrounds_louvre prop 0 0 0 9 16 16 16
+schoolgrounds_fence prop 0 0 0 7 16 16 9
+schoolgrounds_fence_top prop 0 0 0 7 16 16 9
+schoolgrounds_fence_corner prop 0 7 0 7 16 16 9 7 0 7 9 16 16
+schoolgrounds_fence_corner_top prop 0 7 0 7 16 16 9 7 0 7 9 16 16
+schoolgrounds_block_1 prop 0 2 0 2 14 9 15
+schoolgrounds_block_2 prop 0 2 0 2 14 9 15
+schoolgrounds_block_3 prop 0 2 0 2 14 9 15
+schoolgrounds_block_4 prop 0 2 0 2 14 9 15
+schoolgrounds_block_5 prop 0 2 0 2 14 9 15
+schoolgrounds_lanerope line 0
+schoolgrounds_pennants line 0
+schoolgrounds_guard_leg prop 0 1 0 1 15 16 15
+schoolgrounds_guard_seat prop 0 0 0 0 16 7 16
+schoolgrounds_parasol prop 0 0 8 0 16 13 16
+schoolgrounds_shower prop 0 0 9 0 16 14 16
+schoolgrounds_shower_fall walk 0 0 0 0 16 1 16
+schoolgrounds_eyewash prop 0 1 0 3 15 13 13
+schoolgrounds_boards prop 0 0 0 4 16 14 14
+schoolgrounds_sign_rules prop 0 0 0 14 16 16 16
+schoolgrounds_sign_temp prop 0 3 0 6 13 16 9
+schoolgrounds_cubby prop 0 0 0 7 16 16 16
+schoolgrounds_ladder prop 0 2 0 0 14 12 5
+schoolgrounds_porthole prop 10 0 0 0 16 16 16
+schoolgrounds_filter_000 prop 0 1.6 0 1.6 14.4 16 14.4
+schoolgrounds_filter_010 prop 0 2 0 0.5 14 15 14
+schoolgrounds_pump prop 0 1 0 3 15 12 13
+schoolgrounds_sign_keepout prop 0 0 3 15 16 13 16
+schoolgrounds_fuses prop 0 1 0 11 15 16 16
+schoolgrounds_petals walk 0 0 0 0 16 1 16
+schoolgrounds_petals_afloat walk 0 0 0 0 16 1 16
+schoolgrounds_net prop 0 0 0 7 16 16 9
+schoolgrounds_net_hem prop 0 0 1 7 16 16 9
+schoolgrounds_netpole prop 0 5 0 5 11 16 11
+schoolgrounds_netpole_foot prop 0 2 0 2 14 16 14
+schoolgrounds_netpole_top prop 0 4 0 4 12 16 12
+schoolgrounds_sign_fly prop 0 0 3 6 16 13 8
+schoolgrounds_floodlight prop 15 6 0 6 10 16 10
+schoolgrounds_plank prop 0 0 0 3 16 5 12
+schoolgrounds_taps prop 0 0 0 3 16 14 16
+schoolgrounds_liner prop 0 2 0 2 14 13 16
+schoolgrounds_chalk walk 0 0 0 0 16 1 16
+schoolgrounds_bats prop 0 0 0 5 16 14 14
+schoolgrounds_rakes prop 0 0 0 3 16 16 16
+schoolgrounds_plinth prop 0 0 0 0 16 16 16
+schoolgrounds_statue_000 prop 0 2.6 0 1.2 13.4 16 14
+schoolgrounds_statue_010 prop 0 2.6 0 1.2 13.4 14.600000000000001 14
+schoolgrounds_weather_legs prop 0 2 0 2 14 16 14
+schoolgrounds_weather prop 0 0 0 0 16 15 16
+schoolgrounds_podium prop 0 0 0 0 16 16 16
+schoolgrounds_podium_step prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+schoolgrounds_flagpole prop 0 7 0 7 9 16 9
+schoolgrounds_flagpole_foot prop 0 4 0 4 12 16 12
+schoolgrounds_flagpole_top prop 0 7 0 7 9 15 9
+schoolgrounds_flag prop 0 7 0 7 9 16 9
+schoolgrounds_notice prop 0 0 9 6 16 16 10
+schoolgrounds_lily walk 0 0 0 0 16 1 16
+schoolgrounds_carp walk 0 0 0 0 16 1 16
+schoolgrounds_turtle prop 0 3 0 2 12 4 12
+schoolgrounds_tulips walk 0 0 0 0 16 1 16
+schoolgrounds_sign_pond prop 0 1 0 7 15 14 9
+schoolgrounds_sign_mural_0 prop 0 0 0 15 16 16 16
+schoolgrounds_sign_mural_1 prop 0 0 0 15 16 16 16
+schoolgrounds_sign_mural_2 prop 0 0 0 15 16 16 16
+schoolgrounds_sign_mural_3 prop 0 0 0 15 16 16 16
+schoolgrounds_sign_tag_a prop 0 0 0 15 16 16 16
+schoolgrounds_sign_tag_b prop 0 0 0 15 16 16 16
+schoolgrounds_kiln prop 0 0 0 0 16 16 16
+schoolgrounds_flue prop 0 3 0 3 13 16 13
+schoolgrounds_flue_cap prop 0 2 0 2 14 11 14
+schoolgrounds_sign_noburn prop 0 0 3 14 16 13 16
+schoolgrounds_desk prop 0 0 0 2 16 12 14
+schoolgrounds_desk_stack prop 0 0 0 2 16 16 14
+schoolgrounds_chair prop 0 3 0 4 13 8 13
+schoolgrounds_chair_up prop 0 3 0 4 13 16 13
+schoolgrounds_gas prop 0 0 0 4 16 16 16
+schoolgrounds_brooms prop 0 0 0 5 16 16 16
+schoolgrounds_target_0 prop 0 2 1 12 14 13 16
+schoolgrounds_target_1 prop 0 2 1 12 14 13 16
+schoolgrounds_target_2 prop 0 2 1 12 14 13 16
+schoolgrounds_makiwara prop 0 1 0 0 15 16 15
+schoolgrounds_bows prop 0 0 0 12 16 16 16
+schoolgrounds_arrows prop 0 3 0 3 13 16 13
+schoolgrounds_sign_range prop 0 3 0 14 13 16 16
+schoolgrounds_maku prop 0 0 4 7 16 16 9
+schoolgrounds_redflag prop 0 6 0 6 10 16 10
+schoolmain_floor_class turn 0
+schoolmain_floor_hall turn 0
+schoolmain_floor_edge turn 0
+schoolmain_floor_line turn 0
+schoolmain_floor_line2 turn 0
+schoolmain_floor_roof turn 0
+schoolmain_floor_wet turn 0
+schoolmain_floor_old turn 0
+schoolmain_floor_mat turn 0
+schoolmain_floor_food turn 0
+schoolmain_floor_genkan turn 0
+schoolmain_dado_wood turn 0
+schoolmain_dado_green turn 0
+schoolmain_wall_green turn 0
+schoolmain_wall turn 0
+schoolmain_band turn 0
+schoolmain_wctile turn 0
+schoolmain_sill_wood prop 0 0 0 0 16 16 16
+schoolmain_sill_green prop 0 0 0 0 16 16 16
+schoolmain_foot_wood prop 0 0 0 0 16 16 16
+schoolmain_foot_green prop 0 0 0 0 16 16 16
+schoolmain_sill_old prop 0 0 0 0 16 16 16
+schoolmain_wc_wood prop 0 0 0 0 16 16 16
+schoolmain_wc_green prop 0 0 0 0 16 16 16
+schoolmain_wc_wall prop 0 0 0 0 16 16 16
+schoolmain_wc_wallg prop 0 0 0 0 16 16 16
+schoolmain_pier_green prop 0 0 0 0 16 16 16
+schoolmain_sill_wet prop 0 0 0 0 16 16 16
+schoolmain_ledge prop 0 0 8 0 16 16 16
+schoolmain_pilaster prop 0 2 0 11 14 16 16
+schoolmain_win_view prop 0 0 0 5 16 16 11
+schoolmain_win_view_up prop 0 0 0 5 16 16 11
+schoolmain_win_view_cl prop 0 0 0 5 16 16 11
+schoolmain_win_view_cl_up prop 0 0 0 5 16 16 11
+schoolmain_win_view_cr prop 0 0 0 5 16 16 11
+schoolmain_win_view_cr_up prop 0 0 0 5 16 16 11
+schoolmain_win_view_drawn prop 0 0 0 5 16 16 11
+schoolmain_win_view_drawn_up prop 0 0 0 5 16 16 11
+schoolmain_win_open_view prop 0 0 0 5 16 1.2 11
+schoolmain_win_open_view_up prop 0 0 15 5 16 16 11
+schoolmain_win_fly_view prop 0 0 0 5 16 1.2 11
+schoolmain_win_fly_view_up prop 0 0 15 5 16 16 11
+schoolmain_win_view_frost prop 0 0 0 5 16 16 11
+schoolmain_win_view_frost_up prop 0 0 0 5 16 16 11
+schoolmain_win_dusk prop 15 0 0 5 16 16 11
+schoolmain_win_dusk_up prop 15 0 0 5 16 16 11
+schoolmain_win_view_mid prop 0 0 0 5 16 16 11
+schoolmain_win_boarded_view prop 0 0 0 3 16 16 11
+schoolmain_win_boarded_view_up prop 0 0 0 3 16 16 11
+schoolmain_hallwin_view prop 0 0 0 5 16 16 11
+schoolmain_hallwin_view_up prop 0 0 0 5 16 16 11
+schoolmain_fanlight_view prop 0 0 0 5 16 16 11
+schoolmain_door_class slide 0 0 0 7 16 16 9
+schoolmain_door_room slide 0 0 0 7 16 16 9
+schoolmain_door_stall swing 0 0 0 11 16 16 14
+schoolmain_door_front swing 0 0 0 10 16 16 13
+schoolmain_door_chained prop 0 0 0 5 16 16 10
+schoolmain_desk prop 0 1 0 3 15 12 14
+schoolmain_desk_l prop 0 1 0 3 15 12 14
+schoolmain_desk_r prop 0 1 0 3 15 12 14
+schoolmain_desk_bl prop 0 1 0 3 15 12 14
+schoolmain_desk_br prop 0 1 0 3 15 12 14
+schoolmain_desk_nl prop 0 1 0 3 15 12 14
+schoolmain_desk_nr prop 0 1 0 3 15 12 14
+schoolmain_desk_test prop 0 1 0 3 15 12 14
+schoolmain_desk_lunch prop 0 1 0 3 15 12 14
+schoolmain_desk_vase prop 0 1 0 3 15 12 14
+schoolmain_desk_art prop 0 1 0 3 15 12 14
+schoolmain_desk_up prop 0 1 0 3 15 16 14
+schoolmain_chair prop 0 3 0 3 13 8 13
+schoolmain_chair_coat prop 0 3 0 3 13 8 13
+schoolmain_chair_down prop 0 3 0 0 13 13 14
+schoolmain_platform prop 0 0 0 0 16 3 16
+schoolmain_podium_l prop 0 0 0 3 16 16 14 0 0 0 16 3 16
+schoolmain_podium_r prop 0 0 0 3 16 16 14 0 0 0 16 3 16
+schoolmain_board_a1_l prop 0 0 0 14 16 16 16
+schoolmain_board_a1_r prop 0 0 0 14 16 16 16
+schoolmain_board_b1_l prop 0 0 0 14 16 16 16
+schoolmain_board_b1_r prop 0 0 0 14 16 16 16
+schoolmain_board_a2_l prop 0 0 0 14 16 16 16
+schoolmain_board_a2_r prop 0 0 0 14 16 16 16
+schoolmain_board_b2_l prop 0 0 0 14 16 16 16
+schoolmain_board_b2_r prop 0 0 0 14 16 16 16
+schoolmain_board_c2_l prop 0 0 0 14 16 16 16
+schoolmain_board_c2_r prop 0 0 0 14 16 16 16
+schoolmain_board_a3_l prop 0 0 0 14 16 16 16
+schoolmain_board_a3_r prop 0 0 0 14 16 16 16
+schoolmain_board_b3_l prop 0 0 0 14 16 16 16
+schoolmain_board_b3_r prop 0 0 0 14 16 16 16
+schoolmain_board_c3_l prop 0 0 0 14 16 16 16
+schoolmain_board_c3_r prop 0 0 0 14 16 16 16
+schoolmain_board_zero_l prop 0 0 0 14 16 16 16
+schoolmain_board_zero_r prop 0 0 0 14 16 16 16
+schoolmain_clock prop 0 3 5 14 13 15 16
+schoolmain_speaker prop 0 3 6 12 13 15 16
+schoolmain_fan prop 0 3 2 6 13 14 16
+schoolmain_tvcart prop 0 0 0 4 16 16 14
+schoolmain_cubby_1 prop 0 0 0 7 16 15 16
+schoolmain_cubby_2 prop 0 0 0 7 16 15 16
+schoolmain_cubby_3 prop 0 0 0 7 16 15 16
+schoolmain_locker prop 0 0 0 6 16 16 16
+schoolmain_locker_brooms prop 0 1 0 5 15 16 16
+schoolmain_locker_open prop 0 1 0 14 15 16 16 1 0 5 2 16 16 14 0 5 15 16 16
+schoolmain_pin_brush prop 0 0 0 14 16 16 16
+schoolmain_pin_week prop 0 0 0 14 16 16 16
+schoolmain_pin_fest prop 0 0 0 14 16 16 16
+schoolmain_pin_paths prop 0 0 0 14 16 16 16
+schoolmain_pin_run prop 0 0 0 14 16 16 16
+schoolmain_pin_rank prop 0 0 0 14 16 16 16
+schoolmain_pin_clubs prop 0 0 0 14 16 16 16
+schoolmain_motto_smile prop 0 0 3 15 16 15 16
+schoolmain_motto_try prop 0 0 3 15 16 15 16
+schoolmain_motto_bond prop 0 0 3 15 16 15 16
+schoolmain_motto_dream prop 0 0 3 15 16 15 16
+schoolmain_tube prop 15 6 12 0 10 16 16
+schoolmain_tube_dead prop 0 6 12 0 10 16 16
+schoolmain_panel prop 14 2 14 2 14 16 14
+schoolmain_plate_a1 prop 0 7 2 0 9 12 16
+schoolmain_plate_b1 prop 0 7 2 0 9 12 16
+schoolmain_plate_a2 prop 0 7 2 0 9 12 16
+schoolmain_plate_b2 prop 0 7 2 0 9 12 16
+schoolmain_plate_c2 prop 0 7 2 0 9 12 16
+schoolmain_plate_a3 prop 0 7 2 0 9 12 16
+schoolmain_plate_b3 prop 0 7 2 0 9 12 16
+schoolmain_plate_c3 prop 0 7 2 0 9 12 16
+schoolmain_plate_staff prop 0 7 2 0 9 12 16
+schoolmain_plate_care prop 0 7 2 0 9 12 16
+schoolmain_plate_radio prop 0 7 2 0 9 12 16
+schoolmain_plate_council prop 0 7 2 0 9 12 16
+schoolmain_plate_food prop 0 7 2 0 9 12 16
+schoolmain_plate_men prop 0 7 2 0 9 12 16
+schoolmain_plate_women prop 0 7 2 0 9 12 16
+schoolmain_hooks_1 prop 0 0 0 13 16 13 16
+schoolmain_hooks_2 prop 0 0 0 13 16 13 16
+schoolmain_hooks_3 prop 0 0 0 13 16 13 16
+schoolmain_trough prop 0 0 0 4 16 13 16
+schoolmain_trough_2 prop 0 0 0 4 16 13 16
+schoolmain_mirror prop 0 0 1 15 16 14 16
+schoolmain_hydrant prop 4 1 0 11 15 16 16
+schoolmain_extinguisher prop 0 5 0 9 11 12 15
+schoolmain_exit prop 9 1 5 7 15 16 9
+schoolmain_globe prop 0 1 0 2 15 11 14
+schoolmain_shoelocker prop 0 0 0 2 16 16 14
+schoolmain_shoelocker2 prop 0 0 0 2 16 16 14
+schoolmain_shoelocker3 prop 0 0 0 2 16 16 14
+schoolmain_shoetop prop 0 0 0 1 16 8 15
+schoolmain_sunoko prop 0 0 0 0 16 2 16
+schoolmain_umbrellas_1 prop 0 1 0 3 15 11 13
+schoolmain_umbrellas_2 prop 0 1 0 3 15 11 13
+schoolmain_trophies_view prop 7 0 0 5 16 16 16
+schoolmain_bust prop 0 2 0 2 14 16 14
+schoolmain_step prop 0 0 0 0 16 16 16
+schoolmain_step_half prop 0 0 0 0 16 8 16
+schoolmain_balus prop 0 0 0 0 16 16 9
+schoolmain_balus_cap prop 0 0 0 0 16 16 9
+schoolmain_balus_half prop 0 0 0 0 16 8 9
+schoolmain_floorno_1 prop 0 0 0 15 16 16 16
+schoolmain_floorno_2 prop 0 0 0 15 16 16 16
+schoolmain_floorno_3 prop 0 0 0 15 16 16 16
+schoolmain_floorno_4 prop 0 0 0 15 16 16 16
+schoolmain_stallwall prop 0 0 0 7 16 16 9
+schoolmain_stallfront prop 0 0 0 11 16 16 14
+schoolmain_urinal prop 0 3 4 9 13 16 16
+schoolmain_pipes prop 0 0 0 9 16 16 16
+schoolmain_hatch prop 0 1 0 14 15 15 16
+schoolmain_staffdesk_a prop 0 0 0 1 16 12 15
+schoolmain_staffdesk_b prop 0 0 0 1 16 12 15
+schoolmain_staffdesk_c prop 0 0 0 1 16 12 15
+schoolmain_swivel prop 0 3 0 3 13 8 13
+schoolmain_cabinet prop 0 0 0 6 16 16 16
+schoolmain_copier prop 0 1 0 3 15 16 15
+schoolmain_pin_planner prop 0 0 0 14 16 16 16
+schoolmain_keybox prop 0 2 2 13 14 14 16
+schoolmain_mixer prop 5 0 0 2 16 13 16
+schoolmain_mic prop 0 0 0 2 16 13 16
+schoolmain_rack prop 6 1 0 5 15 16 16
+schoolmain_foam prop 0 0 0 14 16 16 16
+schoolmain_onair prop 8 1 4 13 15 10 16
+schoolmain_meeting prop 0 0 0 2 16 12 14
+schoolmain_meeting_set prop 0 0 0 2 16 12 14
+schoolmain_folding prop 0 3 0 3 13 8 13
+schoolmain_pin_council prop 0 0 0 14 16 16 16
+schoolmain_ticket prop 8 1 0 4 15 16 16
+schoolmain_mealtable prop 0 0 0 1 16 12 15
+schoolmain_mealtable_a prop 0 0 0 1 16 12 15
+schoolmain_mealtable_b prop 0 0 0 1 16 12 15
+schoolmain_roundstool prop 0 3 0 3 13 8 13
+schoolmain_breads prop 0 0 0 1 16 13 16
+schoolmain_lunchsign prop 9 0 3 14 16 15 16
+schoolmain_olddesk prop 0 1 0 3 15 12 14
+schoolmain_oldchair prop 0 3 0 3 13 8 13
+schoolmain_pile prop 0 1 0 3 15 16 14
+schoolmain_pile_top prop 0 1 0 3 15 9 14
+schoolmain_corner_red prop 0 5 0 5 11 16 11
+schoolmain_corner_blue prop 0 5 0 5 11 16 11
+schoolmain_punchbag prop 0 4 0 4 12 16 12
+schoolmain_ringline walk 0 0 0 0 16 1 16
+schoolmain_crt prop 6 1 0 4 15 16 15
+schoolmain_garland walk 0 0 8 6 16 16 10
+schoolmain_garland_deep walk 0 0 4 6 16 16 10
+schoolmain_ghost prop 0 0 0 6 16 16 9
+schoolmain_obake prop 0 0 0 12 16 16 16
+schoolmain_boxes prop 0 0 0 1 16 10 16
+schoolmain_paint prop 0 0 0 0 16 2 16
+schoolmain_blackout prop 0 0 0 7 16 16 9
+schoolmain_cranes prop 0 2 0 13 14 16 16
+schoolmain_model prop 0 2 0 2 14 12 14
+schoolmain_bigclock prop 9 0 0 14 16 16 16
+schoolmain_name_0 prop 0 0 1 14 16 15 16
+schoolmain_name_1 prop 0 0 1 14 16 15 16
+schoolmain_name_2 prop 0 0 1 14 16 15 16
+schoolmain_crest prop 0 0 0 14 16 16 16
+schoolmain_banner_0 walk 0 1 0 13 15 16 14
+schoolmain_banner_1 walk 0 1 0 13 15 16 14
+schoolmain_banner_2 walk 0 1 0 13 15 16 14
+schoolmain_banner_3 walk 0 1 0 13 15 16 14
+schoolmain_banner_4 walk 0 1 0 13 15 16 14
+schoolmain_banner_5 walk 0 1 0 13 15 16 14
+schoolmain_banner_6 walk 0 1 0 13 15 16 14
+schoolmain_banner_7 walk 0 1 0 13 15 16 14
+schoolmain_banner_8 walk 0 1 0 13 15 16 14
+schoolmain_banner_9 walk 0 1 0 13 15 16 14
+schoolmain_banner_10 walk 0 1 0 13 15 16 14
+schoolmain_banner_11 walk 0 1 0 13 15 16 14
+schoolmain_banner_12 walk 0 1 0 13 15 16 14
+schoolmain_banner_13 walk 0 1 0 13 15 16 14
+schoolmain_banner_14 walk 0 1 0 13 15 16 14
+schoolmain_banner_15 walk 0 1 0 13 15 16 14
+schoolmain_banner_16 walk 0 1 0 13 15 16 14
+schoolmain_banner_end walk 0 1 12 12 15 16 14
+schoolmain_fence prop 0 0 0 7 16 16 9
+schoolmain_fence_top prop 0 0 0 7 16 16 9
+schoolmain_fence_torn prop 0 0 0 7 2 16 9
+schoolmain_lunch prop 0 0 0 0 16 1 16
+schoolmain_towels prop 0 0 13 7 16 15 9
+schoolmain_polefoot prop 0 5 0 5 11 15 11
+schoolmain_vaultbox prop 0 0 0 1 16 16 15
+schoolmain_reader prop 0 1 0 1 15 16 15
+schoolmain_notebooks prop 0 4 0 4 12 8 13
+schoolmain_eraser_box prop 0 4 0 5 12 9 12
+schoolwing_wall turn 0
+schoolwing_wall_slab slab schoolwing_wall
+schoolwing_wall_stairs stairs schoolwing_wall
+schoolwing_band turn 0
+schoolwing_band_slab slab schoolwing_band
+schoolwing_band_stairs stairs schoolwing_band
+schoolwing_base cube 0
+schoolwing_base_slab slab schoolwing_base
+schoolwing_base_stairs stairs schoolwing_base
+schoolwing_dado turn 0
+schoolwing_dado_mint turn 0
+schoolwing_perf turn 0
+schoolwing_lino turn 0
+schoolwing_parquet turn 0
+schoolwing_carpet turn 0
+schoolwing_kitchen turn 0
+schoolwing_studio turn 0
+schoolwing_roof turn 0
+schoolwing_roof_slab slab schoolwing_roof
+schoolwing_roof_stairs stairs schoolwing_roof
+schoolwing_stage cube 0
+schoolwing_stage_slab slab schoolwing_stage
+schoolwing_stage_stairs stairs schoolwing_stage
+schoolwing_tread cube 0
+schoolwing_tread_slab slab schoolwing_tread
+schoolwing_tread_stairs stairs schoolwing_tread
+schoolwing_door slide 0 0 0 7 16 16 9
+schoolwing_clubdoor slide 0 0 0 7 16 16 9
+schoolwing_inwin prop 0 0 0 6 16 16 10
+schoolwing_inwin_top prop 0 0 0 6 16 16 10
+schoolwing_fence prop 0 0 0 13 16 16 16
+schoolwing_pane prop 0 0 12 0 16 16 16
+schoolwing_pane_ajar prop 0 0 12 0 16 16 2
+schoolwing_clock prop 6 0 0 13 16 16 16
+schoolwing_horn prop 0 1 0 0 15 15 15
+schoolwing_mural_0 prop 0 0 0 14 16 16 16
+schoolwing_mural_1 prop 0 0 0 14 16 16 16
+schoolwing_mural_2 prop 0 0 0 14 16 16 16
+schoolwing_mural_3 prop 0 0 0 14 16 16 16
+schoolwing_mural_4 prop 0 0 0 14 16 16 16
+schoolwing_banner_brass_0 walk 0 0 0 12 16 16 14
+schoolwing_banner_brass_1 walk 0 0 0 12 16 16 14
+schoolwing_banner_brass_2 walk 0 0 0 12 16 16 14
+schoolwing_banner_kendo_0 walk 0 0 0 12 16 16 14
+schoolwing_banner_kendo_1 walk 0 0 0 12 16 16 14
+schoolwing_banner_kendo_2 walk 0 0 0 12 16 16 14
+schoolwing_flags walk 0 0 0 7 16 16 9
+schoolwing_name_lab walk 0 6 2 2 10 10 16
+schoolwing_name_cook walk 0 6 2 2 10 10 16
+schoolwing_name_nurse walk 0 6 2 2 10 10 16
+schoolwing_name_pc walk 0 6 2 2 10 10 16
+schoolwing_name_music walk 0 6 2 2 10 10 16
+schoolwing_name_art walk 0 6 2 2 10 10 16
+schoolwing_name_lib walk 0 6 2 2 10 10 16
+schoolwing_name_booth walk 0 6 2 2 10 10 16
+schoolwing_name_kendo walk 0 6 2 2 10 10 16
+schoolwing_name_band walk 0 6 2 2 10 10 16
+schoolwing_name_tea walk 0 6 2 2 10 10 16
+schoolwing_name_occult walk 0 6 2 2 10 10 16
+schoolwing_name_climb walk 0 6 2 2 10 10 16
+schoolwing_name_store walk 0 6 2 2 10 10 16
+schoolwing_name_stacks walk 0 6 2 2 10 10 16
+schoolwing_board_sci prop 0 0 0 13 16 16 16
+schoolwing_board_music prop 0 0 0 13 16 16 16
+schoolwing_board_cook prop 0 0 0 13 16 16 16
+schoolwing_board_art prop 0 0 0 13 16 16 16
+schoolwing_board_white prop 0 0 0 13 16 16 16
+schoolwing_stand_shut prop 0 0 0 5 16 16 10
+schoolwing_notices prop 0 0 0 14 16 16 16
+schoolwing_periodic prop 0 0 0 15 16 16 16
+schoolwing_eyechart prop 0 3 0 15 13 16 16
+schoolwing_onair prop 9 0 6 11 16 12 16
+schoolwing_quiet prop 0 3 0 15 13 16 16
+schoolwing_lockers prop 0 0 0 6 16 16 16
+schoolwing_lockers_top prop 0 0 0 6 16 16 16
+schoolwing_brooms prop 0 1 0 6 15 16 16
+schoolwing_shoebox prop 0 0 0 6 16 16 16
+schoolwing_sunoko walk 0 0 0 0 16 1.6 16
+schoolwing_hydrant prop 7 1 0 10 15 16 16
+schoolwing_taps prop 0 0 0 2 16 14 16
+schoolwing_handsink prop 0 0 0 5 16 14 16
+schoolwing_umbrellas prop 0 0 0 4 16 12 12
+schoolwing_handrail prop 0 14 0 0 16 16 16
+schoolwing_trophies prop 4 0 0 5 16 16 16
+schoolwing_lab prop 0 0 0 0 16 13 16
+schoolwing_lab_sink prop 0 0 0 0 16 13 16
+schoolwing_lab_burner prop 5 0 0 0 16 13 16
+schoolwing_lab_glass prop 0 0 0 0 16 13 16
+schoolwing_stool prop 0 2 0 2 14 10 14
+schoolwing_stool_up prop 0 2 13 2 14 16 14
+schoolwing_skeleton prop 0 3 0 4 13 16 14
+schoolwing_torso prop 0 3 0 4 13 16 12
+schoolwing_cabinet prop 0 0 0 7 16 16 16
+schoolwing_cabinet_top prop 0 0 0 7 16 6 16
+schoolwing_fume prop 8 0 0 3 16 16 16
+schoolwing_planets walk 0 4 3 4 12 16 12
+schoolwing_fishtank prop 9 0 0 4 16 16 15
+schoolwing_duct_up prop 0 3 0 6 13 16 16
+schoolwing_pc prop 5 0 0 1 16 12 16
+schoolwing_pc_2 prop 5 0 0 1 16 12 16
+schoolwing_pcchair prop 0 3 0 3 13 9 13
+schoolwing_rack prop 4 1 0 3 15 16 16
+schoolwing_printer prop 0 1 0 3 15 16 15
+schoolwing_bed prop 0 0 0 0 16 10 16
+schoolwing_bed_head prop 0 0 0 0 16 10 16
+schoolwing_drape walk 0 0 0 6 16 16 10
+schoolwing_velvet walk 0 0 0 6 16 16 10
+schoolwing_linen walk 0 0 0 6 16 16 10
+schoolwing_purple walk 0 0 0 6 16 16 10
+schoolwing_stadiometer prop 0 2 0 3 14 16 14
+schoolwing_scale prop 0 2 0 3 14 14 13
+schoolwing_medcab prop 0 0 0 6 16 16 16
+schoolwing_oilstove prop 11 1 0 1 15 13 15
+schoolwing_washbowl prop 0 2 0 2 14 14 14
+schoolwing_cook prop 0 0 0 0 16 14 16
+schoolwing_cook_board prop 0 0 0 0 16 14 16
+schoolwing_cook_sink prop 0 0 0 0 16 14 16
+schoolwing_pots walk 0 0 2 5 16 16 11
+schoolwing_sewing prop 0 0 0 2 16 12 15
+schoolwing_crockery prop 0 0 0 6 16 16 16
+schoolwing_aprons prop 0 0 0 13 16 16 16
+schoolwing_teachmirror walk 0 0 4 2 16 12 16
+schoolwing_piano_000 prop 0 0 0 1 16 16 16
+schoolwing_piano_001 prop 0 0 0 0 16 16 11
+schoolwing_piano_100 prop 0 0 10 2 16 16 16
+schoolwing_piano_101 prop 0 0 0 0 16 16 11
+schoolwing_piano_010 prop 0 0 0 8 16 16 16
+schoolwing_piano_111 prop 0 0 0 0 16 8 11
+schoolwing_piano_200 prop 0 0 0 12 11 16 16
+schoolwing_piano_201 prop 0 0 0 0 11 16 11
+schoolwing_piano_211 prop 0 0 0 0 11 8 11
+schoolwing_piano_-100 prop 0 15.4 12 1 16 13.4 2.4
+schoolwing_piano_-101 prop 0 15.4 12 9.600000000000001 16 13.4 11
+schoolwing_piano_011 prop 0 0 0 0 16 8 11
+schoolwing_piano_110 prop 0 0 0 8 16 16 16
+schoolwing_piano_120 prop 0 6 0 6.4 6.800000000000001 2 7.2
+schoolwing_pianostool prop 0 2 0 1 14 10 15
+schoolwing_timpani prop 0 1 0 1 15 14 15
+schoolwing_marimba prop 0 0 0 3 16 14 14
+schoolwing_chair prop 0 3 0 3 13 8 13
+schoolwing_musicstand prop 0 5 0 5 11 16 11
+schoolwing_podium prop 0 0 0 0 16 7 16
+schoolwing_doublebass prop 0 3 0 4 13 16 14
+schoolwing_maestro_0 prop 0 2 0 14 14 15 16
+schoolwing_maestro_1 prop 0 2 0 14 14 15 16
+schoolwing_maestro_2 prop 0 2 0 14 14 15 16
+schoolwing_maestro_3 prop 0 2 0 14 14 15 16
+schoolwing_maestro_4 prop 0 2 0 14 14 15 16
+schoolwing_cloud prop 0 0 0 0 16 2 16
+schoolwing_wires walk 0 0 0 7 16 16 8
+schoolwing_amp prop 0 0 0 4 16 16 15
+schoolwing_drumkit prop 0 1 0 3 15 16 14
+schoolwing_guitars prop 0 0 0 5 16 14 13
+schoolwing_easel_0 prop 0 1 0 2 15 16 15
+schoolwing_easel_1 prop 0 1 0 2 15 16 15
+schoolwing_easel_2 prop 0 1 0 2 15 16 15
+schoolwing_head_a prop 0 3 0 4 13 15 12
+schoolwing_head_b prop 0 3 0 4 13 15 12
+schoolwing_head_c prop 0 3 0 4 13 15 13
+schoolwing_plinth prop 0 0 0 0 16 11 16
+schoolwing_worktable prop 0 0 0 0 16 13 16
+schoolwing_worktable_lino prop 0 0 0 0 16 13 16
+schoolwing_sinks prop 0 0 0 3 16 14 16
+schoolwing_drying prop 0 0 0 3 16 16 16
+schoolwing_canvases prop 0 0 0 7 16 14 16
+schoolwing_potwheel prop 0 0 0 0 16 11 16
+schoolwing_highshelf prop 0 0 13 4 16 16 16
+schoolwing_mixer prop 6 0 0 1 16 14 16
+schoolwing_mic prop 0 0 0 1 16 12 16
+schoolwing_decks prop 5 0 0 4 16 16 16
+schoolwing_records prop 0 0 0 6 16 16 16
+schoolwing_stack_0 prop 0 0 0 2 16 16 14
+schoolwing_case_0 prop 0 0 0 6 16 16 16
+schoolwing_stack_1 prop 0 0 0 2 16 16 14
+schoolwing_case_1 prop 0 0 0 6 16 16 16
+schoolwing_stack_2 prop 0 0 0 2 16 16 14
+schoolwing_case_2 prop 0 0 0 6 16 16 16
+schoolwing_stack_end prop 0 0 0 1 16 16 15
+schoolwing_cornice prop 0 0 0 1 16 2 15
+schoolwing_lean prop 0 0 0 0 16 16 15
+schoolwing_lean_top prop 0 0 0 0 16 11 9
+schoolwing_flat prop 0 0 0 0 16 12 16
+schoolwing_spill walk 0 1 0 1 15 3 15
+schoolwing_pile prop 0 3 0 4 13 14 13
+schoolwing_ladder bar 0
+schoolwing_ladder_e bar 0
+schoolwing_ladder_w bar 0
+schoolwing_ladder_foot prop 0 1 0 8 15 16 13
+schoolwing_readtable prop 0 0 0 0 16 13 16
+schoolwing_readtable_end prop 0 0 0 0 16 13 16
+schoolwing_readlamp prop 12 2 0 5 14 9 11
+schoolwing_openbook walk 0 2 0 4 14 1 12
+schoolwing_readchair prop 0 3 0 3 13 9 13
+schoolwing_lending prop 0 0 0 1 16 16 16
+schoolwing_scanner prop 0 1 0 4 15 8 14
+schoolwing_cards prop 0 0 0 4 16 16 16
+schoolwing_compact prop 0 0 0 1 16 16 15
+schoolwing_compact_end prop 0 0 0 0 16 16 16
+schoolwing_compact_plate prop 0 0 0 0 16 16 16
+schoolwing_booklift prop 0 0 0 0 16 3 16
+schoolwing_trolley prop 0 1 0 3 15 16 13
+schoolwing_armchair prop 0 0 0 3 16 9 15
+schoolwing_papers prop 0 0 0 4 16 16 15
+schoolwing_globe prop 0 4 0 4 13 12 12
+schoolwing_moto walk 0 1 0 14 15 16 16
+schoolwing_bigpendant prop 15 2 0 2 14 16 14
+schoolwing_bogu prop 0 2 0 4 14 16 13
+schoolwing_shinai prop 0 0 0 9 16 16 16
+schoolwing_kote walk 0 1 2 6 15 16 10
+schoolwing_shell prop 0 3 8 0 13 15 16
+schoolwing_shell_leg prop 0 3 0 0 13 15 16
+schoolwing_shell_tip prop 0 5 9 0 11 15 16
+schoolwing_oars prop 0 1 0 12 14 16 15
+schoolwing_holds_0 prop 0 0 0 13 16 16 16
+schoolwing_holds_1 prop 0 0 0 13 16 16 16
+schoolwing_coils prop 0 0 1 12 16 15 16
+schoolwing_packs prop 0 1 0 4 15 13 14
+schoolwing_kettle prop 5 2 0 2 14 11 14
+schoolwing_teaset prop 0 1 0 2 15 5 14
+schoolwing_circle walk 0 0 0 0 16 1 16
+schoolwing_seance prop 10 1 0 1 15 11 15
+schoolwing_skull prop 8 1 0 4 15 8 13
+schoolwing_daruma prop 0 0 0 0 16 16 16
+schoolwing_daruma_top prop 0 0 0 0 16 9 16
+schoolwing_mats prop 0 0 0 0 16 16 16
+schoolwing_poster prop 0 1 0 15 15 16 16
+schoolwing_statue prop 0 0 0 0 16 16 16
+schoolwing_statue_top prop 0 4 0 2 12 16 14
+schoolwing_louvre prop 0 1 0 1 15 16 15
+schoolwing_flowerbed prop 0 0 0 0 16 6 16
+schoolwing_ledge prop 0 0 12 0 16 16 16
+schoolwing_vane prop 0 7 0 7 9 16 9
+schoolwing_telescope prop 0 4 0 4 12 16 12
+schoolwing_starlamp prop 10 4 0 4 12 14 12
+schoolwing_nightsky turn 0
+schoolwing_dome_300 prop 0 8.0 0 0 16 16 16
+schoolwing_dome_301 prop 0 0 0 0 13.333333333333329 16 16
+schoolwing_dome_302 prop 0 0 0 0 5.333333333333329 16 8.0
+schoolwing_dome_202 prop 0 0 0 0 16 16 16
+schoolwing_dome_203 prop 0 0 0 0 8.0 16 5.333333333333329
+schoolwing_dome_103 prop 0 0 0 0 16 16 13.333333333333329
+schoolwing_dome_003 prop 0 0 0 8.0 16 16 16
+schoolwing_dome_310 prop 0 0 0 0 13.333333333333329 16 16
+schoolwing_dome_311 prop 0 0 0 0 10.666666666666664 16 16
+schoolwing_dome_212 prop 0 0 0 0 16 16 16
+schoolwing_dome_213 prop 0 0 0 0 5.333333333333329 8.0 2.6666666666666643
+schoolwing_dome_113 prop 0 0 0 0 16 16 10.666666666666664
+schoolwing_dome_312 prop 0 0 0 0 2.6666666666666643 8.0 5.333333333333329
+schoolwing_dome_013 prop 0 0 0 0 16 16 13.333333333333329
+schoolwing_dome_211 prop 0 8.0 2.6666666666666643 2.6666666666666643 16 16 16
+schoolwing_dome_112 prop 0 2.6666666666666643 2.6666666666666643 8.0 16 16 16
+schoolwing_dome_320 prop 0 0 0 0 5.333333333333329 8.0 16
+schoolwing_dome_221 prop 0 0 0 0 16 16 16
+schoolwing_dome_220 prop 0 0 0 0 16 16 16
+schoolwing_dome_321 prop 0 0 0 0 2.6666666666666643 5.333333333333329 8.0
+schoolwing_dome_222 prop 0 0 0 0 10.666666666666664 10.666666666666664 10.666666666666664
+schoolwing_dome_122 prop 0 0 0 0 16 16 16
+schoolwing_dome_022 prop 0 0 0 0 16 16 16
+schoolwing_dome_023 prop 0 0 0 0 16 8.0 5.333333333333329
+schoolwing_dome_123 prop 0 0 0 0 8.0 5.333333333333329 2.6666666666666643
+schoolwing_dome_121 prop 0 2.6666666666666643 8.0 2.6666666666666643 16 16 16
+schoolwing_dome_230 prop 0 0 0 0 8.0 5.333333333333329 16
+schoolwing_dome_130 prop 0 0 0 0 16 13.333333333333329 16
+schoolwing_dome_131 prop 0 0 0 0 16 10.666666666666664 16
+schoolwing_dome_231 prop 0 0 0 0 5.333333333333329 2.6666666666666643 8.0
+schoolwing_dome_031 prop 0 0 0 0 16 13.333333333333329 16
+schoolwing_dome_032 prop 0 0 0 0 16 5.333333333333329 8.0
+schoolwing_dome_132 prop 0 0 0 0 8.0 2.6666666666666643 5.333333333333329
+schoolwing_dome_030 prop 0 0 8.0 0 16 16 16
+schoolwing_hatch prop 0 0 0 14 16 16 16
+schoolwing_skirt prop 0 0 0 14 16 10 16
+schoolwing_rail prop 0 0 0 13 16 16 16
+schoolwing_rail_corner prop 0 0 0 13 16 16 16 13 0 0 16 16 16
+station_ballast cube 0
+station_cinder cube 0
+station_track prop 0 0 0 0 16 16 16
+station_track_mid prop 0 0 0 0 16 16 16
+station_points_0 prop 0 0 0 0 16 16 16
+station_points_x0 prop 0 0 0 0 16 16 16
+station_points_1 prop 0 0 0 0 16 16 16
+station_points_x1 prop 0 0 0 0 16 16 16
+station_points_2 prop 0 0 0 0 16 16 16
+station_points_x2 prop 0 0 0 0 16 16 16
+station_points_3 prop 0 0 0 0 16 16 16
+station_points_x3 prop 0 0 0 0 16 16 16
+station_track_road prop 0 0 0 0 16 16 16
+station_plat cube 0
+station_plat_slab slab station_plat
+station_plat_stairs stairs station_plat
+station_edge turn 0
+station_wall cube 0
+station_floor cube 0
+station_floor_slab slab station_floor
+station_floor_stairs stairs station_floor
+station_plate cube 0
+station_rim_08 turn 0
+station_rim_09 turn 0
+station_rim_18 turn 0
+station_rim_19 turn 0
+station_rim_28 turn 0
+station_rim_37 turn 0
+station_rim_38 turn 0
+station_rim_47 turn 0
+station_rim_48 turn 0
+station_rim_56 turn 0
+station_rim_57 turn 0
+station_rim_65 turn 0
+station_rim_66 turn 0
+station_rim_67 turn 0
+station_rim_73 turn 0
+station_rim_74 turn 0
+station_rim_75 turn 0
+station_rim_76 turn 0
+station_rim_81 turn 0
+station_rim_82 turn 0
+station_rim_83 turn 0
+station_rim_84 turn 0
+station_rim_91 turn 0
+station_deck prop 0 0 0 0 16 16 16
+station_post prop 0 5 0 5 11 16 11
+station_post_foot prop 0 4 0 4 12 16 12
+station_post_top prop 0 5 0 5 11 16 11
+station_mast prop 0 4 0 4 12 16 12
+station_mast_foot prop 0 2 0 2 14 16 14
+station_truss prop 0 4 2 0 12 16 16
+station_wire_0 walk 0 0 0 6 16 3 10
+station_wire_1 walk 0 0 0 6 16 3 10
+station_wire_2 walk 0 0 0 6 16 3 10
+station_wire_3 walk 0 0 0 6 16 3 10
+station_wire_4 walk 0 0 0 6 16 3 10
+station_wire_5 walk 0 0 0 6 16 3 10
+station_wire_6 walk 0 0 0 6 16 3 10
+station_insulator prop 0 6 2 6 10 16 10
+station_canopy prop 0 0 8 0 16 11 16
+station_canopy_edge prop 0 0 8 0 16 11 16
+station_canopy_lamp prop 15 0 8 0 16 11 16
+station_wing_in prop 0 0 2 0 16 8 16
+station_wing_out prop 0 0 7 0 16 13 16
+station_wing_mid prop 0 0 0 0 16 3 16
+station_wing_lamp prop 15 0 0 0 16 3 16
+station_clad prop 0 0 0 14 16 16 16
+station_clad_glass prop 0 0 0 14 16 16 16
+station_clad_top prop 0 0 0 14 16 16 16
+station_girder cube 0
+station_step prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+station_step_l prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+station_step_r prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+station_slope prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+station_slope_lamp prop 15 0 0 0 16 16 8 0 0 8 16 8 16
+station_a_seat prop 0 0 0 2 16 7 16 0 7 12 16 16 16
+station_a_seat_kept prop 0 0 0 2 16 7 16 0 7 12 16 16 16
+station_a_side prop 0 0 0 13 16 16 16
+station_a_win prop 0 0 0 13 16 16 16
+station_a_rack_0 prop 0 0 1 4 16 16 16
+station_a_rack_1 prop 0 0 1 4 16 16 16
+station_a_rack_2 prop 0 0 1 4 16 16 16
+station_a_over prop 0 0 0 12 16 16 16
+station_a_door prop 0 0 0 13 16 16 16
+station_a_doorup prop 0 0 0 13 16 16 16
+station_a_end_low prop 0 0 0 0 16 16 16
+station_a_pillar_low prop 0 0 0 0 16 16 16
+station_a_end_mid prop 0 0 0 0 16 16 16
+station_a_pillar_mid prop 0 0 0 0 16 16 16
+station_a_end_top prop 0 0 0 0 16 16 16
+station_a_pillar_top prop 0 0 0 0 16 16 16
+station_a_bulkhead prop 0 0 0 0 16 16 16
+station_a_bulkhead_win prop 0 0 0 7 16 16 9
+station_a_bulkhead_top prop 0 0 0 7 16 16 9
+station_a_floor prop 0 0 0 0 16 16 16
+station_a_floor_side prop 0 0 0 0 16 16 16
+station_a_floor_gear prop 0 0 0 0 16 16 16
+station_a_roof prop 0 0 0 0 16 16 16
+station_a_roof_lamp prop 14 0 0 0 16 16 16
+station_a_roof_side prop 0 0 0 0 16 14 16
+station_a_roof_corner_l prop 0 0 0 0 16 13 16
+station_a_roof_corner_r prop 0 0 0 0 16 13 16
+station_b_seat prop 0 0 0 2 16 7 16 0 7 12 16 16 16
+station_b_seat_kept prop 0 0 0 2 16 7 16 0 7 12 16 16 16
+station_b_side prop 0 0 0 13 16 16 16
+station_b_win prop 0 0 0 13 16 16 16
+station_b_rack_0 prop 0 0 1 4 16 16 16
+station_b_rack_1 prop 0 0 1 4 16 16 16
+station_b_rack_2 prop 0 0 1 4 16 16 16
+station_b_over prop 0 0 0 12 16 16 16
+station_b_door prop 0 0 0 13 16 16 16
+station_b_doorup prop 0 0 0 13 16 16 16
+station_b_end_low prop 0 0 0 0 16 16 16
+station_b_pillar_low prop 0 0 0 0 16 16 16
+station_b_end_mid prop 0 0 0 0 16 16 16
+station_b_pillar_mid prop 0 0 0 0 16 16 16
+station_b_end_top prop 0 0 0 0 16 16 16
+station_b_pillar_top prop 0 0 0 0 16 16 16
+station_b_bulkhead prop 0 0 0 0 16 16 16
+station_b_bulkhead_win prop 0 0 0 7 16 16 9
+station_b_bulkhead_top prop 0 0 0 7 16 16 9
+station_b_floor prop 0 0 0 0 16 16 16
+station_b_floor_side prop 0 0 0 0 16 16 16
+station_b_floor_gear prop 0 0 0 0 16 16 16
+station_b_roof prop 0 0 0 0 16 16 16
+station_b_roof_lamp prop 14 0 0 0 16 16 16
+station_b_roof_side prop 0 0 0 0 16 14 16
+station_b_roof_corner_l prop 0 0 0 0 16 13 16
+station_b_roof_corner_r prop 0 0 0 0 16 13 16
+station_a_face_0top prop 0 0 0 13 16 16 16 0 0 0 2 16 16
+station_a_face_1top prop 0 0 0 13 16 16 16
+station_a_face_2top prop 0 0 0 13 16 16 16
+station_a_face_3top prop 0 0 0 13 16 16 16
+station_a_face_4top prop 0 0 0 13 16 16 16 14 0 0 16 16 16
+station_a_face_0mid prop 0 0 0 13 16 16 16 0 0 0 2 16 16
+station_a_face_1mid prop 0 0 0 13 16 16 16
+station_a_face_2mid prop 0 0 0 13 16 16 16
+station_a_face_3mid prop 0 0 0 13 16 16 16
+station_a_face_4mid prop 0 0 0 13 16 16 16 14 0 0 16 16 16
+station_a_face_0low prop 0 0 0 13 16 16 16 0 0 0 2 16 16
+station_a_face_1low prop 0 0 0 5 16 16 16
+station_a_face_2low prop 0 0 0 5 16 16 16
+station_a_face_3low prop 0 0 0 5 16 16 16
+station_a_face_4low prop 0 0 0 13 16 16 16 14 0 0 16 16 16
+station_b_face_0top prop 0 0 0 13 16 16 16 0 0 0 2 16 16
+station_b_face_1top prop 0 0 0 13 16 16 16
+station_b_face_2top prop 0 0 0 13 16 16 16
+station_b_face_3top prop 0 0 0 13 16 16 16
+station_b_face_4top prop 0 0 0 13 16 16 16 14 0 0 16 16 16
+station_b_face_0mid prop 0 0 0 13 16 16 16 0 0 0 2 16 16
+station_b_face_1mid prop 0 0 0 13 16 16 16
+station_b_face_2mid prop 0 0 0 13 16 16 16
+station_b_face_3mid prop 0 0 0 13 16 16 16
+station_b_face_4mid prop 0 0 0 13 16 16 16 14 0 0 16 16 16
+station_b_face_0low prop 0 0 0 13 16 16 16 0 0 0 2 16 16
+station_b_face_1low prop 0 0 0 5 16 16 16
+station_b_face_2low prop 0 0 0 5 16 16 16
+station_b_face_3low prop 0 0 0 5 16 16 16
+station_b_face_4low prop 0 0 0 13 16 16 16 14 0 0 16 16 16
+station_wheels prop 0 0 0 0 16 16 16
+station_wheels_b prop 0 0 0 0 16 16 16
+station_a_bogie prop 0 0 0 0 16 16 16
+station_a_bogie_mid prop 0 0 0 0 16 16 16
+station_b_bogie prop 0 0 0 0 16 16 16
+station_b_bogie_mid prop 0 0 0 0 16 16 16
+station_coupler prop 0 5 4 0 11 9 16
+station_bellows prop 0 0 0 9 16 16 15
+station_bellows_top prop 0 0 0 0 16 8 16
+station_gangway prop 0 0 0 0 16 16 16
+station_straps walk 0 0 6 7 16 16 9
+station_hang walk 0 0 1 7 16 16 9
+station_fan walk 0 1 6 1 15 16 15
+station_cooler prop 0 0 0 0 16 10 16
+station_vent prop 0 1 0 1 15 7 15
+station_pantograph prop 0 0 0 2 16 3 14
+station_wagon prop 0 0 0 0 16 16 16
+station_wagon_side prop 0 0 0 0 16 16 16
+station_wagon_wheels prop 0 0 0 0 16 16 16
+station_wagon_frame prop 0 0 0 0 16 16 16
+station_ctn_a cube 0
+station_ctn_top_a cube 0
+station_ctn_foot_a cube 0
+station_ctn_leaf_a prop 0 0 0 14 16 16 16
+station_ctn_b cube 0
+station_ctn_top_b cube 0
+station_ctn_foot_b cube 0
+station_ctn_leaf_b prop 0 0 0 14 16 16 16
+station_ctn_c cube 0
+station_ctn_top_c cube 0
+station_ctn_foot_c cube 0
+station_ctn_leaf_c prop 0 0 0 14 16 16 16
+station_tenma walk 0 0 0 15 16 16 16
+station_tag walk 0 0 0 15 16 16 16
+station_van_side prop 0 0 0 13 16 16 16
+station_van_win prop 0 0 0 13 16 16 16
+station_van_corner prop 0 0 0 13 16 16 16 13 0 0 16 16 13
+station_van_door prop 0 0 0 13 16 16 16
+station_van_roof prop 0 0 0 0 16 15 16
+station_van_roof_side prop 0 0 0 0 16 12 16
+station_oil cube 0
+station_oil_up prop 0 0 0 0 16 13 13
+station_oil_low prop 0 0 0 0 16 16 13
+station_oil_walk prop 0 0 0 1 16 2 15
+station_oil_dome prop 0 2 0 2 14 8 14
+station_oil_name walk 0 0 0 15 16 16 16
+station_ladder prop 0 3 0 13 13 16 16
+station_loco_side cube 0
+station_loco_grille cube 0
+station_loco_nose cube 0
+station_loco_cab cube 0
+station_loco_win prop 0 0 0 13 16 16 16
+station_loco_panel prop 0 0 0 13 16 16 16
+station_loco_stack prop 0 4 0 4 12 8 12
+station_loco_desk prop 0 0 0 9 16 13 16
+station_headlamp prop 9 3 3 14 13 13 16
+station_taillamp prop 6 5 4 13 11 12 16
+station_signal prop 9 3 0 4 13 16 10
+station_xing_post prop 0 6 0 6 10 16 10
+station_xing_cross prop 0 6 0 4 10 16 12
+station_xing_lamps prop 10 5 0 5 11 16 11
+station_xing_sign prop 0 4 0 5 12 16 10
+station_xing_motor prop 0 3 0 3 13 16 13
+station_arm bar 0
+station_blade bar 0
+station_blade_lamp prop 7 4 0 4 12 16 12
+station_buffer prop 0 0 0 4 16 16 12
+station_heap prop 0 0 0 0 16 9 16
+station_sleepers prop 0 0 0 1 16 16 15
+station_rails prop 0 0 0 0 16 6 16
+station_fence prop 0 0 0 6 16 16 10
+station_mesh prop 0 0 0 7 16 16 9
+station_wheelset prop 0 0 5 5 16 10 11
+station_wheel prop 0 5 0 1 11 14 15
+station_points_lever prop 0 4 0 3 12 14 12
+station_relay prop 0 2 0 4 14 16 15
+station_flood prop 15 6 0 6 10 16 10
+station_firedrum prop 13 2 0 2 14 14 14
+station_trolley prop 0 0 0 0 16 8 16
+station_jack prop 0 1 0 2 15 16 14
+station_brick cube 0
+station_brick_slab slab station_brick
+station_brick_stairs stairs station_brick
+station_dark cube 0
+station_soot cube 0
+station_arch prop 0 0 8 8 16 16 16
+station_staves cube 0
+station_spout prop 0 5 0 5 11 16 11
+station_spout_arm bar 0
+station_hose walk 0 5 0 5 11 16 11
+station_gate prop 6 3 0 0 13 15 16
+station_flap walk 0 0 5 7 16 12 9
+station_tvm prop 7 0 0 5 16 16 16
+station_fares prop 8 0 0 14 16 16 16
+station_times prop 0 0 0 14 16 16 16
+station_flaps prop 7 0 0 5 16 16 11
+station_main_0 prop 11 0 0 6 16 16 9
+station_main_1 prop 11 0 0 6 16 16 9
+station_main_2 prop 11 0 0 6 16 16 9
+station_name prop 0 0 0 6 16 16 10
+station_led prop 7 0 3 5 16 16 11
+station_n1 prop 7 0 5 7 16 16 9
+station_n2 prop 7 0 5 7 16 16 9
+station_clock prop 9 0 0 14 16 16 16
+station_clock_hung prop 7 2 0 5 14 16 11
+station_works prop 0 1 0 3 15 15 14
+station_ticketwin prop 0 0 0 3 16 16 13
+station_mags prop 0 0 0 6 16 14 16
+station_snacks prop 0 0 0 2 16 13 16
+station_shelf prop 0 0 0 9 16 16 16
+station_kiosk prop 11 0 2 12 16 14 16
+station_banner walk 0 1 0 7 14 16 9
+station_lockers prop 0 0 0 5 16 16 16
+station_stove prop 8 2 0 2 14 13 14
+station_brollies prop 0 1 0 4 15 14 13
+station_bench prop 0 0 0 3 16 14 13
+station_phone prop 0 2 0 4 14 16 16
+station_stamp prop 0 1 0 4 15 12 16
+station_poster_sea prop 0 2 0 15 14 14 16
+station_poster_hill prop 0 2 0 15 14 14 16
+station_poster_rush prop 0 2 0 15 14 14 16
+station_poster_lost prop 0 2 0 15 14 14 16
+station_note_rot prop 0 0 3 14 16 13 16
+station_note_off prop 0 0 3 14 16 13 16
+station_note_keep prop 0 0 3 14 16 13 16
+station_note_tunnel prop 0 0 3 14 16 13 16
+station_panel prop 8 0 1 12 16 16 16
+station_levers prop 0 0 0 4 16 16 13
+station_bells prop 0 1 0 6 15 12 15
+station_keys prop 0 1 1 12 15 15 16
+station_safe prop 0 1 0 3 15 15 16
+station_mike prop 0 0 0 2 16 13 16
+station_table prop 0 0 0 0 16 10 16
+station_boarded prop 0 0 0 9 16 16 12
+station_boards prop 0 0 0 9 16 16 12
+station_iron cube 0
+station_iron_slab slab station_iron
+station_iron_stairs stairs station_iron
+station_e_barrel prop 0 0 0 0 16 16 16
+station_e_smokebox prop 0 0 0 0 16 16 16
+station_e_chimney prop 0 3 0 3 13 16 13
+station_e_dome prop 0 3 0 3 13 10 13
+station_e_wheel prop 0 4 3 0 9 16 16
+station_e_foot prop 0 0 11 0 16 16 16
+station_e_beam prop 0 2 7 0 16 16 16
+station_e_cabwin prop 0 0 0 13 16 16 16
+station_e_backhead prop 0 1 0 0 16 16 16
+station_coal cube 0
+station_scaffold prop 0 0 0 0 16 15 16
+station_e_crown prop 0 0 0 0 16 13 16
+station_e_rail prop 0 0 0 0 16 14 12
+station_rungs bar 0
+station_rungs_z bar 0
+station_tank_name walk 0 0 0 15 16 16 16
+station_note_bikes prop 0 0 3 14 16 13 16
+station_note_platforms prop 0 0 3 14 16 13 16
+station_flat_lead cube 0
+station_bedroll prop 0 1 0 2 15 8 14

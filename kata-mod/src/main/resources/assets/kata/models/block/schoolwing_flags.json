@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"schoolwing_flags":"kata:block/schoolwing_flags","particle":"kata:block/schoolwing_flags"},"elements":[{"from":[0,2,7.8],"to":[16,16,8.2],"faces":{"north":{"texture":"#schoolwing_flags","uv":[0,0,16,16]},"south":{"texture":"#schoolwing_flags","uv":[0,0,16,16]}}}]}

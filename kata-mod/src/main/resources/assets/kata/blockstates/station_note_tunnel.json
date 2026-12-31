@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/station_note_tunnel","y":0},"facing=east":{"model":"kata:block/station_note_tunnel","y":90},"facing=south":{"model":"kata:block/station_note_tunnel","y":180},"facing=west":{"model":"kata:block/station_note_tunnel","y":270}}}

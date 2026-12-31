@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"borders_sheetface":"kata:block/borders_sheetface","particle":"kata:block/borders_sheetface"},"elements":[{"from":[0,0,14],"to":[16,16,14.3],"faces":{"north":{"texture":"#borders_sheetface","uv":[0,0,16,16]},"south":{"texture":"#borders_sheetface","uv":[0,0,16,16]}}}]}

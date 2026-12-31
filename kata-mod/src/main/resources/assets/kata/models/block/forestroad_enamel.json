@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"forestroad_sign_enamel":"kata:block/forestroad_sign_enamel","particle":"kata:block/forestroad_sign_enamel"},"elements":[{"from":[-7,-2,15.4],"to":[23,18,15.8],"faces":{"north":{"texture":"#forestroad_sign_enamel","uv":[0,0,16,16]}}}]}

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"schoolgrounds_net":"kata:block/schoolgrounds_net","particle":"kata:block/schoolgrounds_net"},"elements":[{"from":[0,0,7.9],"to":[16,16,8.1],"faces":{"north":{"texture":"#schoolgrounds_net","uv":[0,0,16,16]},"south":{"texture":"#schoolgrounds_net","uv":[0,0,16,16]}}}]}

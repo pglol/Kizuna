@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"bath_sign_mural_b2":"kata:block/bath_sign_mural_b2","particle":"kata:block/bath_sign_mural_b2"},"elements":[{"from":[-16,-16,15.3],"to":[32,32,16],"faces":{"north":{"texture":"#bath_sign_mural_b2","uv":[0,0,16,16]}}}]}

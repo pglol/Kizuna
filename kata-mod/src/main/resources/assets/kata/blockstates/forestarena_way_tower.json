@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/forestarena_way_tower","y":0},"facing=east":{"model":"kata:block/forestarena_way_tower","y":90},"facing=south":{"model":"kata:block/forestarena_way_tower","y":180},"facing=west":{"model":"kata:block/forestarena_way_tower","y":270}}}

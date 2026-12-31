@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"forestroad_sign_closed":"kata:block/forestroad_sign_closed","particle":"kata:block/forestroad_sign_closed"},"elements":[{"from":[3,1,15.6],"to":[13,14,15.9],"faces":{"north":{"texture":"#forestroad_sign_closed","uv":[0,0,16,16]}}}]}

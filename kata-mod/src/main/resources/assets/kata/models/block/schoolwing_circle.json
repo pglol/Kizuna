@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"schoolwing_sign_circle":"kata:block/schoolwing_sign_circle","particle":"kata:block/schoolwing_sign_circle"},"elements":[{"from":[-14,0.2,-14],"to":[30,0.3,30],"faces":{"up":{"texture":"#schoolwing_sign_circle","uv":[0,0,16,16]}}}]}

@@ -1,1 +1,1 @@
-{"variants":{"facing=north":{"model":"kata:block/chain_hoist","y":0},"facing=east":{"model":"kata:block/chain_hoist","y":90},"facing=south":{"model":"kata:block/chain_hoist","y":180},"facing=west":{"model":"kata:block/chain_hoist","y":270}}}
+{"variants":{"axis=y":{"model":"kata:block/chain_hoist"},"axis=z":{"model":"kata:block/chain_hoist","x":90},"axis=x":{"model":"kata:block/chain_hoist","x":90,"y":90}}}

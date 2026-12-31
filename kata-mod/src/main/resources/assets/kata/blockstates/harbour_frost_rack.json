@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/harbour_frost_rack","y":0},"facing=east":{"model":"kata:block/harbour_frost_rack","y":90},"facing=south":{"model":"kata:block/harbour_frost_rack","y":180},"facing=west":{"model":"kata:block/harbour_frost_rack","y":270}}}

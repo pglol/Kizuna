@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"building_chalk_tag":"kata:block/building_chalk_tag","particle":"kata:block/building_chalk_tag"},"elements":[{"from":[-16.0,-16,15.7],"to":[32.0,32,15.8],"faces":{"north":{"texture":"#building_chalk_tag","uv":[0,0,16,16]}}}]}

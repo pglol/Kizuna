@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/old_beam_earth","y":0},"facing=east":{"model":"kata:block/old_beam_earth","y":90},"facing=south":{"model":"kata:block/old_beam_earth","y":180},"facing=west":{"model":"kata:block/old_beam_earth","y":270}}}

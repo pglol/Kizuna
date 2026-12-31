@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"schoolgrounds_sign_gym_lo":"kata:block/schoolgrounds_sign_gym_lo","particle":"kata:block/schoolgrounds_sign_gym_lo"},"elements":[{"from":[-8.0,0,15],"to":[16.0,16,15.6],"faces":{"north":{"texture":"#schoolgrounds_sign_gym_lo","uv":[0,0,16,16]}}}]}

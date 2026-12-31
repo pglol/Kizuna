@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"neon_sign_tube_cat":"kata:block/neon_sign_tube_cat","particle":"kata:block/neon_sign_tube_cat"},"elements":[{"from":[-8,0,14.8],"to":[24,32,15],"faces":{"north":{"texture":"#neon_sign_tube_cat","uv":[0,0,16,16]}}}]}

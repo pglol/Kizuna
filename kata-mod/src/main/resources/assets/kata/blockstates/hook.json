@@ -1,1 +1,1 @@
-{"variants":{"facing=north":{"model":"kata:block/hook","y":0},"facing=east":{"model":"kata:block/hook","y":90},"facing=south":{"model":"kata:block/hook","y":180},"facing=west":{"model":"kata:block/hook","y":270}}}
+{"variants":{"axis=y":{"model":"kata:block/hook"},"axis=z":{"model":"kata:block/hook","x":90},"axis=x":{"model":"kata:block/hook","x":90,"y":90}}}
