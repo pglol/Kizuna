@@ -78,3 +78,13 @@ From level 5 a half-built steel bridge crosses to the old centre's roofs, a chai
 Building site, over the steel bridge, the old centre's west half, the beam and chains over the middle street, its east half, the loading hoist, Ishikawa's roof. And from the old centre, over the gantry, to the school.
 
 Measured: 504 level roofs of thirty blocks or more; 469 have another within a jump, 332 have two or more ways on. The ones that don't are mostly the footbridges' decks (their stairs are the way on), a few low roofs in the works yards, and the glass over the old centre's west arcade, which is dropped onto and climbed out of.
+
+## The town as one map
+
+`tools/city/town.py` holds the list of every place, where it stands and which way it's turned, and makes the rest from that: streets
+(25 across), crossings, lamps, hills, the sea, the lanes cars keep to (`city/town_ground.lanes`), and `city/town.map`, which the game builds
+with `/kata town x y z`. To move a place, change its line and run it again; it says if two overlap.
+
+`tools/city/roofs.py` then joins the roofs: jumps and climbs that are there already, and where nothing reaches, planks, pipes to swing from,
+chains off a gantry, cables, hoardings to run along, drainpipes and service poles. Every one is within what `plan.MOVES` says a body can do.
+It says how many roofs all reach one another, and which can't be got up to.
