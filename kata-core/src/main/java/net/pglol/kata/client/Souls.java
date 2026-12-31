@@ -31,9 +31,9 @@ final class Souls {
             case Spirit.INFINITY -> loop(px, s, body, light, hot, t);
             case Spirit.DRAGON -> dragon(px, s, body, light, hot, t, gone);
             case Spirit.BLOOM -> lotus(px, s, body, light, hot, t);
-            case Spirit.RESONANCE -> figure(px, s, body, light, hot, t);
+            case Spirit.KOTODAMA -> word(px, s, body, light, hot, t);
             case Spirit.MURMUR -> bird(px, s, body, light, hot, t);
-            default -> magnet(px, s, body, light, hot, t);
+            default -> oni(px, s, body, light, hot, t);
         }
     }
 
@@ -272,29 +272,15 @@ final class Souls {
         for (double a = 0; a < Math.PI * 2; a += g * 1.3 / r) if (q < 0.85) px.put(Math.cos(a) * r, -0.16 * s, Math.sin(a) * r, q < 0.5 ? light : body);
     }
 
-    // Resonance: a round plate of sand, stood up to be seen, ringing: the sand runs to where it's still and draws a figure, and then another.
-    private static void figure(Pixels px, double s, int body, int light, int hot, double t) {
-        double g = px.g, r = 0.235 * s, beat = t * 0.45, own = Math.floor(beat), into = MathHelper.clamp((beat - own) / 0.3, 0, 1);
-        int[][] notes = {{1, 2}, {2, 3}, {1, 4}, {3, 4}, {2, 5}};
-        int[] now = notes[(int) (own % 5)], was = notes[(int) ((own + 4) % 5)];
-        for (double x = -r; x <= r; x += g * 0.9) for (double y = -r; y <= r; y += g * 0.9) {
-            double off = Math.hypot(x, y);
-            if (off > r) continue;
-            if (off > r - g * 1.1) {
-                px.put(x, y, 0, Math.sin(Math.atan2(y, x) * 2 + t * 3) > 0.6 ? hot : light);
-                continue;
-            }
-            double f = MathHelper.lerp(into, still(was, x / r, y / r), still(now, x / r, y / r));
-            if (f < 0.3) px.put(x, y, (0.012 + 0.03 * (1 - into)) * s * Math.sin(t * 60 + x * 900), f < 0.1 ? hot : f < 0.2 ? light : body);
+    // Kotodama: a slip of paper with a word on it, stirring, a ring drawn round it with a brush that never quite closes.
+    private static void word(Pixels px, double s, int body, int light, int hot, double t) {
+        double g = px.g, turn = 0.35 * Math.sin(t * 0.9), beat = t * 0.5 % 1;
+        Vec3d n = new Vec3d(Math.sin(turn), 0, Math.cos(turn)), up = new Vec3d(0, 1, 0);
+        Glyphs.slip(px, Glyphs.bold((long) (t * 0.25)), new Vec3d(0, 0.01 * Math.sin(t * 1.7), 0.02 * s), n, up, 0.44 * s, 0.05 * Math.sin(t * 2.6) * s, 0xFFF6E2, 0x140E1E, body, -9);
+        for (double a = 0; a < 5.4; a += g * 0.7 / 0.27) {
+            double w = (0.035 * Math.sin(Math.PI * Math.min(1, a / 3.2)) + 0.004) * s, at = a + t * 0.8;
+            for (double r = 0.262 * s - w / 2; r <= 0.262 * s + w / 2; r += g * 0.8) if (a < 4.4 || h((long) (a * 40) * 31 + (long) (r / g)) < 0.5) px.put(Math.cos(at) * r, Math.sin(at) * r, 0, Math.abs(a / 5.4 - beat) < 0.08 ? hot : light);
         }
-        // (struck, it's heard: a thin round of it going out past the edge)
-        double q = (beat - own) * 2.2, far = r * (1 + 0.32 * q);
-        if (q < 1) for (double a = 0; a < Math.PI * 2; a += g * 2.2 / far) px.put(Math.cos(a) * far, Math.sin(a) * far, 0, q < 0.5 ? light : body);
-    }
-
-    private static double still(int[] n, double x, double y) {
-        double a = Math.PI * n[0] * 0.5, b = Math.PI * n[1] * 0.5;
-        return Math.abs(Math.cos(a * x) * Math.cos(b * y) + Math.cos(b * x) * Math.cos(a * y));
     }
 
     // Murmur: a hundred of them that are, for as long as it lasts, one bird, beating its wings; and a few always catching up.
@@ -313,18 +299,10 @@ final class Souls {
         for (int e = -1; e <= 1; e += 2) for (double d = 0; d < 0.085; d += g * 0.7 / s) px.put(e * (0.008 + 0.55 * d) * s, (up - 0.09 - d) * s, 0, d > 0.06 ? hot : light);
     }
 
-    // Lodestone: a black ball of needles, that bristles and lies down again, and the lines it draws in the air from its one end to the other.
-    private static void magnet(Pixels px, double s, int body, int light, int hot, double t) {
-        double g = px.g;
-        int black = mix(body, 0x07070C, 0.78);
-        px.ball(0, 0, 0, 0.082 * s, black);
-        for (int k = 0; k < 34; k++) {
-            double y = 1 - 2 * (k + 0.5) / 34, w = Math.sqrt(1 - y * y), a = k * 2.399963, pull = Math.pow(Math.max(0, Math.sin(t * 1.9 - y * 1.6)), 2), long_ = (0.115 + 0.03 * Math.abs(y) + 0.055 * pull) * s;
-            for (double d = 0.06 * s; d < long_; d += g * 0.8) px.put(Math.cos(a) * w * d, y * d, Math.sin(a) * w * d, d > long_ - g * 1.2 ? pull > 0.5 ? hot : light : pull > 0.5 && d > long_ - g * 2.2 ? body : black);
-        }
-        for (int side = -1; side <= 1; side += 2) for (int lane = 0; lane < 2; lane++) for (double a = 0.42; a < Math.PI - 0.42; a += 0.05) {
-            double r = (0.215 + 0.07 * lane) * Math.pow(Math.sin(a), 1.3) * s, q = ((a * 2.6 + t * 1.4 + lane * 0.4) % 1 + 1) % 1;
-            if (q < 0.55 && r > 0.1 * s) px.put(side * r * Math.sin(a), r * Math.cos(a) * 1.25 + 0.05 * Math.cos(a) * s, 0, q > 0.42 ? hot : lane == 0 ? light : body);
-        }
+    // Oni: a mask with horns, watching you; now and then its jaw drops, and its eyes go white.
+    private static void oni(Pixels px, double s, int body, int light, int hot, double t) {
+        double turn = 0.45 * Math.sin(t * 0.7), roar = Math.pow(Math.max(0, Math.sin(t * 1.1)), 6);
+        Vec3d n = new Vec3d(Math.sin(turn), -0.08, Math.cos(turn)).normalize();
+        Glyphs.mask(px, new Vec3d(0, -0.06 * s, -0.04 * s), n, new Vec3d(0, 1, 0), 0.36 * s, roar, roar, body, light, hot, -9);
     }
 }

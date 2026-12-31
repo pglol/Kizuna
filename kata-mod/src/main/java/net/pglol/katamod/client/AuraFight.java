@@ -2,6 +2,7 @@ package net.pglol.katamod.client;
 
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.pglol.kata.client.Glyphs;
 import net.pglol.kata.client.Pixels;
 import net.pglol.kata.client.Ragdoll;
 import net.pglol.kata.client.Spirit;
@@ -235,17 +236,24 @@ final class AuraFight {
                 AuraForms.flower(px, p.add(0, -0.25 * q * q, 0), way.add((hash(n) - 0.5) * 0.8, 0.3, (hash(n + 3L) - 0.5) * 0.8).normalize(), (0.13 + 0.1 * hash(n + 5L)) * open * k, 6 * hash(n + 7L) + q, c);
                 if (q > 0.3) AuraForms.petal(px, p.add((hash(n + 11L) - 0.5) * 0.7 * q, -0.9 * q * q, (hash(n + 13L) - 0.5) * 0.7 * q), n, t * 4, 0.05 * big, c);
             });
-            // The shape of the sound of it: rings of grains going out from the line, one behind another.
-            case Spirit.RESONANCE -> sweep(l, at, 0.2, now, (p, way, in, q, along, n) -> {
-                for (int j = 0; j < 2; j++) {
-                    double v = q - 0.16 * j;
-                    if (v > 0) grains(px, p, way, (0.06 + 0.52 * v) * k, 1 - v, n * 31L + j, j == 0 && v < 0.35 ? hot : light);
+            // It's written: one stroke of a wide brush along the very line, and at the end of it, the word for it.
+            case Spirit.KOTODAMA -> {
+                sweep(l, at, g * 0.8, now, (p, way, in, q, along, n) -> {
+                    Vec3d side = in.subtract(way.multiply(in.dotProduct(way)));
+                    side = side.lengthSquared() < 1e-4 ? AuraKin.turned(way, 0) : side.normalize();
+                    AuraKin.bristle(px, p, side, 0.2 * Math.min(1, 0.25 + along * 1.6) * k, q, n, c);
+                });
+                Mark last = l.fight.marks.get(l.fight.marks.size() - 1);
+                double q = clamp((now - last.at) / 1e9 / STAYS);
+                word(px, l.fight.blow, last.p.subtract(at).add(l.fight.way.multiply((0.3 + 0.35 * q) * big)), l.fight.way, (0.55 + 0.5 * Math.min(1, q * 5)) * k, q, c);
+            }
+            // The path of that great fist: bars of it left on the air, each a knuckle wide.
+            case Spirit.ONI -> sweep(l, at, g * 1.3, now, (p, way, in, q, along, n) -> {
+                Vec3d a = AuraKin.turned(way, 0), b = way.crossProduct(a);
+                for (int j = 0; j < 4; j++) {
+                    double w = 0.8 + j * 1.571, r = 0.24 * k;
+                    if (q + 0.12 * j < 1) ball(px, p.add(a.multiply(Math.cos(w) * r)).add(b.multiply(Math.sin(w) * r)), 0.06 * (1 - q - 0.1 * j) * k, q < 0.12 ? 0xFFFFFF : q < 0.35 ? hot : q < 0.65 ? light : full);
                 }
-            });
-            // Drawn out after it, and it stays standing: spikes off the line, all leaning the way it went, till they run back in.
-            case Spirit.LODESTONE -> sweep(l, at, 0.09, now, (p, way, in, q, along, n) -> {
-                Vec3d side = AuraKin.turned(way, n * 2.4);
-                AuraKin.spike(px, p, side.multiply(0.7).add(way).normalize(), (0.12 + 0.22 * hash(n)) * k * Math.sin(Math.PI * Math.min(1, 0.2 + q)), 0.05 * k * (1 - q), c);
             });
             default -> { } // (Dragon and Murmur go there themselves)
         }
@@ -260,15 +268,11 @@ final class AuraFight {
         }
     }
 
-    /** A ring of loose grains, bunched in so many places round it. */
-    private static void grains(Pixels px, Vec3d o, Vec3d n, double r, double much, long seed, int rgb) {
-        Vec3d a = AuraKin.turned(n, 0), b = n.crossProduct(a);
-        int many = Math.max(6, (int) (Math.PI * 2 * r / px.g / 0.85)), folds = 3 + (int) (4 * hash(seed));
-        for (int i = 0; i < many; i++) {
-            double w = Math.PI * 2 * i / many;
-            if (Math.abs(Math.cos(w * folds * 0.5 + seed % 6)) > 0.35 + 0.65 * much) continue;
-            put(px, o.add(a.multiply(Math.cos(w) * r)).add(b.multiply(Math.sin(w) * r)), rgb);
-        }
+    /** A word thrown out that way, stood square to it (level enough to read). */
+    private static void word(Pixels px, long which, Vec3d o, Vec3d way, double size, double gone, int c) {
+        Vec3d n = Math.abs(way.y) > 0.8 ? AuraKin.eye.subtract(o).multiply(1, 0, 1).normalize() : new Vec3d(way.x, 0.35 * way.y, way.z).normalize(), up = new Vec3d(0, 1, 0);
+        up = up.subtract(n.multiply(up.dotProduct(n))).normalize();
+        AuraKin.word(px, Glyphs.bold(which * 3), o, n, up, size, gone < 0.3 ? 0xFFFFFF : hot(c), BODY[c], clamp((gone - 0.4) / 0.6));
     }
 
     /** A hand or a foot that's been at it, and what it carries: more the more it has done. */
@@ -346,7 +350,6 @@ final class AuraFight {
                 }
                 case Spirit.INFINITY -> AuraForms.held(px, o, way, Math.max(0.01, q), far * 1.1, 0.9, 0.035 * big, c, 0);
                 case Spirit.BLOOM -> AuraForms.petal(px, p.add(0, -0.4 * q * q, 0), own, s * 12, 0.085 * (1 - 0.5 * q) * k, c);
-                case Spirit.LODESTONE -> AuraKin.spike(px, o, way, far * Math.sin(Math.PI * Math.min(1, 0.12 + q)), 0.085 * k * (1 - 0.5 * q), c);
                 default -> { }
             }
         }
@@ -366,12 +369,14 @@ final class AuraFight {
                     put(px, m.add(a.multiply(Math.cos(w) * z)).add(b.multiply(Math.sin(w) * z)), n % 3 == 0 ? hot : light);
                 }
             }
-            case Spirit.RESONANCE -> {
-                for (int n = 0; n < 7; n++) {
-                    double v = q * 1.5 - n * 0.09;
-                    if (v > 0 && v < 1) for (int j = 0; j < 2; j++) grains(px, o.add(d.multiply(2.5 * v * k)), d, (0.12 + 0.62 * v) * k + j * g, 1 - v, f.seed + n, n < 2 ? hot : light);
-                }
+            case Spirit.KOTODAMA -> {
+                // The one word, as tall as the one who said it, and rings of ink off it as it goes.
+                Vec3d m = o.add(d.multiply(2.6 * go * k));
+                word(px, f.seed % 97, m, d, (0.9 + 1.0 * Math.min(1, q * 4)) * k, q, c);
+                for (int n = 0; n < 3; n++) if (q > 0.12 * n) ring(px, o.add(d.multiply((2.6 * go - 0.35 * n) * k)), d, (0.5 + 0.5 * q + 0.16 * n) * k * Math.min(1, q * 5), n == 0 ? hot : light);
             }
+            // Its own fist, off its arm, as big as they are.
+            case Spirit.ONI -> AuraKin.thrown(px, o.add(d.multiply((0.3 + 2.4 * go) * k)), o, d, (0.55 + 0.6 * Math.min(1, q * 4)) * (1 - q * q) * k, q, c);
             default -> { }
         }
     }

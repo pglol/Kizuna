@@ -668,7 +668,7 @@ public final class Focus {
                 double front = (o - own * 0.6) * 3.4 * (1.15 - 0.55 * petal * petal) - far;
                 if (o > 0.97 || front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.12 && o <= 0.97 ? hot : rgb);
             }
-            case Spirit.RESONANCE -> {
+            case Spirit.KOTODAMA -> {
                 // It rings: line after line of it going out from the chest, closer and closer together, till it's all there.
                 double front = o * 3 - far, band = far * 5 - o * 9;
                 if (o > 0.97 || front > 0 && band - Math.floor(band) < 0.2 + 0.8 * o * o) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.12 && o <= 0.97 ? hot : rgb);
@@ -678,7 +678,7 @@ public final class Focus {
                 double q = ease((o - 0.55 * Pixels.hash(lump)) / 0.45), turn = (1 - q) * 3.5, ca = Math.cos(turn), sa = Math.sin(turn);
                 if (q > 0) to.put(chest.x + (x * ca - z * sa) * q, chest.y + y * q + 0.5 * Math.sin(Math.PI * q), chest.z + (x * sa + z * ca) * q, q < 0.6 ? hot : rgb);
             }
-            case Spirit.LODESTONE -> {
+            case Spirit.ONI -> {
                 // It creeps: black, over all of them from the chest, its edge all points.
                 double front = o * 3 - 0.2 - far + 0.35 * Math.pow(Pixels.hash(lump), 3);
                 if (front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.08 ? light : rgb);

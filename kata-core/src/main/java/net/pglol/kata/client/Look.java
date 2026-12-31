@@ -40,7 +40,7 @@ public final class Look {
         {"A ring and sharp lines", "A jagged star", "A spiral", "One long slash"},
         {"Arms swept back behind you", "Never taught: heavy feet, arms all over"},
         {"Flame off every part of you", "Water, held close and rolling", "Black, reaching, bright at the edge", "Embers under the skin", "Lightning over you, looking for somewhere to go",
-            "A hole in the night, and no light gets away from it", "Whatever comes at you goes half the way, and half again", "It winds round you, and it looks where you look", "Petals, and the storm they came in", "A note you can see: sand on it, standing where it's still", "A thousand small wings, and one mind", "Black metal, wet, and it stands up at whatever comes near"},
+            "A hole in the night, and no light gets away from it", "Whatever comes at you goes half the way, and half again", "It winds round you, and it looks where you look", "Petals, and the storm they came in", "Words with a will: what you do is written on the air", "A thousand small wings, and one mind", "Something horned stands at your back, and it hits when you hit"},
         {"Your soul: gold", "Your soul: azure", "Your soul: crimson", "Your soul: jade", "Your soul: violet", "Your soul: rose", "Your soul: ember", "Your soul: pearl", "Your soul: aqua", "Your soul: venom", "Your soul: midnight", "Your soul: ink"}};
 
     private static final int[] mine = new int[PARTS];

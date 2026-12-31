@@ -98,9 +98,10 @@ public final class Aura extends Spirit {
         /** What a fight has stirred up in it (AuraFight), and the hands and feet that are carrying it, as they are just now. */
         final AuraFight.Stirred fight = new AuraFight.Stirred();
         final Vec3d[][] used = new Vec3d[4][];
-        /** Resonance: which figure it's on, since when, what for, and how fine (now, and the one before). */
+        /** Kotodama: how many times it's been turned on, when last, and what for. */
         long note, noteAt, noteFor;
-        double fine, fineWas;
+        /** Which way they're facing, level (Oni). */
+        Vec3d face = new Vec3d(0, 0, 1);
         /** A strike: how much of it has gone to the limb (0..1, eased up fast and down slowly), which limb's end, when last. */
         double hit;
         int end = Ragdoll.RH;
@@ -525,7 +526,7 @@ public final class Aura extends Spirit {
                     hard = p < breaks ? 0.5 * Math.floor(p * 6) / 3 : 1 - 0.18 * (p * 1.7 - Math.floor(p * 1.7));
                     quick = 14;
                 }
-                case RESONANCE -> { // (struck, and struck again: every note of it dies away into the next)
+                case KOTODAMA -> { // (a word, and a word, and then all of it)
                     breaks = 0.6;
                     hard = p < breaks ? 0.25 + 0.25 * Math.abs(Math.sin(p * 21)) : 1 - 0.3 * (p / 0.42 - Math.floor(p / 0.42));
                     quick = 18;
@@ -536,7 +537,7 @@ public final class Aura extends Spirit {
                     hard = p < breaks ? 0.1 : 0.85 + 0.15 * Math.sin(p * 2.3);
                     quick = 7;
                 }
-                case LODESTONE -> { // (it bristles, higher and higher; and stands)
+                case ONI -> { // (it strains, and strains; and it stands up)
                     breaks = 0.55;
                     hard = p < breaks ? 0.2 + 1.2 * p : 0.85 + 0.15 * Math.sin(p * 9);
                     quick = 12;
@@ -660,6 +661,8 @@ public final class Aura extends Spirit {
         float o = s - (float) GATHER, burst = l.on && o > 0 ? (float) (1.5 * Math.exp(-o * 4) * Math.cos(o * 8)) : 0;
         float tall = l.level * (1 + 0.5f * burst + 0.28f * l.swell + 0.6f * (float) l.push + 0.3f * (float) (l.boil * (0.6 + 0.4 * Math.sin(now / 1e9 * 47)))) * (1 - 0.85f * (float) l.hold), wide = (0.35f + 0.65f * l.level) * (1 + 0.38f * burst + 0.12f * l.swell + 0.2f * (float) l.push);
         double big = e.getHeight() / 1.8;
+        AuraKin.eye = cam.subtract(at);
+        AuraKin.arriveFace = l.face;
         // Standing fixed round the body, a solid thing: walked round, it's seen from round there. Not drawn round your own eye.
         boolean inside = me && MinecraftClient.getInstance().options.getPerspective().isFirstPerson();
         if (l.leak < 1) { // (nothing anyone's own eyes would see: it's there for Focus, see again)
@@ -806,9 +809,9 @@ public final class Aura extends Spirit {
                         case INFINITY -> { double band = Math.log(far + 0.06) / Math.log(2) - t * 0.55; yield 0.42 * Math.pow(1 - (band - Math.floor(band)), 3) - 0.05; }
                         case DRAGON -> ((u / 2 + (v / 2) % 2 * 1 + v / 2) % 2 == 0 ? 0.24 : -0.12) + 0.14 * Math.sin(y * 7 - t * 3);
                         case BLOOM -> { double h = hash(n * 613L + u / 3 * 31L + v / 3 * 1009L); yield 0.5 * Math.max(0, Math.sin(t * (0.7 + h) + h * 40)) - 0.12; }
-                        case RESONANCE -> 0.34 * Math.pow(Math.abs(Math.cos(far * 11 - l.note)), 6) + 0.1 * Math.sin(t * 38) * Math.exp(-(System.nanoTime() - l.noteAt) / 3e8);
+                        case KOTODAMA -> { double w = Math.sin(y * 9 - t * 3 + 1.4 * Math.sin(u * 0.7 + n)); yield (w > 0.55 ? 0.42 : -0.1) + 0.4 * Math.exp(-(System.nanoTime() - l.noteAt) / 2.5e8); } // (written on)
                         case MURMUR -> 0.3 * Math.sin(y * 6 + 2 * Math.sin(u * 0.6 + t * 1.3 + n) - t * 4);
-                        case LODESTONE -> 0.35 * Math.max(0, Math.sin(far * 5 - t * 3.2)) - 0.16;
+                        case ONI -> (Math.sin(y * 11 + 2.2 * Math.abs(u - 4) * 0.5) > 0.6 ? 0.4 : -0.12) + 0.1 * Math.sin(t * 1.9); // (painted for war)
                         // (charged: one even glow, shivering; the lightning's what's bright)
                         default -> 0.1 * Math.sin(t * 19) * Math.sin(t * 7.3) + 0.08 * Math.sin(y * 5 - t * 2);
                     };
@@ -1202,16 +1205,16 @@ public final class Aura extends Spirit {
             case STORM -> gale(px, e, body, c, l, Math.toRadians(e.bodyYaw + 90), t, tall, wide, big, l.swell + (float) l.push);
             case BLAZE -> blaze(px, l, body, at, c, t, dt, tall, big);
             case CINDER -> cinder(px, l, body, at, c, t, tall, big);
-            case VOID, INFINITY, DRAGON, BLOOM, RESONANCE, MURMUR, LODESTONE -> {
+            case VOID, INFINITY, DRAGON, BLOOM, KOTODAMA, MURMUR, ONI -> {
                 Vec3d heart = Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at);
                 long id = e.getId() * 7919L;
                 if (style == VOID) AuraForms.hole(px, l, at, heart, c, t, tall, big, id);
                 else if (style == INFINITY) AuraForms.endless(px, l, at, heart, c, t, tall, big, id);
                 else if (style == DRAGON) AuraForms.coil(px, l, at, heart, c, t, tall, big, id);
                 else if (style == BLOOM) AuraForms.bloom(px, l, at, heart, c, t, tall, big, id);
-                else if (style == RESONANCE) AuraKin.resonance(px, l, body, at, c, t, tall, big, l.floor);
+                else if (style == KOTODAMA) AuraKin.kotodama(px, l, heart, c, t, tall, big, id);
                 else if (style == MURMUR) AuraKin.murmur(px, l, at, heart, c, t, tall, big, id);
-                else AuraKin.lodestone(px, l, body, at, heart, c, t, tall, big, id);
+                else AuraKin.oni(px, l, body, at, heart, c, t, tall, big, id);
             }
             default -> {
                 night(px, l, body, at, Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at), c, t, tall, big, e.getId());
@@ -1368,7 +1371,7 @@ public final class Aura extends Spirit {
                 }
             }
             case VOID, INFINITY, DRAGON, BLOOM -> AuraForms.arrive(px, style, heart, c, t, big, id);
-            case RESONANCE, MURMUR, LODESTONE -> AuraKin.arrive(px, style, heart, c, t, big, id);
+            case KOTODAMA, MURMUR, ONI -> AuraKin.arrive(px, style, heart, c, t, big, id);
             default -> {
                 // It cracks open: lightning out of the chest, one great bolt up into the sky, the rest every way to the floor and the air.
                 if (t < 0.16 || t > 0.22 && t < 0.32) {
@@ -1464,7 +1467,7 @@ public final class Aura extends Spirit {
                     for (int i = 0; i < 4; i++) if (y - i * g > 0.02) px.ball(cx + Math.cos(a - i * 0.06) * d, y - i * g * 0.8, cz + Math.sin(a - i * 0.06) * d, size * (1 - i / 5.0), u < 0.25 ? hot : u < 0.6 ? light : full);
                 }
             }
-            case VOID, INFINITY, DRAGON, BLOOM, RESONANCE, MURMUR, LODESTONE -> { } // (all in the burst: see AuraForms)
+            case VOID, INFINITY, DRAGON, BLOOM, KOTODAMA, MURMUR, ONI -> { } // (all in the burst: see AuraForms)
             default -> {
                 // Each arc keeps its own time: some hang on, some are gone in a blink. And when it breaks loose, they're thick, and it's all of them.
                 boolean loose = k > 0.8;
@@ -1806,16 +1809,17 @@ public final class Aura extends Spirit {
             Vec3d heart = new Vec3d(0, 1.25, 0);
             SHOWN.clear();
             AuraForms.low = 0.02;
+            AuraKin.eye = new Vec3d(0, 1, 9);
             if (style == VOID) AuraForms.hole(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
             else if (style == INFINITY) AuraForms.endless(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
             else if (style == DRAGON) {
                 MODEL.wound = t2 * 2.3;
                 AuraForms.coil(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
-            } else if (style == RESONANCE) AuraKin.resonance(SHOWN, MODEL, STOOD, Vec3d.ZERO, t, t2, 1, 1, true);
+            } else if (style == KOTODAMA) AuraKin.kotodama(SHOWN, MODEL, heart, t, t2, 1, 1, 7);
             else if (style == MURMUR) {
                 MODEL.wound = t2 * 2.3;
                 AuraKin.murmur(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
-            } else if (style == LODESTONE) AuraKin.lodestone(SHOWN, MODEL, STOOD, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+            } else if (style == ONI) AuraKin.oni(SHOWN, MODEL, STOOD, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
             else AuraForms.bloom(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
             java.util.List<double[]> all = new java.util.ArrayList<>();
             SHOWN.each((ax, ay, az, rgb) -> all.add(new double[] {ax, ay, az, rgb}));

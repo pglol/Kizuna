@@ -2,6 +2,7 @@ package net.pglol.katamod.client;
 
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.pglol.kata.client.Glyphs;
 import net.pglol.kata.client.Hitbox;
 import net.pglol.kata.client.Pixels;
 import net.pglol.kata.client.Spirit;
@@ -16,8 +17,8 @@ import static net.pglol.katamod.client.Aura.hash;
 import static net.pglol.katamod.client.Aura.mix;
 
 /**
- * Three that are nobody else's. Resonance: a note held in the body, and sand on it, that stands where the note leaves it still and draws its figure.
- * Murmur: a thousand small wings with one mind. Lodestone: black metal, wet, that stands up in spikes toward whatever's near it.
+ * Three that are nobody else's. Kotodama: words with a will of their own, that ring them and are written on the air by what they do.
+ * Murmur: a thousand small wings with one mind. Oni: a horned thing at their back, with arms of its own that hit when they hit.
  */
 final class AuraKin {
     private AuraKin() {}
@@ -41,68 +42,94 @@ final class AuraKin {
         return s.multiply(Math.cos(a)).add(u.multiply(Math.sin(a)));
     }
 
-    // ---- Resonance
+    // ---- Kotodama
 
-    /** How far from still it is there (0: a line of the figure), for the figure `n`. */
-    private static double figure(double x, double z, long n, double fine) {
-        double a = 1 + (int) (3 * hash(n)) + fine, b = a + 1 + (int) (3 * hash(n + 1));
-        a = Math.floor(a);
-        b = Math.floor(b);
-        double sign = hash(n + 2) < 0.5 ? 1 : -1;
-        return Math.cos(a * Math.PI * x) * Math.cos(b * Math.PI * z) + sign * Math.cos(b * Math.PI * x) * Math.cos(a * Math.PI * z);
-    }
+    /** Where it's looked at from (from the feet of whoever's it is): a word's always the right way round. */
+    static Vec3d eye = new Vec3d(0, 1, 9);
 
-    /** The one it's on and the one before, and how far over it's gone: it changes with every blow, and now and then by itself. */
-    private static double still(Lit l, double x, double z) {
-        double u = ease((System.nanoTime() - l.noteAt) / 1e9 / 0.35);
-        return MathHelper.lerp(u, figure(x, z, l.note * 97L - 97, l.fineWas), figure(x, z, l.note * 97L, l.fine));
+    /** A word at `o`, the plane of it square to `n`, whichever side of it's being looked at. */
+    static void word(Pixels px, int which, Vec3d o, Vec3d n, Vec3d up, double size, int front, int back, double gone) {
+        if (size < px.g * 4) return;
+        Glyphs.word(px, which, o, eye.subtract(o).dotProduct(n) < 0 ? n.multiply(-1) : n, up, size, front, back, gone, AuraForms.low);
     }
 
     static void note(Lit l, long now) {
-        long due = l.kicks * 1000L + l.fight.blow + (l.burst > 0.2 ? (long) (l.gale / 0.42) * 7 : 0);
+        long due = l.fight.blow + (l.burst > 0.2 ? (long) (l.gale / 0.7) * 7 : 0);
         if (due == l.noteFor) return;
         l.noteFor = due;
         l.note++;
         l.noteAt = now;
-        l.fineWas = l.fine;
-        l.fine = (int) (3.4 * l.fight.charge + 1.5 * l.burst);
     }
 
-    /** A plate of it lying on the floor, out to `r`. */
-    private static void plate(Pixels px, Lit l, double r, double from, int c, double t, double much) {
-        double g = px.g * 0.95, shake = (System.nanoTime() - l.noteAt) / 1e9;
-        for (double x = -r; x <= r; x += g) for (double z = -r; z <= r; z += g) {
-            double d = Math.sqrt(x * x + z * z);
-            if (d > r || d < from) continue;
-            double f = Math.abs(still(l, x / r, z / r)), line = 0.085 * much * (1 - 0.35 * d / r);
-            if (f > line) continue;
-            // (it jumps as the note changes, and settles)
-            double up = 0.03 + 0.11 * much * hash((long) (x * 911) * 31 + (long) (z * 877)) * Math.exp(-shake * 6) * Math.min(1, shake * 20);
-            px.put(x, up, z, f < line * 0.4 ? hot(c) : f < line * 0.75 ? light(c) : BODY[c]);
+    /** Lines drawn round, that a brush was lifted from. */
+    private static void hoop(Pixels px, Vec3d mid, Vec3d a, Vec3d b, double r, double from, int rgb) {
+        double step = px.g * 0.85 / r;
+        for (double w = 0; w < 5.9; w += step) {
+            Vec3d p = mid.add(a.multiply(Math.cos(w + from) * r)).add(b.multiply(Math.sin(w + from) * r));
+            if (p.y > AuraForms.low) px.put(p.x, p.y, p.z, rgb);
         }
     }
 
-    static void resonance(Pixels px, Lit l, List<Hitbox.Box> body, Vec3d at, int c, double t, double tall, double big, boolean floor) {
-        l.kind = Spirit.RESONANCE;
-        double g = px.g, shake = (System.nanoTime() - l.noteAt) / 1e9, jump = Math.exp(-shake * 5) * Math.min(1, shake * 16), charge = l.fight.charge;
-        for (int n = 0; n < body.size(); n++) {
-            Hitbox.Box o = body.get(n);
-            if (o.part() == net.pglol.kata.Fighting.Part.HEAD) continue;
-            double round = 4 * (o.hx() + o.hz()), arm = near(l, o);
-            int as = (int) (round / g), vs = (int) (2 * o.hy() / g);
-            for (int i = 0; i < as; i++) for (int j = 0; j <= vs; j++) {
-                double a = Math.PI * 2 * i / as, y = 2.0 * j / Math.max(1, vs) - 1;
-                double f = Math.abs(still(l, a / Math.PI * 0.5 + n * 0.37, y * o.hy() * 1.7)), line = 0.24 + 0.1 * charge + 0.16 * arm + 0.1 * l.push;
-                boolean loose = hash(n * 7919L + i * 131L + j) < 0.035 + 0.05 * charge;
-                if (f > line && !loose) continue;
-                // Humming: what's on the lines lies close; what isn't can't lie down.
-                long own = n * 613L + i * 31L + j * 1009L;
-                double off = loose ? 0.06 + 0.2 * Math.abs(Math.sin(t * (5 + 4 * hash(own)) + 40 * hash(own + 1))) * (0.5 + charge + jump) : 0.04 + 0.025 * Math.sin(t * 38 + f * 20) + (0.2 * jump + 0.08 * arm) * hash(own);
-                Vec3d p = Aura.off(o, a, y, off * big).subtract(at).add(l.blow.multiply(loose ? 0.8 : 0.15));
-                if (p.y > AuraForms.low) px.put(p.x, p.y, p.z, loose ? light(c) : f < line * 0.35 ? hot(c) : f < line * 0.75 ? light(c) : BODY[c]);
+    static void kotodama(Pixels px, Lit l, Vec3d heart, int c, double t, double tall, double big, long id) {
+        l.kind = Spirit.KOTODAMA;
+        double charge = l.fight.charge, felt = Aura.felt(l, Spirit.KOTODAMA), since = (System.nanoTime() - l.noteAt) / 1e9, step = 1 - Math.exp(-since * 9);
+        int hot = hot(c), light = light(c), full = BODY[c], ink = 0x140E1E;
+        for (int ring = 0; ring < (charge > 0.35 ? 2 : 1); ring++) {
+            int many = ring == 0 ? 6 : 5; // (slips of paper, each with its word)
+            double grown = ring == 0 ? 1 : ease((charge - 0.35) / 0.3), r = (1.06 + 0.12 * l.swell + 0.35 * felt + 0.25 * l.push - 0.12 * ring) * big * grown, size = (ring == 0 ? 0.92 : 0.8) * big * grown * (0.85 + 0.15 * tall);
+            // (every blow turns it on by one, hard, and it settles)
+            double turn = (ring == 0 ? 1 : -1.3) * (t * 0.32 + (l.note - 1 + step) * 6.2832 / many), lean = 0.2 + 0.07 * Math.sin(t * 0.7);
+            Vec3d a = new Vec3d(1, lean * (ring == 0 ? 1 : -1.4), 0).normalize(), b = new Vec3d(0, ring == 0 ? 0.1 : -0.18, 1).normalize(), up = b.crossProduct(a).normalize();
+            Vec3d mid = new Vec3d(0, (ring == 0 ? 0.95 : 1.75) * big, 0);
+            if (l.run < 0.6) hoop(px, mid.add(up.multiply(size * 0.5)), a, b, r, turn, light); // (hung from one line)
+            for (int k = 0; k < many; k++) {
+                double w = turn + 6.2832 * k / many, u = (k + 0.5) / many;
+                Vec3d out = a.multiply(Math.cos(w)).add(b.multiply(Math.sin(w))), o = mid.add(out.multiply(r)).add(0, 0.03 * Math.sin(t * 2.3 + k * 1.9), 0), n = out, top = up;
+                if (l.run > 0.02) {
+                    // Going somewhere, it's a banner: word after word of it, streaming from the shoulders.
+                    Vec3d s = l.across, over = Aura.over(l), way = l.heading;
+                    double back = (0.45 + 3.6 * u + 0.4 * ring) * big, wave = 0.16 * Math.sin(u * 7 - t * 9) * (0.4 + u);
+                    o = o.lerp(way.multiply(-back).add(0, 1.15 * big, 0).add(s.multiply((ring == 0 ? 0.34 : -0.34) + wave)).add(over.multiply(0.12 * Math.sin(u * 5 - t * 7))), l.run);
+                    n = n.lerp(s, l.run).normalize();
+                    top = up.lerp(Math.abs(way.y) > 0.8 ? way : new Vec3d(0, 1, 0), l.run).normalize();
+                    top = top.subtract(n.multiply(top.dotProduct(n))).normalize();
+                }
+                boolean lit = ring == 0 && k == Math.floorMod(-l.note, many) && since < 0.5;
+int which = (int) Math.floorMod(k * 5 + ring * 3 + id, (long) Glyphs.MANY);
+                Vec3d face = eye.subtract(o).dotProduct(n) < 0 ? n.multiply(-1) : n;
+                int paper = lit ? 0xFFFFFF : (t * 1.1 + k * 0.7) % many < 0.4 ? hot : mix(EDGE[c], 0xFFF6E2, 0.7f);
+                Glyphs.slip(px, which, o, face, top, size * (lit ? 1.4 - 0.8 * since : 1), (0.1 * Math.sin(t * 3.1 + k) + 0.12 * l.run * Math.sin(t * 13 + k * 2)) * big, paper, lit ? full : ink, full, AuraForms.low);
             }
         }
-        if (floor && l.run < 0.5) plate(px, l, (0.85 + 0.25 * tall + 0.35 * charge + 0.3 * Aura.felt(l, Spirit.RESONANCE)) * big, 0.2, c, t, 1);
+    }
+
+    /** A brush's stroke across there (`side`: the width of it), as old as `q`: whole, then dry, then only what the last hairs left. */
+    static void bristle(Pixels px, Vec3d p, Vec3d side, double wide, double q, long n, int c) {
+        int hairs = Math.max(3, (int) (2 * wide / px.g));
+        int hot = hot(c), light = light(c), ink = mix(BODY[c], 0x0C0814, 0.5f);
+        for (int i = 0; i <= hairs; i++) {
+            double w = 2.0 * i / hairs - 1, dry = hash(i * 977L + n / 7 * 31L), left = 1.15 - q * 1.5 - 0.35 * Math.abs(w);
+            if (dry > left) continue;
+            Vec3d o = p.add(side.multiply(w * wide));
+            if (o.y > AuraForms.low) px.put(o.x, o.y, o.z, Math.abs(w) > 0.8 ? hot : q < 0.12 ? 0xFFFFFF : hash(i * 31L) < 0.35 ? light : ink);
+        }
+    }
+
+    /** The seal, flat on the floor or on nothing: ring in ring of it, writing between. */
+    private static void seal(Pixels px, double r, double turn, int c, double in, long id) {
+        Vec3d a = new Vec3d(1, 0, 0), b = new Vec3d(0, 0, 1), up = new Vec3d(0, 1, 0), o = new Vec3d(0, 0.05, 0);
+        int hot = hot(c), light = light(c), ink = mix(BODY[c], 0x0C0814, 0.72f);
+        double[] at = {0.3, 0.34, 0.64, 0.98, 1.03};
+        for (int k = 0; k < at.length; k++) if (in > at[k] * 0.8) hoop(px, o, a, b, r * at[k], turn * (k % 2 == 0 ? 1 : -1), k % 2 == 0 ? hot : light);
+        for (int ring = 0; ring < 2; ring++) {
+            int many = ring == 0 ? 4 : 9;
+            double far = (ring == 0 ? 0.485 : 0.81) * r, size = (ring == 0 ? 0.29 : 0.31) * r;
+            for (int k = 0; k < many; k++) if (in > (k + 0.5) / many) {
+                double w = (ring == 0 ? -turn : turn * 0.6) + 6.2832 * k / many;
+                Vec3d out = new Vec3d(Math.cos(w), 0, Math.sin(w));
+                Glyphs.word(px, Glyphs.bold(k * 3L + ring * 2L), o.add(out.multiply(far)).add(0, px.g, 0), up, out, size, ring == 0 ? 0xFFFFFF : hot, ink, 0, AuraForms.low - 9);
+            }
+        }
     }
 
     private static double near(Lit l, Hitbox.Box o) {
@@ -177,71 +204,193 @@ final class AuraKin {
         for (int s = -1; s <= 1; s += 2) for (int i = 1; i <= size; i++) px.put(p.x - fz * s * g * i - fx * g * (i - 1), p.y + up * g * i * 0.9, p.z + fx * s * g * i - fz * g * (i - 1), rgb);
     }
 
-    // ---- Lodestone
+    // ---- Oni
 
-    /** One spike, wide at the foot and fine at the point, black below and lit up one side of it. */
-    static void spike(Pixels px, Vec3d o, Vec3d d, double len, double fat, int c) {
-        double g = px.g;
-        if (len < g) return;
-        int black = mix(BODY[c], 0x07070C, 0.74f), sheen = mix(BODY[c], 0x07070C, 0.25f);
-        Vec3d s = turned(d, 0).multiply(g);
-        for (double x = 0; x < len; x += g * 0.85) {
-            double u = x / len, w = fat * Math.pow(1 - u, 1.7), y = o.y + d.y * x;
-            if (y < AuraForms.low) continue;
-            px.ball(o.x + d.x * x, y, o.z + d.z * x, w, u > 0.86 ? hot(c) : u > 0.66 ? light(c) : u > 0.45 ? sheen : black);
-            if (w > g) px.put(o.x + d.x * x + s.x * (w / g + 0.4), y + s.y * (w / g + 0.4), o.z + d.z * x + s.z * (w / g + 0.4), light(c));
+    /** A piece of an arm, thick here and thinner there, banded. */
+    private static void bone(Pixels px, Vec3d a, Vec3d b, double from, double to, int c, double t) {
+        double len = a.distanceTo(b), step = px.g * 0.7;
+        int light = light(c), full = BODY[c], dark = mix(BODY[c], 0x0B0710, 0.5f);
+        for (double x = 0; x <= len; x += step) {
+            double u = x / Math.max(1e-6, len), r = MathHelper.lerp(u, from, to) * (1 + 0.28 * Math.sin(Math.PI * u));
+            Vec3d p = a.lerp(b, u);
+            if (p.y > AuraForms.low) px.ball(p.x, p.y, p.z, r, (int) (x / 0.13 + 40 - t * 1.5) % 4 == 0 ? light : u < 0.12 ? dark : full);
         }
     }
 
-    static void lodestone(Pixels px, Lit l, List<Hitbox.Box> body, Vec3d at, Vec3d heart, int c, double t, double tall, double big, long id) {
-        l.kind = Spirit.LODESTONE;
-        double charge = l.fight.charge, felt = Aura.felt(l, Spirit.LODESTONE);
-        // What it's drawn to: whoever's nearest; or the hand that's striking; or else nothing, and it only breathes.
-        Vec3d pull = l.limb != null && l.hit > 0.2 ? l.limb[2].add(l.fight.way.multiply(0.5)) : l.loose.nearest;
-        double drawn = pull == null ? 0 : l.limb != null && l.hit > 0.2 ? l.hit : clamp((4.2 - pull.distanceTo(at.add(0, 1, 0))) / 2.6);
-        for (int n = 0; n < body.size(); n++) {
-            Hitbox.Box o = body.get(n);
-            boolean head = o.part() == net.pglol.kata.Fighting.Part.HEAD;
-            if (head) continue;
-            double arm = near(l, o);
-            int many = (int) (46 * (o.hx() + o.hz()) / 0.4 * o.hy() / 0.2);
-            for (int k = 0; k < Math.min(many, 90); k++) {
-                double y = 1.9 * (k + 0.5) / Math.min(many, 90) - 0.95, a = k * 2.399963;
-                Vec3d p = Aura.off(o, a, y, 0.005), out = p.subtract(o.c()).subtract(o.ay().multiply(y * o.hy())).normalize();
-                double toward = 0;
-                if (drawn > 0) {
-                    Vec3d to = pull.subtract(p).normalize();
-                    toward = drawn * Math.max(0, out.dotProduct(to));
-                    out = out.lerp(to, 0.55 * drawn * Math.max(0, out.dotProduct(to) + 0.25)).normalize();
-                }
-                // (a wave goes over it, from the chest out, whenever it lets go)
-                double far = p.subtract(at).distanceTo(heart), wave = Math.max(0, Math.sin(far * 5 - t * 3.2)), len = 0.045 + 0.05 * wave + 0.3 * toward * toward + 0.16 * felt + 0.1 * charge + 0.13 * l.swell + 0.22 * l.push + 0.2 * arm;
-                out = out.add(l.blow.multiply(0.5)).normalize();
-                spike(px, p.subtract(at), out, len * (0.75 + 0.5 * hash(id + n * 131L + k)) * (0.8 + 0.2 * tall) * big, (0.042 + 0.03 * Math.min(1, len * 3)) * big, c);
+    /** Its hand at `o`, going `d`, `size` across: shut (0), or open with the claws out (1). */
+    private static void hand(Pixels px, Vec3d o, Vec3d d, double size, double open, int c, boolean lit) {
+        double g = px.g;
+        Vec3d up = Math.abs(d.y) > 0.9 ? new Vec3d(0, 0, 1) : new Vec3d(0, 1, 0), r = d.crossProduct(up).normalize(), u = r.crossProduct(d).normalize();
+        int hot = hot(c), light = light(c), full = lit ? light(c) : BODY[c], dark = mix(BODY[c], 0x0B0710, 0.65f);
+        double h = size / 2, deep = MathHelper.lerp(open, 0.95, 0.45) * h, step = g * 0.8;
+        for (double x = -h; x <= h; x += step) for (double y = -h * 0.85; y <= h * 0.85; y += step) for (double z = -deep; z <= deep; z += step) {
+            boolean skin = Math.abs(x) > h - step || Math.abs(y) > h * 0.85 - step || Math.abs(z) > deep - step;
+            if (!skin || Math.abs(x) > h * 0.86 && Math.abs(y) > h * 0.7) continue;
+            // (four knuckles, and the dark between them)
+            double four = (x / h + 1) * 2, gap = Math.abs(four - Math.round(four));
+            boolean front = z > deep - step * 1.5 && open < 0.5;
+            Vec3d p = o.add(r.multiply(x)).add(u.multiply(y)).add(d.multiply(z));
+            if (p.y > AuraForms.low) px.put(p.x, p.y, p.z, front && gap < 0.13 && Math.abs(x) < h * 0.8 ? dark : front && y > h * 0.35 ? hot : y > h * 0.6 ? light : full);
+        }
+        if (open > 0.05) for (int f = 0; f < 5; f++) {
+            double side = f == 4 ? -1.1 : (f - 1.5) * 0.52, high = f == 4 ? -0.1 : 0.75;
+            Vec3d a = o.add(r.multiply(side * h)).add(u.multiply(high * h)), way = u.multiply(f == 4 ? 0.35 : 1).add(r.multiply(side * 0.4)).add(d.multiply(0.55)).normalize(), b = a.add(way.multiply(0.75 * h * open)), e = b.add(way.multiply(0.4).add(d.multiply(0.75)).normalize().multiply(0.7 * h * open));
+            for (double x = 0; x <= 1; x += step / h) {
+                Vec3d p = a.lerp(b, x), q = b.lerp(e, x);
+                if (p.y > AuraForms.low) px.ball(p.x, p.y, p.z, 0.2 * h, full);
+                if (q.y > AuraForms.low) px.ball(q.x, q.y, q.z, 0.17 * h * (1 - 0.8 * x), x > 0.5 ? 0xFFF8E6 : light);
             }
         }
-        // Someone close enough: one long one, out to within a hair of them, shivering, and it never quite gets there.
-        if (drawn > 0.35 && l.limb == null && l.loose.nearest != null) {
-            Vec3d to = l.loose.nearest.subtract(at), way = to.subtract(heart).normalize();
-            double gap = to.distanceTo(heart) - 0.34;
-            for (int k = 0; k < 5; k++) {
-                double w = k == 0 ? 0 : 0.09, a = k * 1.571;
-                Vec3d from = heart.add(way.multiply(0.24)).add(turned(way, a).multiply(w));
-                spike(px, from, way.add(turned(way, a + t).multiply(0.03 * Math.sin(t * 31 + k))).normalize(), (gap - 0.24) * (k == 0 ? 1 : 0.55) * ease((drawn - 0.35) / 0.4) * (0.97 + 0.03 * Math.sin(t * 27)), (k == 0 ? 0.11 : 0.08) * big, c);
+        // A ring on its wrist.
+        for (double w = 0; w < 6.283; w += step / (0.62 * h)) for (int k = 0; k < 2; k++) {
+            Vec3d p = o.add(d.multiply(-deep - k * g)).add(r.multiply(Math.cos(w) * 0.66 * h)).add(u.multiply(Math.sin(w) * 0.66 * h));
+            if (p.y > AuraForms.low) px.put(p.x, p.y, p.z, k == 0 ? 0xFFFFFF : hot);
+        }
+    }
+
+    /** Its hair: tongues of it standing up off the back of the mask. */
+    private static void mane(Pixels px, Vec3d o, Vec3d n, double wide, double t, int c, double wild) {
+        Vec3d r = new Vec3d(0, 1, 0).crossProduct(n).normalize();
+        int light = light(c), full = BODY[c], hot = hot(c);
+        for (int k = 0; k < 9; k++) {
+            double w = (k - 4) / 4.0, long_ = (0.55 + 0.3 * hash(k * 31L) + 0.5 * wild) * (1 - 0.35 * Math.abs(w)) * wide, step = px.g * 0.75;
+            for (double x = 0; x < long_; x += step) {
+                double u = x / long_, sway = 0.09 * wide * u * Math.sin(t * 6 - u * 5 + k * 1.3);
+                Vec3d p = o.add(r.multiply((0.4 * w + 0.22 * w * u) * wide + sway)).add(0, (0.2 - 0.25 * Math.abs(w) + 0.55 * u) * wide * 0.9, 0).subtract(n.multiply((0.1 + 0.75 * u) * wide));
+                if (p.y > AuraForms.low) px.ball(p.x, p.y, p.z, 0.1 * wide * Math.pow(1 - u, 0.8), u > 0.7 ? hot : u > 0.35 ? light : full);
             }
+        }
+    }
+
+    private static Vec3d level(Vec3d v, Vec3d or) {
+        Vec3d f = new Vec3d(v.x, 0, v.z);
+        return f.lengthSquared() < 1e-6 ? or : f.normalize();
+    }
+
+    static void oni(Pixels px, Lit l, List<Hitbox.Box> body, Vec3d at, Vec3d heart, int c, double t, double tall, double big, long id) {
+        l.kind = Spirit.ONI;
+        for (Hitbox.Box o : body) if (o.part() == net.pglol.kata.Fighting.Part.TORSO) {
+            l.face = level(o.az(), l.face);
+            break;
+        }
+        double charge = l.fight.charge, felt = Aura.felt(l, Spirit.ONI), b = l.burst, breath = Math.sin(t * 1.9), size = (0.4 + 0.1 * charge + 0.06 * l.swell) * (0.85 + 0.15 * tall) * big;
+        Vec3d f = l.face, r = f.crossProduct(new Vec3d(0, 1, 0)).normalize(), prey = l.loose.nearest == null ? null : l.loose.nearest.subtract(at);
+        double close = prey == null ? 0 : clamp((3.6 - prey.distanceTo(heart)) / 1.6);
+        if (b > 0.5) return; // (all of it's stood up: see expel)
+        double less = 1 - 2 * b;
+        // At a run it's thrown back off them, and it leans over the way they go.
+        Vec3d drag = l.heading.multiply(-l.run);
+        Vec3d root = heart.subtract(f.multiply(0.26 * big)), head = heart.add(f.multiply(-0.42 * big)).add(0, (1.02 + 0.03 * breath + 0.12 * felt) * big, 0).add(drag.multiply(0.55 * big));
+        for (int k = 0; k < 6; k++) { // (the back of its neck, up out of the chest)
+            double u = k / 6.0;
+            Vec3d p = root.lerp(head.subtract(f.multiply(0.18 * big)), u).subtract(f.multiply(0.16 * Math.sin(Math.PI * u) * big));
+            px.ball(p.x, p.y, p.z, (0.085 + 0.02 * Math.sin(t * 3 - k)) * less * big, k % 2 == 0 ? light(c) : BODY[c]);
+        }
+        Vec3d look = prey == null || close < 0.05 ? f : f.lerp(prey.add(0, 0.3, 0).subtract(head).normalize(), 0.8 * close).normalize();
+        if (l.run > 0.3) look = look.lerp(l.heading, 0.6 * l.run).normalize();
+        Vec3d top = new Vec3d(0, 1, 0).subtract(look.multiply(look.y)).normalize();
+        double wide = (0.82 + 0.14 * charge + 0.1 * l.swell) * less * big, jaw = clamp(0.12 + 0.08 * breath + 0.7 * l.hit + 0.5 * close + 0.4 * l.push);
+        mane(px, head, look, wide, t, c, 0.5 * charge + l.run);
+        Glyphs.mask(px, head, look, top, wide, jaw, Math.max(l.hit, charge), BODY[c], light(c), hot(c), AuraForms.low);
+        for (int s = -1; s <= 1; s += 2) {
+            // (s = 1: the right)
+            double sway = 0.05 * Math.sin(t * 1.9 + s), wideArm = 0.82 * big;
+            Vec3d from = heart.add(r.multiply(0.2 * s * big)).subtract(f.multiply(0.24 * big)).add(0, 0.1 * big, 0);
+            Vec3d fist = heart.add(r.multiply(s * wideArm)).add(f.multiply((0.3 + sway) * big)).add(0, (-0.12 + sway) * big, 0).add(drag.multiply(1.35 * big)), way = f;
+            double open = 0, grown = size;
+            boolean mine = l.end == net.pglol.kata.client.Ragdoll.RH || l.end == net.pglol.kata.client.Ragdoll.RF ? s == 1 : s == -1, lit = false;
+            if (prey != null && close > 0.05 && s == (prey.dotProduct(r) >= 0 ? 1 : -1)) {
+                // Someone's too near: one hand comes round open, to within a hair of them.
+                Vec3d to = prey.subtract(heart).normalize();
+                fist = fist.lerp(prey.subtract(to.multiply(0.62 * big)).add(0, 0.12 * Math.sin(t * 2), 0), 0.75 * close);
+                way = way.lerp(to, close).normalize();
+                open = close;
+            }
+            if (mine && l.limb != null && l.hit > 0.02) {
+                // They hit; so does it, with them, right over the top of it.
+                Vec3d end = l.limb[2].subtract(at), d = l.fight.way;
+                fist = fist.lerp(end.add(d.multiply(0.34 * big)), Math.min(1, l.hit * 1.2));
+                way = way.lerp(d, l.hit).normalize();
+                open *= 1 - l.hit;
+                grown = size * (1 + 0.75 * l.hit);
+                lit = l.hit > 0.4;
+            }
+            grown *= less;
+            Vec3d mid = from.lerp(fist, 0.45).add(r.multiply(s * 0.34 * big)).add(0, 0.16 * big, 0).subtract(f.multiply(0.1 * big));
+            bone(px, from, mid, 0.075 * big * less, 0.11 * big * less, c, t);
+            bone(px, mid, fist.subtract(way.multiply(grown * 0.45)), 0.11 * big * less, 0.085 * big * less, c, t + 1);
+            hand(px, fist, way, grown, open, c, lit);
+        }
+    }
+
+    /** A fist of its own, sent, with the dark streaming off the back of it. */
+    static void thrown(Pixels px, Vec3d o, Vec3d from, Vec3d d, double size, double q, int c) {
+        if (size < 0.12) return;
+        for (int n = 0; n < 10; n++) {
+            Vec3d side = turned(d, n * 0.628).multiply(0.46 * size), tail = o.add(side).subtract(d.multiply((0.5 + 0.9 * hash(n * 31L)) * Math.min(1.6, o.distanceTo(from))));
+            for (double u = 0; u < 1; u += 0.06) {
+                Vec3d p = o.add(side).lerp(tail, u);
+                if (p.y > AuraForms.low) px.ball(p.x, p.y, p.z, 0.1 * size * (1 - u), u < 0.25 ? hot(c) : u < 0.6 ? light(c) : BODY[c]);
+            }
+        }
+        hand(px, o, d, size, 0, c, q < 0.35);
+    }
+
+    /** All of it, stood up behind them: ribs, six arms, and the head of it over the lot. */
+    private static void risen(Pixels px, Lit l, long id, Vec3d h, int c, double v, double k, double big) {
+        Vec3d f = l.face, r = f.crossProduct(new Vec3d(0, 1, 0)).normalize(), up = new Vec3d(0, 1, 0);
+        double beat = v * 1.9, z = k * big;
+        Vec3d root = h.subtract(f.multiply(0.4 * big)), neck = root.add(0, 1.15 * z, 0), head = neck.add(0, 0.75 * z, 0).add(f.multiply(0.15 * z));
+        int light = light(c), full = BODY[c], dark = mix(BODY[c], 0x0B0710, 0.5f);
+        for (double y = -0.5; y < 1.25; y += px.g * 0.8) {
+            Vec3d p = root.add(0, y * z, 0);
+            if (p.y > AuraForms.low) px.ball(p.x, p.y, p.z, 0.11 * z, (int) (y * 9 + 20) % 2 == 0 ? light : dark);
+        }
+        for (int n = 0; n < 5; n++) for (int s = -1; s <= 1; s += 2) for (double w = 0; w < 2.5; w += px.g * 0.8 / (0.7 * z)) {
+            double wide = (0.92 - 0.13 * Math.abs(n - 3)) * z, y = (-0.15 + 0.27 * n) * z - 0.16 * w * z;
+            Vec3d p = root.add(r.multiply(s * Math.sin(w) * wide)).add(f.multiply((1 - Math.cos(w)) * 0.42 * z)).add(0, y, 0);
+            if (p.y > AuraForms.low) px.ball(p.x, p.y, p.z, 0.055 * z, w > 2.1 ? hot(c) : w > 1 ? light : full);
+        }
+        mane(px, head, f, 1.7 * z, v, c, 0.7);
+        Glyphs.mask(px, head, f, up, 1.75 * z, clamp(0.55 + 0.45 * Math.sin(v * 3.2)), 1, BODY[c], light, hot(c), AuraForms.low);
+        for (int n = 0; n < 3; n++) for (int s = -1; s <= 1; s += 2) {
+            // Three pair: over its head, out wide, and down in front, and they never stop.
+            double own = beat + n * 2.1 + (s > 0 ? 0 : 1.2), out = Math.max(0, Math.sin(own * 2)), a = 1.0 - 0.85 * n + 0.1 * Math.sin(own);
+            Vec3d from = neck.add(r.multiply(s * 0.42 * z)).add(0, (-0.05 - 0.28 * n) * z, 0);
+            Vec3d mid = from.add(r.multiply(s * (0.95 + 0.1 * n) * z)).add(0, (0.55 * a - 0.12) * z, 0).subtract(f.multiply(0.15 * z));
+            Vec3d fist = mid.add(r.multiply(s * (0.32 - 0.28 * out) * z)).add(0, (0.85 * a) * z, 0).add(f.multiply((0.35 + 1.0 * out) * z));
+            Vec3d d = f.multiply(0.5 + out).add(0, 0.6 * a * (1 - out), 0).normalize();
+            bone(px, from, mid, 0.17 * z, 0.21 * z, c, v);
+            bone(px, mid, fist, 0.21 * z, 0.14 * z, c, v + 1);
+            hand(px, fist, d, 0.66 * z, n == 1 ? 1 : 0, c, out > 0.6);
         }
     }
 
     // ---- the soul let out, and the burst
 
+    /** Which way whoever's letting it out is facing. */
+    static Vec3d arriveFace = new Vec3d(0, 0, 1);
+
     static void arrive(Pixels px, int style, Vec3d h, int c, double t, double big, long id) {
         double q = clamp(t / 0.9), go = 1 - Math.pow(1 - q, 3);
         switch (style) {
-            case Spirit.RESONANCE -> shell(px, h, (0.3 + 2.3 * go) * big, 0.3 * (1 - q), id, c, 0);
-            case Spirit.LODESTONE -> {
-                for (int k = 0; k < 60; k++) {
-                    Vec3d d = way(k, 60, 0);
-                    spike(px, h.add(d.multiply(0.2 * big)), d, (0.7 + 1.1 * hash(id + k)) * Math.sin(Math.PI * Math.pow(q, 0.55)) * big, 0.1 * big, c);
+            case Spirit.KOTODAMA -> {
+                // One word out of the chest, bigger and bigger; and it breaks, and it's all of them.
+                if (q < 0.55) word(px, Glyphs.SOUL, h.add(0, 0.2 * go, 0), new Vec3d(0, 0, 1), new Vec3d(0, 1, 0), (0.3 + 2 * go) * big, 0xFFFFFF, BODY[c], clamp((q - 0.3) / 0.25));
+                for (int k = 0; k < 6; k++) {
+                    double w = 6.2832 * k / 6 + 3 * (1 - go);
+                    Vec3d out = new Vec3d(Math.cos(w), 0, Math.sin(w));
+                    word(px, k * 5, h.add(out.multiply((0.2 + 1.9 * Math.sin(Math.PI * Math.pow(q, 0.7))) * big)), out, new Vec3d(0, 1, 0), 1.05 * go * big, hot(c), BODY[c], clamp((q - 0.75) / 0.25));
+                }
+            }
+            case Spirit.ONI -> {
+                // The mask comes up through their back, roaring, and two hands open either side of it.
+                Vec3d r = arriveFace.crossProduct(new Vec3d(0, 1, 0)).normalize(), o = h.subtract(arriveFace.multiply(0.5 * big)).add(0, 1.3 * go * big, 0);
+                double z = Math.sin(Math.PI * Math.pow(q, 0.6)) * big;
+                if (z > 0.1) {
+                    mane(px, o, arriveFace, 1.6 * z, t, c, 1);
+                    Glyphs.mask(px, o, arriveFace, new Vec3d(0, 1, 0), 1.7 * z, clamp(q * 3), 1, BODY[c], light(c), hot(c), AuraForms.low);
+                    for (int s = -1; s <= 1; s += 2) hand(px, o.add(r.multiply(s * 1.5 * z)).add(0, -0.5 * z, 0).add(arriveFace.multiply(0.4 * z)), arriveFace, 0.6 * z, 1, c, true);
                 }
             }
             default -> {
@@ -259,39 +408,22 @@ final class AuraKin {
         return new Vec3d(Math.cos(a) * w, up, Math.sin(a) * w);
     }
 
-    /** A bubble of sound going out, with its figure standing on it in grains. */
-    private static void shell(Pixels px, Vec3d h, double r, double line, long n, int c, double turn) {
-        int many = (int) Math.min(5200, 14 * r * r / (px.g * px.g) / 3);
-        for (int k = 0; k < many; k++) {
-            double up = 0.97 - 1.7 * (k + 0.5) / many, w = Math.sqrt(1 - up * up), a = k * 2.399963, f = Math.abs(figure((a % 6.2832) / 3.1416 + turn, up * 1.3, n, 1));
-            if (f > line) continue;
-            double y = h.y + up * r;
-            if (y > 0.03) px.put(h.x + Math.cos(a) * w * r, y, h.z + Math.sin(a) * w * r, f < line * 0.4 ? hot(c) : f < line * 0.75 ? light(c) : BODY[c]);
-        }
-    }
-
     static void expel(Pixels px, Lit l, int style, long id, Vec3d h, int c, double v, double k, double big, boolean floor) {
         switch (style) {
-            case Spirit.RESONANCE -> {
-                // Struck like a bell, over and over: each note goes out as a bubble with its figure on it, and the whole floor shows it.
-                for (int n = 0; n < 2; n++) {
-                    double life = v / 0.84 + n / 2.0, q = life - Math.floor(life);
-                    shell(px, h, (0.35 + 2.9 * k * (1 - Math.pow(1 - q, 1.7))) * big, 0.2 * (1 - q) * Math.min(1, k), id + n * 31L + (long) life * 7919L, c, v * 0.2);
+            case Spirit.KOTODAMA -> {
+                // The seal opens under them, writing goes up all round, and over it all the word of the moment, as tall as they are.
+                seal(px, 3.3 * Math.min(1.25, k) * big, v * 0.55, c, clamp(v / 0.45), id);
+                Vec3d up = new Vec3d(0, 1, 0);
+                for (int n = 0; n < 16; n++) {
+                    double u = (v * 0.42 + n / 16.0) % 1, w = n * 2.399963 + v * 1.6, r = (1.5 + 0.9 * u) * big;
+                    Vec3d out = new Vec3d(Math.cos(w), 0, Math.sin(w)), o = out.multiply(r).add(0, (0.4 + 2.5 * u * k) * big, 0);
+                    Glyphs.slip(px, n * 5, o, eye.subtract(o).dotProduct(out) < 0 ? out.multiply(-1) : out, up, 1.3 * big * Math.min(1, Math.min(u * 7, (1 - u) * 5)), 0.2 * Math.sin(v * 9 + n), n % 4 == 0 ? 0xFFFFFF : mix(EDGE[c], 0xFFF6E2, 0.6f), 0x140E1E, BODY[c], AuraForms.low);
                 }
-                if (floor) plate(px, l, 3.3 * k * big, 0.3, c, v, 0.7);
+                double beat = v / 0.7, in = beat - Math.floor(beat);
+                Vec3d o = new Vec3d(0, 3.5 * big, 0), n = eye.subtract(o).multiply(1, 0, 1).normalize();
+                word(px, Glyphs.bold(id + (long) beat), o, n, up, (1.7 + 0.5 * Math.exp(-in * 9)) * Math.min(1.2, k) * big, 0xFFFFFF, mix(BODY[c], 0x0C0814, 0.35f), clamp((in - 0.8) / 0.2));
             }
-            case Spirit.LODESTONE -> {
-                // It stands up off them every way at once, higher and lower and higher, and up out of the floor in rings.
-                for (int n = 0; n < 72; n++) {
-                    Vec3d d = way(n, 72, 0);
-                    double beat = 0.5 + 0.5 * Math.sin(v * 9 + 6.28 * hash(id + n)), len = (0.7 + 1.9 * hash(id + n * 3L)) * (0.55 + 0.45 * beat) * k * big;
-                    spike(px, h.add(d.multiply(0.25 * big)), d, len, 0.13 * big, c);
-                }
-                if (floor) for (int ring = 0; ring < 4; ring++) for (int n = 0; n < 12 + ring * 6; n++) {
-                    double a = Math.PI * 2 * (n + 0.5 * (ring % 2)) / (12 + ring * 6), r = (0.75 + 0.62 * ring) * k * big, up = Math.max(0, Math.sin(v * 8 - ring * 1.3)) * (0.85 - 0.15 * ring) * (0.6 + 0.6 * hash(id + n * 7L + ring)) * k * big;
-                    spike(px, new Vec3d(Math.cos(a) * r, 0.02, Math.sin(a) * r), new Vec3d(0.35 * Math.cos(a), 1, 0.35 * Math.sin(a)).normalize(), up, 0.1 * big, c);
-                }
-            }
+            case Spirit.ONI -> risen(px, l, id, h, c, v, Math.min(1.35, k), big);
             default -> { } // (Murmur: it's all the one flock, see murmur)
         }
     }

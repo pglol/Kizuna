@@ -149,7 +149,7 @@ final class AuraReach {
         }
         if (style == Spirit.SHROUD && out && l.floor) for (LivingEntity x : o.near) splash(px, x, l, at, o.base, c, big, now, td);
         if (style == Spirit.INFINITY && out) for (LivingEntity x : o.near) press(px, x, l, o, at, heart, c, dt, now, td);
-        if (style == Spirit.RESONANCE && out) for (LivingEntity x : o.near) ringing(px, x, l, at, o.base, c, big, now, td);
+        if (style == Spirit.KOTODAMA && out) for (LivingEntity x : o.near) ringing(px, x, l, at, o.base, c, big, now, td);
         o.nearest = null;
         for (LivingEntity x : o.near) {
             Vec3d mid = x.getLerpedPos(td).add(0, x.getHeight() * 0.62, 0);
@@ -480,24 +480,12 @@ final class AuraReach {
         }
     }
 
-    /** Resonance: each note goes out from them; and as it gets to somebody it rings in them too, the side of them it came to: the same figure, a moment, in grains. */
+    /** Kotodama: when it lets go of some, or a heavy's sent, whoever's near is marked: a word, burnt in on the side toward them, for a moment. */
     private static void ringing(Pixels px, LivingEntity x, Lit l, Vec3d at, Vec3d base, int c, double big, long now, float td) {
         double off = x.getLerpedPos(td).distanceTo(at), s = (now - (l.burst > 0.3 ? l.noteAt : Math.max(l.kickAt, l.fight.sentAt))) / 1e9 - Math.max(0, off - 0.6) / 7;
-        if (s < 0 || s > 0.6 || off > 4) return;
-        double q = s / 0.6, g = px.g;
-        int hot = mix(EDGE[c], 0xFFFFFF, 0.55f), light = mix(BODY[c], EDGE[c], 0.6f);
-        for (Hitbox.Box b : Hitbox.of(x, td)) {
-            int as = (int) (4 * (b.hx() + b.hz()) / g), vs = (int) (2 * b.hy() / g);
-            for (int i = 0; i < as; i++) for (int j = 0; j <= vs; j++) {
-                double a = Math.PI * 2 * i / as, y = 2.0 * j / Math.max(1, vs) - 1;
-                Vec3d p = Aura.off(b, a, y, 0.02);
-                if (p.subtract(b.c()).subtract(b.ay().multiply(y * b.hy())).dotProduct(at.subtract(p)) < 0) continue;
-                double wave = Math.abs(Math.cos(p.distanceTo(at.add(0, 1.2 * big, 0)) * 26 - s * 30));
-                if (wave > 0.42 * (1 - q)) continue;
-                Vec3d w = p.add(p.subtract(b.c()).normalize().multiply(0.1 * hash(i * 31L + j) * Math.sin(Math.PI * q))).subtract(base);
-                px.put(w.x, w.y, w.z, wave < 0.14 ? hot : light);
-            }
-        }
+        if (s < 0 || s > 0.7 || off > 4 || off < 0.2) return;
+        Vec3d mid = x.getLerpedPos(td).add(0, x.getHeight() * 0.66, 0), n = at.subtract(x.getLerpedPos(td)).multiply(1, 0, 1).normalize();
+        net.pglol.kata.client.Glyphs.word(px, x.getId() + (int) l.note, mid.add(n.multiply(0.34)).subtract(base), n, new Vec3d(0, 1, 0), 0.75 * (1 + 0.8 * Math.exp(-s * 16)), s < 0.15 ? 0xFFFFFF : mix(EDGE[c], 0xFFFFFF, 0.55f), BODY[c], clamp((s - 0.4) / 0.3), -99);
     }
 
     /** How long it keeps hold (s), and when in that it closes on them. */

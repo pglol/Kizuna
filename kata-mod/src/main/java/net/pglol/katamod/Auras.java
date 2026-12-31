@@ -47,7 +47,7 @@ import java.util.UUID;
 public final class Auras {
     private Auras() {}
 
-    private static final String[] STYLES = {"blaze", "shroud", "night", "cinder", "storm", "void", "infinity", "dragon", "bloom", "resonance", "murmur", "lodestone"};
+    private static final String[] STYLES = {"blaze", "shroud", "night", "cinder", "storm", "void", "infinity", "dragon", "bloom", "kotodama", "murmur", "oni"};
     private static final int ALL = (1 << STYLES.length) - 1;
 
     /** To a player: the styles they've been given, a bit each. */
@@ -256,6 +256,11 @@ public final class Auras {
         return s.getSavePath(WorldSavePath.ROOT).resolve("kata_auras.json");
     }
 
+    /** What it's called now: two of them were something else to begin with. */
+    private static String now(String style) {
+        return style.equals("resonance") ? "kotodama" : style.equals("lodestone") ? "oni" : style;
+    }
+
     private static void load(MinecraftServer s) {
         GIVEN.clear();
         OUT.clear();
@@ -263,7 +268,7 @@ public final class Auras {
             if (!Files.exists(file(s))) return;
             for (var en : JsonParser.parseString(Files.readString(file(s))).getAsJsonObject().entrySet()) {
                 int bits = 0;
-                for (var v : en.getValue().getAsJsonArray()) for (int i = 0; i < STYLES.length; i++) if (STYLES[i].equals(v.getAsString())) bits |= 1 << i;
+                for (var v : en.getValue().getAsJsonArray()) for (int i = 0; i < STYLES.length; i++) if (STYLES[i].equals(now(v.getAsString()))) bits |= 1 << i;
                 GIVEN.put(UUID.fromString(en.getKey()), bits);
             }
         } catch (Exception e) {
