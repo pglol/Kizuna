@@ -55,6 +55,8 @@ final class CityDoorView implements BlockEntityRenderer<CityDoor.Leaf> {
             e.to = to;
             e.since = now;
         }
+        // Tried and won't open: knocked to and fro in its frame, hard, then settling.
+        float t = (float) (now - e.shook), shake = t < 0 || t > 12 ? 0 : (float) (Math.sin(t * 2.7) * Math.exp(-t * .32) * Math.min(1, t * 2));
         var mc = MinecraftClient.getInstance();
         var model = mc.getBakedModelManager().getModel(leaf(Registries.BLOCK.getId(door).getPath()));
         if (model == null) return;
@@ -69,7 +71,7 @@ final class CityDoorView implements BlockEntityRenderer<CityDoor.Leaf> {
             case "swing" -> { // about its hung edge, inward
                 float x = side < 0 ? .02f : .98f, z = .8125f;
                 m.translate(x, 0, z);
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * 98 * open));
+                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side * (98 * open + 2.4f * Math.abs(shake))));
                 m.translate(-x, 0, -z);
                 draw.render(m.peek(), to2, s, model, 1, 1, 1, light, overlay);
             }
@@ -79,7 +81,7 @@ final class CityDoorView implements BlockEntityRenderer<CityDoor.Leaf> {
                     float d = i * .25f + open * 2.95f, over = Math.max(0, d - top), a = Math.min(1, over / bend) * (float) Math.PI / 2;
                     float y = d < top ? d : top + r * (float) Math.sin(a), back = d < top ? 0 : r * (1 - (float) Math.cos(a)) + Math.max(0, over - bend);
                     m.push();
-                    m.translate(0, y, z + back);
+                    m.translate(0, y, z + back + shake * .03f * (float) Math.sin(i * 1.9 + t * 1.3)); // (each slat its own way)
                     m.multiply(RotationAxis.POSITIVE_X.rotation(a));
                     m.translate(0, 0, -z);
                     draw.render(m.peek(), to2, s, model, 1, 1, 1, light, overlay);
@@ -94,7 +96,7 @@ final class CityDoorView implements BlockEntityRenderer<CityDoor.Leaf> {
                     int at = l * 2 + h;
                     boolean left = at < all;
                     m.push();
-                    m.translate(h * .5f + (left ? -1 : 1) * open * all / 2f, 0, 0);
+                    m.translate(h * .5f + (left ? -1 : 1) * (open * all / 2f + .035f * Math.abs(shake)), 0, 0);
                     draw.render(m.peek(), to2, s, model, 1, 1, 1, light, overlay);
                     if (stile != null && (at == 0 || at == all)) draw.render(m.peek(), to2, s, stile, 1, 1, 1, light, overlay);
                     m.translate(.5f - 1.4f / 16, 0, 0);
@@ -104,7 +106,7 @@ final class CityDoorView implements BlockEntityRenderer<CityDoor.Leaf> {
             }
             default -> { // along behind the one beside it, and on into the wall
                 int n = door.beside(e.getWorld(), e.getPos(), s);
-                m.translate(side * open * (n + .94f), 0, .002f * n);
+                m.translate(side * (open * (n + .94f) + .045f * Math.abs(shake)), 0, .002f * n + .008f * shake);
                 draw.render(m.peek(), to2, s, model, 1, 1, 1, light, overlay);
             }
         }

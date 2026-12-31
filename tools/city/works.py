@@ -50,8 +50,8 @@ def works():
     for x in (34, 40, 46): p.set(x, 3, 28, 'strip_light'); p.set(x, 7, 29, 'strip_light')
     for x in range(a, b + 1): p.set(x, 9, c, 'parapet', 'south'); p.set(x, 9, d, 'parapet')
     for z in range(c + 1, d): p.set(a, 9, z, 'parapet', 'east'); p.set(b, 9, z, 'parapet', 'west')
-    for i in range(8): z = 35 - i; p.set(31, 1 + i, z, 'grate_step', 'north'); [p.set(31, k, z, 'timber_steel') for k in range(1, 1 + i) if i in (4, 7)]
-    p.set(31, 8, 27, 'grate'); p.set(a, 9, 27, None); p.set(40, 9, 30, 'tank'); p.set(43, 9, 26, 'vent'); p.set(45, 9, 26, 'unit')
+    for i in range(8): z = 35 - i; p.set(30, 1 + i, z, 'grate_step_l', 'north'); p.set(31, 1 + i, z, 'grate_step_r', 'north'); [p.set(30, k, z, 'timber_steel') for k in range(1, 1 + i) if i in (4, 7)]
+    p.set(31, 8, 27, 'grate'); p.set(30, 8, 27, 'grate'); p.set(a, 9, 27, None); p.set(40, 9, 30, 'tank'); p.set(43, 9, 26, 'vent'); p.set(45, 9, 26, 'unit')
     # between them, a pipe bridge you can run along: from the store's roof over to the shop's
     p.box(23, 8, 29, 30, 8, 29, 'grate'); [p.set(x, 7, 29, 'pipe') for x in range(23, 32)]; p.box(26, 1, 29, 26, 7, 29, 'girder')
     for x in range(23, 31): p.set(x, 9, 30, 'rail_steel', 'north'); p.set(x, 8, 30, 'grate')
@@ -65,8 +65,8 @@ def works():
     p.box(3, 5, 7, 3, 5, 7, 'pipe', 'east'); [p.set(6, y, 4, 'drain', 'east') for y in range(1, 6)]
     for z in (3, 17): [p.box(x, 1, z, x, 9, z, 'girder') for x in (34, 46)]; p.box(34, 10, z, 46, 10, z, 'girder')
     for x in (34, 46): p.box(x, 10, 3, x, 10, 17, 'girder')
-    for x, z in ((36, 3), (40, 3), (44, 3), (36, 17), (40, 17), (44, 17), (34, 7), (34, 13), (46, 7), (46, 13), (37, 9), (43, 10)): p.set(x, 9, z, 'pendant')
-    p.box(34, 10, 9, 46, 10, 10, 'hazard'); p.box(40, 7, 9, 40, 9, 9, 'chain_hoist'); p.set(40, 6, 9, 'hook')
+    for x, z in ((36, 3), (40, 3), (44, 3), (36, 17), (40, 17), (44, 17), (34, 7), (34, 13), (46, 7), (46, 13), (37, 10), (43, 10)): p.set(x, 9, z, 'pendant')
+    p.box(34, 10, 9, 46, 10, 10, 'hazard'); [(p.box(x, 5, 9, x, 9, 9, 'chain_hoist', 'y'), p.set(x, 4, 9, 'hook', 'y')) for x in (35, 40, 45)] # (three hoists on the one beam: from hook to hook across the yard)
     for y, x0 in ((1, 36), (2, 37)): [p.box(x, y, 6, x, y, 9, 'metal_blue') for x in range(x0, x0 + 3)]
     for k, (x, z) in enumerate(((8, 2), (9, 2), (9, 3), (12, 3), (13, 3), (24, 34), (25, 35), (50, 20), (49, 19), (28, 24))): p.set(x, 1, z, ('drum', 'drum', 'pallet_load', 'pallet', 'crate_stack')[k % 5], ('north', 'east')[k % 2])
     for x, z in ((14, 8), (18, 10), (31, 12)): p.set(x, 1, z, 'cone')

@@ -41,9 +41,9 @@ flat2 floor 29 9 6 south 0.16 30 9 6
 flat2 floor 29 9 8 north 0.16 28 9 8
 flat3 floor 29 13 6 south 0.16 30 13 6
 flat3 floor 29 13 8 north 0.16 30 13 8
-flat2 seat 30 9 0 north 0.52 30 9 -1
 flat1 bed 31 5 5 north 0.15 31 5 4
 flat1 bed 31 5 7 north 0.15 31 5 6
+flat2 seat 31 9 0 north 0.52 31 9 -1
 flat2 bed 31 9 5 north 0.15 31 9 4
 flat2 bed 31 9 7 north 0.15 31 9 6
 flat3 bed 31 13 5 north 0.15 31 13 4

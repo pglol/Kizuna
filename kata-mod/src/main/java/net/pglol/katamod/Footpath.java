@@ -174,7 +174,7 @@ final class Footpath {
         if (!w.isChunkLoaded(x >> 4, z >> 4)) s = SOLID;
         else {
             var state = w.getBlockState(p);
-            if (state.isAir() || state.getBlock() instanceof CityDoor || state.getBlock() instanceof CityDoor.Upper) s = NOTHING;
+            if (state.isAir() || state.getBlock() instanceof CityDoor && !state.get(CityDoor.LOCKED) || state.getBlock() instanceof CityDoor.Upper) s = NOTHING;
             else {
                 var shape = state.getCollisionShape(w, p);
                 if (shape.isEmpty()) s = NOTHING;

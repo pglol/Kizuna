@@ -178,7 +178,7 @@ public final class CityPlan {
         return new BlockPos(o.x + x, o.y + Integer.parseInt(a[i + 1]), o.z + z);
     }
 
-    /** `name`, or `name[facing/part]`: part is top or bottom of a slab or stairs, left or right of a door. */
+    /** `name`, or `name[facing/part]`: part is top or bottom of a slab or stairs, left or right of a door (and _locked). */
     private static BlockState state(String key) {
         int b = key.indexOf('[');
         String name = b < 0 ? key : key.substring(0, b);
@@ -196,6 +196,6 @@ public final class CityPlan {
         if (in.length < 2) return s;
         if (s.contains(Properties.SLAB_TYPE)) return s.with(Properties.SLAB_TYPE, in[1].equals("top") ? SlabType.TOP : SlabType.BOTTOM);
         if (s.contains(Properties.BLOCK_HALF)) return s.with(Properties.BLOCK_HALF, in[1].equals("top") ? BlockHalf.TOP : BlockHalf.BOTTOM);
-        return s.contains(CityDoor.SIDE) ? s.with(CityDoor.SIDE, in[1].equals("right") ? DoorHinge.RIGHT : DoorHinge.LEFT) : s;
+        return s.contains(CityDoor.SIDE) ? s.with(CityDoor.SIDE, in[1].startsWith("right") ? DoorHinge.RIGHT : DoorHinge.LEFT).with(CityDoor.LOCKED, in[1].endsWith("_locked")) : s;
     }
 }

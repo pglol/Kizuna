@@ -93,6 +93,13 @@ public final class CityKit {
         }
     }
 
+    /** A pipe or a post: gone up hand over hand. */
+    static final class Held extends Thing implements net.pglol.kata.api.Upright {
+        Held(Settings s, double[] b) {
+            super(s, b, false);
+        }
+    }
+
     /** A stiff bar: a handrail, a scaffold tube, a laundry pole. */
     static final class Bar extends net.minecraft.block.RodBlock {
         Bar(Settings s) {
@@ -165,6 +172,7 @@ public final class CityKit {
                 case "clear" -> new TransparentBlock(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
                 case "line" -> new net.minecraft.block.ChainBlock(s.nonOpaque().sounds(BlockSoundGroup.CHAIN));
                 case "bar" -> new Bar(s.nonOpaque().sounds(BlockSoundGroup.METAL));
+                case "hold" -> new Held(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a));
                 case "prop", "walk" -> name.startsWith("play_") ? new Play(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), name) : new Thing(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk"));
                 default -> new Block(s);
             };

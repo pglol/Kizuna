@@ -3,6 +3,7 @@ package net.pglol.kata.client;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.pglol.kata.api.Upright;
 import net.minecraft.block.ChainBlock;
 import net.minecraft.block.FenceBlock;
 import net.minecraft.block.RodBlock;
@@ -165,7 +166,43 @@ public final class Rigging {
 
     /** Something to hold: a chain, iron bars, a fence, a rod. */
     static boolean grip(BlockState s) {
-        return s.getBlock() instanceof ChainBlock || s.isOf(Blocks.IRON_BARS) || s.getBlock() instanceof FenceBlock || s.getBlock() instanceof RodBlock;
+        return s.getBlock() instanceof ChainBlock || s.isOf(Blocks.IRON_BARS) || s.getBlock() instanceof FenceBlock || s.getBlock() instanceof RodBlock || s.getBlock() instanceof Upright;
+    }
+
+    /** One thing to go round (a chain, a rod, a pipe), not a wall of bars to go across. */
+    private static boolean single(BlockState s) {
+        return s.getBlock() instanceof ChainBlock || s.getBlock() instanceof RodBlock || s.getBlock() instanceof Upright;
+    }
+
+    /** Where in its block it's held: the middle, but for a pipe or a post, where its shape is. */
+    private static double cx(World w, BlockPos b) {
+        return b.getX() + middle(w, b, Direction.Axis.X);
+    }
+
+    private static double cz(World w, BlockPos b) {
+        return b.getZ() + middle(w, b, Direction.Axis.Z);
+    }
+
+    private static double middle(World w, BlockPos b, Direction.Axis a) {
+        BlockState s = Span.state(w, b);
+        if (!(s.getBlock() instanceof Upright)) return 0.5;
+        var shape = s.getOutlineShape(w, b);
+        return shape.isEmpty() ? 0.5 : (shape.getMin(a) + shape.getMax(a)) / 2;
+    }
+
+    /** How far the body's held off it: half its own width and half the thickness of what it climbs, and a hair. */
+    private static double off(World w, BlockPos b) {
+        BlockState s = Span.state(w, b);
+        if (!(s.getBlock() instanceof Upright)) return CHAIN_R;
+        var shape = s.getOutlineShape(w, b);
+        if (shape.isEmpty()) return CHAIN_R;
+        double thick = Math.min(shape.getMax(Direction.Axis.X) - shape.getMin(Direction.Axis.X), shape.getMax(Direction.Axis.Z) - shape.getMin(Direction.Axis.Z));
+        return Math.max(CHAIN_R, 0.32 + thick / 2);
+    }
+
+    /** Going for it: facing it, and pressing on. */
+    private static boolean wanted(PlayerEntity p, World w, BlockPos b) {
+        return facing(p, cx(w, b), cz(w, b)) && (!(p instanceof ClientPlayerEntity me) || me.input.movementForward > 0.1f);
     }
 
     /** Which way it runs: an upright one is Y. */
@@ -211,7 +248,8 @@ public final class Rigging {
             for (int dz = -1; dz <= 1; dz++)
                 for (int dy = 0; dy <= 2; dy++) {
                     m.set(p.getX() + dx * 0.6, p.getY() + dy, p.getZ() + dz * 0.6);
-                    if (grip(Span.state(w, m))) return true;
+                    BlockState s = Span.state(w, m);
+                    if (grip(s) && (!(s.getBlock() instanceof Upright) || wanted(p, w, m))) return true;
                 }
         return false;
     }
@@ -302,8 +340,9 @@ public final class Rigging {
                     BlockState s = Span.state(w, m);
                     if (!grip(s)) continue;
                     Direction.Axis a = axisOf(s);
-                    double cx = m.getX() + 0.5, cz = m.getZ() + 0.5;
+                    double cx = cx(w, m), cz = cz(w, m);
                     if (a == Direction.Axis.Y) {
+                        if (s.getBlock() instanceof Upright && !wanted(p, w, m)) continue;
                         // A column: within arm's reach of your chest (or a jump at it from the ground).
                         double hy = m.getY() + 0.5 - pos.y;
                         double d = Math.hypot(cx - pos.x, cz - pos.z);
@@ -384,7 +423,7 @@ public final class Rigging {
         if (bestMode == Mode.HANG) {
             Direction.Axis a = axisOf(Span.state(w, best));
             double ly0 = best.getY() + 0.5;
-            Vec3d piv0 = new Vec3d(best.getX() + 0.5, ly0, best.getZ() + 0.5);
+            Vec3d piv0 = new Vec3d(cx(w, best), ly0, cz(w, best));
             piv0 = piv0.add(unit(a).multiply(coord(pos, a) - coord(piv0, a)));
             Vec3d d0 = pos.subtract(piv0), n0 = perp(a);
             double th0 = MathHelper.clamp(Math.atan2(d0.dotProduct(n0), Math.max(0.3, -d0.y)), -0.45, 0.45), far0 = HANG_R;
@@ -401,7 +440,7 @@ public final class Rigging {
             }
             start(p, Mode.HANG, best, a);
             lineY = ly0;
-            Vec3d piv = new Vec3d(best.getX() + 0.5, lineY, best.getZ() + 0.5);
+            Vec3d piv = new Vec3d(cx(w, best), lineY, cz(w, best));
             Vec3d d = pos.subtract(piv), n = perp(a);
             // Caught: drawn in under it (however far out the hands found it), the speed going into a swing
             // that's lively but not wild.
@@ -436,8 +475,8 @@ public final class Rigging {
         // A column.
         start(p, Mode.CLIMB, best, Direction.Axis.Y);
         BlockState s = Span.state(w, best);
-        lattice = !(s.getBlock() instanceof ChainBlock) && !(s.getBlock() instanceof RodBlock);
-        Vec3d out = new Vec3d(pos.x - (best.getX() + 0.5), 0, pos.z - (best.getZ() + 0.5));
+        lattice = !single(s);
+        Vec3d out = new Vec3d(pos.x - (cx(w, best)), 0, pos.z - (cz(w, best)));
         if (out.lengthSquared() < 1e-4) out = Vec3d.fromPolar(0, p.getYaw()).multiply(-1);
         out = out.normalize();
         if (lattice) {
@@ -455,6 +494,9 @@ public final class Rigging {
             else d = Direction.getFacing(out.x, 0, out.z);
             out = new Vec3d(d.getOffsetX(), 0, d.getOffsetZ());
         }
+        // A pipe against a wall, come at from along the wall: there's room for the body only out in front of it.
+        if (s.getBlock() instanceof Upright && s.contains(Properties.HORIZONTAL_FACING) && !clear(w, p, new Vec3d(cx(w, best), pos.y, cz(w, best)).add(out.multiply(off(w, best)))))
+            out = Vec3d.of(s.get(Properties.HORIZONTAL_FACING).getVector());
         side = out;
         prevSide = out;
         // Caught at speed (a chain, not a wall of bars): one hand takes it and the body swings on round it
@@ -623,7 +665,8 @@ public final class Rigging {
             for (int dz = -3; dz <= 3; dz++)
                 for (int dy = -2; dy <= 3; dy++) {
                     m.set(MathHelper.floor(p.getX()) + dx, MathHelper.floor(p.getY()) + dy, MathHelper.floor(p.getZ()) + dz);
-                    if (grip(Span.state(w, m))) return true;
+                    BlockState s = Span.state(w, m);
+                    if (grip(s) && (!(s.getBlock() instanceof Upright) || wanted(p, w, m))) return true;
                 }
         return false;
     }
@@ -739,7 +782,7 @@ public final class Rigging {
             case CLIMB -> {
                 Swing.letGo(p, true);
                 mode = Mode.NONE;
-                BlockPos b = BlockPos.ofFloored(at.getX() + 0.5, p.getY() + 1.5, at.getZ() + 0.5);
+                BlockPos b = BlockPos.ofFloored(cx(w, at), p.getY() + 1.5, cz(w, at));
                 if (!column(w, b)) {
                     leave(p, Vec3d.ZERO);
                     return true;
@@ -828,7 +871,7 @@ public final class Rigging {
             }
             double turn = orbitW;
             Vec3d next = new Vec3d(side.x * Math.cos(turn) - side.z * Math.sin(turn), 0, side.x * Math.sin(turn) + side.z * Math.cos(turn)).normalize();
-            Vec3d spot = new Vec3d(at.getX() + 0.5, p.getY(), at.getZ() + 0.5).add(next.multiply(CHAIN_R));
+            Vec3d spot = new Vec3d(cx(w, at), p.getY(), cz(w, at)).add(next.multiply(off(w, at)));
             if (clear(w, p, spot)) {
                 prevSide = side;
                 side = next;
@@ -858,7 +901,7 @@ public final class Rigging {
             // you press (a little out from it as well, clear of it); no key, straight back off it.
             Vec3d dir = wantDir(p);
             boolean into = dir.dotProduct(side) < -0.5;
-            if (into && fwd > 0.1 && column(w, BlockPos.ofFloored(at.getX() + 0.5, p.getY() + 2.0 + LEAP_UP, at.getZ() + 0.5))) {
+            if (into && fwd > 0.1 && column(w, BlockPos.ofFloored(cx(w, at), p.getY() + 2.0 + LEAP_UP, cz(w, at)))) {
                 startHop(p, 1, true);
                 hopDist = LEAP_UP;
                 reachTo = Math.max(gripR, gripL) + LEAP_UP;
@@ -877,8 +920,8 @@ public final class Rigging {
         // hold and the hands follow. Crouch slides.
         double feet = p.getY();
         boolean quickHop = Move.sprintHeld(mc) && !Move.winded();
-        boolean above = column(w, BlockPos.ofFloored(at.getX() + 0.5, feet + 2.0 + HOP, at.getZ() + 0.5));
-        boolean held = column(w, BlockPos.ofFloored(at.getX() + 0.5, feet + 1.4, at.getZ() + 0.5)) || column(w, BlockPos.ofFloored(at.getX() + 0.5, feet + 0.6, at.getZ() + 0.5));
+        boolean above = column(w, BlockPos.ofFloored(cx(w, at), feet + 2.0 + HOP, cz(w, at)));
+        boolean held = column(w, BlockPos.ofFloored(cx(w, at), feet + 1.4, cz(w, at))) || column(w, BlockPos.ofFloored(cx(w, at), feet + 0.6, cz(w, at)));
         double dy = 0;
         if (hopT < 0) {
             if (sneak) {
@@ -958,7 +1001,7 @@ public final class Rigging {
             Vec3d back = rightV.multiply(sd).add(look.multiply(0.35)).normalize();
             double ang = Math.atan2(side.x * back.z - side.z * back.x, side.dotProduct(back)), turn = MathHelper.clamp(ang, -0.6, 0.6);
             Vec3d next = new Vec3d(side.x * Math.cos(turn) - side.z * Math.sin(turn), 0, side.x * Math.sin(turn) + side.z * Math.cos(turn)).normalize();
-            if (clear(w, p, new Vec3d(at.getX() + 0.5, feet, at.getZ() + 0.5).add(next.multiply(CHAIN_R)))) side = next;
+            if (clear(w, p, new Vec3d(cx(w, at), feet, cz(w, at)).add(next.multiply(off(w, at))))) side = next;
         }
         // Round a chain, along a lattice.
         int step = turning ? 0 : sw > 0.1f ? 1 : sw < -0.1f ? -1 : 0;
@@ -966,7 +1009,7 @@ public final class Rigging {
             Vec3d right = new Vec3d(side.z, 0, -side.x); // to your right, facing it
             if (lattice) {
                 BlockPos next = at.offset(Direction.getFacing(-right.x * step, 0, -right.z * step));
-                Vec3d mine = new Vec3d(p.getX() - (at.getX() + 0.5), 0, p.getZ() - (at.getZ() + 0.5));
+                Vec3d mine = new Vec3d(p.getX() - (cx(w, at)), 0, p.getZ() - (cz(w, at)));
                 double lateral = mine.dotProduct(right.multiply(-step));
                 // Across the face: moving freely over it, on to the next post or bar as you pass it.
                 boolean more = column(w, next.withY(MathHelper.floor(feet + 1.4))) || column(w, next.withY(MathHelper.floor(feet + 0.6)));
@@ -978,7 +1021,7 @@ public final class Rigging {
                     Vec3d moveDir = right.multiply(-step);
                     BlockPos inward = at.offset(Direction.getFacing(-side.x, 0, -side.z));
                     boolean turns = column(w, inward.withY(MathHelper.floor(feet + 1.4))) || column(w, inward.withY(MathHelper.floor(feet + 0.6)));
-                    Vec3d spot = new Vec3d(at.getX() + 0.5, feet, at.getZ() + 0.5).add(moveDir.multiply(0.45));
+                    Vec3d spot = new Vec3d(cx(w, at), feet, cz(w, at)).add(moveDir.multiply(0.45));
                     if (turns && clear(w, p, spot)) cornerTo = moveDir;
                 }
             } else {
@@ -986,7 +1029,7 @@ public final class Rigging {
                 // the view goes round with you, so you keep facing it (no neck twisted off behind you).
                 double turn = step * 0.12;
                 Vec3d next = new Vec3d(side.x * Math.cos(turn) - side.z * Math.sin(turn), 0, side.x * Math.sin(turn) + side.z * Math.cos(turn)).normalize();
-                Vec3d spot = new Vec3d(at.getX() + 0.5, feet, at.getZ() + 0.5).add(next.multiply(CHAIN_R));
+                Vec3d spot = new Vec3d(cx(w, at), feet, cz(w, at)).add(next.multiply(off(w, at)));
                 if (clear(w, p, spot)) {
                     float was = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
                     side = next;
@@ -996,8 +1039,8 @@ public final class Rigging {
             }
         }
         // Held at the column's side (lattice: slide sideways freely across it).
-        Vec3d c = new Vec3d(at.getX() + 0.5, 0, at.getZ() + 0.5);
-        Vec3d want = c.add(side.multiply(lattice ? 0.45 : CHAIN_R));
+        Vec3d c = new Vec3d(cx(w, at), 0, cz(w, at));
+        Vec3d want = c.add(side.multiply(lattice ? 0.45 : off(w, at)));
         Vec3d now = p.getPos();
         double mx = want.x - now.x, mz = want.z - now.z;
         if (lattice && !turning) {
@@ -1018,12 +1061,12 @@ public final class Rigging {
                 double feetNow = p.getY();
                 gripR = Math.min(gripR, feetNow + 1.95);
                 gripL = Math.min(gripL, feetNow + 1.95);
-                Vec3d cc = new Vec3d(at.getX() + 0.5, 0, at.getZ() + 0.5);
+                Vec3d cc = new Vec3d(cx(w, at), 0, cz(w, at));
                 for (double a = 0.5; a <= Math.PI + 0.01 && cornerTo == null; a += 0.5)
                     for (int sg = -1; sg <= 1 && cornerTo == null; sg += 2) {
                         double t = a * sg;
                         Vec3d d2 = new Vec3d(side.x * Math.cos(t) - side.z * Math.sin(t), 0, side.x * Math.sin(t) + side.z * Math.cos(t)).normalize();
-                        Vec3d sp = cc.add(d2.multiply(CHAIN_R)).add(0, feetNow + 0.5, 0);
+                        Vec3d sp = cc.add(d2.multiply(off(w, at))).add(0, feetNow + 0.5, 0);
                         if (clear(w, p, sp) && clear(w, p, sp.add(0, -0.45, 0))) cornerTo = d2;
                     }
             }
@@ -1047,9 +1090,9 @@ public final class Rigging {
     private static Double barsAbove(World w, double feet) {
         double top = topOf(w, feet);
         for (double y = top + 0.5; y <= feet + 4.2; y += 0.5) {
-            if (column(w, BlockPos.ofFloored(at.getX() + 0.5, y, at.getZ() + 0.5))) {
+            if (column(w, BlockPos.ofFloored(cx(w, at), y, cz(w, at)))) {
                 // Room for the body to get up there, hugging the face of them.
-                Vec3d c = new Vec3d(at.getX() + 0.5, 0, at.getZ() + 0.5).add(side.multiply(0.45));
+                Vec3d c = new Vec3d(cx(w, at), 0, cz(w, at)).add(side.multiply(0.45));
                 for (double b = feet; b < Math.floor(y); b += 0.5)
                     if (!clear(w, MinecraftClient.getInstance().player, new Vec3d(c.x, b, c.z))) return null;
                 return Math.floor(y);
@@ -1060,7 +1103,7 @@ public final class Rigging {
 
     /** The top of the bars held here (world height). */
     private static double topOf(World w, double feet) {
-        BlockPos b = BlockPos.ofFloored(at.getX() + 0.5, feet + 1.4, at.getZ() + 0.5);
+        BlockPos b = BlockPos.ofFloored(cx(w, at), feet + 1.4, cz(w, at));
         while (column(w, b.up())) b = b.up();
         return b.getY() + 1;
     }
@@ -1072,7 +1115,7 @@ public final class Rigging {
     private static boolean topOut(ClientPlayerEntity p, World w, double feet) {
         double top = topOf(w, feet);
         if (top > feet + 2.3) return false; // not at the top yet
-        Vec3d c = new Vec3d(at.getX() + 0.5, 0, at.getZ() + 0.5);
+        Vec3d c = new Vec3d(cx(w, at), 0, cz(w, at));
         Vec3d to = null;
         Vec3d behind = c.subtract(side.multiply(0.8));
         for (double y = top + 0.05; y >= top - 1.6; y -= 1 / 16.0) {
@@ -1355,7 +1398,7 @@ public final class Rigging {
         } else alongV *= 0.8;
         brachPh += Math.min(Math.abs(alongV) / 0.5 * Math.PI, Math.PI / LUNGE * 1.4);
         double next = along + alongV;
-        Vec3d nb = new Vec3d(at.getX() + 0.5, lineY, at.getZ() + 0.5).add(u.multiply(next - coord(new Vec3d(at.getX() + 0.5, 0, at.getZ() + 0.5), axis)));
+        Vec3d nb = new Vec3d(cx(w, at), lineY, cz(w, at)).add(u.multiply(next - coord(new Vec3d(cx(w, at), 0, cz(w, at)), axis)));
         BlockPos cb = BlockPos.ofFloored(nb.x, lineY, nb.z);
         if (line(w, cb, axis)) {
             // Only as far as the body can go: a post or a wall under the line stops you at it (still hanging
@@ -1558,7 +1601,7 @@ public final class Rigging {
             if (back == 0) back = -1;
             dropFrom = p.getPos();
             double nextAlong = along + back * 0.45;
-            Vec3d nb = new Vec3d(at.getX() + 0.5, 0, at.getZ() + 0.5).add(u.multiply(nextAlong - coord(new Vec3d(at.getX() + 0.5, 0, at.getZ() + 0.5), axis)));
+            Vec3d nb = new Vec3d(cx(w, at), 0, cz(w, at)).add(u.multiply(nextAlong - coord(new Vec3d(cx(w, at), 0, cz(w, at)), axis)));
             BlockPos cb = BlockPos.ofFloored(nb.x, at.getY() + 0.5, nb.z);
             if (line(w, cb, axis)) {
                 along = nextAlong;
@@ -1592,7 +1635,7 @@ public final class Rigging {
         // Coming on fast (off a run), the pace bleeds off over a moment instead of stopping dead.
         alongV += (target - alongV) * (Math.abs(alongV) > speed + 0.01 ? 0.12 : 0.3);
         double next = along + alongV;
-        Vec3d base = new Vec3d(at.getX() + 0.5, 0, at.getZ() + 0.5);
+        Vec3d base = new Vec3d(cx(w, at), 0, cz(w, at));
         Vec3d nb = base.add(u.multiply(next - coord(base, axis)));
         BlockPos under = BlockPos.ofFloored(nb.x, at.getY() + 0.5, nb.z);
         if (!line(w, under, axis)) {
@@ -2053,7 +2096,7 @@ public final class Rigging {
                 // Find what they're on (the nearest column at the hands).
                 BlockPos col = local ? at : nearest(w, pos, true);
                 if (col == null) return;
-                Vec3d c = new Vec3d(col.getX() + 0.5, 0, col.getZ() + 0.5);
+                Vec3d c = new Vec3d(cx(w, col), 0, cz(w, col));
                 Vec3d out_ = local ? prevSide.lerp(side, td) : new Vec3d(pos.x - c.x, 0, pos.z - c.z);
                 if (out_.lengthSquared() < 1e-4) return;
                 out_ = out_.normalize();
@@ -2070,7 +2113,7 @@ public final class Rigging {
                 out.set(Bone.CHEST, 10, 0, 0).set(Bone.HEAD, -20, 0, 0);
                 Vec3d right = new Vec3d(out_.z, 0, -out_.x); // your right, facing it
                 BlockState cs = Span.state(w, col);
-                boolean lat = !(cs.getBlock() instanceof ChainBlock) && !(cs.getBlock() instanceof RodBlock);
+                boolean lat = !single(cs);
                 // Across a wall of bars or fence: the hands and feet go where the body is along it (not
                 // back on the post it last passed).
                 if (lat) c = c.add(right.multiply((pos.x - c.x) * right.x + (pos.z - c.z) * right.z));
@@ -2426,7 +2469,7 @@ public final class Rigging {
                 out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) + yawRel);
                 // Hands on the top of the bars until the body is over.
                 if (local && u < 0.62f) {
-                    Vec3d c = new Vec3d(at.getX() + 0.5, overTop, at.getZ() + 0.5);
+                    Vec3d c = new Vec3d(cx(w, at), overTop, cz(w, at));
                     Vec3d r = new Vec3d(-sd.z, 0, sd.x);
                     handTo(out, true, Animator.toModel(c.add(r.multiply(-0.22)), pos, bodyYaw), new Vector3f(-1, 0, 0.3f));
                     handTo(out, false, Animator.toModel(c.add(r.multiply(0.22)), pos, bodyYaw), new Vector3f(1, 0, 0.3f));
@@ -2565,8 +2608,8 @@ public final class Rigging {
                     m.set(MathHelper.floor(pos.x) + dx, MathHelper.floor(pos.y) + dy, MathHelper.floor(pos.z) + dz);
                     BlockState s = Span.state(w, m);
                     if (!grip(s) || (axisOf(s) == Direction.Axis.Y) != col) continue;
-                    double d = col ? Math.hypot(m.getX() + 0.5 - pos.x, m.getZ() + 0.5 - pos.z) + Math.abs(m.getY() + 0.5 - (pos.y + 1.4)) * 0.3
-                        : Math.abs(m.getY() + 0.5 - (pos.y + HANG_R)) + (axisOf(s) == Direction.Axis.X ? Math.abs(m.getZ() + 0.5 - pos.z) : Math.abs(m.getX() + 0.5 - pos.x));
+                    double d = col ? Math.hypot(cx(w, m) - pos.x, cz(w, m) - pos.z) + Math.abs(m.getY() + 0.5 - (pos.y + 1.4)) * 0.3
+                        : Math.abs(m.getY() + 0.5 - (pos.y + HANG_R)) + (axisOf(s) == Direction.Axis.X ? Math.abs(cz(w, m) - pos.z) : Math.abs(cx(w, m) - pos.x));
                     if (d < bd) {
                         bd = d;
                         best = m.toImmutable();
