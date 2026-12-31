@@ -486,8 +486,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
         for (int i = 0; i < KitClient.packSize; i++) all.add(Kit.PACK_BASE + i);
         for (int i : all) {
             ItemStack s = KitClient.get(p, i);
-            int f = Kit.fits(p, s);
-            if (s.isEmpty() || i == Kit.HAND || f != selDoll && !(selDoll == Kit.WEAPON_2 && f == Kit.WEAPON_1)) continue;
+            if (s.isEmpty() || i == Kit.HAND || !Kit.takes(p, selDoll, s)) continue;
             int cols = Math.max(1, dw / 21);
             int cx = dx + (n % cols) * 21, cy = by + 14 + (n / cols) * 21;
             if (cy + 20 > y + h) break;
@@ -549,18 +548,14 @@ public class MeditationScreen extends Screen implements Stash.Host {
     private void inventory(DrawContext c, MinecraftClient mc, int x, int y, int w, int h, float a, float dt) {
         var p = mc.player;
         int cols = 8, gridW = cols * 21;
-        // The quick slots (keys 1, 2, 3), and sorting storage.
-        title(c, x, y, "QUICK USE", "", a);
-        for (int q = 0; q < 3; q++) {
-            int cx = x + q * 23, cy = y + 13;
-            Stash.cell(c, q, cx, cy, a * stagger(0.3f, q, 0.04f), selSlot == q, null);
-            Ui.text(c, textRenderer, String.valueOf(q + 1), cx + 2, cy + 2, 0.5f, Ui.alpha(GOLD, a));
-        }
+        // The four carried ready to hand, and sorting storage.
+        title(c, x, y, "CARRIED", "", a);
+        for (int q = 0; q < 4; q++) Stash.cell(c, Kit.DOLL_BASE + Kit.CARRY[q], x + q * 23, y + 13, a * stagger(0.3f, q, 0.04f), selSlot == Kit.DOLL_BASE + Kit.CARRY[q], new String[] {"HEAL", "ARMS", "ANY", "TOOL"}[q]);
         int sortX = x + gridW - 44;
         button(c, sortX, y + 13, 44, "Sort", () -> KitClient.send(Kit.SORT, 0, 0), a, dt);
         // Storage: the inventory's slots, then the pack's, then the next row still locked.
         List<Integer> slots = new ArrayList<>();
-        for (int i = 3; i < 36; i++) if (i != Kit.HAND) slots.add(i);
+        for (int i = 0; i < 36; i++) if (i != Kit.HAND) slots.add(i);
         for (int i = 0; i < KitClient.packSize; i++) slots.add(Kit.PACK_BASE + i);
         int used = 0;
         for (int sl : slots) if (!KitClient.get(p, sl).isEmpty()) used++;
@@ -662,15 +657,8 @@ public class MeditationScreen extends Screen implements Stash.Host {
             KitClient.send(Kit.READY, 0, slot);
             close();
         }, a, dt);
-        if (Kit.fits(mc.player, s) >= 0) by = button(c, dx, by, bw, "Equip", () -> KitClient.send(Kit.EQUIP, 0, slot), a, dt);
-        if (slot > 2 && slot < Kit.DOLL_BASE) {
-            int qw = (bw - 8) / 3;
-            for (int q = 0; q < 3; q++) {
-                final int qq = q;
-                button(c, dx + q * (qw + 4), by, qw, "Quick " + (q + 1), () -> KitClient.send(Kit.QUICK, qq, slot), a, dt);
-            }
-            by += 22;
-        }
+        if (slot < Kit.DOLL_BASE && Kit.fits(mc.player, s) >= 0) by = button(c, dx, by, bw, Kit.fits(mc.player, s) >= Kit.WEAPON ? "Carry" : "Equip", () -> KitClient.send(Kit.EQUIP, 0, slot), a, dt);
+        if (slot < Kit.DOLL_BASE) by = button(c, dx, by, bw, "Carry as the extra", () -> KitClient.send(Kit.MOVE, s.getCount() & 0xFF | Kit.DOLL_BASE + Kit.EXTRA << 8, slot), a, dt);
         button(c, dx, by, bw, "Drop", () -> KitClient.send(Kit.DROP, 0, slot), a, dt);
     }
 

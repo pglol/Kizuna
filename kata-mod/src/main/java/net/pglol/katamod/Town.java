@@ -75,7 +75,7 @@ public final class Town {
     /** How far from the middle anything the mod ever built here reaches: all of it is cleared for a new town. */
     private static final int FAR = 448;
     /** Bump to rebuild the town on every server that has an older one. (10: the city drawn by hand.) */
-    private static final int VERSION = 13;
+    public static final int VERSION = 14;
     /** On whoever's been in this one. */
     private static final String SEEN = "kata_town_" + VERSION;
 
@@ -94,6 +94,16 @@ public final class Town {
     private static long lastNote;
 
     public static void register() {
+        TownLand.register();
+        ServerLifecycleEvents.SERVER_STARTING.register(s -> { // (before anything has the world open)
+            Path at = s.getSavePath(WorldSavePath.ROOT);
+            try {
+                Path v = at.resolve("kata_core").resolve("town.txt");
+                if (Files.exists(v) && !Files.readString(v, StandardCharsets.UTF_8).trim().equals(String.valueOf(VERSION))) TownLand.forget(at.resolve("dimensions").resolve("kata_core").resolve("town"));
+            } catch (Exception e) {
+                KataCore.LOG.warn("Could not read town.txt", e);
+            }
+        });
         ServerLifecycleEvents.SERVER_STARTED.register(Town::open);
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
             TownEdits.save();
@@ -216,20 +226,6 @@ public final class Town {
         if (clear) for (int cx = Math.floorDiv(-FAR, 16); cx <= Math.floorDiv(FAR, 16); cx++) for (int cz = Math.floorDiv(-FAR, 16); cz <= Math.floorDiv(FAR, 16); cz++) {
             int a = cx, b = cz;
             JOBS.add(() -> clearChunk(a, b));
-        }
-        // The sea goes on, past the end of the plan.
-        BlockState water = Blocks.WATER.getDefaultState(), sand = Blocks.SAND.getDefaultState(), air = Blocks.AIR.getDefaultState();
-        for (int x = AT.getX() + 466; x <= FAR; x += 8) {
-            int from = x;
-            JOBS.add(() -> {
-                for (int i = from; i < Math.min(FAR + 1, from + 8); i++) for (int z = AT.getZ() - 25; z < AT.getZ() + 226; z++) {
-                    set(i, G - 5, z, sand);
-                    set(i, G - 4, z, water);
-                    set(i, G - 3, z, water);
-                    set(i, G - 2, z, air);
-                    set(i, G - 1, z, air);
-                }
-            });
         }
         JOBS.add(() -> CityPlan.lay(server.getCommandSource().withWorld(w).withSilent(), AT));
         MinecraftServer srv = server;
@@ -445,17 +441,17 @@ public final class Town {
     static void clearChunk(int cx, int cz) {
         Chunk c = w.getChunk(cx, cz);
         ChunkSection[] secs = c.getSectionArray();
-        BlockState grass = Blocks.GRASS_BLOCK.getDefaultState(), dirt = Blocks.DIRT.getDefaultState(), air = Blocks.AIR.getDefaultState();
         for (int i = 0; i < secs.length; i++) {
             if (secs[i] == null || secs[i].isEmpty()) continue;
             int sy = c.sectionIndexToCoord(i) << 4;
             for (int dy = 0; dy < 16; dy++) {
                 int y = sy + dy;
-                if (y < G - 4) continue;
-                BlockState want = y == G - 1 ? grass : y < G - 1 ? dirt : air;
-                for (int x = 0; x < 16; x++)
-                    for (int z = 0; z < 16; z++)
-                        if (secs[i].getBlockState(x, dy, z) != want) set(cx * 16 + x, y, cz * 16 + z, want);
+                if (y < G - 5) continue;
+                for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                    BlockState want = TownLand.bare(cx * 16 + x, y, cz * 16 + z);
+                    if (y == G - 5 && want.isOf(Blocks.DIRT)) want = Blocks.STONE.getDefaultState(); // (the plain's own stone starts there)
+                    if (secs[i].getBlockState(x, dy, z) != want) set(cx * 16 + x, y, cz * 16 + z, want);
+                }
             }
         }
     }

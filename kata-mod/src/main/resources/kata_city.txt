@@ -2538,6 +2538,17 @@ home_name_kurata walk 0 5 2 15 11 14 16
 home_name_seto walk 0 5 2 15 11 14 16
 home_name_onishi walk 0 5 2 15 11 14 16
 home_name_tamaki walk 0 5 2 15 11 14 16
+home_name_hayashi walk 0 5 2 15 11 14 16
+home_name_aoki walk 0 5 2 15 11 14 16
+home_name_morita walk 0 5 2 15 11 14 16
+home_name_kubo walk 0 5 2 15 11 14 16
+home_name_ichikawa walk 0 5 2 15 11 14 16
+home_name_maeda walk 0 5 2 15 11 14 16
+home_name_yokota walk 0 5 2 15 11 14 16
+home_name_taguchi walk 0 5 2 15 11 14 16
+home_name_sugawara walk 0 5 2 15 11 14 16
+home_name_kojima walk 0 5 2 15 11 14 16
+home_name_ono walk 0 5 2 15 11 14 16
 home_post walk 0 3 6 10 13 14 16
 home_hina prop 0 0 0 8 16 16 16 0 0 0 16 8 8
 home_hina1 prop 0 0 0 8 16 16 16 0 0 0 16 8 8
@@ -3894,7 +3905,7 @@ schoolmain_pile prop 0 1 0 3 15 16 14
 schoolmain_pile_top prop 0 1 0 3 15 9 14
 schoolmain_corner_red prop 0 5 0 5 11 16 11
 schoolmain_corner_blue prop 0 5 0 5 11 16 11
-schoolmain_punchbag prop 0 4 0 4 12 16 12
+schoolmain_punchbag bag 0 4 0 4 12 16 12
 schoolmain_ringline walk 0 0 0 0 16 1 16
 schoolmain_crt prop 6 1 0 4 15 16 15
 schoolmain_garland walk 0 0 8 6 16 16 10
@@ -4694,40 +4705,97 @@ borders_catarm_m8ba5f prop 0 6 2 0 10 15 16
 borders_sign_deadend_m9e700 prop 0 0 3.875 14 16 12.125 16
 borders_sign_keep_md49cc prop 0 1.5 5.5625 14 14.5 10.4375 16
 borders_stationname_m598c2 prop 0 0 1.0 9.5 16 15.0 11.5
-fern_mb593a walk 0 2.0 0 0 14.0 8.0 6.5
+fern_mf2b94 walk 0 2.0 0 0 14.0 8.0 9.5
 rail_wood_m99194 prop 0 0 0 6 16 14 10
 rail_wood_mcc3bb prop 0 0 0 6.0 16 12.0 10.0
-shrub_mce22a prop 0 2.0 0 8.5 14.0 11.0 16
+shrub_m0318f prop 0 2.0 0 9.5 14.0 11.0 16
 shrub_md818e prop 0 2.0 0 2.0 14.0 7.0 14.0
+azalea_md436f prop 0 2 0 2 14 11 14
+bar_bamboo_m19f7d bar 0
+bar_bamboo_m22a86 bar 0
+bar_bamboo_m3f153 bar 0
 bar_bamboo_m455dc bar 0
-bar_bamboo_m6dff3 bar 0
-bar_bamboo_m81ea6 bar 0
-bar_bamboo_mdcd11 bar 0
+bar_bamboo_m4b4e2 bar 0
+bar_bamboo_m54d4e bar 0
+bar_bamboo_m7cfc4 bar 0
+bar_bamboo_m850bf bar 0
+bar_bamboo_ma681f bar 0
+bar_bamboo_mc20f5 bar 0
+bar_bamboo_md21b5 bar 0
+bar_bamboo_mf4380 bar 0
+bar_bamboo_mf8c45 bar 0
 borders_crates_m9a087 prop 0 1 0 2 15 16 14
-borders_insulator_m2b864 prop 0 6 0 6 10 16 10
-borders_power_dn_0_mbfc03 walk 0 0 0 7 16 2 9
-borders_power_tie_m800ac walk 0 6.0 15.0 7.0 10.0 16 9.0
-borders_power_tie_ma66ad walk 0 6.0 16 7.0 10.0 16 9.0
-borders_power_up_0_m95fe5 walk 0 0 0 7 16 2 9
-borders_power_up_3_mf69f3 walk 0 0 12 7 16 14 9
-borders_pylon_arm_m08aa0 prop 0 6 4 0 10 11 16
-borders_pylon_arm_m5c9dd prop 0 6 4 0 10 11 16
 borders_pylon_x_m2dba2 prop 0 7 0 0 9 16 16
 borders_pylon_x_m54719 prop 0 7 0 0 9 16 16
-borders_pylon_x_m892b8 prop 0 7 0 0 9 16 16
-borders_pylon_x_mc3e49 prop 0 7 0 0 9 16 16
-borders_sasa_m09390 walk 0 0 0 0 16 16 16
-borders_sasa_m4d359 walk 0 0 0 0 16 16 16
-borders_sasa_ma72cc walk 0 0 0 0 16 16 16
+borders_sasa_m02bd6 walk 0 0 0 0 16 16 16
+borders_sasa_m05305 walk 0 0 0 0 16 16 16
+borders_sasa_m0549b walk 0 0 4.0 0 16 16 16
+borders_sasa_m06bf9 walk 0 3.0 0 0 16 16 16
+borders_sasa_m06f0b walk 0 0 0 0 16 16 16
+borders_sasa_m0feb6 walk 0 0 1.0 0 16 16 16
+borders_sasa_m1021d walk 0 5.0 0 0 16 16 16
+borders_sasa_m15a24 walk 0 0 0 0 16 13.0 16
+borders_sasa_m1f2f7 walk 0 0 0 0 16 15.0 16
+borders_sasa_m23cd4 walk 0 0 0 0 16 16 16
+borders_sasa_m25b25 walk 0 0 0 0 16 16 16
+borders_sasa_m25c28 walk 0 0 0 0 16 16 16
+borders_sasa_m2b2d6 walk 0 0 0 0 16 16 16
+borders_sasa_m2b492 walk 0 0 0 0 16 16 16
+borders_sasa_m2daf8 walk 0 0 0 0 16 16 11.0
+borders_sasa_m2e8e3 walk 0 0 0 0 13.0 16 16
+borders_sasa_m30ad8 walk 0 0 0 0 16 15.0 16
+borders_sasa_m31be3 walk 0 0 0 0 16 16 16
+borders_sasa_m34bdc walk 0 0 0 0 16 16 16
+borders_sasa_m38107 walk 0 0 0 0 11.0 16 16
+borders_sasa_m397f0 walk 0 0 8.0 0 16 16 16
+borders_sasa_m3ba0e walk 0 0 3.0 0 16 16 16
+borders_sasa_m3e685 walk 0 0 0 0 16 16 16
+borders_sasa_m3fc5f walk 0 0 0 0 16 16 16
+borders_sasa_m48eae walk 0 0 0 0 16 16 16
+borders_sasa_m49067 walk 0 0 0 0 16 11.0 16
+borders_sasa_m4eaae walk 0 0 0 0 16 16 16
+borders_sasa_m567ca walk 0 0 0 0 16 16 16
+borders_sasa_m600cb walk 0 0 1.0 0 16 16 16
+borders_sasa_m663cf walk 0 0 0 0 16 16 16
+borders_sasa_m68d14 walk 0 0 0 0 16 16 16
+borders_sasa_m6acdb walk 0 0 0 0 16 16 16
+borders_sasa_m7a607 walk 0 0 0 0 16 16 16
+borders_sasa_m827b7 walk 0 0 0 0 16 16 16
+borders_sasa_m82fd2 walk 0 0 0 0 16 15.0 16
+borders_sasa_m898a3 walk 0 0 0 0 16 16 16
+borders_sasa_m8ce27 walk 0 0 0 0 16 16 16
+borders_sasa_m8d4a3 walk 0 0 0 0 16 16 16
+borders_sasa_m8e60a walk 0 0 0 0 16 16 11.5
+borders_sasa_m97d10 walk 0 0 0 0 16 16 16
+borders_sasa_m9c426 walk 0 0 0 0 11.0 16 16
+borders_sasa_m9e6dd walk 0 0 0 0 16 16 16
+borders_sasa_m9fc68 walk 0 0 0 0 16 16 16
+borders_sasa_mab90a walk 0 0 3.0 0 16 16 16
+borders_sasa_mabc4a walk 0 0 2.0 0 16 16 16
+borders_sasa_maeb44 walk 0 0 0 0 16 16 16
+borders_sasa_maeda4 walk 0 0 0 0 16 16 16
+borders_sasa_mb931d walk 0 0 0 0 16 16 16
+borders_sasa_mbafb6 walk 0 0 0 0 16 11.0 16
+borders_sasa_mbb68c walk 0 0 0 0 16 16 16
+borders_sasa_mc39e4 walk 0 0 0 0 16 16 16
+borders_sasa_mc6056 walk 0 0 0 0 16 16 16
+borders_sasa_mcc95b walk 0 0 0 0 16 16 16
+borders_sasa_md601b walk 0 0 5.0 0 16 16 16
+borders_sasa_mde3e5 walk 0 0 0 0 16 15.0 16
+borders_sasa_me123f walk 0 0 0 0 16 16 16
+borders_sasa_me14b9 walk 0 0 0 0 16 16 16
+borders_sasa_mf5e1c walk 0 0 0 0 16 16 16
+borders_sasa_mf7349 walk 0 0 5.0 0 16 16 16
+borders_sasa_mf85e4 walk 0 0 0 0 16 14.0 16
 borders_sign_fence_m04307 prop 0 2.5 0 14.0 13.5 6.208333333333332 16
+borders_sign_keep_m50033 prop 0 1.5 5.5625 13.0 14.5 10.4375 15.0
 borders_sign_keep_m54df5 prop 0 1.5 0.0625 14.0 14.5 4.9375 16
-fern_m3f831 walk 0 2.0 0 0 14.0 8.0 8.5
-fern_m4e70e walk 0 0 0 2.0 8.0 8.0 14.0
-fern_m501f2 walk 0 2 0 2 14 8 14
-fern_m58ce5 walk 0 2.0 0 7.5 14.0 8.0 16
-fern_m5ab89 walk 0 0 0 2.0 12.0 8.0 14.0
-grate_m31d1f prop 0 0 13 0 16 16 16
+borders_sign_keep_m73b30 prop 0 0 5.5625 14.0 13.0 10.4375 16
+fern_m7fb5d walk 0 2.0 0 2.0 14.0 1.0 14.0
+grate_m4b50b prop 0 0 13 0 16 16 16
+hydrangea_mfd317 prop 0 2.0 0 1.0 14.0 11.0 13.0
 line_vine_m5b5e1 line 0
+office_mast_dish_m12f46 prop 0 3 0 3 13 16 13
 borders_netdry_mc916d walk 0 0 0 6 16 16 9
 borders_sign_swim_m0cd0f prop 0 0 0 6.0 16 12.0 10.0
 borders_tyre_m0c03b prop 0 1.0 1.0 12.0 15.0 15.0 16
@@ -4738,6 +4806,7 @@ borders_litter_l1_m09d5f prop 0 0 0 0 16 4 16
 borders_sheaf_me394b prop 0 0 0 4 16 16 12
 borders_sign_fence_m5a9c6 prop 0 2.5 4.791666666666666 14 13.5 11.208333333333332 16
 borders_tiller_mc7e55 prop 0 0 0 1.0 16 12.0 15.0
+fern_m501f2 walk 0 2 0 2 14 8 14
 timber_beam_mc24b5 prop 0 0 9 5 16 16 11
 bar_bamboo_mfcb18 bar 0
 bar_steel_m8a65b bar 0
@@ -4819,7 +4888,7 @@ rail_wood_mc02d0 prop 0 0 0 6 16 14 10
 rail_wood_md7cf2 prop 0 0 0 6 16 14 10
 line_chain_m441ee line 0
 line_chain_m559bc line 0
-schoolmain_punchbag_m2f72e prop 0 4 0 4 12 16 12
+schoolmain_punchbag_m2f72e bag 0 4 0 4 12 16 12
 trash_m2fa0e prop 0 1.0 0 3.0 15.0 8.0 16
 dojo_name_m22c8f prop 0 0 0 13.0 16 12.0 15.0
 finial_mb623d prop 0 5.0 0 5.0 11.0 9.0 11.0
@@ -4837,7 +4906,6 @@ bar_bamboo_m6fa6a bar 0
 bar_bamboo_m8e775 bar 0
 bar_bamboo_nw_m39f13 bar 0
 cord_m957fd prop 0 7 0 7 9 16 9
-fern_m7fb5d walk 0 2.0 0 2.0 14.0 1.0 14.0
 fern_me7116 walk 0 0.5 0 2.0 12.5 8.0 14.0
 festival_board_stage_m91197 prop 9 0 5.0 13.0 16 16 16
 festival_board_store_ma41dd prop 0 0 2.0 14.0 16 13.0 16
@@ -4935,8 +5003,11 @@ tie_m9df28 prop 0 3.0 5.0 6.0 16 11.0 10.0
 tie_mb73a6 prop 0 0 5 6 16 11 10
 tie_me9a8a prop 0 0 5 6 16 11 10
 azalea_me16f8 prop 0 2.0 0 3.0 14.0 11.0 15.0
+bar_bamboo_m81ea6 bar 0
 duct_run_m3417c prop 0 0 5 3 16 16 16
 fern_m2311e walk 0 2.0 0 2.0 14.0 7.0 14.0
+fern_m58ce5 walk 0 2.0 0 7.5 14.0 8.0 16
+fern_m5ab89 walk 0 0 0 2.0 12.0 8.0 14.0
 fern_m6ed64 walk 0 2.0 0 2.0 14.0 8.0 14.0
 fern_ma39cb walk 0 4.0 0 2.0 16 8.0 14.0
 fern_mc7270 walk 0 2 0 2 14 8 14
@@ -5058,9 +5129,8 @@ home_wash_towels_m26c7a walk 0 0 0 6 16 16 10
 sofa_m65311 prop 0 0 0 2.0 16 7.0 15.0
 timber_steel_m88515 hold 0 6 0 6 10 16 10
 wire_low_mc1f07 walk 0 0 5 4 16 12 12
-fern_m71250 walk 0 2.0 0 2.0 14.0 5.5 14.0
-stair_guard_m68dbb prop 0 0 0 13 16 16 16
 stair_guard_m879ff prop 0 0 0 13 16 16 16
+home_name_hayashi_m081e2 walk 0 5.0 2.0 16 11.0 14.0 16
 rail_wood_mbbaa5 prop 0 0 0 6 16 14 10
 downlight_m2075f prop 15 4 13 4 12 16 12
 mall_0_ma2c41 prop 11 0 0 12.0 16 16 15.0
@@ -5188,7 +5258,7 @@ stair_guard_m80f58 prop 0 0 0 13 16 16 16
 timber_m262b1 prop 0 4 0 4 12 16 12
 timber_m3e4ce prop 0 4.0 0 4.0 12.0 7.0 12.0
 timber_md5e70 prop 0 4 0 4 12 16 12
-noren_home_md1e19 prop 0 0 4.0 13.0 16 16 14.0
+noren_home_mfa6f7 prop 0 0 4.0 13.0 16 16 14.0
 line_cable_mfa332 line 0
 rail_steel_m0ac38 prop 0 0 0 14 16 16 16
 rail_steel_m9901b prop 0 0 0 14 16 16 16
@@ -5209,7 +5279,7 @@ schoolgrounds_target_1_m81b93 prop 0 2.0 1.0 13.0 14.0 13.0 16
 schoolgrounds_target_2_m93e8b prop 0 2.0 1.0 13.0 14.0 13.0 16
 schoolgrounds_tube_madc0f prop 15 6 12 0 10 16 16
 schoolgrounds_tube_mb5fdd prop 15 6 12 0 10 16 16
-schoolmain_punchbag_mb06c4 prop 0 4.0 0 4.0 12.0 16 12.0
+schoolmain_punchbag_mb06c4 bag 0 4.0 0 4.0 12.0 16 12.0
 schoolwing_cabinet_top_m87391 prop 0 0 0 7.0 16 6.0 16
 schoolwing_drape_m7e898 walk 0 0 0 6 16 16 10
 schoolwing_drape_mee123 walk 0 0 0 6.0 16 15.0 10.0
@@ -5251,18 +5321,21 @@ bar_steel_m03900 bar 0
 bar_steel_m2df3a bar 0
 bar_steel_m342cf bar 0
 bar_steel_m90a18 bar 0
-bar_steel_maf93a bar 0
 bar_steel_mcd324 bar 0
+building_plank_m39524 prop 0 0 13 0 16 16 16
 building_plank_mb78d4 prop 0 0 13 0 16 16 16
 building_plank_me493a prop 0 0 13 0 16 16 16
+building_plank_me6a53 prop 0 0 13 0 16 16 16
 festival_rail_red_m96467 prop 0 0 0 0 16 14 4
 festival_rail_red_m9b8a5 prop 0 0 0 0 16 14 4
 festival_rail_wood_m76925 prop 0 0 0 0 16 14 4
 festival_rail_wood_me71f0 prop 0 0 0 0 16 14 4
 harbour_crane_rail_m4bc5c prop 0 0 0 5 16 2 11
+line_cable_m02824 line 0
+line_cable_m29742 line 0
+line_cable_m2d036 line 0
 line_cable_m4efcf line 0
 line_cable_me0f78 line 0
-line_rope_m97b49 line 0
 pole_m31787 hold 0 5 0 5 11 16 11
 pole_mdeb67 hold 0 5 0 5 11 16 11
 pole_mdef4e hold 0 5 0 5 11 16 11

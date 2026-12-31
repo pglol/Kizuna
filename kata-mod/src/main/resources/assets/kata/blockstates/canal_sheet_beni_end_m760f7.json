@@ -1,1 +1,1 @@
-{"variants":{"axis=y":{"model":"kata:block/canal_sheet_beni_end_m760f7"},"axis=z":{"model":"kata:block/canal_sheet_beni_end_m760f7","x":90},"axis=x":{"model":"kata:block/canal_sheet_beni_end_m760f7","x":90,"y":90}}}
+{"variants":{"axis=y,hang=false":{"model":"kata:block/canal_sheet_beni_end_m760f7"},"axis=y,hang=true":{"model":"kata:block/nothing"},"axis=z":{"model":"kata:block/canal_sheet_beni_end_m760f7","x":90},"axis=x":{"model":"kata:block/canal_sheet_beni_end_m760f7","x":90,"y":90}}}

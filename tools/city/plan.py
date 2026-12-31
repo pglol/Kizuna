@@ -14,7 +14,7 @@ DOOR = 2             # a door's height, and never less over a doorstep
 SILL, HEAD = 2, 3    # a window stands on the second block over its floor and ends on the third
 PITCH, EAVE = 2, 2   # tiled roofs rise one in two and stand two out
 class Plan:
-    def __init__(self, name): self.name, self.at, self.wins, self.doors = name, {}, [], []; self.spots, self.zones, self.real, self.runs = [], [], False, {}
+    def __init__(self, name): self.name, self.at, self.wins, self.doors = name, {}, [], []; self.spots, self.zones, self.real, self.runs = [], [], False, {}; self.fits = None
     def set(self, x, y, z, n, f='north', half=None):
         if n is None: self.at.pop((x, y, z), None); return
         base = n[:-5] if n.endswith('_slab') else n[:-7] if n.endswith('_stairs') else n
@@ -69,6 +69,7 @@ class Plan:
                 for dy in (0, 1, -1, -2, -3):
                     n = (x + dx, y + dy, z + dz)
                     if n in seen or not stands(*n): continue
+                    if self.fits and not self.fits((x, y, z), n): continue
                     if dy > 0 and not clear((x, y + 2, z)) or dy < 0 and not all(clear((n[0], y + k, n[2])) for k in range(2 - dy) if k < y + 2 - n[1]): continue
                     seen.add(n); go.append(n); break
         return seen
@@ -116,6 +117,10 @@ class Plan:
     def check(self, floors=(0,), rooms=(), walks=()):
         """What's wrong with it: a gap into a room, something hung on nothing, a window off the line, a door walked into."""
         self.seal(); bad = []; at = self.at; xs, ys, zs = zip(*at); lo, hi = (min(xs) - 1, 0, min(zs) - 1), (max(xs) + 1, max(ys) + 1, max(zs) + 1)
+        for x, y, z, f in self.doors: # (a step right at a door: nobody gets their head under it stood on that)
+            for s in (1, -1):
+                dx, dz = STEP[f]; c = (x + dx * s, y, z + dz * s)
+                if .1 < self.tall(c) <= .6 and (self.tall((x, y + 2, z)) or self.tall((c[0], y + 2, c[2]))): bad.append(f'a step in the way of a door: {c} {at[c][0]}')
         seen, go = {lo}, [lo]
         while go:
             c = go.pop()
@@ -232,7 +237,7 @@ class Plan:
     def people(self, start):
         """Finds the seats and beds, and where you stand to get to each; what can't be got to is said."""
         self.dark(start); can = self.reach(start); bad = []
-        for (x, y, z), (n, f, _) in sorted(self.at.items()):
+        for (x, y, z), (n, f, _) in sorted(self.at.items(), key=lambda q: (q[1][0] != 'home_bed', q[0])): # (the big bed first: whoever's down first in a family's list has it)
             if n not in SEATS: continue
             q = next((q[0] for q in self.zones if q[1] <= x <= q[4] and q[2] <= y <= q[5] and q[3] <= z <= q[6]), None)
             if not q: continue

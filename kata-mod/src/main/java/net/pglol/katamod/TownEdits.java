@@ -30,8 +30,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What players have changed in the town since it was built, block for block. Every block set in the
- * town world that isn't the builder's own is remembered (by position, kept in the world folder), and
+ * What players have changed in the town since it was built, block for block. Every block a player puts
+ * down or breaks in the town world is remembered (by position, kept in the world folder), and
  * /kata town export writes the current state at all of them to town_edits.txt in the server folder:
  * exact positions and block states (and sign/chest contents). Send that file to be folded into the
  * town. Files in the mod (data/kata_core/town_edits/*.txt) and the world's last export are laid back
@@ -42,6 +42,11 @@ public final class TownEdits {
 
     /** True while the town builder itself is writing (those aren't edits). */
     static boolean ours;
+    /**
+     * True while a player's own block is going down or coming out (see ByHandMixin, PlacedMixin, ByFillMixin and the rest). Nothing else counts: water that ran, sand that fell,
+     * grass that died, doors that were opened and walls broken in a fight are the town's own, and laid back over a new one they'd be bits of the old.
+     */
+    public static boolean byHand;
     private static final LongOpenHashSet TOUCHED = new LongOpenHashSet();
     private static Path dir;
     private static boolean dirty;
@@ -49,7 +54,7 @@ public final class TownEdits {
 
     /** Called for every block set in any world (see TownEditMixin): cheap unless it's a player's change in town. */
     public static void changed(World world, BlockPos pos) {
-        if (ours || world.isClient || world.getRegistryKey() != Town.WORLD) return;
+        if (ours || !byHand || world.isClient || world.getRegistryKey() != Town.WORLD) return;
         if (TOUCHED.add(pos.asLong())) dirty = true;
     }
 
@@ -72,6 +77,7 @@ public final class TownEdits {
     }
 
     static void tick() {
+        byHand = false; // (one that ended in an error never said it was done)
         if (++sinceSave >= 6000) {
             sinceSave = 0;
             save();
@@ -150,11 +156,11 @@ public final class TownEdits {
                 }
             }
             Path own = dir == null ? null : dir.resolve("town_edits.txt");
-            if (was < 10) {
-                // Every street and building has moved since. Kept in a file of their own (never thrown away), just not laid over the new ones.
+            if (was < 14) {
+                // Streets and buildings have moved since, and up to then whatever moved by itself was written down as well: old shore, old water, old doors. Kept in a file of their own (never thrown away), just not laid over the new ones.
                 if (own != null && Files.exists(own)) {
-                    Path old = dir.resolve("town_edits_before_10.txt");
-                    for (int n = 2; Files.exists(old); n++) old = dir.resolve("town_edits_before_10_" + n + ".txt");
+                    Path old = dir.resolve("town_edits_before_14.txt");
+                    for (int n = 2; Files.exists(old); n++) old = dir.resolve("town_edits_before_14_" + n + ".txt");
                     Files.move(own, old);
                     KataCore.LOG.info("The town's laid out anew: what was built by hand in the old one is kept in {}", old);
                 }
@@ -170,7 +176,7 @@ public final class TownEdits {
         if (n > 0) KataCore.LOG.info("Laid {} hand-built blocks back over the town", n);
     }
 
-    /** The version this town was last built as. What was changed by hand before 10 (the city drawn by hand) isn't laid back: nothing's where it was. */
+    /** The version this town was last built as. What was written down before 14 isn't laid back (see applyAll). */
     static int was = 99;
 
     private static int apply(ServerWorld w, String text) {

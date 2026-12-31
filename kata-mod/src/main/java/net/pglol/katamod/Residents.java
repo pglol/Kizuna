@@ -103,10 +103,72 @@ final class Residents {
                 r.backAt = 0;
             }
         });
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("home").requires(s -> s.hasPermissionLevel(2))
+            .executes(c -> homes(c.getSource(), null))
+            .then(CommandManager.argument("family", StringArgumentType.word()).suggests((c, b) -> CommandSource.suggestMatching(FAMILIES.values().stream().map(Family::name), b))
+                .executes(c -> homes(c.getSource(), StringArgumentType.getString(c, "family")))))));
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("who").requires(s -> s.hasPermissionLevel(2))
             .executes(c -> who(c.getSource(), null))
             .then(CommandManager.argument("name", StringArgumentType.greedyString()).suggests((c, b) -> CommandSource.suggestMatching(ALL.stream().map(r -> r.who.name()), b))
                 .executes(c -> who(c.getSource(), StringArgumentType.getString(c, "name")))))));
+    }
+
+    // ---- whose house is whose
+
+    /** A family: the one surname in the one house. `zone` is where they live (Resident.home), `door` where you'd stand to call on them. */
+    record Family(String name, String zone, BlockPos door, String address) {
+        /** Everyone in it. */
+        List<Resident> people() {
+            return ALL.stream().filter(r -> r.home.equals(zone)).toList();
+        }
+    }
+
+    private static final Map<String, Family> FAMILIES = new java.util.LinkedHashMap<>();
+
+    /** Every family in town with a house of its own, by surname (for quests: send someone to one and it's the right door). */
+    static java.util.Collection<Family> families() {
+        return FAMILIES.values();
+    }
+
+    static Family family(String surname) {
+        return FAMILIES.get(surname.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** The family this person's one of, or null (a lodger, someone from out of town). */
+    static Family family(Resident r) {
+        Family f = family(r.who.name().substring(0, r.who.name().indexOf(' ')));
+        return f != null && f.zone.equals(r.home) ? f : null;
+    }
+
+    private static void homes() {
+        try (var in = Residents.class.getResourceAsStream("/city/homes.txt")) {
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\r?\n")) {
+                if (line.isBlank()) continue;
+                String[] a = line.split("; ", 4), at = a[2].split(" ");
+                FAMILIES.put(a[0].toLowerCase(java.util.Locale.ROOT), new Family(a[0], a[1], Town.in(Integer.parseInt(at[0]), Integer.parseInt(at[1]), Integer.parseInt(at[2])), a[3]));
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("The town's homes (city/homes.txt) can't be read", e);
+        }
+        // (one house to a name: nobody else in town may have it)
+        for (Resident r : ALL) {
+            Family f = family(r.who.name().substring(0, r.who.name().indexOf(' ')));
+            if (f != null && !f.zone.equals(r.home)) net.pglol.kata.KataCore.LOG.warn("{} has the {} family's name, and doesn't live with them", r.who.name(), f.name);
+        }
+    }
+
+    private static int homes(ServerCommandSource s, String name) {
+        if (name == null) {
+            for (Family f : FAMILIES.values()) s.sendFeedback(() -> Text.literal(f.name + ": " + f.address + " (" + f.people().size() + ")"), false);
+            return FAMILIES.size();
+        }
+        Family f = family(name);
+        if (f == null) {
+            s.sendError(Text.literal("There's no family called " + name + " here."));
+            return 0;
+        }
+        s.sendFeedback(() -> Text.literal("The " + f.name + " family, " + f.address + ": " + String.join(", ", f.people().stream().map(Resident::given).toList()) + ". The door's at " + f.door.toShortString() + "."), false);
+        return f.people().size();
     }
 
     // ---- the week
@@ -130,6 +192,7 @@ final class Residents {
             throw new IllegalStateException("The city's people (" + file + ") can't be read", e);
         }
         visitors();
+        homes();
     }
 
     /** Everyone else who comes in: the same faces every week, on their own days. */

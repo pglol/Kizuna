@@ -12,7 +12,7 @@
     "PlayerRendererMixin", "ShadowMixin",
     "MoveSpeedMixin",
     "PlayerSpeedMixin",
-    "HudMixin",
+    "HudMixin", "HeldItemMixin", "LyingItemMixin",
     "HotbarScrollMixin",
     "RunFeelMixin",
     "SprintDustMixin", "OwnParticlesMixin",

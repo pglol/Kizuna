@@ -39,7 +39,7 @@ public final class BandageItem extends Item {
     @Override
     public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
         if (!world.isClient && user instanceof ServerPlayerEntity p) {
-            int n = Injuries.bandage(p);
+            int n = Injuries.bandage(p, 2);
             if (n == 0) {
                 p.sendMessage(Text.literal("Nothing to bandage").formatted(Formatting.GRAY), true);
                 return stack;

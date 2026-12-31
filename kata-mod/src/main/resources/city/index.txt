@@ -25,6 +25,7 @@ home_sora
 home_tiled
 home_tsuta
 home_ume
+homes
 mall_hinata
 neon_gate
 office_block

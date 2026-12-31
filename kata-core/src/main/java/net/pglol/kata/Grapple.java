@@ -134,7 +134,7 @@ public final class Grapple {
             return;
         }
         LivingEntity t = target;
-        if (heldIn(p) != null || t == null || t == p || !t.isAlive()) return;
+        if (heldIn(p) != null || t == null || t == p || !t.isAlive() || t instanceof Bag) return;
         // (Down on the ground the body lies where it flew, not where its box was left: judged generously.)
         // Down right now (not back on their feet, not getting up): a fighter still down, or a player whose limp
         // body was heard a moment ago (still limp, not rising) or who was put down this instant.
@@ -215,6 +215,20 @@ public final class Grapple {
         }
         Fighting.relayAround(p, KataNet.CLINCH_HIT, h.phase == CHOKE && part == 1 ? KNEE : h.phase);
         send(h);
+    }
+
+    /** At what's in their hand: true once it comes away (they're half worn down, or limp); until then each pull wears them down some. */
+    static boolean wrenched(Hold h) {
+        int now = h.by.getServer().getTicks();
+        if (now - h.lastHit < 10 || h.slamAt >= 0) return false;
+        h.lastHit = now;
+        if (h.phase == DRAG || h.grip < 0.5f) return true;
+        h.grip = Math.max(0, h.grip - 0.08f);
+        if (h.grip < SUBMIT) h.wornAt = now;
+        sound(h.held, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), 1.3f);
+        Fighting.relayAround(h.held, KataNet.CLINCH_HIT, TUG);
+        send(h);
+        return false;
     }
 
     /** Ticks from the slam's start to the body hitting the ground (the client's arc lands then too). */

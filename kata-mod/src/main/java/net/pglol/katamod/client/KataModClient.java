@@ -14,6 +14,22 @@ public final class KataModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // Distant Horizons keeps pictures of a server's land from the last time it was seen: a new town isn't in them, so the old ones go.
+        try {
+            var run = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir();
+            var note = run.resolve("config").resolve("kata_town_seen.txt");
+            String now = String.valueOf(net.pglol.katamod.Town.VERSION);
+            if (!java.nio.file.Files.exists(note) || !java.nio.file.Files.readString(note).trim().equals(now)) {
+                var kept = run.resolve("Distant_Horizons_server_data");
+                if (java.nio.file.Files.isDirectory(kept)) try (var all = java.nio.file.Files.walk(kept, 2)) {
+                    all.filter(q -> q.getFileName().toString().contains("kata_core@@town")).toList().forEach(net.pglol.katamod.TownLand::forget);
+                }
+                java.nio.file.Files.createDirectories(note.getParent());
+                java.nio.file.Files.writeString(note, now);
+            }
+        } catch (Exception e) {
+            net.pglol.kata.KataCore.LOG.warn("Couldn't look for old pictures of the town", e);
+        }
         net.pglol.kata.client.KataBrand.full = true; // the whole game: Kata, in its own colours
         lockerKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata.locker", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_M, "category.kata"));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Bout.ID, (payload, ctx) -> BoutHud.heard(payload));
@@ -41,6 +57,7 @@ public final class KataModClient implements ClientModInitializer {
         for (var b : net.pglol.katamod.CityKit.HOLED) net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(b, net.minecraft.client.render.RenderLayer.getCutout());
         for (var b : net.pglol.katamod.CityKit.CLEAR) net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(b, net.minecraft.client.render.RenderLayer.getTranslucent());
         CityDoorView.init();
+        HungView.init();
         RampView.init();
         Aura.init();
         CarView.init();

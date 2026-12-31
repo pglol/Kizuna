@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"kata:block/leaf_deep__2","bottom":"kata:block/leaf_deep__2","side":"kata:block/leaf_deep__2"}}
+{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"kata:block/leaf_deep_up__2","bottom":"kata:block/leaf_deep_dn__2","side":"kata:block/leaf_deep__2"}}

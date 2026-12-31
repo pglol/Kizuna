@@ -344,7 +344,7 @@ final class Swing {
                 for (int i = 0; i < at.length; i++) at[i] = i <= h ? c.pivot().lerp(hand, i / (double) h) : at[i].add(off.multiply(Math.max(0, 1 - (i - h) / 4.0)));
             }
             var blocks = MinecraftClient.getInstance().getBlockRenderManager();
-            BlockState link = was[0];
+            BlockState link = was[0].getBlock() instanceof net.pglol.kata.api.Hanging h ? h.still(was[0]) : was[0];
             int per = (int) Math.round(1 / SEG);
             for (int i = 0; i + per < at.length; i += per) {
                 // (Two halves to a block of it: each bent its own way would break the links; the pair goes as one.)

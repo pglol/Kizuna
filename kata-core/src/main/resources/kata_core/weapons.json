@@ -1,0 +1,8 @@
+{"weapons": [
+  {"item": "kata_core:bo_staff", "category": "staff"},
+  {"item": "kata_core:bat", "category": "bat"},
+  {"item": "kata_core:brass_knuckles", "category": "knuckles"},
+  {"item": "kata_core:bokken", "category": "bokken"},
+  {"item": "kata_core:nunchucks", "category": "nunchucks", "tail": {"model": "kata_core:item/nunchucks_end", "at": [0, 4.2, 0], "chain": 2.6}},
+  {"item": "kata_core:kanabo", "category": "heavy"}
+]}

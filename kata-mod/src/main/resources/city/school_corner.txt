@@ -33,7 +33,7 @@ bark
 crate_stack[north]
 tyres[north]
 schoolgrounds_fence[south]
-noren_home_md1e19[north]
+noren_home_mfa6f7[north]
 lantern_white[north]
 schoolgrounds_fence_top[north]
 schoolgrounds_fence_top[west]

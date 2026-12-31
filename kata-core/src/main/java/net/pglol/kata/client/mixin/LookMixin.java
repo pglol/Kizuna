@@ -14,7 +14,8 @@ public abstract class LookMixin {
     @Inject(method = "changeLookDirection", at = @At("HEAD"), cancellable = true)
     private void kata$look(double dx, double dy, CallbackInfo ci) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player != null && (Object) this == mc.player && Fight.locked()) {
+        if (mc.player != null && (Object) this == mc.player && net.pglol.kata.client.KitClient.wheel(dx, dy)) ci.cancel();
+        else if (mc.player != null && (Object) this == mc.player && Fight.locked()) {
             Fight.look(dx, dy);
             ci.cancel();
         }

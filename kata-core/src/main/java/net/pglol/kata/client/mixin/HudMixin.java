@@ -21,6 +21,12 @@ public abstract class HudMixin {
         if (net.pglol.kata.client.KitClient.kata(net.minecraft.client.MinecraftClient.getInstance().player)) ci.cancel();
     }
 
+    /** (The name of what's just come to hand: the cross shows that.) */
+    @Inject(method = "renderHeldItemTooltip", at = @At("HEAD"), cancellable = true)
+    private void kata$name(CallbackInfo ci) {
+        if (net.pglol.kata.client.KitClient.kata(net.minecraft.client.MinecraftClient.getInstance().player)) ci.cancel();
+    }
+
     @Inject(method = "renderStatusBars", at = @At("HEAD"), cancellable = true)
     private void kata$bars(CallbackInfo ci) {
         ci.cancel();

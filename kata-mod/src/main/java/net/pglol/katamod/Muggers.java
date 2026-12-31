@@ -150,6 +150,7 @@ final class Muggers {
                 d.together = 2;
                 Mugger m = new Mugger(g, d, at, s.yaw(), i, 90 + r.nextInt(420));
                 d.life = m;
+                Finds.maybe(d, r, i == 0 ? 0.35f : 0.12f);
                 d.ways(true, true);
                 w.spawnEntity(d);
                 g.all.add(m);

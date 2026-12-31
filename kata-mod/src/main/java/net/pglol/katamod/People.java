@@ -68,7 +68,7 @@ final class People {
     }
 
     private static final String[] FAMILY = {"Sato", "Suzuki", "Takahashi", "Tanaka", "Ito", "Watanabe", "Yamamoto", "Kobayashi", "Kato", "Yoshida",
-        "Yamada", "Sasaki", "Matsumoto", "Inoue", "Kimura", "Hayashi", "Shimizu", "Saito", "Abe", "Ikeda", "Hashimoto", "Ishii", "Ogawa", "Okada", "Goto", "Hasegawa"};
+        "Yamada", "Sasaki", "Matsumoto", "Inoue", "Kimura", "Fujita", "Shimizu", "Saito", "Abe", "Ikeda", "Hashimoto", "Ishii", "Ogawa", "Okada", "Goto", "Hasegawa"};
     private static final String[] GIVEN = {"Haru", "Riku", "Sora", "Yuta", "Kenji", "Daichi", "Takumi", "Shun", "Kaori", "Yui", "Hina", "Sakura",
         "Emi", "Nana", "Aoi", "Rin", "Makoto", "Akira", "Jun", "Hiro", "Tomo", "Mei", "Yuna", "Kei", "Nao", "Ryo"};
 

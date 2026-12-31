@@ -483,6 +483,7 @@ public final class Fighting {
             ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.GUARD, guardPacked(p)));
             // (None as well: healed out of sight, or a fresh body after dying, they'd still be seen limping.)
             ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.INJURY, Injuries.packed(p)));
+            Kit.seen(p, viewer);
             Integer sty = STYLE_OF.get(p.getUuid());
             if (sty != null) ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.STYLE, sty));
             Integer look = LOOKS.get(p.getUuid());
@@ -684,6 +685,7 @@ public final class Fighting {
             away = away.lengthSquared() < 1e-4 ? Vec3d.fromPolar(0, victim.getYaw()) : away.normalize();
             knockdown(by, away.multiply(0.35).add(0, 0.24, 0));
         } else stagger(by, 18); // long enough that the counter is sure to land
+        if (by instanceof LivingEntity b) Disarm.parried(victim, b, m, strikeRight == null || strikeRight);
         setPoise(victim, Math.min(1, poise(victim) + 0.25f));
         Flow.defended(victim, by);
         if (by instanceof LivingEntity b) Tempo.swing(victim, b, 0.35f);
@@ -1751,7 +1753,7 @@ public final class Fighting {
         Vec3d near = new Vec3d(MathHelper.clamp(eye.x, b.minX, b.maxX), MathHelper.clamp(eye.y, b.minY, b.maxY), MathHelper.clamp(eye.z, b.minZ, b.maxZ));
         // A downed dummy's body lies wherever it flew (its box may be elsewhere): judge by distance only.
         boolean lying = t instanceof Dummy dd && dd.down() > 0;
-        double extra = m.from() == From.AIR && m.heavy() ? 1.6 : 0; // the smash comes down on whoever's under you
+        double extra = (m.from() == From.AIR && m.heavy() ? 1.6 : 0) + (m.leg() ? 0 : net.pglol.kata.api.Arms.reach(p, (packed & 1 << 8) != 0)); // the smash comes down on whoever's under you
         // A body flying (knocked on through the air, juggled): the striker saw it a few ticks back along its way.
         Vec3d tv = t.getPos().subtract(t.prevX, t.prevY, t.prevZ);
         extra += Math.min(1.5, tv.length() * 3);
@@ -1765,6 +1767,12 @@ public final class Fighting {
         Vec3d to = t.getPos().subtract(p.getPos());
         Vec3d look = Vec3d.fromPolar(0, p.getYaw());
         double len = Math.hypot(to.x, to.z);
+        if (t instanceof Bag bag) { // (it only swings)
+            Vec3d on = to.multiply(1, 0, 1);
+            bag.struck(on.lengthSquared() < 1e-4 ? look : on.normalize().add(look).normalize(), MathHelper.clamp((m.heavy() ? 0.75f : 0.36f) * (0.6f + 0.4f * power), 0.1f, 1), m.heavy());
+            dbg(p, 13, 0);
+            return;
+        }
         // Anywhere a limb really reached them counts (behind too): the touch was judged on the striker's side.
         Part part = Part.values()[Math.min(3, (packed >> 16) & 0x3)];
         strikeRight = (packed & 1 << 8) != 0;
@@ -1861,7 +1869,7 @@ public final class Fighting {
         if (soft <= 0) return false;
         // (An NPC whose fight it is lands clean; one that's being walked down, off the back foot.)
         if (by instanceof Dummy) soft *= 1 + 0.3f * Tempo.command(by, t);
-        float dmg = soft * DAMAGE_SCALE * m.damage() * (m.heavy() ? 0.5f + 0.5f * power : 1) * part.share * Injuries.strikeScale(by, m.leg())
+        float dmg = soft * DAMAGE_SCALE * m.damage() * (m.heavy() ? 0.5f + 0.5f * power : 1) * part.share * Injuries.strikeScale(by, m.leg()) * (m.leg() ? 1 : net.pglol.kata.api.Arms.damage(by, strikeRight == null || strikeRight))
             * baseOf(by).power() / Math.max(0.5f, baseOf(t).sturdiness()); // the styles they fight in
         // Caught winding up their own strike (stepping into it, the guard open): a counter hit. It lands harder,
         // rocks them longer, and whatever they were throwing is gone.
@@ -2005,6 +2013,7 @@ public final class Fighting {
         int tier = m == RUN_THRUST ? 1 : !m.heavy() ? 0 : power < 0.4f ? 0 : power < 0.8f ? 1 : 2;
         int react = part.ordinal() | m.path().ordinal() << 2 | (fromRight ? 1 << 7 : 0) | (big ? 1 << 8 : 0) | tier << 9;
         relayAround(t, KataNet.HIT, react);
+        if (!tanked) Disarm.struck(by, t, m, power, part, downs || wrecked);
         if (tanked) {
             t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, SoundCategory.PLAYERS, 0.8f, 0.8f);
             Vec3d tv = t.getVelocity();

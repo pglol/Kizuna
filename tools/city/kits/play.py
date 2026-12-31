@@ -13,7 +13,11 @@ prop('play_zip', 'Pulley', [el(6, 4, 0, 10, 12, 16, 'c:dark'), el(4, 6, 5, 12, 1
 prop('play_spin', 'Revolving Sign', [el(7, 0, 7, 9, 16, 9, 'c:grey'), el(-8, 3, 7.2, 24, 13, 8.8, 'play_stripe')], box=(5, 0, 5, 11, 16, 11))                                                                                       # turns; caught, it slings you off the way it's going
 prop('play_slick', 'Polished Rail', [el(5, 6, 0, 11, 8, 16, 'c:grey'), el(7, 0, 7, 9, 6, 9, 'c:dark')], box=(5, 0, 0, 11, 8, 16))                                                                                                  # slid along standing up
 prop('play_tip', 'Tipping Plank', [el(3, 6, -14, 13, 8, 30, 'wood_amber'), el(5, 0, 6, 11, 6, 10, 'c:dark')], box=(3, 0, 0, 13, 8, 16))                                                                                             # a seesaw: land on one end, whoever's on the other goes up
-strung('line_chain', 'Steel Chain', [el(6.8, 0, 7.4, 9.2, 7, 8.6, 'c:grey'), el(7.4, 8, 6.8, 8.6, 15, 9.2, 'c:grey')])
+# (open links, each through the one above it, turned a quarter from it: two to a block)
+def _link(y, way):
+    q = [(6.5, y, 7.55, 7.4, y + 8.9, 8.45), (8.6, y, 7.55, 9.5, y + 8.9, 8.45), (7.4, y, 7.55, 8.6, y + .9, 8.45), (7.4, y + 8, 7.55, 8.6, y + 8.9, 8.45)]
+    return [el(*((a, b, c, d, e, f) if way else (c, b, a, f, e, d)), 'c:midgrey' if way else 'c:grey') for a, b, c, d, e, f in q]
+strung('line_chain', 'Steel Chain', _link(0, 1) + _link(8, 0))
 strung('line_rope', 'Thick Rope', [el(7, 0, 7, 9, 16, 9, 'wood_amber')])
 strung('line_cable', 'Black Cable', [el(7.4, 0, 7.4, 8.6, 16, 8.6, 'c:ink')])
 strung('line_vine', 'Vine', [el(6.8, 0, 6.8, 8.8, 16, 8.8, 'c:leaf'), el(7.6, 0, 7.8, 9.4, 16, 9.4, 'c:deepleaf')] + [el(*q, 'leaf_deep') for q in ((3.6, 1, 7.4, 7, 3.6, 9.4), (9, 4.6, 6.4, 12.6, 7, 8.6), (6.6, 8, 3.4, 9, 10.6, 7), (7.4, 11.4, 9, 9.8, 14, 12.8))])

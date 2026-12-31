@@ -11,6 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class HotbarScrollMixin {
     @Inject(method = "scrollInHotbar", at = @At("HEAD"), cancellable = true, require = 0)
     private void kata$scroll(double amount, CallbackInfo ci) {
-        if (net.pglol.kata.client.KitClient.kata(net.minecraft.client.MinecraftClient.getInstance().player)) ci.cancel();
+        if (net.pglol.kata.client.KitClient.kata(net.minecraft.client.MinecraftClient.getInstance().player)) {
+            net.pglol.kata.client.KitClient.scroll(amount);
+            ci.cancel();
+        }
     }
 }

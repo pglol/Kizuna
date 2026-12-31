@@ -101,9 +101,30 @@ public final class CityKit {
     }
 
     /** A chain, a rope, a vine. Hanging, there's nothing to run into: you go through it or you take hold of it. */
-    static final class Line extends net.minecraft.block.ChainBlock {
-        Line(Settings s) {
+    static final class Line extends net.minecraft.block.ChainBlock implements net.minecraft.block.BlockEntityProvider, net.pglol.kata.api.Hanging {
+        /** It dangles when it's hung by the top alone. */
+        final boolean loose;
+
+        Line(Settings s, boolean loose) {
             super(s);
+            this.loose = loose;
+            setDefaultState(getDefaultState().with(Hung.HANG, false));
+        }
+
+        @Override
+        protected void appendProperties(StateManager.Builder<Block, BlockState> b) {
+            super.appendProperties(b);
+            b.add(Hung.HANG);
+        }
+
+        @Override
+        public BlockState still(BlockState s) {
+            return s.with(Hung.HANG, false);
+        }
+
+        @Override
+        public net.minecraft.block.entity.BlockEntity createBlockEntity(BlockPos p, BlockState s) {
+            return s.get(Hung.HANG) ? new Hung(p, s) : null;
         }
 
         @Override
@@ -135,6 +156,10 @@ public final class CityKit {
         }
     }
 
+    public static boolean isBag(BlockState s) {
+        return Hung.bag(s);
+    }
+
     static void register() {
         try (var in = new BufferedReader(new InputStreamReader(CityKit.class.getResourceAsStream("/kata_city.txt"), StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) if (!line.isBlank()) one(line.trim().split(" "));
@@ -142,6 +167,7 @@ public final class CityKit {
             throw new IllegalStateException("The city's blocks (kata_city.txt) can't be read", e);
         }
         CityDoor.register();
+        Hung.register();
         CityPlan.register();
         Registry.register(Registries.ITEM_GROUP, Identifier.of(KataMod.ID, "city"), FabricItemGroup.builder().displayName(Text.literal("Kata City"))
             .icon(() -> new ItemStack(ALL.get("vend"))).entries((c, out) -> ALL.values().forEach(b -> out.add(b))).build());
@@ -182,7 +208,8 @@ public final class CityKit {
                 case "upper" -> new CityDoor.Upper(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
                 case "turn" -> new Turned(s);
                 case "clear" -> new TransparentBlock(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
-                case "line" -> new Line(s.nonOpaque().sounds(BlockSoundGroup.CHAIN));
+                case "line" -> new Line(s.nonOpaque().sounds(BlockSoundGroup.CHAIN), !name.matches(".*(swing|sheet|bolt|loom|koi|net|ladder|rainchain).*"));
+                case "bag" -> new Hung.PunchBag(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a));
                 case "bar" -> new Bar(s.nonOpaque().sounds(BlockSoundGroup.METAL));
                 case "hold" -> new Held(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a));
                 case "prop", "walk" -> name.startsWith("play_") ? new Play(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), name) : new Thing(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk"));

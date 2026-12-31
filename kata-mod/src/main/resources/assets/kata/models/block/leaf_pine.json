@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"kata:block/leaf_pine","bottom":"kata:block/leaf_pine","side":"kata:block/leaf_pine"}}
+{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"kata:block/leaf_pine_up","bottom":"kata:block/leaf_pine_dn","side":"kata:block/leaf_pine"}}

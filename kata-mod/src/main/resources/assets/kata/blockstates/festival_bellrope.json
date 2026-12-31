@@ -1,1 +1,1 @@
-{"variants":{"axis=y":{"model":"kata:block/festival_bellrope"},"axis=z":{"model":"kata:block/festival_bellrope","x":90},"axis=x":{"model":"kata:block/festival_bellrope","x":90,"y":90}}}
+{"variants":{"axis=y,hang=false":{"model":"kata:block/festival_bellrope"},"axis=y,hang=true":{"model":"kata:block/nothing"},"axis=z":{"model":"kata:block/festival_bellrope","x":90},"axis=x":{"model":"kata:block/festival_bellrope","x":90,"y":90}}}

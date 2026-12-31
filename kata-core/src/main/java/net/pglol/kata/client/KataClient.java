@@ -116,6 +116,7 @@ public final class KataClient implements ClientModInitializer {
         SolidFeel.init();
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Stance::render);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.pglol.kata.KataEntities.DUMMY, DummyRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.pglol.kata.KataEntities.BAG, net.minecraft.client.render.entity.EmptyEntityRenderer::new); // (drawn by whatever hangs it)
         ClientTickEvents.START_CLIENT_TICK.register(KataClient::early);
         ClientTickEvents.END_CLIENT_TICK.register(KataClient::tick);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.ActOf.ID,
@@ -139,10 +140,16 @@ public final class KataClient implements ClientModInitializer {
         SkillsClient.register();
         // The striking limb's glow, on every player.
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
-            if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer pr) helper.register(new StrikeGlow<>(pr));
+            if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer pr) {
+                helper.register(new StrikeGlow<>(pr));
+                helper.register(new Worn<>(pr));
+            }
         });
         HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) AwarenessFx.hud(c); });
         HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) KitClient.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Wheel.hud(c); });
+        // (the loose halves of things on chains: models of their own, no item's)
+        net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(c -> c.addModels(net.pglol.kata.api.Arms.tails()));
         KitClient.init();
         Grip.init();
         Bow.init();

@@ -128,6 +128,22 @@ public final class KataCore implements ModInitializer {
                 c.getSource().sendFeedback(() -> Text.literal("Training dummy placed. Right click to guard, R to lock on, left click to punch."), false);
                 return 1;
             }))
+            // One of their limbs broken (0 the left leg, 1 the right, 2 the left arm, 3 the right, 4 the ribs): for looking at limps and bandages.
+            .then(CommandManager.literal("injure").then(CommandManager.argument("part", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 4)).executes(c -> {
+                Injuries.injure(c.getSource().getPlayerOrThrow(), 1 << com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "part"));
+                return 1;
+            })))
+            // Something straight into whoever's asking's own slot for it (what they carry ready, or wear).
+            .then(CommandManager.literal("carry").then(CommandManager.argument("item", net.minecraft.command.argument.ItemStackArgumentType.itemStack(reg)).executes(c -> {
+                ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                net.minecraft.item.Item i = net.minecraft.command.argument.ItemStackArgumentType.getItemStackArgument(c, "item").getItem();
+                net.minecraft.item.ItemStack s = new net.minecraft.item.ItemStack(i, Kit.useKind(new net.minecraft.item.ItemStack(i)) >= 0 ? 8 : 1);
+                int to = Kit.fits(p, s) < 0 ? Kit.EXTRA : Kit.fits(p, s);
+                if (!Kit.doll(p, to).isEmpty()) p.getInventory().offerOrDrop(Kit.doll(p, to).copy());
+                Kit.carry(p, to, s);
+                c.getSource().sendFeedback(() -> Text.literal(s.getName().getString() + ": in place"), false);
+                return 1;
+            })))
             // Fighters sent flying (blocks a tick), or struck as they lie: for looking at falls.
             .then(CommandManager.literal("knock").then(CommandManager.argument("who", net.minecraft.command.argument.EntityArgumentType.entities())
                 .then(CommandManager.argument("across", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0, 3)).then(CommandManager.argument("up", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0, 3)).executes(c -> {
@@ -240,6 +256,8 @@ public final class KataCore implements ModInitializer {
         KataNet.register();
         Fighting.register();
         Injuries.register();
+        KataItems.register();
+        Disarm.register();
         Meditation.register();
         Walls.register();
         Solids.register();

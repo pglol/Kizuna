@@ -1,1 +1,1 @@
-{"variants":{"axis=y":{"model":"kata:block/harbour_bulbs_m45ef5"},"axis=z":{"model":"kata:block/harbour_bulbs_m45ef5","x":90},"axis=x":{"model":"kata:block/harbour_bulbs_m45ef5","x":90,"y":90}}}
+{"variants":{"axis=y,hang=false":{"model":"kata:block/harbour_bulbs_m45ef5"},"axis=y,hang=true":{"model":"kata:block/nothing"},"axis=z":{"model":"kata:block/harbour_bulbs_m45ef5","x":90},"axis=x":{"model":"kata:block/harbour_bulbs_m45ef5","x":90,"y":90}}}

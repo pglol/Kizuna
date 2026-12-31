@@ -14,6 +14,7 @@ src/main/resources/kata/module.json          the addon, and its combat settings 
 src/main/resources/kata/skills/              skill trees: powers and skills on the Arts tab
 src/main/resources/kata/styles/              fighting styles (same format as Kata Core's)
 src/main/resources/kata/animations/          keyframe animations, id <modid>:<file name>
+src/main/resources/kata/weapons/             items made weapons: a category, a size, a grip, where they are worn
 src/main/java/.../ExampleAddon.java          both sides: landed strikes, playing animations
 src/main/java/.../client/ExampleClient.java  client: pose layers, knocking bodies about
 ```

@@ -6,6 +6,13 @@ import numpy as np
 import kit, plan
 from plan import Plan, load, SEATS, STEP, kind
 H = kit.H
+# ---- whose house each one is. One family to a house, one house to a family, and nobody else in town has the name (kata_people.txt: Hayashi, Aoki, Morita)
+FAMILIES = dict(home_tiled=('Hayashi', 'Asahina Street, the tiled house behind the shops'), home_modern=('Aoki', 'Asahina Street, the pale one with the long windows'),
+    home_ume=('Kubo', '1 School Road'), home_kaede=('Ichikawa', '2 School Road'), home_corner=('Morita', '3 School Road'), home_fuji=('Maeda', '4 School Road'), home_tsuta=('Sugawara', '5 School Road'),
+    home_sora=('Taguchi', '1 Playground Lane'), home_matsu=('Yokota', '2 Playground Lane'), home_kurata=('Kurata', 'the Lanes, the old timber house'), home_seto=('Seto', 'the Lanes, the white house'), home_onishi=('Onishi', 'the Lanes, the tin house at the bend'),
+    canal_kojima=('Kojima', 'the canal side, over the kitchen'), old_slope=('Ono', 'the old slope'))
+PARTS = dict(home_lanes=(('home_kurata', 2, 9, 15, 19), ('home_seto', 38, 1, 47, 12), ('home_onishi', 22, 31, 35, 41)), canal_side=(('canal_kojima', 69, 1, 82, 7),))
+part = lambda n, x, z: next((q[0] for q in PARTS.get(n, ()) if q[1] <= x <= q[3] and q[2] <= z <= q[4]), n)
 def standing():
     """The town as it stands in the game: town.map, laid."""
     import town
@@ -19,7 +26,7 @@ def standing():
         if a[0] == 'place':
             p = load(a[1]); x0, z0, t, y0 = int(a[2]), int(a[3]), int(a[4]), int(a[5]) if len(a) > 5 else 0; T.add(p, x0, z0, t, None, y0)
             if not a[1].startswith('town_'):
-                for x, _, z in p.at: u, v = town.turned(x, z, t); own[u + x0, v + z0] = a[1]
+                for x, _, z in p.at: u, v = town.turned(x, z, t); own[u + x0, v + z0] = part(a[1], x, z)
     return T.at, own, town
 at, own, town = standing()
 P = Plan('_'); memo = {}
@@ -37,7 +44,7 @@ spotted = {f.stem for f in (kit.RES / 'city').glob('*.spots') if f.stem not in (
 roofed = lambda c: any(tall((c[0], y, c[2])) > .3 for y in range(c[1] + 2, c[1] + 9))
 out = []; bad = 0; add = lambda zone, kd, c, f, h, s: out.append((zone, kd, *c, f, h, *s))
 # ---- seats, beds, stoves
-for (x, y, z), (n, f, _) in sorted(at.items(), key=lambda q: q[0]):
+for (x, y, z), (n, f, _) in sorted(at.items(), key=lambda q: (q[1][0] != 'home_bed', q[0])):
     q = own.get((x, z))
     if not q or q in spotted: continue
     if n in SEATS:
@@ -153,6 +160,7 @@ for k, v in sorted(by.items()): print(' ', k, dict(v))
 rnd = random.Random(20261230); names = set(l.split(';')[0] for l in (kit.RES / 'kata_people.txt').read_text(encoding='utf8').split('\n') if ';' in l and l[0] not in ' #')
 FAMILY = 'Arai Endo Fukuda Harada Hirano Ichikawa Imai Iwata Kaneko Kikuchi Kojima Kubo Maeda Maruyama Miyazaki Murata Nagata Nishida Noguchi Nomura Oda Ono Otsuka Sakai Sakamoto Sugawara Sugiyama Taguchi Takeda Taniguchi Tsuchiya Uchida Ueda Wada Yokota Yoshikawa'.split()
 GIVEN = 'Asami Ayumu Chika Daigo Eiji Fumi Genta Haruto Hikari Ibuki Izumi Kaho Kana Kazu Kohei Koji Kota Kyo Mai Mana Masato Michi Miku Minato Misaki Mitsu Momo Nagi Natsu Noa Reo Rika Ruka Ryota Saki Satsuki Shiori Shota Suzu Taiga Tamaki Tatsu Toma Tsubasa Yamato Yori Yua Yusuke'.split()
+FAMILY = [f for f in FAMILY if f not in {q[0] for q in FAMILIES.values()}]
 LINES = dict(
     pupil=["Is it lunch yet? It feels like lunch.", "I had the homework. I had it this morning.", "If you're going past the canal, watch out. There's people there.", "My seat's by the window. Best seat in the class.", "We race home over the walls. I usually win.", "Exams next week. Don't talk to me about exams.", "Somebody on the roof waved at me yesterday."],
     work=["I've got ten minutes. Well, eight now.", "Lifts are out again. I took the stairs. All of them.", "Do I look like I slept?", "One more form, then I'm gone.", "The view's good. That's about all that is.", "You're not from the fourth floor, are you?"],
@@ -183,11 +191,11 @@ def pupil(home, family=None):
     person('pupil', KID, home, [f'mon-fri 8.2-15.5 class {c}'] + after + trip('sat,sun', rnd.choice((11, 13)), rnd.choice((16, 18)), DAY), family, round(rnd.uniform(.86, .98), 2), L['RED'])
 DOJOS = ['dojo_kurogane', 'dojo_shirasagi', 'dojo_tengu', 'dojo_chikurin']; JOBS = [('work', OFFICE, 'mon-fri 9-18 desk office_block'), ('hand', HAND, 'mon-sat 7-16 visit harbour'), ('hand', HAND, 'mon-sat 7.5-16.5 visit building_site'), ('work', OFFICE, 'mon-fri 8-17 desk school_wing'), ('hand', HAND, 'mon-fri 8-17 visit station_yard')]
 beds = lambda q: by[q]['bed']; j = 0
-for home in [h for h in by if h.startswith('home_') and h not in ('home_modern', 'home_tiled', 'home_corner')] + ['canal_side', 'old_slope']:
-    for i in range(beds(home)):
-        if i % 3 == 0: fam = rnd.choice(FAMILY)
+for home in [h for h in FAMILIES if h not in ('home_modern', 'home_tiled', 'home_corner')] + ['canal_side']:
+    fam = FAMILIES[home][0] if home in FAMILIES else rnd.choice(FAMILY)
+    for i in range(home == 'home_onishi', beds(home)): # (two grown up, then the children; old Gen of the Onishis is in kata_people.txt)
         if home == 'old_slope': person('park', OLD, home, trip('mon-sun', 9, 12, ['bath_park', 'old_slope', 'canal_side']) + ['mon-sun 14-17 visit bath_park'], fam, .93)
-        elif i % 3 == 2: pupil(home, fam)
+        elif i >= 2: pupil(home, fam)
         else: k = JOBS[j % len(JOBS)]; j += 1; person('home', k[1], home, [k[2]] + trip('tue,fri', 18.5, 21.5, EVENING) + trip('sun', 11, 15, DAY), fam)
 while sum(seats.values()) > 0: pupil('out')
 for c in CLASSES: person('work', OFFICE, 'out', [f'mon-fri 8-15.6 teach {c}', 'mon-fri 15.6-17 desk school_wing'])
@@ -201,3 +209,14 @@ for q in DOJOS:
     person('train', FIGHT, 'out', [f'mon-sat 9-20 hold {q}'], size=1.05)
     for _ in range(7): a = rnd.choice((9, 10, 14, 16, 17)); person('train', FIGHT, 'out', [f'{rnd.choice(("mon,wed,fri", "tue,thu,sat", "mon-sat"))} {a}-{a + 3} drill {q}'])
 (kit.RES / 'kata_people_more.txt').write_text('\n'.join(rows) + '\n', encoding='utf8', newline='\n'); print('people:', sum(count.values()), dict(count))
+# ---- and where to find each family: name; the zone it lives in; where you'd stand at the door; the address as you'd say it
+plates = {}
+for c, (n, f, _) in at.items():
+    if n.startswith('home_name_'): plates.setdefault(n.split('_')[2], []).append((c, f))
+where = []
+for home, (fam, address) in FAMILIES.items():
+    got = sorted(plates.get(fam.lower(), ()))
+    if got: (x, y, z), f = got[-1]; dx, dz = STEP[f]; c = next(q for q in ((x + dx * k, y - d, z + dz * k) for k in (0, 1, 2, 3) for d in (1, 2, 0, 3)) if q in can)
+    else: c = next(tuple(s[8:11]) if len(s) > 10 else tuple(s[-3:]) for s in out if s[0] == home and s[1] == 'bed')
+    zone = dict(home_tiled='hayashi', home_modern='aoki', home_corner='morita').get(home, home); where.append(f"{fam}; {zone}; {' '.join(map(str, c))}; {address}")
+(kit.RES / 'city/homes.txt').write_text('\n'.join(where) + '\n', encoding='utf8', newline='\n'); print('families:', len(where))

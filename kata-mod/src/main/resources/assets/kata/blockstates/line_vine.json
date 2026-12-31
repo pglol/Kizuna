@@ -1,1 +1,1 @@
-{"variants":{"axis=y":{"model":"kata:block/line_vine"},"axis=z":{"model":"kata:block/line_vine","x":90},"axis=x":{"model":"kata:block/line_vine","x":90,"y":90}}}
+{"variants":{"axis=y,hang=false":{"model":"kata:block/line_vine"},"axis=y,hang=true":{"model":"kata:block/nothing"},"axis=z":{"model":"kata:block/line_vine","x":90},"axis=x":{"model":"kata:block/line_vine","x":90,"y":90}}}

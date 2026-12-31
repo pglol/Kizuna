@@ -1,1 +1,1 @@
-{"variants":{"axis=y":{"model":"kata:block/bath_swing_seat_m5d019"},"axis=z":{"model":"kata:block/bath_swing_seat_m5d019","x":90},"axis=x":{"model":"kata:block/bath_swing_seat_m5d019","x":90,"y":90}}}
+{"variants":{"axis=y,hang=false":{"model":"kata:block/bath_swing_seat_m5d019"},"axis=y,hang=true":{"model":"kata:block/nothing"},"axis=z":{"model":"kata:block/bath_swing_seat_m5d019","x":90},"axis=x":{"model":"kata:block/bath_swing_seat_m5d019","x":90,"y":90}}}

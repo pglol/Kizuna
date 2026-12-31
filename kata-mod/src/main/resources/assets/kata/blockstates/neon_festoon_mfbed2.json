@@ -1,1 +1,1 @@
-{"variants":{"axis=y":{"model":"kata:block/neon_festoon_mfbed2"},"axis=z":{"model":"kata:block/neon_festoon_mfbed2","x":90},"axis=x":{"model":"kata:block/neon_festoon_mfbed2","x":90,"y":90}}}
+{"variants":{"axis=y,hang=false":{"model":"kata:block/neon_festoon_mfbed2"},"axis=y,hang=true":{"model":"kata:block/nothing"},"axis=z":{"model":"kata:block/neon_festoon_mfbed2","x":90},"axis=x":{"model":"kata:block/neon_festoon_mfbed2","x":90,"y":90}}}

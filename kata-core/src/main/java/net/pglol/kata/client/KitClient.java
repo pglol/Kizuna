@@ -39,13 +39,13 @@ import java.util.Map;
  *    someone, and pick up an item you're looking at (nothing is vacuumed up by walking over it). A
  *    single prompt by the crosshair says what F will do.
  *  - E opens the meditation menu, not the inventory.
- *  - The hands stay empty (slot 8): 1, 2, 3 use the quick slots (eat, drink, throw), then the hands go
- *    back to the stance. X draws or sheathes a weapon, and puts away a block readied to place.
+ *  - The hands stay empty (slot 8) till one of the four things carried is got out (see Wheel, Worn): X brings out the one chosen, and
+ *    puts away whatever's in them; X held brings out what heals, and left click held uses it.
  */
 public final class KitClient {
     private KitClient() {}
 
-    public static KeyBinding interactKey, drawKey, workKey;
+    public static KeyBinding interactKey, drawKey, workKey, wheelKey;
     /** At work (mining), as the server has it; and whether mining is allowed for us here at all. */
     static boolean working, miningOn = true;
     private static int toolWait;
@@ -55,7 +55,7 @@ public final class KitClient {
         var p = MinecraftClient.getInstance().player;
         return working && kata(p);
     }
-    /** Kata's own gear slots (shoulder, elbow, gloves, belt, weapon I, weapon II), as the server last said. */
+    /** Kata's own gear slots (shoulder, elbow, gloves, belt, then the four carried), as the server last said. */
     static List<ItemStack> gear = new ArrayList<>();
     /** The pack (storage past the inventory) and how many slots of it they have. */
     static List<ItemStack> pack = new ArrayList<>();
@@ -104,6 +104,8 @@ public final class KitClient {
         interactKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.interact", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F, "category.kata_core"));
         drawKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.draw", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.kata_core"));
         workKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.work", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, "category.kata_core"));
+        wheelKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.wheel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_TAB, "category.kata_core"));
+        ClientPlayNetworking.registerGlobalReceiver(KataNet.ArmsOf.ID, (payload, ctx) -> Worn.heard(payload));
         ClientPlayNetworking.registerGlobalReceiver(KataNet.GearOf.ID, (payload, ctx) -> {
             gear = new ArrayList<>(payload.items());
             pack = new ArrayList<>(payload.pack());
@@ -127,7 +129,9 @@ public final class KitClient {
             case Kit.TROUSERS -> p.getEquippedStack(net.minecraft.entity.EquipmentSlot.LEGS);
             case Kit.SHOES -> p.getEquippedStack(net.minecraft.entity.EquipmentSlot.FEET);
             default -> {
-                int i = switch (d) { case Kit.SHOULDER -> 0; case Kit.ELBOW -> 1; case Kit.GLOVES -> 2; case Kit.BELT -> 3; case Kit.WEAPON_1 -> 4; default -> 5; };
+                Worn.Has h = Worn.of(p.getId());
+                if (h != null && h.out >= 0 && Kit.CARRY[h.out] == d) yield p.getInventory().getStack(Kit.HAND); // (out: it's in the hand)
+                int i = switch (d) { case Kit.SHOULDER -> 0; case Kit.ELBOW -> 1; case Kit.GLOVES -> 2; case Kit.BELT -> 3; case Kit.WEAPON -> 4; case Kit.HEAL -> 5; case Kit.TOOL_SLOT -> 6; default -> 7; };
                 yield i < gear.size() ? gear.get(i) : ItemStack.EMPTY;
             }
         };
@@ -177,23 +181,88 @@ public final class KitClient {
         // swap's presses are F's.
         boolean shared = mc.options.swapHandsKey.getBoundKeyTranslationKey().equals(interactKey.getBoundKeyTranslationKey());
         while (mc.options.swapHandsKey.wasPressed()) if (shared) fPresses++;
-        for (int i = 0; i < 3; i++) while (mc.options.hotbarKeys[i].wasPressed()) if (mc.currentScreen == null) quick(p, i);
+        Wheel.tick(mc);
         return true;
     }
 
-    // ---- the quick slots ----
+    // ---- the four carried ----
 
-    private static int quick = -1, quickTicks;
+    private static int drawHeld;
+    private static boolean healed, using;
+    private static int again;
 
-    private static void quick(ClientPlayerEntity p, int q) {
-        if (quick >= 0) return;
-        if (p.getInventory().getStack(q).isEmpty()) {
-            Hud.pop("QUICK SLOT " + (q + 1) + " EMPTY", 0xFFA79F8E);
+    /** Get one of the four out (Kit.CARRY), or put it back if it's the one that's out. */
+    static void draw(int i) {
+        var p = MinecraftClient.getInstance().player;
+        if (p == null || Parkour.view(p).mode() == Parkour.Mode.RAGDOLL || net.pglol.kata.api.Seated.on(p) || !Worn.handsFree(p)) return;
+        Worn.Has h = Worn.of(p.getId());
+        if ((h == null || h.out != i) && doll(p, Kit.CARRY[i]).isEmpty()) {
+            Hud.pop(new String[] {"NOTHING TO HEAL WITH", "NO WEAPON", "NOTHING EXTRA", "NO TOOL"}[i], 0xFFA79F8E);
             return;
         }
-        p.getInventory().selectedSlot = q;
-        quick = q;
-        quickTicks = 0;
+        send(Kit.DRAW, i, 0);
+    }
+
+    /** What's in this one's hands is one of the four, or was a moment ago: it's Worn that shows it. */
+    public static boolean drawsHands(PlayerEntity p) {
+        return Worn.draws(p.getId());
+    }
+
+    /** Something to use up is in the hand: left click held is that, not a punch. */
+    public static boolean seeing() {
+        var p = MinecraftClient.getInstance().player;
+        if (p == null || !kata(p)) return false;
+        Worn.Has h = Worn.of(p.getId());
+        return h != null && h.out >= 0 && Kit.useKind(p.getInventory().getStack(Kit.HAND)) >= 0;
+    }
+
+    /** The wheel's up: the mouse is its. */
+    public static boolean wheel(double dx, double dy) {
+        if (!Wheel.open()) return false;
+        Wheel.steer(dx, dy);
+        return true;
+    }
+
+    public static void scroll(double by) {
+        Wheel.scroll(by);
+    }
+
+    /** The server's word on it: 0 let go, 1 started, 2 done. */
+    static void wrapped(int how) {
+        using = how == 1;
+        again = 8;
+    }
+
+    private static void carried(MinecraftClient mc, ClientPlayerEntity p) {
+        if (p.getInventory().selectedSlot != Kit.HAND) p.getInventory().selectedSlot = Kit.HAND;
+        Worn.Has h = Worn.of(p.getId());
+        while (drawKey.wasPressed()) { }
+        boolean down = drawKey.isPressed() && mc.currentScreen == null;
+        if (down) {
+            drawHeld++;
+            if (drawHeld == 6 && !healed) { // held: what heals
+                healed = true;
+                if (h == null || h.out != 0) draw(0);
+            }
+        } else {
+            if (drawHeld > 0 && !healed && mc.currentScreen == null) {
+                if (Grip.holding()) send(Kit.WRENCH, 0, 0); // got hold of somebody: at what's in their hand
+                else if (h != null && h.out >= 0) send(Kit.DRAW, h.out, 0); // put it away
+                else if (!p.getInventory().getStack(Kit.HAND).isEmpty()) send(Kit.STOW, 0, 0);
+                else draw(!doll(p, Kit.CARRY[Wheel.chosen]).isEmpty() || doll(p, Kit.WEAPON).isEmpty() ? Wheel.chosen : 1); // (nothing there: the weapon)
+            }
+            drawHeld = 0;
+            healed = false;
+        }
+        if (again > 0) again--;
+        boolean want = seeing() && mc.currentScreen == null && mc.options.attackKey.isPressed() && Worn.handsFree(p) && !Wheel.open();
+        if (want && !using && again == 0) {
+            send(Kit.WRAP, 1, 0);
+            again = 10; // (till the server's said)
+        } else if (!want && using) {
+            send(Kit.WRAP, 0, 0);
+            using = false;
+        }
     }
 
     // ---- end of tick ----
@@ -207,6 +276,8 @@ public final class KitClient {
         ClientPlayerEntity p = mc.player;
         if (p == null) {
             prefSent = false;
+            Worn.forget();
+            using = false;
             return;
         }
         // Joined: tell the server how creative should play for us.
@@ -215,33 +286,11 @@ public final class KitClient {
             send(Kit.PREF, builder ? 1 : 0, 0);
         }
         if (!kata(p)) {
-            if (quick >= 0) {
-                // A quick use cut off (switched to building mid-use): let go of the use key it was holding.
-                mc.options.useKey.setPressed(false);
-                quick = -1;
-            }
             target = null;
             while (interactKey.wasPressed()) { }
             return;
         }
-        // A quick slot in use: hold the use until it's done (eaten, drunk), then hands back to the stance.
-        if (quick >= 0) {
-            quickTicks++;
-            boolean held = mc.options.hotbarKeys[quick].isPressed();
-            if (quickTicks == 1) {
-                mc.interactionManager.interactItem(p, Hand.MAIN_HAND);
-                // Held from the very start (Minecraft stops any use the moment it sees use isn't held).
-                if (p.isUsingItem()) mc.options.useKey.setPressed(true);
-            } else if (p.isUsingItem() && held && quickTicks < 400) mc.options.useKey.setPressed(true);
-            else {
-                // Done, or let go of the key before it was: hands back to the stance.
-                if (p.isUsingItem()) mc.interactionManager.stopUsingItem(p);
-                mc.options.useKey.setPressed(false);
-                p.getInventory().selectedSlot = Kit.HAND;
-                quick = -1;
-            }
-        } else if (p.getInventory().selectedSlot != Kit.HAND) p.getInventory().selectedSlot = Kit.HAND;
-        while (drawKey.wasPressed()) if (mc.currentScreen == null) send(Kit.DRAW, 0, 0);
+        carried(mc, p);
         work(mc, p);
         target = mc.currentScreen == null ? find(mc, p) : null;
         while (interactKey.wasPressed()) fPresses++;
@@ -380,11 +429,10 @@ public final class KitClient {
     /** The prompt by the crosshair: [F] and what it does; under it, using something that takes time (a bandage), how far along. */
     static void hud(DrawContext c) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player != null && mc.player.isUsingItem() && !mc.options.hudHidden && mc.currentScreen == null) {
-            ItemStack s = mc.player.getActiveItem();
-            int max = s.getMaxUseTime(mc.player);
-            if (max > 0 && max < 72000) {
-                float k = MathHelper.clamp((max - mc.player.getItemUseTimeLeft()) / (float) max, 0, 1);
+        if (mc.player != null && !mc.options.hudHidden && mc.currentScreen == null) {
+            ItemStack s = mc.player.getInventory().getStack(Kit.HAND);
+            float k = Worn.wrapping(mc.player.getId());
+            if (k >= 0 && !s.isEmpty()) {
                 int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight(), bw = 44, x = w / 2 - bw / 2, y = h / 2 + 34;
                 c.fill(x - 1, y - 1, x + bw + 1, y + 4, 0x9A0E0F11);
                 c.fill(x, y, x + (int) (bw * k), y + 3, 0xFFE0A64A);
@@ -415,8 +463,8 @@ public final class KitClient {
             c.drawText(tr2, k, x + 4, y + 1, 0xFF111111, false);
             c.drawText(tr2, l, x + kw + 6, y + 1, 0xFFE8E2D6, false);
         }
-        // Something in the hands (a block readied to place, a drawn weapon): how to put it away.
-        if (mc.player != null && kata(mc.player) && !mc.options.hudHidden && mc.currentScreen == null && !mc.player.getInventory().getStack(Kit.HAND).isEmpty()) {
+        // A block readied to place: how to put it away. (Anything carried shows in the cross.)
+        if (mc.player != null && kata(mc.player) && !drawsHands(mc.player) && !mc.options.hudHidden && mc.currentScreen == null && !mc.player.getInventory().getStack(Kit.HAND).isEmpty()) {
             var tr0 = mc.textRenderer;
             String k = drawKey.getBoundKeyLocalizedText().getString().toUpperCase(java.util.Locale.ROOT);
             ItemStack h = mc.player.getInventory().getStack(Kit.HAND);

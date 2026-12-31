@@ -122,6 +122,7 @@ final class Townsfolk {
         at = new Vec3d(at.x, foot.getY() + (shape.isEmpty() ? 0 : shape.getMax(Direction.Axis.Y)), at.z);
         Dummy d = People.make(w, at, yaw, who);
         d.life = f;
+        if (f.fights) Finds.maybe(d, w.random, 0.14f);
         d.mortal = f.fights; // (nobody passing by is ever killed)
         d.ways(true, true);
         w.spawnEntity(d);

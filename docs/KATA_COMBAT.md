@@ -113,3 +113,23 @@ Players and NPCs alike, with two or more on them.
 - The warning is on the attacker's nameplate: a bold `!` (`!!` for a heavy), the plate edged gold or red,
   flashing once it's in the counter's window. Out of view: large outlined chevrons at the screen's edge,
   sized to the screen.
+
+## What's carried (`Kit.CARRY`, `Arms`, `Worn`, `Wheel`)
+- Four things, ready to hand: healing (up), a weapon (right), an extra (down), a tool (left). They're filled in the menu, and there are no quick slots. The cross of them is always at the bottom left.
+- **Tab held**: the wheel. The mouse is pushed towards one, Tab's let go, and it's out. **Tab tapped**: the list of who's on, and tapped again, away.
+- **X**: the last one chosen comes out (the weapon, if that place is empty), or what's out goes back. **X held**: whatever heals comes out.
+- **Healing**: out, then left click held. A bandage goes round what's worst hurt, stood still (down on a knee for a leg) or on the move at three quarters of the pace; let go and it's not done. It stays on them a minute and a half.
+- Everything comes out from where it's worn, by its category: over the shoulder, across from the hip, from behind the belt, out of a pocket. What's worn shows, and what's out is shown to everybody.
+- Arm strikes swing what's in the hand, and take its category's reach and weight. The strikes are the style's own: a weapon has no moves of its own yet.
+- Nothing comes out while hanging, sat down or knocked flat.
+
+## Weapons change hands (`Disarm`)
+- **Found**, never sold and never made. One picked up (F) goes straight to the weapon's place if that's empty.
+- **Kept till they're killed.** Then every weapon they had falls where they did, for anybody but them (`/gamerule kataLoseWeapons`).
+- **A perfect block** on a blow with a weapon gets it out of their hand: always if the blow was heavy, every other time if it was light. Bare-handed, you have it now; with one out yourself, it's knocked away. NPCs manage it a third as often.
+- **A charged heavy on the arm** knocks it out of their hand, and two times in five so does putting them down.
+- **In a hold, X**: wrenched off them once their grip's under half (or they're limp). Before that every pull wears them down a bit.
+- NPCs carry them too (a third of those who wait in alleys, some of the crews), worn till the fight starts, and lose them the same ways.
+
+## Punching bags (`Bag`)
+- One is struck, locked on to and swung like anybody, and never goes down. With several about, or people by, a blow is for whichever is looked at.

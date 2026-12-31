@@ -445,9 +445,11 @@ public final class DummyAnim {
         for (Bone b : Bone.values()) for (int a = 0; a < 3; a++) out.set(b, a, dt > 0 ? s.ang[b.ordinal()][a] : want.get(b, a));
         System.arraycopy(want.offset, 0, out.offset, 0, 3);
         out.gait = want.gait;
+        if (!Daily.off(d)) Worn.carry(d, td, out); // a weapon, if it has one
         Pose before = out.copy();
         StrikeGlow.clear(d.getId());
         strike(d, td, by, out);
+        Worn.over(d, td, out);
         heal(out, before); // a solve that went wrong in one place: only that place falls back (the strike still shows)
         // Never a jump between frames: each angle (and the body's offset) moves the short way round, fast
         // but continuously, from what was shown last frame.
@@ -682,6 +684,7 @@ public final class DummyAnim {
         boolean right = Fighting.rightLimb(m, Fighting.TR, hit);
         if (m.leg()) Fluid.striking(d.getId(), right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, s, c);
         else Fluid.striking(d.getId(), right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, s, c);
+        if (!m.leg() && !CloseForm.axe(m)) Worn.struck(d.getId(), right, u < 0.6f * c ? -Math.min(0.4f, u / c) : k); // (cocked, then whipped through)
         float out_ = right ? -1 : 1, sign = right ? -1 : 1;
         // The striking limb glows as it comes (the same as a player's).
         // The wind-up, plain to read: the limb drawn back and the body coiled away before it goes, lit up

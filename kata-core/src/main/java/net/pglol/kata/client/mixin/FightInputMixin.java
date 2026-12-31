@@ -21,12 +21,13 @@ public abstract class FightInputMixin {
 
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     private void kata$punch(CallbackInfoReturnable<Boolean> cir) {
-        if (Fight.attack()) cir.setReturnValue(false);
+        if (net.pglol.kata.client.KitClient.seeing()) cir.setReturnValue(false); // (held: a bandage going on)
+        else if (Fight.attack()) cir.setReturnValue(false);
     }
 
     @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true)
     private void kata$noBreaking(boolean breaking, CallbackInfo ci) {
-        if (Fight.bareHands() && !net.pglol.kata.client.KitClient.working()) ci.cancel(); // (at work, bare hands break blocks too)
+        if (net.pglol.kata.client.KitClient.seeing() || Fight.bareHands() && !net.pglol.kata.client.KitClient.working()) ci.cancel(); // (at work, bare hands break blocks too)
     }
 
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)

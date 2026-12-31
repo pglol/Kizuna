@@ -4,7 +4,7 @@
   "package": "net.pglol.katamod.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "TownEditMixin"
+    "TownEditMixin", "ByHandMixin", "PlacedMixin", "ByFillMixin", "BySetBlockMixin", "ByCloneMixin"
   ],
   "injectors": {
     "defaultRequire": 1

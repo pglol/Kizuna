@@ -199,15 +199,8 @@ def ridge():
     for i in range(24): p.cedar(int(1 + i * 2.67), 31 + i % 3, 9 + (i * 5) % 5, i, .15, wide=2.8)
     p.leaf(); p.tidy(B + 'sasa')
     p.scatter(190, 0, 1, 63, 29, ('turf', B + 'litter'), ('fern', 'fern', 'shrub', 'azalea', 'hydrangea', 'fern'), 33)
-    # (the wires last, so nothing's planted on them)
-    for y in (39, 43, 47):
-        for s in (-1, 1):
-            for i in range(2, 6): p.b(cx, y, cz + s * i, 'pylon_arm', 'north')
-            p.b(cx, y, cz + s, 'pylon_arm'); p.b(cx, y - 1, cz + s * 5, 'insulator'); p.b(cx, y - 2, cz + s * 5, 'power_tie')
-            for d in range(1, L): # (a chain between two hooks, near enough: down three and a half at the middle)
-                sag = lambda t: round(-13.6 * (1 - (2 * t / L - 1) ** 2)); a, e = 4 * (y - 1) + sag(d), max(-1, min(1, sag(d + 1) - sag(d))); q = a if e >= 0 else a - 1; X, Z = cx + d, cz + s * 5
-                p.b(X, q // 4, Z, f'power_{("dn", "lv", "up")[e + 1]}_{q % 4}'); w = p.get(X - 1, q // 4, Z)
-                if d > 1 and not w.startswith(B + 'power'): hi = X if p.get(X - 1, q // 4 - 1, Z).startswith(B + 'power') else X - 1; p.b(hi, q // 4 - (hi == X), Z, 'power_tie')
+    # (the town's mast: dishes and aerials on it, looking every way; nothing's strung from it, so nothing ends in the air)
+    for y, x, z, f in ((38, -2, 0, 'west'), (40, 2, 0, 'east'), (42, 0, -2, 'north'), (44, 0, 2, 'south'), (46, 2, 0, 'east'), (46, -2, 0, 'west')): p.set(cx + x, y, cz + z, 'office_mast_dish', f)
     p.poles(); return p
 
 # ------------------------------------------------------------------------------------------------ the cliff
@@ -561,13 +554,15 @@ def rail():
     for i, (x, z, h, r, n) in enumerate(((3, 28, 9, 3.4, 'leaf_green'), (10, 30, 10, 3.6, 'leaf_deep'), (17, 28, 8, 3.2, 'leaf_green'), (24, 30, 10, 3.6, 'leaf_deep'), (31, 28, 9, 3.2, 'leaf_green'), (38, 30, 10, 3.6, 'leaf_green'), (45, 28, 9, 3.4, 'leaf_deep'), (52, 30, 9, 3.4, 'leaf_maple'), (58, 28, 9, 3.4, 'leaf_green'), (63, 31, 11, 3.4, 'leaf_deep'))): p.broad(x, z, h, r, n, i * 5, 'bark' if i % 3 else 'bark_pale')
     for i in range(22): p.cedar(int(1 + i * 2.9), 32 + i % 2, 13 + i * 3 % 6, i, .15, wide=2.8)
     p.leaf(); p.scatter(90, 0, 25, 63, 33, ('turf',), ('fern', 'shrub', 'fern', 'azalea'), 8)
-    # ---- the builders: scaffold up the front of two arches, steps inside it, sheets hung over the half they've done
-    for x in (17, 20, 24, 27, 30):
+    # ---- the builders: scaffold up the front of two arches, two rows of uprights a stride apart, boards and a rail to each lift from end to end
+    U = (17, 20, 24, 27, 30)
+    for x in U:
         for z in (6, 8): p.box(x, 1, z, x, 9, z, 'bar_steel', 'y')
+        for y in (2, 5, 9): p.set(x, y, 7, 'bar_steel', 'z')
     for y in (3, 7):
         for x in range(17, 31):
-            for z in (7, 8): p.b(x, y, z, 'scaffold_post' if z == 8 and x in (17, 20, 24, 27, 30) else 'scaffold') if not (y == 3 and 18 <= x <= 20 and z == 7) else None
-            if x not in (17, 20, 24, 27, 30): p.set(x, y + 2, 6, 'bar_steel', 'x')
+            p.b(x, y, 7, 'scaffold'); p.b(x, y, 8, 'scaffold_post' if x in U else 'scaffold')
+            if x not in U: p.set(x, y + 2, 6, 'bar_steel', 'x'); p.set(x, y - 1, 6, 'bar_steel', 'x')
     p.poles(); return p
 
 PIECES = dict(ridge=ridge, cliff=cliff, sea=sea, wood=wood, rail=rail)

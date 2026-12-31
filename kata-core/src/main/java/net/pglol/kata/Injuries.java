@@ -73,7 +73,8 @@ public final class Injuries {
             // A first visit: a few bandages to start with.
             if (!p.getCommandTags().contains("kata_bandaged")) {
                 p.addCommandTag("kata_bandaged");
-                p.giveItemStack(new ItemStack(BANDAGE, 3));
+                if (Kit.doll(p, Kit.HEAL).isEmpty()) Kit.carry(p, Kit.HEAL, new ItemStack(BANDAGE, 3));
+                else Kit.store(p, new ItemStack(BANDAGE, 3));
             }
         }));
         ServerPlayerEvents.AFTER_RESPAWN.register((o, n, alive) -> {
@@ -139,13 +140,23 @@ public final class Injuries {
         p.sendMessage(Text.literal((bit == RIBS ? "Cracked your ribs" : "Broke your " + NAMES[i]) + "  ·  it'll mend in a few minutes, faster bandaged").formatted(Formatting.RED), true);
     }
 
-    /** A bandage: sets up to two injuries (legs first, then ribs, then arms). Returns how many. */
-    static int bandage(ServerPlayerEntity p) {
+    /** Which a bandage goes on first (legs, then ribs, then arms). */
+    public static final int[] FIRST = {0, 1, 4, 2, 3};
+
+    /** The next that wants seeing to, or -1. */
+    static int worst(LivingEntity e) {
+        int[] l = LEFT.get(e.getUuid());
+        if (l != null) for (int i : FIRST) if (l[i] > 0) return i;
+        return -1;
+    }
+
+    /** A bandage: sets up to this many injuries. Returns how many. */
+    static int bandage(ServerPlayerEntity p, int most) {
         int[] l = LEFT.get(p.getUuid());
         if (l == null) return 0;
         int healed = 0;
-        for (int i : new int[] {0, 1, 4, 2, 3}) {
-            if (healed >= 2) break;
+        for (int i : FIRST) {
+            if (healed >= most) break;
             if (l[i] > 0) {
                 l[i] = 0;
                 healed++;

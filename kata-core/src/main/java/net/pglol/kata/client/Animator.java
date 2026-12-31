@@ -485,6 +485,8 @@ public final class Animator {
                     reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, new Vector3f(5, 2, 0), toModel(vh[1], at, by), vf, plant);
             }
         }
+        boolean themselves = !(Fight.previewing && p == MinecraftClient.getInstance().player);
+        if (themselves) Worn.carry(p, td, out); // what's in their hand, and how they have it
         // A strike lands on top of the springs: the body drives it, the fist travels its path.
         Fight.apply(p, td, out);
         LeapTurn.apply(p, out); // round once on the way over a gap, on into a wall run or the ground
@@ -492,6 +494,7 @@ public final class Animator {
         Fight.breathLayer(p, td, dt, out); // out of breath: it shows // squared up in your style (over the fight's own guard)
         Rigging.repin(p, td, out); // holding on: the hands stay on the chain through a kick
         Clips.pose(p, out); // authored animations: a move's own, or one an addon plays
+        if (themselves) Worn.over(p, td, out); // squared up with a weapon; getting something out or putting it back; seeing to a hurt
         net.pglol.kata.api.client.KataClientApi.runLayers(p, td, out); // addons' layers (a weapon held, a power)
         Fight.react(p, out); // a hit landing: the body reacts to where and how it was struck
         Contact.track(p, td, out); // guard up: the arm out to what's coming in

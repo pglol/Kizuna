@@ -167,6 +167,20 @@ public final class KataNet {
         }
     }
 
+    /** What somebody carries ready to hand (healing, weapon, extra, tool: Kit.CARRY), and which of them's in it (-1: none). */
+    public record ArmsOf(int entity, java.util.List<net.minecraft.item.ItemStack> four, int out) implements CustomPayload {
+        public static final Id<ArmsOf> ID = new Id<>(Identifier.of(KataCore.ID, "arms_of"));
+        public static final PacketCodec<RegistryByteBuf, ArmsOf> CODEC = PacketCodec.tuple(
+            net.minecraft.network.codec.PacketCodecs.VAR_INT, ArmsOf::entity,
+            net.minecraft.item.ItemStack.OPTIONAL_PACKET_CODEC.collect(net.minecraft.network.codec.PacketCodecs.toList()), ArmsOf::four,
+            net.minecraft.network.codec.PacketCodecs.VAR_INT, ArmsOf::out, ArmsOf::new);
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Client -> server: an item out of Creative+ (the stack, its count from the slider) to an address, or -1 for storage. */
     public record Give(net.minecraft.item.ItemStack stack, int to) implements CustomPayload {
         public static final Id<Give> ID = new Id<>(Identifier.of(KataCore.ID, "give"));
@@ -375,6 +389,10 @@ public final class KataNet {
     public static final int SHOVED = 86;
     /** Swung at somebody who'd gone from there, and gone after it themselves: wide open (a: for how many ticks | the side they went to << 6). */
     public static final int OPENED = 87;
+    /** Seeing to a hurt, eating, drinking: 0 let go, 1 | kind << 2 | (part + 1) << 4 started, 2 | the same done (see Kit.WRAP). */
+    public static final int WRAP = 88;
+    /** A weapon out of their hand (0: on to the ground, else whose hand it's in now); or, less than nothing, they've got it off that one (-id). */
+    public static final int DISARM = 89;
 
     /** Tell them what there is for them to find, as it stands. */
     public static void sense(net.minecraft.server.network.ServerPlayerEntity p) {
@@ -454,6 +472,7 @@ public final class KataNet {
             }
         });
         PayloadTypeRegistry.playS2C().register(GearOf.ID, GearOf.CODEC);
+        PayloadTypeRegistry.playS2C().register(ArmsOf.ID, ArmsOf.CODEC);
         PayloadTypeRegistry.playC2S().register(Give.ID, Give.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Give.ID, (payload, ctx) -> Kit.give(ctx.player(), payload.stack(), payload.to()));
         ServerPlayNetworking.registerGlobalReceiver(Rag.ID, (payload, ctx) -> {

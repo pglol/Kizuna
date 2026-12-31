@@ -271,7 +271,7 @@ public final class Fight {
     /** Bare fists, free to fight (on your feet or in the air). */
     public static boolean fists(ClientPlayerEntity p) {
         Parkour.Mode m = Parkour.view(p).mode();
-        return p.getMainHandStack().isEmpty() && !p.isSpectator() && !net.pglol.kata.api.Seated.on(p) && (m == Parkour.Mode.NONE || m == Parkour.Mode.LAND);
+        return (p.getMainHandStack().isEmpty() || net.pglol.kata.api.Arms.of(p.getMainHandStack()) != null && KitClient.drawsHands(p)) && !p.isSpectator() && !net.pglol.kata.api.Seated.on(p) && (m == Parkour.Mode.NONE || m == Parkour.Mode.LAND);
     }
 
     private static boolean airborne(ClientPlayerEntity p) {
@@ -2271,7 +2271,8 @@ public final class Fight {
     /** Who a strike throws you at with nobody locked: the nearest in a wide cone ahead, a little out of reach too. */
     private static Entity lungeTarget(ClientPlayerEntity p) {
         Vec3d look = Vec3d.fromPolar(0, p.getYaw());
-        Entity best = null;
+        Entity best = inView(p, Fighting.REACH + 2.2);
+        if (best != null) return best;
         double bestD = Fighting.REACH + 2.2;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(bestD))) {
             if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator()) continue;
@@ -3109,9 +3110,10 @@ public final class Fight {
 
     /** How far the drawn limb got from where it starts (shoulder or hip), a fist's width more. */
     private static double limbReach(ClientPlayerEntity p) {
-        double full = Fighting.REACH + (cur.leg() ? Fighting.KICK_EXTRA : 0);
+        double arm = cur.leg() ? 0 : net.pglol.kata.api.Arms.reach(p, Fighting.rightLimb(cur, curStance, nextHit)); // (what's in that hand goes on past it)
+        double full = Fighting.REACH + (cur.leg() ? Fighting.KICK_EXTRA : 0) + arm;
         if (limbNow == null) return full;
-        return Math.min(full, origin(p, limbTd, cur).distanceTo(limbNow) + 0.3);
+        return Math.min(full, origin(p, limbTd, cur).distanceTo(limbNow) + 0.3 + arm);
     }
 
     private static int lineStruck(MinecraftClient mc, ClientPlayerEntity p, double reach) {
@@ -3131,7 +3133,9 @@ public final class Fight {
      */
     static Entity softTarget(PlayerEntity p, Move m) {
         if (!(p instanceof ClientPlayerEntity cp)) return null;
-        double reach = Fighting.REACH + (m != null && m.leg() ? Fighting.KICK_EXTRA : 0) + 0.9;
+        double reach = Fighting.REACH + (m != null && m.leg() ? Fighting.KICK_EXTRA : net.pglol.kata.api.Arms.reach(cp, true)) + 0.9;
+        Entity seen = inView(cp, reach);
+        if (seen != null) return seen;
         Vec3d look = Vec3d.fromPolar(0, p.getYaw());
         Entity best = null;
         double bestD = reach;
@@ -3147,10 +3151,33 @@ public final class Fight {
         return best;
     }
 
+    /** The one right in the middle of your view, near enough: a strike's for them, whoever else is stood closer. */
+    private static Entity inView(ClientPlayerEntity p, double range) {
+        Vec3d eye = p.getEyePos(), to = eye.add(p.getRotationVec(1).multiply(range + 2));
+        Entity best = null;
+        double bd = 1e9;
+        for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(range + 1))) {
+            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || Corpses.is(e.getId()) || mates.contains(e.getId())) continue;
+            if (e.getPos().subtract(p.getPos()).horizontalLength() > range || Math.abs(e.getY() - p.getY()) > 2.2) continue;
+            var met = e.getBoundingBox().expand(0.12, 0.3, 0.12).raycast(eye, to);
+            if (met.isEmpty()) continue;
+            double d = met.get().squaredDistanceTo(eye);
+            if (d < bd) {
+                bd = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
     /** Bodies a strike could touch: anyone alive within reach but you. */
     private static java.util.List<Entity> nearby(ClientPlayerEntity p) {
         java.util.List<Entity> out = new java.util.ArrayList<>();
+        // With someone meant (locked on to, or right there in view), nobody who's no part of it catches it: a passer-by, the bag hung next to theirs.
+        int meant = target;
+        if (meant < 0 && inView(p, Fighting.REACH + 1.2) instanceof Entity v) meant = v.getId();
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(Fighting.REACH + 1))) {
+            if (meant >= 0 && e.getId() != meant && (e instanceof net.pglol.kata.Bag || peaceful(p, e))) continue;
             if (e instanceof LivingEntity && e.isAlive() && !(e instanceof ArmorStandEntity) && !e.isSpectator() && !Corpses.is(e.getId())) out.add(e);
         }
         return out;
@@ -3685,6 +3712,14 @@ public final class Fight {
         }
         if (kind == KataNet.AWARE) {
             AwarenessFx.heard(entity, a);
+            return;
+        }
+        if (kind == KataNet.DISARM) {
+            Worn.snatched(entity, a);
+            return;
+        }
+        if (kind == KataNet.WRAP) {
+            Worn.wrap(entity, a);
             return;
         }
         if (kind == KataNet.INJURY) {
@@ -4535,6 +4570,7 @@ public final class Fight {
             kChest = Math.max(kChest, out1);
         }
         boolean right = Fighting.rightLimb(m, st, hit);
+        if (!m.leg() && !CloseForm.axe(m)) Worn.struck(p.getId(), right, k);
         StrikeGlow.set(p.getId(), m.leg() || CloseForm.axe(m) ? (right ? StrikeGlow.RIGHT_LEG : StrikeGlow.LEFT_LEG) : (right ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM), m.heavy(), k, wind, power);
         if (wind <= 0) {
             if (m.leg() || CloseForm.axe(m)) Fluid.striking(p.getId(), right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, s, c);

@@ -60,30 +60,10 @@ def _tuft(seed, n, y, cols=('c:leaf', 'c:deepleaf')): return [el(x := 1 + 12 * H
 _hang = lambda seed, sides='nsew': [e for i, s in enumerate(sides) for k in range(2) for a in (H(i, k, seed) * 10,) for l in (2 + 4 * H(i, k, seed, 2),) for e in ({'n': el(a, -l, -.7, a + 4.5, 1.1, 0, 'forestarena_moss'), 's': el(a, -l, 16, a + 4.5, 1.1, 16.7, 'forestarena_moss'), 'w': el(-.7, -l, a, 0, 1.1, a + 4.5, 'forestarena_moss'), 'e': el(16, -l, a, 16.7, 1.1, a + 4.5, 'forestarena_moss')}[s],)]
 def _walk(name, title, els, light=0, box=(0, 0, 0, 16, 2, 16)): BLOCKS['forestarena_' + name] = dict(kind='walk', title=title, light=light, wall=False, box=box, els=els)
 for i, extra in enumerate((_tuft(1, 3, 1), _tuft(2, 2, 1) + [el(9, 1, 5, 10, 4, 6, 'c:cream'), el(8, 4, 4, 11, 5.4, 7, 'c:wood'), el(12, 1, 8, 12.8, 3, 8.8, 'c:cream'), el(11, 3, 7, 13.6, 4, 9.8, 'c:wood')], [el(8 + 6 * np.cos(a) * u - .9, 1 + 6 * u * (1.4 - u), 8 + 6 * np.sin(a) * u - .9, 8 + 6 * np.cos(a) * u + .9, 1.9 + 6 * u * (1.4 - u), 8 + 6 * np.sin(a) * u + .9, 'c:leaf') for a in np.arange(.3, 6.2, 1.25) for u in (.35, .7, 1)])): _walk(f'cap_{i + 1}', 'Moss on a Bough', [el(0, 0, 0, 16, 1, 16, 'forestarena_moss')] + _hang(i + 3) + extra)
-im, d = tex('forestarena_frond', 32, 32, (0, 0, 0, 0)) # (one leaf of a fern, root to the left)
-for x in range(0, 31, 3): w = int(13 * np.sin((x + 5) / 36 * 3.1) ** .8); c = rgb('6f9a4c' if x % 2 else '5d8740'); d.line((x, 16, x + 3, 16 - w), c, 2); d.line((x, 16, x + 3, 15 + w), c, 2)
-d.line((0, 16, 31, 16), rgb('8c8a50'), 2)
-def _bigfern(seed, r=13, up=8):
-    """Seven fronds, each arching out in three flat lengths."""
-    o = []
-    for z in (5.2, 10.8): o += [el(8, 0, z - 4, 21, up * .0 + 6, z + 4, None)] * 0
-    for sx in (-1, 1): # east and west: flat cards, stepped
-        for k, (a, b, y) in enumerate(((1, 6, 4), (5, 11, 7), (10, 16, 6.4))): x0, x1 = sorted((8 + sx * a, 8 + sx * b)); w = (3.6, 4.4, 2.6)[k]; o.append(el(x0, y + .02 * k, 8 - w, x1, y + .1 + .02 * k, 8 + w, None, up='forestarena_frondx', down='forestarena_frondx'))
-    for s in (-1, 1): # north and south, and between: cards leaned over
-        for x, l in ((8, 15), (3, 11), (13, 11)): e = el(x - 4, 0, 8 - .05, x + 4, l, 8 + .05, None, north='forestarena_frondy', south='forestarena_frondy'); o.append(dict(e, r=(45 * s if x == 8 else 22.5 * s, (8, 0, 8))))
-    return o
-_f = TEX['forestarena_frond']; TEX['forestarena_frondy'] = _f.rotate(90); TEX['forestarena_frondx'] = _f.copy()
-_walk('fern', 'Great Fern', _bigfern(1) + [el(6.6, 0, 6.6, 9.4, 2, 9.4, 'c:brown')], box=(1, 0, 1, 15, 12, 15))
-im, d = tex('forestarena_sasa', 32, 32, (0, 0, 0, 0)) # (dwarf bamboo: broad blades with a pale edge)
-for i, (x, y, a) in enumerate(((16, 30, -1.57), (15, 26, -2.5), (17, 25, -.6), (15, 18, -2.2), (17, 16, -.9), (16, 12, -1.6), (14, 22, -2.9), (18, 21, -.25))):
-    e = (x + 13 * np.cos(a), y + 13 * np.sin(a)); m = ((x + e[0]) / 2, (y + e[1]) / 2); n = (3.2 * np.sin(a), -3.2 * np.cos(a)); q = [(x, y), (m[0] + n[0], m[1] + n[1]), e, (m[0] - n[0], m[1] - n[1])]; d.polygon(q, rgb('5f8a45' if i % 2 else '527a3e'), rgb('c9cc96')); d.line((x, y, *e), rgb('86a35c'))
-d.line((16, 31, 16, 12), rgb('8a8a4e'))
-_walk('sasa', 'Dwarf Bamboo', [el(-2, 0, z, 18, 14, z + .05, None, north='forestarena_sasa', south='forestarena_sasa') for z in (4, 11)] + [el(x, 0, -2, x + .05, 13, 18, None, east='forestarena_sasa', west='forestarena_sasa') for x in (5, 12)] + [dict(el(0, 0, 7.9, 16, 12, 8, None, north='forestarena_sasa', south='forestarena_sasa'), r=(s, (8, 0, 8))) for s in (-22.5, 22.5)], box=(1, 0, 1, 15, 12, 15))
-im, d = tex('forestarena_spray', 32, 32, (0, 0, 0, 0)) # (what hangs from under a cedar's crown)
-for i in range(11):
-    x = 1 + i * 3; l = 14 + int(16 * H(i, 31)); c = rgb(('4c6d49', '5b7f50', '3f5f44')[i % 3])
-    for y in range(0, l, 2): w = max(0, int(3.4 * (1 - y / l) + .8)); d.line((x - w, y + 1, x + w, y), c)
-_walk('spray', 'Hanging Cedar', [el(0, 0, z, 16, 16, z + .05, None, north='forestarena_spray', south='forestarena_spray') for z in (3, 12)] + [el(x, 0, 0, x + .05, 16, 16, None, east='forestarena_spray', west='forestarena_spray') for x in (4, 13)], box=(1, 4, 1, 15, 16, 15))
+_walk('fern', 'Great Fern', fronds('fern', 1.45, 1.7) + [el(6.6, 0, 6.6, 9.4, 2, 9.4, 'c:brown')], box=(1, 0, 1, 15, 12, 15))
+foliage('sasa', 'long', '6f9a4c', 71, 90) # (dwarf bamboo: broad blades off thin canes)
+_walk('sasa', 'Dwarf Bamboo', [q for i, (x, z, h) in enumerate(((3, 4, 13), (11, 3, 10), (7, 8, 14), (2, 12, 9), (12, 12, 12))) for q in (el(x - .4, 0, z - .4, x + .4, h, z + .4, 'c:wood'), lump('sasa', x - 4, h - 1.4, z - 1.3, x + 1, h, z + 1.3), lump('sasa', x, h - 4.4, z - 1.4, x + 4.6, h - 3.2, z + 1.2), lump('sasa', x - 1.3, h - 6.6, z - 4.4, x + 1.2, h - 5.4, z + .4), lump('sasa', x - 1.2, h - 2.6, z, x + 1.4, h - 1.2, z + 4.6))], box=(1, 0, 1, 15, 12, 15))
+_walk('spray', 'Hanging Cedar', [q for i, (x, z, l) in enumerate(((1, 2, 11), (6, 1, 7), (11, 3, 13), (3, 7, 8), (9, 8, 15), (1, 12, 13), (6, 12, 6), (12, 12, 10))) for q in (lump('pine', x, 16 - l * .55, z, x + 4, 16, z + 3.6), lump('pine', x + .9, 16 - l, z + .8, x + 3, 16 - l * .55, z + 2.8, hide='up'))], box=(1, 4, 1, 15, 16, 15)) # (what hangs from under a cedar's crown)
 # moon-night mushrooms: the ones that really do glow a little, on old wood after rain (hang on what's behind them)
 im, d = tex('forestarena_mooncap', bg=rgb('b9dba4')); [d.line((0, y, 31, y), rgb('8fc48e')) for y in range(0, 32, 4)]; im, d = tex('forestarena_mooncap_top', bg=rgb('9a7b58')); _flecks(d, 40, ('8a6c4c', 'b08f66'), 9)
 _walk('mooncap', 'Moon-night Mushrooms', [e for x, y, w, z in ((2, 2, 7, 10.5), (8, 7, 6, 11), (3, 11, 5, 12), (10, 1, 4, 12.4)) for e in (el(x, y, z, x + w, y + .9, 16, 'forestarena_mooncap'), el(x - .3, y + .9, z - .3, x + w + .3, y + 2, 16, 'forestarena_mooncap_top'))], 8, (2, 1, 10, 14, 13, 16))
@@ -100,8 +80,7 @@ _walk('foam', 'Spray', [el(x, -1.8, z, x + w, -1 + h, z + w, 'c:white') for x, z
 prop('forestarena_lip', 'Worn Lip of a Fall', [el(0, 0, 0, 16, 11, 16, 'rock'), el(0, 11, 0, 2, 16, 16, 'rock', up='forestarena_moss'), el(14, 11, 0, 16, 16, 16, 'rock', up='forestarena_moss'), el(2, 11, -.2, 14, 14, 16, 'forestarena_fall'), el(2, 0, -6, 14, 14, -5.9, None, north='forestarena_fall', south='forestarena_fall'), el(2, 13.9, -6, 14, 14, 0, None, up='forestarena_fall', down='forestarena_fall')])
 # ---- the fence, and the ways through it
 im, d = tex('forestarena_mesh', 32, 32, (0, 0, 0, 0)); [(d.line((x, 0, x + 31, 31), rgb('a3aaa8')), d.line((x + 31, 0, x, 31), rgb('8a9290'))) for x in range(-32, 32, 8)]
-im, d = tex('forestarena_mesh_ivy', 32, 32, (0, 0, 0, 0)); im.paste(TEX['forestarena_mesh']); [d.polygon([(x, y), (x + 4, y + 1), (x + 2, y + 5), (x - 2, y + 3)], rgb('6d8f49' if i % 3 else '52733c')) for i in range(26) for x, y in ((int(H(i, 1, 41) * 30), int(32 * (1 - H(i, 2, 41) ** 1.6))),)]
-for k, t in (('mesh', 'Chain-link Fence'), ('mesh_ivy', 'Chain-link Fence, Overgrown')): prop('forestarena_' + k, t, [el(0, 0, 7.9, 16, 16, 8, None, north='forestarena_' + k, south='forestarena_' + k), el(0, 0, 7.6, 16, .7, 8.4, 'c:midgrey')], box=(0, 0, 7, 16, 16, 9))
+for k, t, q in (('mesh', 'Chain-link Fence', []), ('mesh_ivy', 'Chain-link Fence, Overgrown', [lump('ivy', x, y, 8 - o, x + w, y + h, 8 + o) for x, y, w, h, o in ((0, 0, 7, 6, 2.2), (6, 0, 6, 4, 2.8), (11, 0, 5, 8, 2), (2, 5, 5, 5, 1.6), (8, 5, 4, 4, 1.4), (12, 9, 3, 4, 1.4), (4, 11, 4, 3, 1.2))])): prop('forestarena_' + k, t, [el(0, 0, 7.9, 16, 16, 8, None, north='forestarena_mesh', south='forestarena_mesh'), el(0, 0, 7.6, 16, .7, 8.4, 'c:midgrey')] + q, box=(0, 0, 7, 16, 16, 9))
 prop('forestarena_mesh_post', 'Fence Post', [el(0, 0, 7.9, 16, 16, 8, None, north='forestarena_mesh', south='forestarena_mesh'), el(6.8, 0, 6.8, 9.2, 16, 9.2, 'c:grey')], box=(0, 0, 7, 16, 16, 9))
 prop('forestarena_mesh_corner', 'Fence Corner', [el(6.4, 0, 6.4, 9.6, 16, 9.6, 'c:grey'), el(8, 0, 7.9, 16, 16, 8, None, north='forestarena_mesh', south='forestarena_mesh'), el(7.9, 0, 8, 8, 16, 16, None, east='forestarena_mesh', west='forestarena_mesh')], box=(6, 0, 6, 10, 16, 10), more=((0, 0, 7, 16, 16, 9),))
 _barb = lambda y, z: [el(0, y, z, 16, y + .35, z + .35, 'c:midgrey')] + [el(x, y - .6, z - .5, x + .4, y + .9, z + .8, 'c:midgrey') for x in (2, 7, 12)]

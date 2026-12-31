@@ -1,1 +1,1 @@
-{"variants":{"axis=y":{"model":"kata:block/line_rope_ma885d"},"axis=z":{"model":"kata:block/line_rope_ma885d","x":90},"axis=x":{"model":"kata:block/line_rope_ma885d","x":90,"y":90}}}
+{"variants":{"axis=y,hang=false":{"model":"kata:block/line_rope_ma885d"},"axis=y,hang=true":{"model":"kata:block/nothing"},"axis=z":{"model":"kata:block/line_rope_ma885d","x":90},"axis=x":{"model":"kata:block/line_rope_ma885d","x":90,"y":90}}}

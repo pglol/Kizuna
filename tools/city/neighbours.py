@@ -52,7 +52,7 @@ def shirasagi():
             n = 'old_namako' if y == 1 else 'cross_plaster_white' if y == 5 and z % 5 == 0 else 'beam_plaster_white' if y == 5 else 'post_plaster_white' if z % 5 == 0 else 'plaster_white'
             p.set(0, y, z, n, 'west'); p.set(W, y, z, n, 'east')
     p.box(5, 1, 0, 10, 3, 0, None); [p.box(x, 1, 0, x, 3, 0, 'timber') for x in (5, 10)]; p.row(6, 3, 0, ['timber_beam'] * 4); [p.door(x, 1, 0, 'slide_wood', side='left' if x < 8 else 'right') for x in range(6, 10)]
-    p.set(7, 4, -1, 'dojo_name_shirasagi'); p.box(6, 1, -1, 9, 1, -1, 'flagstone_slab', half='bottom')
+    p.set(7, 4, -1, 'dojo_name_shirasagi')
     for a in (1, 12): p.win(a, 2, a + 1, 3, 0, frame='brown')
     for a in (2, 7): p.win(a, 2, a + 1, 3, 0, 'west', frame='brown'); p.win(a, 2, a + 1, 3, W, 'east', frame='brown')
     p.box(1, 5, 1, W - 1, 5, D - 1, 'wood_amber')
@@ -159,7 +159,7 @@ def corner():
     p.box(34, 0, 18, 42, 0, 28, 'turf'); p.box(37, 1, 22, 38, 7, 23, 'bark'); [p.blob(37 + x, 8 + y, 22 + z, r, 'leaf_sakura', seed=x) for x, y, z, r in ((0, 1, 0, 3.6), (3, 0, 2, 2.8), (-3, 0, -2, 2.8), (2, 1, -3, 2.6), (-2, 0, 3, 2.6))]; [p.set(x, 1, 19, 'bench', 'north') for x in (36, 37, 39, 40)]; [p.set(29, 1, z, 'bike', 'east') for z in (22, 24, 26)]
     p.check((0,), [(35, 1, 4)]); return p
 
-def house(name, W, D, wall, low, roof, frame='brown', door='slide_wood', porch='roof', back='tatami', flip=False, yard='niwaki'):
+def house(name, family, W, D, wall, low, roof, frame='brown', door='slide_wood', porch='roof', back='tatami', flip=False, yard='niwaki'):
     """A family's house: hall, kitchen and somewhere to sit below; two bedrooms over; a yard in front, a wall round it."""
     p = Plan(name); p.real = True; m = (lambda x: W - x) if flip else (lambda x: x); f_ = (lambda f: {'east': 'west', 'west': 'east'}.get(f, f)) if flip else (lambda f: f)
     s = lambda x, y, z, n, f='north', h=None: p.set(m(x), y, z, n, f_(f), h); b = lambda x0, y0, z0, x1, y1, z1, n, f='north', half=None: p.box(min(m(x0), m(x1)), y0, z0, max(m(x0), m(x1)), y1, z1, n, f_(f), half)
@@ -172,7 +172,7 @@ def house(name, W, D, wall, low, roof, frame='brown', door='slide_wood', porch='
     else: p.door(m(2), 1, 0, door); b(3, 1, 0, 3, 3, 0, low)
     if porch == 'roof': [s(x, 4, -1, 'roof_eave_' + roof) for x in range(1, 5)]
     else: b(1, 4, -2, 4, 4, -1, 'concrete_slab', half='top'); p.box(m(1), 1, -2, m(1), 3, -2, 'timber'); 
-    b(2, 1, -1, 3, 1, -1, 'flagstone_slab', half='bottom'); s(4, 3, -1, 'walllamp'); [s(2 + z % 2, 1, z, 'step_stone') for z in (-2, -3, -4)]
+    b(2, 0, -1, 3, 0, -1, 'flagstone'); s(4, 3, -1, 'walllamp'); s(4, 2, -1, 'home_name_' + family); [s(2 + z % 2, 1, z, 'step_stone') for z in (-2, -3, -4)]
     # windows: one over another
     w(6, 2, 7, 3, 0); w(6, 6, 7, 7, 0); w(2, 6, 3, 7, 0)
     if W >= 11: w(W - 2, 2, W - 1, 3, 0); w(W - 2, 6, W - 1, 7, 0)
@@ -180,13 +180,17 @@ def house(name, W, D, wall, low, roof, frame='brown', door='slide_wood', porch='
     w(2, 6, 3, 7, D, 'south')
     # inside, below: the hall, then one long room; the kitchen in the corner; the stair along the back
     s(1, 1, 2, 'shoes', 'east'); b(5, 0, 1, W - 1, 0, 4, back); s(7, 1, 3, 'kotatsu'); s(6, 1, 3, 'cushion'); s(8, 1, 3, 'cushion'); s(W - 1, 1, 1, 'tv', 'west') if W > 10 else s(W - 1, 1, 1, 'plant_2')
-    for z, n in ((D - 4, 'fridge_home'), (D - 3, 'kitchen'), (D - 2, 'sink'), (D - 1, 'stove')): s(1, 1, z, n, 'east')
+    for z, n in ((D - 4, 'stove'), (D - 3, 'sink'), (D - 2, 'kitchen'), (D - 1, 'fridge_home')): s(1, 1, z, n, 'east')
     s(3, 1, D - 3, 'table'); s(4, 1, D - 3, 'chair', 'west'); s(3, 1, D - 4, 'chair', 'south'); s(7, 3, 3, 'lantern_white'); s(3, 3, D - 3, 'lantern_white')
     b(W - 5, 4, D - 1, W - 2, 4, D - 1, None); p.stair(m(W - 2), 1, D - 1, f_('west'), 4, 'deck', rail='left' if flip else 'right'); [s(x, 5, D - 2, 'stair_guard') for x in range(W - 5, W - 1)]
-    # above: a landing across the middle, a room to each side
-    c = 4 if W < 11 else 5
-    b(c, 5, 1, c, 7, D - 3, 'plaster_cream'); p.door(m(c), 5, D - 4, 'homedoor', f_('west')); s(c, 7, D - 4, 'plaster_cream')
-    b(1, 4, 1, c - 1, 4, 4, 'tatami'); s(1, 5, 2, 'futon', 'south'); s(3, 5, 2, 'futon', 'south'); s(1, 5, D - 1, 'wardrobe'); s(2, 5, D - 1, 'bookcase'); s(W - 1, 5, 2, 'desk', 'west'); s(W - 2, 5, 2, 'chair', 'east'); s(c + 2, 5, 3, 'futon', 'south'); s(W - 1, 5, 4, 'bookcase', 'west'); s(2, 7, 4, 'lantern_white'); s(W - 2, 7, 4, 'lantern_white')
+    # above: a landing along the back, and off it a room each with a wall and a door of its own: the children's, and the big bed
+    c = 4 if W < 11 else 5; e = D - 3; q = 1 if D < 10 else 2
+    b(1, 5, e, W - 1, 7, e, 'plaster_cream'); b(c, 5, 1, c, 7, e - 1, 'plaster_cream')
+    for x in (2, c + 3): p.door(m(x), 5, e, 'homedoor'); s(x, 7, e, 'plaster_cream')
+    b(1, 4, 1, c - 1, 4, e - 1, 'tatami'); s(1, 5, 2, 'futon', 'south'); s(3, 5, 2, 'futon', 'south'); s(1, 5, e - 1, 'bookcase'); s(c - 1, 5, e - 1, 'wardrobe'); s(2, 7, 3, 'lantern_white')
+    for z in (q, q + 1): s(c + 2, 5, z, 'home_bed', 'east'); s(c + 1, 5, z, 'home_bed_head', 'east')
+    for x in (c + 1, c + 2): s(x, 5, e - 1, 'wardrobe')
+    s(W - 1, 5, 3, 'desk', 'west'); s(W - 2, 5, 3, 'chair', 'east'); s(W - 1, 5, 1, 'plant_1'); s(c + 3, 7, 3, 'lantern_white'); s(1, 5, D - 1, 'plant_2'); s(4, 7, D - 2, 'downlight')
     p.box(0, 9, 0, W, 9, D, 'wood_charred')
     if roof == 'flat': p.box(0, 9, 0, W, 9, D, 'concrete'); [p.set(x, 10, z, 'concrete_slab', half='bottom') for x in range(W + 1) for z in range(D + 1) if x in (0, W) or z in (0, D)]; s(3, 10, 3, 'tank')
     else: p.gable(0, W, 0, D, 9, roof, over=2, wall=wall, side=1)
@@ -199,9 +203,9 @@ def house(name, W, D, wall, low, roof, frame='brown', door='slide_wood', porch='
 
 if __name__ == '__main__':
     for f in (kurogane, shirasagi, tengu, chikurin, corner): f().save()
-    house('home_ume', 10, 8, 'plaster_cream', 'siding', 'grey').save()
-    house('home_kaede', 12, 8, 'home_clap', 'tile_brown', 'brown', door='homedoor', flip=True, yard='shrub').save()
-    house('home_fuji', 11, 10, 'plaster_white', 'old_namako', 'blue').save()
-    house('home_matsu', 9, 8, 'home_mortar', 'home_mortar', 'teal', flip=True).save()
-    house('home_sora', 12, 10, 'panel_cream', 'tile_slate', 'flat', frame='dark', door='homedoor', porch='slab', yard='hydrangea').save()
-    house('home_tsuta', 10, 10, 'home_sage', 'home_tin', 'grey', frame='dark', flip=True, yard='shrub').save()
+    house('home_ume', 'kubo', 10, 8, 'plaster_cream', 'siding', 'grey').save()
+    house('home_kaede', 'ichikawa', 12, 8, 'home_clap', 'tile_brown', 'brown', door='homedoor', flip=True, yard='shrub').save()
+    house('home_fuji', 'maeda', 11, 10, 'plaster_white', 'old_namako', 'blue').save()
+    house('home_matsu', 'yokota', 9, 8, 'home_mortar', 'home_mortar', 'teal', flip=True).save()
+    house('home_sora', 'taguchi', 12, 10, 'panel_cream', 'tile_slate', 'flat', frame='dark', door='homedoor', porch='slab', yard='hydrangea').save()
+    house('home_tsuta', 'sugawara', 10, 10, 'home_sage', 'home_tin', 'grey', frame='dark', flip=True, yard='shrub').save()

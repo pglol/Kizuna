@@ -98,7 +98,7 @@ Kimura Daichi; 2 5 0 0 9 6; 1.12; out; Hear that? That's a bearing going. Two we
 Yoshida Haru; 1 4 1 0 9 11; 0.99; out; Break's at twelve. It's always nearly twelve.
  mon-sat 8-17 work works
  sat 17.5-19 meal noodles
-Onishi Gen; 3 5 7 0 9 10; 1.08; out; Forty years. I've still got all ten. Count them.
+Onishi Gen; 3 5 7 0 9 10; 1.08; home_onishi; Forty years. I've still got all ten. Count them.
  mon-fri 7.5-16.5 work soko
  mon,wed 17-20 eat izakaya
 Takahashi Yuna; 0 2 0 0 5 8; 0.95; out; Long shift. If you're going to get hurt, do it tomorrow.

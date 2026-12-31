@@ -23,24 +23,26 @@ import java.util.UUID;
 
 /**
  * A fighter's kit, on the server: no hotbar in the hands. The hand is inventory slot 8 and stays empty
- * (bare fists) unless a block has been readied to place or a weapon drawn; slots 0-2 are the three quick
- * slots (keys 1-3); everything else is storage. The paper doll: Mask (head), Shoulder, Elbow, Chest,
- * Gloves, Belt, Trousers (legs), Shoes (feet), and two weapon slots. Head, chest, legs and feet are
- * Minecraft's own armour slots; the rest are Kata's (an attachment kept with the player), each taking
- * items tagged kata_core:gear/<slot> (weapons: kata_core:gear/weapon, custom-animated ones only).
+ * (bare fists) unless a block has been readied to place or something carried is out; everything else is storage.
+ * The paper doll: Mask (head), Shoulder, Elbow, Chest, Gloves, Belt, Trousers (legs), Shoes (feet), and the four
+ * things carried ready to hand (nothing else can be got out in the middle of it): something to heal with, a weapon
+ * (see api.Arms), a tool, and one extra (anything). Head, chest, legs and feet are Minecraft's own armour slots;
+ * the rest are Kata's (an attachment kept with the player), each taking items tagged kata_core:gear/<slot>.
  * Creative and spectator players are left alone (builders keep the vanilla hotbar).
  */
 public final class Kit {
     private Kit() {}
 
     public static final int HAND = 8;
-    public static final int MASK = 0, SHOULDER = 1, ELBOW = 2, CHEST = 3, GLOVES = 4, BELT = 5, TROUSERS = 6, SHOES = 7, WEAPON_1 = 8, WEAPON_2 = 9, DOLL = 10;
-    public static final String[] DOLL_NAMES = {"Mask", "Shoulder", "Elbow", "Chest", "Gloves", "Belt", "Trousers", "Shoes", "Weapon I", "Weapon II"};
-    /** Kata's own gear slots, in order: shoulder, elbow, gloves, belt, weapon I, weapon II. */
-    private static final int[] OWN = {SHOULDER, ELBOW, GLOVES, BELT, WEAPON_1, WEAPON_2};
+    public static final int MASK = 0, SHOULDER = 1, ELBOW = 2, CHEST = 3, GLOVES = 4, BELT = 5, TROUSERS = 6, SHOES = 7, WEAPON = 8, HEAL = 9, TOOL_SLOT = 10, EXTRA = 11, DOLL = 12;
+    /** The four carried, in the order they lie round the wheel (up, right, down, left). */
+    public static final int[] CARRY = {HEAL, WEAPON, EXTRA, TOOL_SLOT};
+    public static final String[] DOLL_NAMES = {"Mask", "Shoulder", "Elbow", "Chest", "Gloves", "Belt", "Trousers", "Shoes", "Weapon", "Healing", "Tool", "Extra"};
+    /** Kata's own gear slots, in order: shoulder, elbow, gloves, belt, then the four carried. */
+    static final int[] OWN = {SHOULDER, ELBOW, GLOVES, BELT, WEAPON, HEAL, TOOL_SLOT, EXTRA};
 
     public static final TagKey<net.minecraft.item.Item> SHOULDER_TAG = tag("shoulder"), ELBOW_TAG = tag("elbow"), GLOVES_TAG = tag("gloves"),
-        BELT_TAG = tag("belt"), WEAPON_TAG = tag("weapon");
+        BELT_TAG = tag("belt"), WEAPON_TAG = tag("weapon"), HEAL_TAG = tag("heal"), TOOL_TAG = tag("tool");
 
     private static TagKey<net.minecraft.item.Item> tag(String s) {
         return TagKey.of(RegistryKeys.ITEM, Identifier.of(KataCore.ID, "gear/" + s));
@@ -124,14 +126,28 @@ public final class Kit {
     }
 
     /** Ops sent with KataNet.KIT (a = op | arg << 8, b = an inventory slot). */
-    public static final int READY = 1, STOW = 2, USE = 3, QUICK = 4, EQUIP = 5, UNEQUIP = 6, DROP = 7, DRAW = 8;
+    public static final int READY = 1, STOW = 2, USE = 3, EQUIP = 5, UNEQUIP = 6, DROP = 7, DRAW = 8;
 
-    /** Hands holding something on purpose: a readied block (and how many it held then), or a drawn weapon. */
+    /** Hands holding something on purpose: a readied block (and how many it held then), or one of the four carried (which). */
     private static final Map<UUID, Integer> PLACING = new HashMap<>();
     private static final Map<UUID, Integer> DRAWN = new HashMap<>();
 
     /** Crafting off (/gamerule kataCrafting false): crafting tables don't open for anyone but creative players either. */
     static void register() {
+        // Going, or gone: what's in the hand is back where it's carried first.
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
+            if (DRAWN.containsKey(h.player.getUuid())) stow(h.player);
+            SHOWN.remove(h.player.getUuid());
+        });
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register((e, src, amount) -> {
+            if (e instanceof ServerPlayerEntity p && DRAWN.containsKey(p.getUuid())) stow(p);
+            return true;
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> s.execute(() -> sync(h.player)));
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((o, n, alive) -> {
+            SHOWN.remove(n.getUuid());
+            sync(n);
+        });
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (world.isClient || !(player instanceof ServerPlayerEntity sp) || sp.isCreative()) return net.minecraft.util.ActionResult.PASS;
             if (crafting(sp) || !(world.getBlockState(hit.getBlockPos()).getBlock() instanceof net.minecraft.block.CraftingTableBlock)) return net.minecraft.util.ActionResult.PASS;
@@ -318,6 +334,67 @@ public final class Kit {
         return get(p, a);
     }
 
+    // ---- weapons: found, kept till they're killed, and got off them in a fight (see Disarm) ----
+
+    /** /gamerule kataLoseWeapons false: whoever's killed keeps theirs. */
+    public static final net.minecraft.world.GameRules.Key<net.minecraft.world.GameRules.BooleanRule> LOSE_WEAPONS =
+        net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry.register("kataLoseWeapons", net.minecraft.world.GameRules.Category.PLAYER,
+            net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory.createBooleanRule(true));
+    private static final String LOST = "kata_lost_";
+
+    /** The weapon that's in their hand, or null. */
+    static ItemStack weaponOut(ServerPlayerEntity p) {
+        Integer out = DRAWN.get(p.getUuid());
+        ItemStack s = out != null && out == WEAPON ? p.getInventory().getStack(HAND) : ItemStack.EMPTY;
+        return net.pglol.kata.api.Arms.of(s) == null ? null : s;
+    }
+
+    /** Out of their hand, and gone from them. */
+    static ItemStack disarm(ServerPlayerEntity p) {
+        ItemStack s = p.getInventory().getStack(HAND).copy();
+        setDoll(p, WEAPON, ItemStack.EMPTY);
+        hand(p);
+        sync(p);
+        return s;
+    }
+
+    static boolean canArm(ServerPlayerEntity p) {
+        return kata(p) && doll(p, WEAPON).isEmpty();
+    }
+
+    /** Straight into the hand, got off somebody. */
+    static void arm(ServerPlayerEntity p, ItemStack s) {
+        stow(p);
+        WORKING.remove(p.getUuid());
+        p.getInventory().setStack(HAND, s);
+        DRAWN.put(p.getUuid(), WEAPON);
+        hand(p);
+        sync(p);
+    }
+
+    /** Killed: every weapon they had falls where they did, for anybody but them. */
+    static void loseWeapons(ServerPlayerEntity p) {
+        var w = p.getServerWorld();
+        if (p.isCreative() || p.isSpectator() || !w.getGameRules().getBoolean(LOSE_WEAPONS)) return;
+        // (what Minecraft has already thrown down out of the storage)
+        for (ItemEntity i : w.getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(3), i -> i.getItemAge() <= 1 && net.pglol.kata.api.Arms.of(i.getStack()) != null)) {
+            i.setPickupDelayInfinite();
+            i.addCommandTag(LOST + p.getUuidAsString());
+        }
+        List<Integer> all = storageSlots(p);
+        for (int d : CARRY) all.add(DOLL_BASE + d);
+        for (int i = 0; i < 9; i++) all.add(CRAFT_BASE + i);
+        for (int a : all) {
+            ItemStack s = at(p, a);
+            if (net.pglol.kata.api.Arms.of(s) == null) continue;
+            s = s.copy();
+            put(p, a, ItemStack.EMPTY);
+            double r = w.random.nextDouble() * Math.PI * 2;
+            Disarm.drop(w, p.getPos().add(0, 0.8, 0), new net.minecraft.util.math.Vec3d(Math.cos(r) * 0.09, 0.2, Math.sin(r) * 0.09), s).addCommandTag(LOST + p.getUuidAsString());
+        }
+        sync(p); // (off their back on everybody's screen as well)
+    }
+
     private static void put(ServerPlayerEntity p, int a, ItemStack s) {
         if (s.isEmpty()) s = ItemStack.EMPTY;
         if (a >= DOLL_BASE && a < DOLL_BASE + DOLL) setDoll(p, a - DOLL_BASE, s);
@@ -335,8 +412,8 @@ public final class Kit {
     private static int cap(ServerPlayerEntity p, int a, ItemStack s) {
         if (s.isEmpty()) return 0;
         if (a >= DOLL_BASE && a < DOLL_BASE + DOLL) {
-            int d = a - DOLL_BASE, f = fits(p, s);
-            return f == d || (f == WEAPON_1 && d == WEAPON_2) ? 1 : 0;
+            int d = a - DOLL_BASE;
+            return !takes(p, d, s) ? 0 : d == HEAL || d == EXTRA ? s.getMaxCount() : 1;
         }
         if (a >= BOX_BASE && a < BOX_BASE + 200) {
             var sl = boxSlot(p, a);
@@ -354,10 +431,10 @@ public final class Kit {
         return exists(p, a);
     }
 
-    /** Storage, in the order things go into it: the inventory past the quick slots, then the pack. */
+    /** Storage, in the order things go into it: the inventory, then the pack. */
     private static List<Integer> storageSlots(ServerPlayerEntity p) {
         List<Integer> l = new ArrayList<>();
-        for (int i = 3; i < 36; i++) if (i != HAND) l.add(i);
+        for (int i = 0; i < 36; i++) if (i != HAND) l.add(i);
         for (int i = 0; i < packSize(p); i++) l.add(PACK_BASE + i);
         return l;
     }
@@ -428,12 +505,8 @@ public final class Kit {
         } else if (mine) {
             int d = fits(p, s);
             if (d >= 0) {
-                if (d == WEAPON_1 && !doll(p, WEAPON_1).isEmpty()) d = WEAPON_2;
-                if (doll(p, d).isEmpty()) to.add(DOLL_BASE + d); // wear it
-            }
-            if (to.isEmpty()) {
-                if (from < 3) to.addAll(storageSlots(p)); // a quick slot back to storage
-                else for (int q = 0; q < 3; q++) to.add(q); // storage up to the quick slots
+                ItemStack on = doll(p, d);
+                if (on.isEmpty() || ItemStack.areItemsAndComponentsEqual(on, s)) to.add(DOLL_BASE + d); // wear it, or more of what's carried
             }
         } else to.addAll(storageSlots(p)); // the body, the grid, a container: into storage
         ItemStack left = insert(p, s, to);
@@ -486,7 +559,9 @@ public final class Kit {
         if (s.isIn(ELBOW_TAG)) return ELBOW;
         if (s.isIn(GLOVES_TAG)) return GLOVES;
         if (s.isIn(BELT_TAG)) return BELT;
-        if (s.isIn(WEAPON_TAG)) return WEAPON_1;
+        if (s.isIn(WEAPON_TAG) || net.pglol.kata.api.Arms.of(s) != null) return WEAPON;
+        if (heals(s)) return HEAL;
+        if (tool(s)) return TOOL_SLOT;
         if (!(s.getItem() instanceof net.minecraft.item.Equipment)) return -1;
         return switch (p.getPreferredEquipmentSlot(s)) {
             case HEAD -> MASK;
@@ -495,6 +570,24 @@ public final class Kit {
             case FEET -> SHOES;
             default -> -1;
         };
+    }
+
+    /** Bandages, anything to eat, a potion to drink. */
+    public static boolean heals(ItemStack s) {
+        return s.isIn(HEAL_TAG) || s.getItem() instanceof BandageItem || s.contains(net.minecraft.component.DataComponentTypes.FOOD)
+            || s.getItem() instanceof net.minecraft.item.PotionItem && !(s.getItem() instanceof net.minecraft.item.ThrowablePotionItem);
+    }
+
+    public static boolean tool(ItemStack s) {
+        return s.isIn(TOOL_TAG) || s.getItem() instanceof net.minecraft.item.MiningToolItem || s.getItem() instanceof net.minecraft.item.ShearsItem
+            || s.getItem() instanceof net.minecraft.item.FishingRodItem || s.getItem() instanceof net.minecraft.item.FlintAndSteelItem || s.getItem() instanceof net.minecraft.item.BrushItem;
+    }
+
+    /** Whether a slot on the body has this (the extra has anything at all; an axe is a weapon too, if that's what it's wanted for). */
+    public static boolean takes(net.minecraft.entity.LivingEntity p, int doll, ItemStack s) {
+        if (s.isEmpty()) return false;
+        if (doll == EXTRA) return true;
+        return fits(p, s) == doll || doll == TOOL_SLOT && tool(s);
     }
 
     private static EquipmentSlot armour(int doll) {
@@ -515,6 +608,8 @@ public final class Kit {
     public static ItemStack doll(ServerPlayerEntity p, int doll) {
         EquipmentSlot a = armour(doll);
         if (a != null) return p.getEquippedStack(a);
+        Integer out = DRAWN.get(p.getUuid());
+        if (out != null && out == doll) return p.getInventory().getStack(HAND); // (it's in their hand: still what that slot has)
         int i = own(doll);
         return i < 0 ? ItemStack.EMPTY : gear(p).get(i);
     }
@@ -523,8 +618,11 @@ public final class Kit {
         List<ItemStack> g = p.getAttachedOrCreate(GEAR);
         if (g.size() < OWN.length) {
             List<ItemStack> n = new ArrayList<>(g);
+            // (kept from when there were two weapon slots: the second's where healing is now)
+            ItemStack second = n.size() == 6 && !n.get(5).isEmpty() && !heals(n.get(5)) ? n.set(5, ItemStack.EMPTY) : ItemStack.EMPTY;
             while (n.size() < OWN.length) n.add(ItemStack.EMPTY);
             p.setAttached(GEAR, n);
+            if (!second.isEmpty()) store(p, second);
             return n;
         }
         return g;
@@ -536,6 +634,13 @@ public final class Kit {
             p.equipStack(a, s);
             return;
         }
+        Integer out = DRAWN.get(p.getUuid());
+        if (out != null && out == doll) {
+            p.getInventory().setStack(HAND, s);
+            if (s.isEmpty()) DRAWN.remove(p.getUuid());
+            told(p);
+            return;
+        }
         int i = own(doll);
         if (i < 0) return;
         List<ItemStack> n = new ArrayList<>(gear(p));
@@ -544,21 +649,57 @@ public final class Kit {
         sync(p);
     }
 
+    /** What each was last seen carrying: which of the four's out (-1: none), and the four. */
+    private static final Map<UUID, KataNet.ArmsOf> SHOWN = new HashMap<>();
+
+    private static KataNet.ArmsOf arms(ServerPlayerEntity p) {
+        List<ItemStack> l = new ArrayList<>();
+        Integer out = DRAWN.get(p.getUuid());
+        int which = -1;
+        for (int i = 0; i < CARRY.length; i++) {
+            ItemStack s = kata(p) ? doll(p, CARRY[i]) : ItemStack.EMPTY;
+            l.add(s.isEmpty() ? ItemStack.EMPTY : s.copyWithCount(1));
+            if (out != null && out == CARRY[i]) which = i;
+        }
+        return new KataNet.ArmsOf(p.getId(), l, which);
+    }
+
+    /** Everyone who can see them (and they themselves) told what they carry and what's in their hand, when that's changed. */
+    private static void told(ServerPlayerEntity p) {
+        KataNet.ArmsOf now = arms(p), was = SHOWN.get(p.getUuid());
+        if (was != null && was.entity() == now.entity() && was.out() == now.out() && ItemStack.stacksEqual(was.four(), now.four())) return;
+        SHOWN.put(p.getUuid(), now);
+        for (ServerPlayerEntity o : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(p)) if (ServerPlayNetworking.canSend(o, KataNet.ArmsOf.ID)) ServerPlayNetworking.send(o, now);
+        if (ServerPlayNetworking.canSend(p, KataNet.ArmsOf.ID)) ServerPlayNetworking.send(p, now);
+    }
+
+    /** Somebody's come into view of them. */
+    static void seen(ServerPlayerEntity p, ServerPlayerEntity by) {
+        if (ServerPlayNetworking.canSend(by, KataNet.ArmsOf.ID)) ServerPlayNetworking.send(by, arms(p));
+    }
+
+    /** Put in one of the slots on the body (a game's own doing: a first weapon, what somebody starts with). */
+    public static void carry(ServerPlayerEntity p, int doll, ItemStack s) {
+        setDoll(p, doll, s);
+        sync(p);
+    }
+
     /** Send the player their own gear slots (Kata's ones; armour syncs itself). */
     public static void sync(ServerPlayerEntity p) {
+        told(p);
         if (ServerPlayNetworking.canSend(p, KataNet.GearOf.ID))
             ServerPlayNetworking.send(p, new KataNet.GearOf(new ArrayList<>(gear(p)), new ArrayList<>(pack(p)), packSize(p),
                 new ArrayList<>(grid(p)), result(p), (crafting(p) ? 1 : 0) | (builder(p) ? 2 : 0) | (working(p) ? 4 : 0) | (miningAllowed(p) ? 8 : 0)));
     }
 
     private static boolean storage(int slot) {
-        return slot >= 3 && slot < 36 && slot != HAND;
+        return slot >= 0 && slot < 36 && slot != HAND;
     }
 
     /** Into storage (filling stacks first, then empty slots); whatever doesn't fit is dropped at their feet. */
     public static void store(ServerPlayerEntity p, ItemStack s) {
         PlayerInventory inv = p.getInventory();
-        for (int i = 3; i < 36 && !s.isEmpty(); i++) {
+        for (int i = 0; i < 36 && !s.isEmpty(); i++) {
             if (!storage(i)) continue;
             ItemStack o = inv.getStack(i);
             if (!o.isEmpty() && ItemStack.areItemsAndComponentsEqual(o, s) && o.getCount() < o.getMaxCount()) {
@@ -567,7 +708,7 @@ public final class Kit {
                 s.decrement(n);
             }
         }
-        for (int i = 3; i < 36 && !s.isEmpty(); i++) {
+        for (int i = 0; i < 36 && !s.isEmpty(); i++) {
             if (storage(i) && inv.getStack(i).isEmpty()) {
                 inv.setStack(i, s.copy());
                 s.setCount(0);
@@ -623,6 +764,7 @@ public final class Kit {
                         sync(p);
                         return;
                     }
+                    stow(p);
                     WORKING.add(p.getUuid());
                 } else if (WORKING.remove(p.getUuid())) stow(p); // the tool goes back to storage
                 sync(p);
@@ -725,36 +867,21 @@ public final class Kit {
                 PLACING.put(p.getUuid(), s.getCount());
             }
             case STOW -> stow(p);
+            case WRENCH -> Disarm.wrench(p);
             case USE -> {
-                if (!okSlot) return;
-                ItemStack s = get(p, slot);
-                boolean food = s.contains(net.minecraft.component.DataComponentTypes.FOOD), potion = s.getItem() instanceof net.minecraft.item.PotionItem;
-                if (s.isEmpty() || !(food || potion)) return;
-                if (food && !p.canConsume(s.get(net.minecraft.component.DataComponentTypes.FOOD).canAlwaysEat()) && !potion && p.getHealth() >= p.getMaxHealth()) return;
-                ItemStack left = s.finishUsing(p.getWorld(), p);
-                set(p, slot, ItemStack.EMPTY);
-                if (!left.isEmpty()) {
-                    if (left == s) set(p, slot, left);
-                    else store(p, left);
-                }
-                // Food doesn't fill anyone up here (no hunger): it heals instead.
-                if (food) p.heal(s.get(net.minecraft.component.DataComponentTypes.FOOD) == null ? 2 : Math.max(1, s.get(net.minecraft.component.DataComponentTypes.FOOD).nutrition()));
+                if (okSlot && consumes(p, get(p, slot))) consume(p, slot);
             }
-            case QUICK -> {
-                if (!okSlot || arg < 0 || arg > 2 || slot == HAND) return;
-                ItemStack s = get(p, slot), q = inv.getStack(arg);
-                inv.setStack(arg, s);
-                set(p, slot, q);
+            case WRAP -> {
+                if (arg == 1) begin(p);
+                else stopUsing(p);
             }
             case EQUIP -> {
                 if (!okSlot) return;
                 ItemStack s = get(p, slot);
                 int d = fits(p, s);
                 if (d < 0) return;
-                if (d == WEAPON_1 && !doll(p, WEAPON_1).isEmpty() && doll(p, WEAPON_2).isEmpty()) d = WEAPON_2;
-                ItemStack was = doll(p, d);
-                set(p, slot, was.copy());
-                setDoll(p, d, s.copy());
+                move(p, slot, DOLL_BASE + d, 0); // (more of the same goes on top of it; anything else, they change places)
+                after(p);
             }
             case UNEQUIP -> {
                 if (arg < 0 || arg >= DOLL) return;
@@ -773,23 +900,123 @@ public final class Kit {
                 after(p);
             }
             case DRAW -> {
-                if (!inv.getStack(HAND).isEmpty()) {
-                    stow(p);
-                    return;
+                // (arg: which of the four, and that one out already puts it away; whatever else is out goes back first)
+                Integer had = DRAWN.get(p.getUuid());
+                stow(p);
+                int w = arg >= 0 && arg < CARRY.length ? CARRY[arg] : -1;
+                if (w >= 0 && (had == null || had != w) && !doll(p, w).isEmpty() && inv.getStack(HAND).isEmpty()) {
+                    if (WORKING.remove(p.getUuid())) sync(p);
+                    ItemStack s = doll(p, w).copy();
+                    setDoll(p, w, ItemStack.EMPTY);
+                    inv.setStack(HAND, s);
+                    DRAWN.put(p.getUuid(), w);
                 }
-                int w = !doll(p, WEAPON_1).isEmpty() ? WEAPON_1 : !doll(p, WEAPON_2).isEmpty() ? WEAPON_2 : -1;
-                if (w < 0) return;
-                inv.setStack(HAND, doll(p, w).copy());
-                setDoll(p, w, ItemStack.EMPTY);
-                DRAWN.put(p.getUuid(), w);
-                p.getWorld().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_IRON.value(), SoundCategory.PLAYERS, 0.6f, 1.2f);
+                sync(p);
             }
             default -> { }
         }
     }
 
-    /** Hands back to the stance: a readied block goes back to storage, a drawn weapon back to its slot. */
+    // ---- healing: held down till it's done, on the move or stood still (nobody's rooted to the spot by it) ----
+
+    /** WRAP (arg 1: started on what's in the hand, 0: let go). */
+    public static final int WRAP = 20;
+    /** WRENCH: holding somebody, at the weapon in their hand. */
+    public static final int WRENCH = 21;
+    /** How long each takes, in ticks: a bandage wound round, something eaten, something drunk. */
+    public static final int[] USE_TICKS = {44, 30, 26};
+    private static final Map<UUID, int[]> USING = new HashMap<>();
+    private static final Identifier CAREFUL = Identifier.of(KataCore.ID, "seeing_to_it");
+
+    /** 0 a bandage, 1 food, 2 a drink; -1 nothing to be used up. */
+    public static int useKind(ItemStack s) {
+        return s.isEmpty() ? -1 : s.getItem() instanceof BandageItem ? 0 : s.getItem() instanceof net.minecraft.item.PotionItem ? 2 : s.contains(net.minecraft.component.DataComponentTypes.FOOD) ? 1 : -1;
+    }
+
+    private static boolean consumes(ServerPlayerEntity p, ItemStack s) {
+        var food = s.get(net.minecraft.component.DataComponentTypes.FOOD);
+        return switch (useKind(s)) {
+            case 0 -> Injuries.worst(p) >= 0 || p.getHealth() < p.getMaxHealth();
+            case 1 -> p.canConsume(food.canAlwaysEat()) || p.getHealth() < p.getMaxHealth();
+            case 2 -> true;
+            default -> false;
+        };
+    }
+
+    private static void consume(ServerPlayerEntity p, int slot) {
+        ItemStack s = at(p, slot);
+        var food = s.get(net.minecraft.component.DataComponentTypes.FOOD);
+        if (useKind(s) == 0) {
+            Injuries.bandage(p, 1);
+            p.heal(3);
+            s = s.copy();
+            s.decrementUnlessCreative(1, p);
+            put(p, slot, s);
+            return;
+        }
+        ItemStack mine = s.copy(), left = mine.finishUsing(p.getWorld(), p);
+        if (left == mine || left.isEmpty()) put(p, slot, left);
+        else {
+            put(p, slot, mine);
+            store(p, left.copy());
+        }
+        // Food doesn't fill anyone up here (no hunger): it heals instead.
+        if (food != null) p.heal(Math.max(1, food.nutrition()));
+    }
+
+    private static void begin(ServerPlayerEntity p) {
+        ItemStack s = p.getInventory().getStack(HAND);
+        int kind = useKind(s);
+        if (kind < 0 || !DRAWN.containsKey(p.getUuid()) || USING.containsKey(p.getUuid())) return;
+        if (!consumes(p, s)) {
+            p.sendMessage(net.minecraft.text.Text.literal(kind == 0 ? "Nothing to bandage" : "You're fine as you are").formatted(net.minecraft.util.Formatting.GRAY), true);
+            return;
+        }
+        int part = kind == 0 ? Math.max(0, Injuries.worst(p) + 1) : 0;
+        USING.put(p.getUuid(), new int[] {0, kind, part});
+        var speed = p.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(CAREFUL);
+            speed.addTemporaryModifier(new net.minecraft.entity.attribute.EntityAttributeModifier(CAREFUL, -0.25, net.minecraft.entity.attribute.EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        Fighting.relayAround(p, KataNet.WRAP, 1 | kind << 2 | part << 4);
+    }
+
+    private static void stopUsing(ServerPlayerEntity p) {
+        int[] u = USING.remove(p.getUuid());
+        if (u == null) return;
+        ended(p, 0);
+    }
+
+    private static void ended(ServerPlayerEntity p, int how) {
+        var speed = p.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);
+        if (speed != null) speed.removeModifier(CAREFUL);
+        Fighting.relayAround(p, KataNet.WRAP, how);
+    }
+
+    private static void using(ServerPlayerEntity p) {
+        int[] u = USING.get(p.getUuid());
+        if (u == null) return;
+        ItemStack s = p.getInventory().getStack(HAND);
+        if (useKind(s) != u[1] || !p.isAlive()) {
+            stopUsing(p);
+            return;
+        }
+        int t = ++u[0];
+        if (u[1] == 0 ? t % 11 == 3 : t % 5 == 2)
+            p.getWorld().playSound(null, p.getX(), p.getY() + 1, p.getZ(), u[1] == 0 ? SoundEvents.BLOCK_WOOL_STEP : u[1] == 1 ? SoundEvents.ENTITY_GENERIC_EAT : SoundEvents.ENTITY_GENERIC_DRINK,
+                SoundCategory.PLAYERS, u[1] == 0 ? 0.55f : 0.4f, 1.1f + p.getRandom().nextFloat() * 0.25f);
+        if (t < USE_TICKS[u[1]]) return;
+        USING.remove(p.getUuid());
+        consume(p, DOLL_BASE + DRAWN.getOrDefault(p.getUuid(), HEAL));
+        if (u[1] == 0) p.getWorld().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 0.9f, 1.15f);
+        ended(p, 2 | u[1] << 2 | u[2] << 4);
+        after(p);
+    }
+
+    /** Hands back to the stance: a readied block goes back to storage, whatever's drawn back to its slot. */
     static void stow(ServerPlayerEntity p) {
+        stopUsing(p);
         PlayerInventory inv = p.getInventory();
         ItemStack h = inv.getStack(HAND);
         PLACING.remove(p.getUuid());
@@ -798,16 +1025,41 @@ public final class Kit {
         inv.setStack(HAND, ItemStack.EMPTY);
         if (w != null && doll(p, w).isEmpty()) setDoll(p, w, h);
         else store(p, h);
+        hand(p);
+    }
+
+    /** What's in their hand, said outright: something in and out of it within a tick is never noticed otherwise, and they'd go on seeing it there. */
+    private static void hand(ServerPlayerEntity p) {
+        p.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket(-2, 0, HAND, p.getInventory().getStack(HAND)));
     }
 
     /** Picked up with F: looked at, in reach, straight into storage (never the hands). */
     static void pickup(ServerPlayerEntity p, int entity) {
         if (!(p.getWorld().getEntityById(entity) instanceof ItemEntity item) || !item.isAlive()) return;
         if (item.squaredDistanceTo(p.getEyePos()) > 5.5 * 5.5) return;
+        if (item.getCommandTags().contains(LOST + p.getUuidAsString())) {
+            p.sendMessage(net.minecraft.text.Text.literal("You lost that one. Find another").formatted(net.minecraft.util.Formatting.GRAY), true);
+            return;
+        }
         ItemStack s = item.getStack().copy();
         int n = s.getCount();
-        if (kata(p)) store(p, s);
-        else {
+        if (kata(p)) {
+            // A weapon, with nothing carried: that's what's carried now.
+            if (net.pglol.kata.api.Arms.of(s) != null && doll(p, WEAPON).isEmpty()) {
+                setDoll(p, WEAPON, s.copyWithCount(1));
+                s.decrement(1);
+            }
+            // (more of what's carried ready goes with it; past that, into storage)
+            for (int d : new int[] {HEAL, EXTRA}) {
+                ItemStack on = doll(p, d);
+                int room = on.isEmpty() || !ItemStack.areItemsAndComponentsEqual(on, s) ? 0 : Math.min(s.getCount(), on.getMaxCount() - on.getCount());
+                if (room > 0) {
+                    setDoll(p, d, on.copyWithCount(on.getCount() + room));
+                    s.decrement(room);
+                }
+            }
+            if (!s.isEmpty()) store(p, s);
+        } else {
             p.getInventory().insertStack(s);
             if (!s.isEmpty()) {
                 item.setStack(s);
@@ -822,11 +1074,15 @@ public final class Kit {
 
     /** Every few ticks: the hands stay empty unless something's held on purpose; a placed block clears them. */
     static void tick(MinecraftServer server) {
+        for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+            using(p);
+            told(p);
+        }
         if (server.getTicks() % 2 != 0) return;
         for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
             if (!kata(p)) {
                 PLACING.remove(p.getUuid());
-                DRAWN.remove(p.getUuid());
+                if (DRAWN.containsKey(p.getUuid())) stow(p);
                 continue;
             }
             ItemStack h = p.getInventory().getStack(HAND);
@@ -836,7 +1092,10 @@ public final class Kit {
                 continue;
             }
             if (DRAWN.containsKey(p.getUuid())) {
-                if (h.isEmpty()) DRAWN.remove(p.getUuid());
+                if (h.isEmpty()) {
+                    DRAWN.remove(p.getUuid());
+                    told(p);
+                }
                 continue;
             }
             // At work: the tool stays in the hands. (Mining switched off meanwhile: work's over.)
@@ -853,6 +1112,7 @@ public final class Kit {
                 }
                 p.getInventory().setStack(HAND, ItemStack.EMPTY);
                 store(p, h);
+                hand(p);
             }
         }
     }

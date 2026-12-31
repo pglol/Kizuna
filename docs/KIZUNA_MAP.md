@@ -131,3 +131,18 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   no room abreast; put back just behind you if they've been lost for a few seconds.
 - Runners (`Walks.on`) keep going past where the world stands still round the players: they carry a small chunk ticket with them.
 - **Money** (`Money`): yen, 1,000 to start with, `/cash`. Whoever's beaten drops what they had; walk over it.
+
+## Homes
+- A home has a front door that's walked through standing (nothing stepped up on in front of it, two clear blocks over it), the best bed in a room of its own with a door, the other beds in another, and the fridge against a wall in the kitchen, out of the way.
+- **One home, one family**, by name, on the plate by the door. `tools/city/people.py` has the families (FAMILIES) and writes `city/homes.txt`; `/kata home` lists them, `/kata home hayashi` says who lives there and where the door is. In code: `Residents.family(name)`.
+
+## Weapons to find (`Finds`)
+- Eighteen lie about the town at a time, by a wall, at least 34 blocks from one another. A category says what sort of place (`found` in `weapon_categories.json`): dojo, school, alley, park, harbour, works, night, forest, station, roof. The heavy ones are up on the roofs, in the forest and at the harbour, and rare.
+- One that's taken is made up for somewhere else 8 to 16 minutes after. `/kata finds` lists them (operators).
+
+## Hanging things
+- An upright chain, rope or vine held only at its top hangs: it moves in the wind, swings when somebody brushes it and goes straight under whoever's on it. One held at both ends stays as it's laid. `Hung.settle` sorts them out as the town is built, and a punching bag's chain is part of the bag.
+
+## The edges
+- The town ends in something on every side: sea, wooded ridge, cliff, the railway going into its tunnel. Outside that it's open sea (`TownLand`), never bare plain.
+- Leaves, ferns, grass and vines are all solid (`kits/_foliage.py`). No flat cards anywhere.

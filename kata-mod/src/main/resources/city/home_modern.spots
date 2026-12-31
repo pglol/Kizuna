@@ -12,5 +12,5 @@ aoki seat 8 6 4 east 0.52 8 6 5
 aoki seat 9 1 4 south 0.52 10 1 4
 aoki seat 9 1 6 north 0.52 8 1 6
 aoki seat 10 6 4 west 0.52 10 6 3
-aoki bed 14 6 6 south 0.15 14 6 7
-aoki bed 16 6 6 south 0.15 16 6 7
+aoki bed 14 6 6 south 0.52 14 6 7
+aoki bed 15 6 6 south 0.52 15 6 7

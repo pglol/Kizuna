@@ -471,17 +471,18 @@ def mottle(w, h, cell, seed):
     """Soft blotches that meet themselves at the edges."""
     a, b = max(1, w // cell), max(1, h // cell); g = np.array([[H(i, j, seed) for i in range(a)] for j in range(b)]); y, x = np.mgrid[0:h, 0:w]; fx, fy = x * a / w, y * b / h; x0, y0 = fx.astype(int), fy.astype(int); u, v = fx - x0, fy - y0; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
     return (g[y0, x0] * (1 - u) + g[y0, (x0 + 1) % a] * u) * (1 - v) + (g[(y0 + 1) % b, x0] * (1 - u) + g[(y0 + 1) % b, (x0 + 1) % a] * u) * v - .5
-NATURE = ('leaf_', 'fan_', 'turf', 'soil', 'rock', 'bark', 'gravel', 'ishigaki', 'flagstone', 'raked')
+NATURE = ('leaf_', 'turf', 'soil', 'rock', 'bark', 'gravel', 'ishigaki', 'flagstone', 'raked')
 PRINTED = ('mall_', 'stall_', 'store_', 'hoarding', 'tvface', 'sign', 'board', 'screen', 'vend', 'goods', 'dojo_name', 'scroll', 'arch', 'poster', 'menu', 'noren')
 SHIFT = dict(leaf_green=('6f8f4e', .55), leaf_deep=('4a6b4a', .5), leaf_sakura=('d9b9bf', .6), leaf_maple=('94583c', .78), leaf_pine=('3f5a4a', .5), turf=('72894f', .6), course_blue=('4a5870', .62), course_teal=('4d7268', .5), eave_blue=('465268', .55), wood_red=('8f4034', .55), wood_amber=('8a6a4c', .5), deck=('745543', .4), girder=('80604e', .62), metal_blue=('62788a', .5), metal_red=('8a4f42', .45), hazard=('8a7a48', .3))
 def grade(name, im, seed):
     a = np.asarray(im).astype(float); c, al = a[..., :3], a[..., 3:]; h, w = c.shape[:2]; printed = name.startswith(PRINTED) or 'sign' in name; lum = lambda q: (q * (.3, .59, .11)).sum(-1, keepdims=True)
-    name = re.sub(r'^fan_(green|deep|sakura|maple|pine)_\d$', r'leaf_\1', name) # (a spray's the colour of the crown it's on)
+    sky = 1.2 if name.startswith('leaf_') and name.endswith('_up') else .7 if name.startswith('leaf_') and name.endswith('_dn') else 1; name = re.sub(r'^(leaf_\w+)_(up|dn)$', r'\1', name) # (a crown's one colour, lighter on top and darker beneath)
     if name in SHIFT: # (its own tone: the drawing stays, the paint changes)
         t, k = SHIFT[name]; t = np.array(rgb(t), float); l = lum(c); m = l / max(1, l.mean()); c = c * (1 - k) + np.clip(t * m, 0, 255) * k
     if not printed and name != 'palette' and 'glass' not in name:
         if min(h, w) >= 8: s = sum(np.roll(c, d, ax) for ax in (0, 1) for d in (1, -1)) / 4; c = c * .74 + s * .26
         c = c * (1 + .13 * mottle(w, h, 8, seed) + .07 * mottle(w, h, 3, seed + 1))[..., None]
+    c = c * sky
     l = lum(c); sat = .82 if printed else .74 if name == 'palette' else .8 if name.startswith(NATURE) else .72
     c = l + (c - l) * sat; c = c * (1.0, .985, .955); c = np.where(c > 200, 200 + (c - 200) * .62, c) if not printed else c # (no pure white but what's lit)
     return Image.fromarray(np.concatenate([np.clip(c, 0, 255), al], -1).astype(np.uint8), 'RGBA')
@@ -493,12 +494,14 @@ _OWN = set(TEX)
 # ---- more of it, a file to a place (kits/NAME.py: everything above is there to be used; its names begin with its own). One that's broken is left out, and said
 for _f in sorted((pathlib.Path(__file__).resolve().parent / 'kits').glob('*.py')):
     _g = dict(globals()); _had = set(BLOCKS), set(TEX)
-    try: exec(compile(_f.read_text(encoding='utf8'), str(_f), 'exec'), _g)
+    try: exec(compile(_f.read_text(encoding='utf8'), str(_f), 'exec'), _g); globals().update({_k: _g[_k] for _k in ('dabs', 'foliage', 'lump', 'crown', 'fronds', 'creeper')} if _f.name == '_foliage.py' else {}) # (its leaves are for all of them)
     except Exception as _e:
         import traceback; print(f'KIT {_f.name} IS BROKEN and left out:', ''.join(traceback.format_exception_only(type(_e), _e)).strip(), 'line', next((q.lineno for q in reversed(traceback.extract_tb(_e.__traceback__)) if q.filename == str(_f)), '?'))
         for _k in set(BLOCKS) - _had[0]: del BLOCKS[_k]
         for _k in set(TEX) - _had[1]: del TEX[_k]
 # ---- a block put against what it's near, or given the bracket, cord or foot that holds it to it (joins.py finds which; mends/PLACE.json lists them)
+# (pots, boxes and vines have the same leaves as the trees)
+for _k in ('plant_1', 'plant_2', 'planter', 'line_vine', 'reeds'): BLOCKS[_k]['els'] = [dict(e, t={'c:leaf': 'leaf_bush', 'c:deepleaf': 'leaf_hedge'}.get(e['t'], e['t'])) for e in BLOCKS[_k]['els']]
 MENDS = {}
 def mend(k):
     """What MENDS says of k, made: moved so far (sixteenths), or a box more in the stuff of one it has."""
@@ -552,9 +555,11 @@ TILED = set()
 def uv(e, f, n, at):
     if at: return [at[0] / 4 + .05, at[1] / 4 + .05, at[0] / 4 + 1.95, at[1] / 4 + 1.95]
     if not TILED: TILED.update(t for b in BLOCKS.values() if 'tex' in b for t in b['tex']); TILED.update(t for t in TEX if t.startswith(('course_', 'eave_')) or t in ('awn', 'balface', 'clear', 'goods', 'soil')); TILED.difference_update({'crate'})
-    if n not in TILED: return [0, 0, 16, 16]
+    if n not in TILED and not n.startswith('leaf_'): return [0, 0, 16, 16]
     (x0, y0, z0), (x1, y1, z1) = e['a'], e['b']
     r = {'north': (16 - x1, 16 - y1, 16 - x0, 16 - y0), 'south': (x0, 16 - y1, x1, 16 - y0), 'west': (z0, 16 - y1, z1, 16 - y0), 'east': (16 - z1, 16 - y1, 16 - z0, 16 - y0), 'up': (x0, z0, x1, z1), 'down': (x0, 16 - z1, x1, 16 - z0)}[f]
+    if n.startswith('leaf_'): # (slid along to stay on the square, never squeezed: leaves are one size wherever they grow)
+        du, dv = (max(0, -r[i]) - max(0, r[i + 2] - 16) for i in (0, 1)); r = (r[0] + du, r[1] + dv, r[2] + du, r[3] + dv)
     return [max(0, min(16, v)) for v in r]
 MOVES = ('part', 'slide', 'auto', 'swing', 'garage')
 LAMPS = ('c:glow', 'lamp_paper', 'akachochin', 'lamp_stone')
@@ -567,9 +572,9 @@ def model(b, part='els'):
         for f in ('down', 'up', 'north', 'south', 'west', 'east'):
             t = e['f'].get(f, e['t'])
             if not t: continue
-            n, at = refs(t); used[n] = f'kata:block/{n}'; fs[f] = dict(texture='#' + n, uv=uv(e, f, n, at))
+            n, at = refs(t); used[n] = f'kata:block/{n}'; fs[f] = dict(texture='#' + n, uv=uv(e, f, n, at), **({'cullface': f if e['cull'] == 'own' else e['cull']} if e.get('cull') else {}))
         if not fs: continue # (nothing of it to be seen: the game won't load a box with no faces)
-        if all(v['texture'].startswith(('#fan_', '#leaf_')) for v in fs.values()): out.append({'shade': False, 'from': list(e['a']), 'to': list(e['b']), 'faces': fs} | (dict(rotation=dict(angle=e['r'][0], axis='x', origin=list(e['r'][1]))) if e.get('r') else dict(rotation=dict(angle=e['ry'], axis='y', origin=[8, 8, 8])) if e.get('ry') else {})); continue # (lit the same whichever way it's turned)
+        if all(v['texture'].startswith('#leaf_') for v in fs.values()): out.append({'shade': False, 'from': list(e['a']), 'to': list(e['b']), 'faces': fs} | (dict(rotation=dict(angle=e['r'][0], axis='x', origin=list(e['r'][1]))) if e.get('r') else dict(rotation=dict(angle=e['ry'], axis='y', origin=[8, 8, 8])) if e.get('ry') else {})); continue # (lit the same whichever way it's turned)
         lit = any(v['uv'] and (e['f'].get(f, e['t']) or '') in LAMPS for f, v in fs.items())
         out.append(({'shade': False} if lit else {}) | {'from': list(e['a']), 'to': list(e['b']), 'faces': fs} | ({'rotation': dict(angle=e['r'][0], axis='x', origin=list(e['r'][1]))} if e.get('r') else dict(rotation=dict(angle=e['ry'], axis='y', origin=[8, 8, 8])) if e.get('ry') else {}))
     return dict(parent='minecraft:block/block', **({'ambientocclusion': False} if b.get('even') else {}), textures=dict(used, particle=next(iter(used.values()), 'kata:block/palette')), elements=out)
@@ -583,9 +588,9 @@ def write():
     def j(p, o): (ASSETS / f'{p}.json').write_text(json.dumps(o, default=lambda v: v.item(), separators=(',', ':')), encoding='utf8')
     (ASSETS / 'models/item/cash.json').write_text(json.dumps(dict(parent='minecraft:item/generated', textures=dict(layer0='kata:item/cash'))), encoding='utf8') # (the one thing that isn't a block)
     lang = {k: v for k, v in json.loads((ASSETS / 'lang/en_us.json').read_text(encoding='utf8')).items() if not k.startswith('block.kata.')}; rows = []
-    turn = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+    turn = {'north': 0, 'east': 90, 'south': 180, 'west': 270}; j('models/block/nothing', dict(textures=dict(particle='kata:block/palette'))) # (what hangs is drawn swinging: see Hung)
     for n, b in BLOCKS.items():
-        lang['block.kata.' + n] = b['title']; k = b['kind']; M = 'kata:block/' + n; rows.append(' '.join(map(str, [n, 'hold' if n in HELD else k, b['light'], *(max(0, min(16, q)) for x in (b.get('box', ()), *b.get('more', ())) for q in x)])))
+        lang['block.kata.' + n] = b['title']; k = b['kind']; M = 'kata:block/' + n; rows.append(' '.join(map(str, [n, 'hold' if n in HELD else 'bag' if re.search(r'punchbag(_m\w+)?$', n) else k, b['light'], *(max(0, min(16, q)) for x in (b.get('box', ()), *b.get('more', ())) for q in x)])))
         if k in MOVES: j('models/block/' + n, model(b, 'frame')); j(f'models/block/{n}_leaf', model(b, 'leaf')); 'stile' in b and j(f'models/block/{n}_stile', model(b, 'stile'))
         elif k in ('prop', 'walk', 'upper', 'line', 'bar'): j('models/block/' + n, model(b)); [j(f'models/block/{n}__{i}', model(dict(b, els=q))) for i, q in enumerate(b.get('alts', ()), 1)]
         else:
@@ -595,7 +600,7 @@ def write():
             for i in (1, 2): j(f'models/block/{n}__{i}', dict(parent='minecraft:block/cube_bottom_top', textures={q: v + f'__{i}' for q, v in t.items()}))
             spin = (0, 90, 180, 270) if n in ('turf', 'soil', 'gravel', 'rock') else (0,)
             j('blockstates/' + n, dict(variants={'': [dict(model=toned(M, i), y=y) for i in range(3) for y in spin]}))
-        elif k == 'line': j('blockstates/' + n, dict(variants={'axis=y': dict(model=M), 'axis=z': dict(model=M, x=90), 'axis=x': dict(model=M, x=90, y=90)}))
+        elif k == 'line': j('blockstates/' + n, dict(variants={'axis=y,hang=false': dict(model=M), 'axis=y,hang=true': dict(model='kata:block/nothing'), 'axis=z': dict(model=M, x=90), 'axis=x': dict(model=M, x=90, y=90)}))
         elif k == 'bar': j('blockstates/' + n, dict(variants={'facing=up': dict(model=M), 'facing=down': dict(model=M, x=180), 'facing=north': dict(model=M, x=90), 'facing=south': dict(model=M, x=90, y=180), 'facing=east': dict(model=M, x=90, y=90), 'facing=west': dict(model=M, x=90, y=270)}))
         elif b.get('alts'): j('blockstates/' + n, dict(variants={f'facing={f}': [dict(model=toned(M, i), y=y) for i in range(len(b['alts']) + 1)] for f, y in turn.items()})) # (one of several, by where it stands)
         else: j('blockstates/' + n, dict(variants={f'facing={f}': dict(model=M, y=y) for f, y in turn.items()} if k in ('prop', 'walk', 'turn', *MOVES) else {'': dict(model=M)}))

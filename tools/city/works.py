@@ -50,8 +50,9 @@ def works():
     for x in (34, 40, 46): p.set(x, 3, 28, 'strip_light'); p.set(x, 7, 29, 'strip_light')
     for x in range(a, b + 1): p.set(x, 9, c, 'parapet', 'south'); p.set(x, 9, d, 'parapet')
     for z in range(c + 1, d): p.set(a, 9, z, 'parapet', 'east'); p.set(b, 9, z, 'parapet', 'west')
-    for i in range(8): z = 35 - i; p.set(30, 1 + i, z, 'grate_step_l', 'north'); p.set(31, 1 + i, z, 'grate_step_r', 'north'); [p.set(30, k, z, 'timber_steel') for k in range(1, 1 + i) if i in (4, 7)]
-    p.set(31, 8, 27, 'grate'); p.set(30, 8, 27, 'grate'); p.set(a, 9, 27, None); p.set(40, 9, 30, 'tank'); p.set(43, 9, 26, 'vent'); p.set(45, 9, 26, 'unit')
+    # (it climbs to the end of the bridge, and the bridge is its landing: nothing's laid across the way up)
+    for i in range(8): z = 21 + i; p.set(31, 1 + i, z, 'grate_step_l', 'south'); p.set(30, 1 + i, z, 'grate_step_r', 'south'); [p.set(30, k, z, 'timber_steel') for k in range(1, 1 + i) if i in (4, 7)]
+    p.set(a, 9, 29, None); p.set(40, 9, 30, 'tank'); p.set(43, 9, 26, 'vent'); p.set(45, 9, 26, 'unit')
     # between them, a pipe bridge you can run along: from the store's roof over to the shop's
     p.box(23, 8, 29, 30, 8, 29, 'grate'); [p.set(x, 7, 29, 'pipe') for x in range(23, 32)]; p.box(26, 1, 29, 26, 7, 29, 'girder')
     for x in range(23, 31): p.set(x, 9, 30, 'rail_steel', 'north'); p.set(x, 8, 30, 'grate')

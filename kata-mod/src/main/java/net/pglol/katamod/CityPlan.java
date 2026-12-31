@@ -56,6 +56,8 @@ public final class CityPlan {
     /** What's left to do of a whole town, a piece every few ticks so the server's never held up long. */
     private static final java.util.ArrayDeque<Runnable> TOWN = new java.util.ArrayDeque<>();
     private static int beat;
+    /** Every upright link laid, till it's known which of them hang (see Hung). */
+    private static final List<BlockPos> LINES = new ArrayList<>();
 
     private static int pieces;
 
@@ -100,6 +102,10 @@ public final class CityPlan {
             src.sendError(Text.literal(e.getMessage()));
             return 0;
         }
+        TOWN.add(() -> { // (what hangs, once everything it might hang from is there)
+            Hung.settle(w, LINES);
+            LINES.clear();
+        });
         TOWN.add(() -> src.sendFeedback(() -> Text.literal("The town stands."), true));
         return pieces = TOWN.size();
     }
@@ -148,6 +154,25 @@ public final class CityPlan {
         }
     }
 
+    /** A tube with others run into its side: which sides is in its name (n e s w, as it stands upright). */
+    private static final java.util.regex.Pattern ARMED = java.util.regex.Pattern.compile("((?:bar_steel|bar_bamboo|bar_red|office_pipe_hot|office_pipe)_)([nesw]+)\\[([xyz])]");
+    /** For each way a tube runs, where its n, e, s and w really are. */
+    private static final java.util.Map<String, String> SIDES = java.util.Map.of("y", "nesw", "x", "dsun", "z", "dwue");
+
+    /** The same tube turned with its building: turning the block alone would leave its arms where they were. */
+    private static String turnArms(java.util.regex.Matcher m, int turn) {
+        String was = SIDES.get(m.group(3)), axis = turn % 2 == 0 || m.group(3).equals("y") ? m.group(3) : m.group(3).equals("x") ? "z" : "x", now = SIDES.get(axis);
+        boolean[] on = new boolean[4];
+        for (char c : m.group(2).toCharArray()) {
+            char way = was.charAt("nesw".indexOf(c));
+            int k = "nesw".indexOf(way);
+            on[now.indexOf(k < 0 ? way : "nesw".charAt((k + turn) % 4))] = true;
+        }
+        StringBuilder s = new StringBuilder(m.group(1));
+        for (int i = 0; i < 4; i++) if (on[i]) s.append("nesw".charAt(i));
+        return s + "[" + axis + "]";
+    }
+
     /** Stands a plan with its own 0 0 0 at `at`, turned so many quarters clockwise. How many blocks it took. */
     static int build(ServerWorld world, String plan, BlockPos at, int turn) throws IOException {
         List<BlockState> of = new ArrayList<>();
@@ -162,7 +187,8 @@ public final class CityPlan {
                     continue;
                 }
                 if (names) {
-                    of.add(state(line.trim()).rotate(BlockRotation.values()[turn]));
+                    java.util.regex.Matcher armed = ARMED.matcher(line.trim());
+                    of.add(armed.matches() ? state(turnArms(armed, turn)) : state(line.trim()).rotate(BlockRotation.values()[turn]));
                     continue;
                 }
                 String[] a = line.trim().split(" ");
@@ -176,12 +202,18 @@ public final class CityPlan {
                         pz = w;
                     }
                     world.setBlockState(pos.set(at.getX() + px, at.getY() + y, at.getZ() + pz), s, FLAGS);
+                    if (Hung.loose(s)) LINES.add(pos.toImmutable());
                 }
             }
+        }
+        if (!laying()) {
+            Hung.settle(world, LINES);
+            LINES.clear();
         }
         PLACED.put(plan, new Placed(world.getRegistryKey().getValue().toString(), at.getX(), at.getY(), at.getZ(), turn));
         SPOTS = null;
         Residents.moved();
+        Finds.moved();
         save(world.getServer());
         return n;
     }

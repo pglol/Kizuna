@@ -5,7 +5,7 @@ and hills. The land's low by the station and the sea and four up at the south en
 The ground's worked out all at once: streets first (level at their corners, a sixteenth a block between), then whatever height each place has at its edges,
 then the smoothest land that meets all of those. What it's laid with runs across from one place into the next, never along a line.
 Writes city/town_ground, city/town_seams, city/town.map (what stands where: /kata town), the lanes cars keep to, and city/town_roofs (roofs.py)."""
-import math, sys
+import math, re, sys
 import numpy as np
 import cv2
 import kit, plan
@@ -37,7 +37,7 @@ EW = [(81, 376, -13), (81, 273, 115), (81, 376, 217)]        # streets: from, to
 NS = [(-19, 494, 87), (-19, 223, 267), (-19, 223, 370)]
 NODES = [(87, -13), (267, -13), (370, -13), (87, 115), (267, 115), (87, 217), (267, 217), (370, 217)]
 LINKS = [(0, 1), (1, 2), (0, 3), (3, 4), (1, 4), (3, 5), (4, 6), (5, 6), (6, 7), (2, 7)]
-X0, Z0, X1, Z1 = -70, -66, 466, 560                          # all there is
+X0, Z0, X1, Z1 = -130, -150, 466, 610                        # all there is: past it, and in along the rim of it, the sea (Town.java has these too)
 SOUTH, EAST = (133, 196), (284, 347)                         # where the streets climb: going south, and going back west from the sea
 TOWN = [(94, -19, 280, 230), (274, -19, 383, 230), (94, 230, 246, 340), (48, 230, 82, 354)] # built up; everywhere else is hill
 TRAILS = [[(94, 478), (118, 470), (134, 446), (150, 424), (172, 404), (190, 388), (206, 382)]]       # footpaths over the hill: from the end of the lane round to the forest's gate
@@ -73,6 +73,13 @@ def lowest(p):
 def turned(x, z, t):
     for _ in range(t): x, z = -z, x
     return x, z
+ARMED = re.compile('(' + '|'.join(sorted(kit.ARMS, key=len, reverse=True)) + ')_([nesw]+)$'); REAL = dict(y='nesw', x='dsun', z='dwue')
+def arms(n, f, t):
+    """A tube others run into, turned with its building: its arms are in its name, so the name changes (CityPlan.turnArms does the same)."""
+    m = ARMED.match(n) if t and f in REAL else None
+    if not m: return n
+    now = REAL[f if t % 2 == 0 or f == 'y' else 'xz'['zx'.index(f)]]; on = {now.index(w if w in 'du' else 'nesw'[('nesw'.index(w) + t) % 4]) for w in (REAL[f]['nesw'.index(c)] for c in m[2])}
+    return f'{m[1]}_' + ''.join('nesw'[i] for i in sorted(on))
 class Town:
     """All of it together: how much of each block's space is filled (sixteenths), and what's there."""
     def __init__(self):
@@ -81,7 +88,7 @@ class Town:
         for (x, y, z), (n, f, h) in p.at.items():
             a, b = turned(x, z, t); a += x0; b += z0
             f2 = f if f == 'y' else (f if t % 2 == 0 else 'xz'['zx'.index(f)]) if f in plan.ALONG else SIDES[(plan.TURN[f] + t) % 4]
-            self.at[a, y + y0, b] = (n, f2, h)
+            self.at[a, y + y0, b] = (arms(n, f, t), f2, h)
             if i is not None: self.of[a - X0, b - Z0] = i
 def LAMP(p, x, z, f, g):
     [p.set(x, y + g, z, 'pole') for y in range(1, 5)]; p.set(x, 5 + g, z, 'street_lamp', f)
@@ -91,6 +98,7 @@ def layer(p, x, z, h, n, f='north'):
     if r and f'{n}_l{r}' in kit.BLOCKS: p.set(x, y + 1, z, f'{n}_l{r}'); return y
     if r: y = int(round(h))
     p.set(x, y, z, n, f); return y
+dry = [] # (strips of what lies lower than the bare ground: x, from, to)
 def ground(own, base, edge, bare):
     """Streets, yards and hills: everything between the places."""
     p = Plan('town_ground'); W, D = X1 - X0, Z1 - Z0; road = np.zeros((W, D), bool); XX, ZZ = np.meshgrid(np.arange(X0, X1), np.arange(Z0, Z1), indexing='ij')
@@ -131,12 +139,22 @@ def ground(own, base, edge, bare):
     sea = np.zeros((W, D), bool); sea[SEA[0] - X0:SEA[2] + 1 - X0, SEA[1] - Z0:SEA[3] - Z0] = True; street_ = road | pave
     rest = ~(own | street_ | sea); trail = np.zeros((D, W), np.uint8); [cv2.polylines(trail, [np.array([(a - X0, b - Z0) for a, b in t], np.int32)], False, 1, 4) for t in TRAILS]; trail = trail.T.astype(bool) & rest; wild = rest & ~built & ~trail; known = ~rest; val = np.where(own, edge, np.where(street_, L, 0.)); path = np.zeros((W, D), bool); path[280 - X0:336 - X0, 117 - Z0:124 - Z0] = True; path &= rest
     land = smooth(known, val); far = cv2.distanceTransform(wild.astype(np.uint8), cv2.DIST_L2, 5)
-    land += np.where(wild, np.clip(far - 2, 0, 40) * .5 * (.5 + .8 * grain(W, D, 23, 1)) + np.clip((far - 3) / 6, 0, 1) * 1.8 * grain(W, D, 7, 2), 0); land = np.clip(np.where(rest, land, val), -3, 30)
+    land += np.where(wild, np.clip(far - 2, 0, 40) * .5 * (.5 + .8 * grain(W, D, 23, 1)) + np.clip((far - 3) / 6, 0, 1) * 1.8 * grain(W, D, 7, 2), 0); land = np.clip(np.where(rest, land, val), -3, 34)
+    # and it ends: hills come down to a shore, in and out, and the sea goes on from there
+    shore = cv2.distanceTransform(np.pad((~sea).astype(np.uint8), 1), cv2.DIST_L2, 5)[1:-1, 1:-1]; t = np.clip((shore - 5 + 22 * (grain(W, D, 29, 41) - .5) + 7 * (grain(W, D, 9, 42) - .5)) / 34, 0, 1); t = 1 - (1 - t * t * (3 - 2 * t)) * np.clip(far / 7, 0, 1)
+    land = np.where(wild, np.maximum(-3.4, land * t - 3.4 * (1 - t) + 1.2 * (grain(W, D, 5, 43) - .5) * (1 - t)), land); wet = wild & (land < -1.6); land = np.where(wet, np.round(np.minimum(land, -3)), land)
     q = np.round(land * 4) / 4; pad = np.pad(np.where(own, base, q), 1, mode='edge'); low = np.minimum.reduce([pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]]); steep = q - low
     near = cv2.distanceTransform((~own).astype(np.uint8), cv2.DIST_L2, 5); room = cv2.distanceTransform((rest & ~path).astype(np.uint8), cv2.DIST_L2, 5); n1, n2 = grain(W, D, 5, 6), grain(W, D, 13, 8); seaside = np.clip((XX - 372) / 14, 0, 1)
+    for x in range(X0, X1): # (the bare ground there is before any of this is cleared from over what lies lower)
+        for j in np.nonzero(wild[x - X0] & (q[x - X0] < 0))[0]:
+            if not dry or dry[-1][0] != x or dry[-1][2] != j - 1: dry.append([x, j, j])
+            else: dry[-1][2] = j
     for i, j in zip(*np.nonzero(rest)):
+        if wet[i, j]:
+            x, z, y = i + X0, j + Z0, int(q[i, j]); p.set(x, y, z, 'borders_sand_wet' if H(x // 3, z // 3, 44) < .7 else 'borders_sand'); [p.set(x, k, z, 'water') for k in range(y + 1, -1)]; continue
         x, z, h = i + X0, j + Z0, float(q[i, j]); v = worn[i, j]; w = n1[i, j] - .5
-        if trail[i, j]: n = 'soil' if w > .12 else 'gravel'
+        if wild[i, j] and h < 1.4 + 1.6 * w and t[i, j] < .75: n = 'borders_sand_wet' if h < -1 else 'borders_sand'
+        elif trail[i, j]: n = 'soil' if w > .12 else 'gravel'
         elif path[i, j]: n = 'flagstone' if 118 <= z <= 122 or w > .1 else 'gravel'
         elif wild[i, j]: n = 'gravel' if far[i, j] < 2.5 + 3 * w and heat[i, j] > .2 else 'soil' if n2[i, j] + .4 * w > .92 else 'turf'
         elif v > .72: n = 'concrete_dark' if n2[i, j] + .8 * w > .8 else 'concrete'
@@ -157,7 +175,7 @@ def ground(own, base, edge, bare):
     for i in range(4, W - 8, 5):
         for j in range(4, D - 8, 5):
             a, b = i + int(3 * H(i, j, 1)), j + int(3 * H(i, j, 2))
-            if not wild[a, b] or far[a, b] < 4.5 or H(i, j, 3) < .2: continue
+            if not wild[a, b] or far[a, b] < 4.5 or H(i, j, 3) < .2 or q[a, b] < 2.2: continue
             x, z, y = a + X0, b + Z0, top(a, b); trees += 1
             if far[a, b] < 9 and H(i, j, 6) < .55: # broad-leaved at the edge of the wood, cedars further in
                 h = 4 + int(3 * H(i, j, 4)); p.box(x, y, z, x, y + h, z, 'bark'); [p.blob(x + c, y + h + d, z + e, 2.4, 'leaf_sakura' if H(i, j, 5) < .25 else 'leaf_green', seed=i + c) for c, d, e in ((0, 1, 0), (1, 0, 1), (-1, 0, -1))]; continue
@@ -174,6 +192,14 @@ def ground(own, base, edge, bare):
             x, z, y = i + X0, j + Z0, top(i, j); h = 4 + int(3 * H(i, j)); p.box(x, y, z, x, y + h, z, 'bark'); [p.blob(x + a, y + h + b, z + c, 2.2, 'leaf_sakura' if H(i, j, 5) < .4 else 'leaf_green', seed=i + a) for a, b, c in ((0, 1, 0), (1, 0, 1), (-1, 0, -1))]
     # the sea goes on
     for i, j in zip(*np.nonzero(sea & ~own)): x, z = i + X0, j + Z0; p.set(x, -4, z, 'borders_sand_wet'); p.set(x, -3, z, 'water'); p.set(x, -2, z, 'water')
+    # rocks off the shore, and along it
+    for k in range(70):
+        i, j = 6 + int((W - 12) * H(k, 1, 45)), 6 + int((D - 12) * H(k, 2, 45)); r = 1.2 + 2.6 * H(k, 3, 45) ** 2
+        if not (wet[i, j] or wild[i, j] and q[i, j] < 1) or far[i, j] < 9: continue
+        for a in range(-4, 5):
+            for b in range(-4, 5):
+                h = r * 1.5 * (1 - math.hypot(a, b) / (r + .4)) + .8 * H(i + a, j + b, 46)
+                if math.hypot(a, b) < r and wild[i + a, j + b]: [p.set(i + a + X0, y, j + b + Z0, 'borders_cliff_moss' if H(a, y, b, k) < .3 and y > -1 else 'rock') for y in range(int(q[i, j]), int(round(-1 + h)))]
     # light all the way along, every fourteen, on the kerb side of the pavement
     lamps = 0; up = []
     for i, j in zip(*np.nonzero(pave & ~own)):
@@ -223,6 +249,13 @@ def seams(T, G, own, road):
         if not here or not there or here[1] == there[1]: continue
         n = there[1] + here[2]
         if n in kit.BLOCKS: p.set(i + X0, here[0], j + Z0, n)
+    # where the railway's bank is cut across beside the station: faced with brick, not left as earth
+    full = lambda c: (b := T.at.get(c)) is not None and (kind(b[0]) in ('cube', 'turn'))
+    for x, o in ((127, 128), (228, 227)):
+        for z in range(-62, -26):
+            top = max((y for y in range(0, 12) if full((x, y, z))), default=0)
+            for y in range(0, top): # (what's on the very top stays what it is)
+                if full((x, y, z)) and not full((o, y, z)): p.set(x, y, z, 'borders_brick' if y < 7 else 'borders_frame')
     print('town_seams:', len(p.at), 'blocks of one place in the next'); return p
 def lanes():
     """Driven on the left. Each street in pieces from crossing to crossing, and the ways across each."""
@@ -261,12 +294,13 @@ def assemble():
         edge[m] = k[m]
         if deep: clear.append(f'clear {min(c[0] for c in deep)} {min(c[2] for c in deep)} {min(c[1] for c in deep)} {max(c[0] for c in deep)} 0 {max(c[1] for c in deep)}')
     for k, v in hit.items(): print('OVERLAP', *k, len(v), min(v), max(v))
+    edge[128 - X0:134 - X0, -62 - Z0:-48 - Z0] = 11 # (the hill comes up behind the tunnel's mouth and over it)
     T.gh = edge; return T, own, P, base, edge, clear, bare
 if __name__ == '__main__':
     T, own, P, base, edge, clear, bare = assemble(); g, road, pave, G = ground(own, base, edge, bare); lanes(); T.gh = G['q']
     for i, (n, x, z, t, y) in enumerate(PLACES): T.add(P[n], x, z, t, i, y)
     alleys(T, g, G, own); g.save(); T.add(g, 0, 0, 0); s = seams(T, G, own, road | pave & ~own); s.save(); T.add(s, 0, 0, 0)
-    rows = [f'clear {SEA[0]} -1 {SEA[1]} {SEA[2]} 0 {SEA[3]}', 'place town_ground 0 0 0'] + clear + [f'place {n} {x} {z} {t} {y}' for n, x, z, t, y in PLACES] + [f'car {m} {c} {x} {y} {z} {yaw}' for m, c, x, y, z, yaw in PARKED] + ['place town_seams 0 0 0', 'place town_roofs 0 0 0']
+    rows = [f'clear {SEA[0]} -1 {SEA[1]} {SEA[2]} 0 {SEA[3]}'] + [f'clear {x} -3 {a + Z0} {x} 0 {b + Z0}' for x, a, b in dry] + ['place town_ground 0 0 0'] + clear + [f'place {n} {x} {z} {t} {y}' for n, x, z, t, y in PLACES] + [f'car {m} {c} {x} {y} {z} {yaw}' for m, c, x, y, z, yaw in PARKED] + ['place town_seams 0 0 0', 'place town_roofs 0 0 0']
     import roofs; roofs.build(T, PLACES, road, pave)
     (kit.RES / 'city/town.map').write_text('\n'.join(rows) + '\n', encoding='utf8', newline='\n')
     # from above

@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * A chest, barrel, ender chest, shulker box, dispenser, dropper or hopper, opened with the kit: what's
- * in it on the left, your storage on the right (quick slots on top), the same drag and drop as the
+ * in it on the left, your storage on the right (what you carry ready on top), the same drag and drop as the
  * storage menu (see Stash). A click on anything sends it across (into the container, or out into your
  * storage); Take all, Store all, Store matching (only what it already holds some of) and Sort for each
  * side. The container stays the server's: Minecraft's own screen handler is kept open underneath and
@@ -127,7 +127,7 @@ public class StashScreen extends Screen implements Stash.Host {
         rw = sCols * 21 + 28;
         int storeRowsMax = Math.max(3, (height - 120) / 21);
         List<Integer> slots = new ArrayList<>();
-        for (int i = 3; i < 36; i++) if (i != Kit.HAND) slots.add(i);
+        for (int i = 0; i < 36; i++) if (i != Kit.HAND) slots.add(i);
         for (int i = 0; i < KitClient.packSize; i++) slots.add(Kit.PACK_BASE + i);
         int sRows = (slots.size() + sCols - 1) / sCols, shownRows = Math.min(sRows, storeRowsMax);
         rh = 34 + 23 + 16 + shownRows * 21 + 30;
@@ -152,7 +152,7 @@ public class StashScreen extends Screen implements Stash.Host {
         bx = button(c, bx, by, "Store all", () -> KitClient.send(Kit.STORE_ALL, 0, 0), a, dt);
         bx = button(c, bx, by, "Store matching", () -> KitClient.send(Kit.STORE_ALL, 1, 0), a, dt);
         if (box > 5) button(c, bx, by, "Sort", () -> KitClient.send(Kit.SORT, 1, 0), a, dt);
-        // Your side: the quick slots, then storage.
+        // Your side: the four carried, then storage.
         Ui.text(c, textRenderer, "STORAGE", rx + 12, ry + 10, 0.85f, Ui.alpha(PAPER, a));
         c.fill(rx + 12, ry + 20, rx + 38, ry + 21, Ui.alpha(VERMILION, a));
         int sUsed = 0;
@@ -160,11 +160,8 @@ public class StashScreen extends Screen implements Stash.Host {
         String sc = sUsed + " / " + slots.size();
         Ui.text(c, textRenderer, sc, rx + rw - 12 - Ui.width(textRenderer, sc, 0.55f), ry + 12, 0.55f, Ui.alpha(SOFT, a));
         int qy = ry + 30;
-        for (int q = 0; q < 3; q++) {
-            Stash.cell(c, q, rx + 12 + q * 23, qy, a, false, null);
-            Ui.text(c, textRenderer, String.valueOf(q + 1), rx + 14 + q * 23, qy + 2, 0.5f, Ui.alpha(GOLD, a));
-        }
-        Ui.text(c, textRenderer, "QUICK USE", rx + 12 + 3 * 23 + 4, qy + 7, 0.5f, Ui.alpha(SOFT, a));
+        for (int q = 0; q < 4; q++) Stash.cell(c, Kit.DOLL_BASE + Kit.CARRY[q], rx + 12 + q * 23, qy, a, false, new String[] {"HEAL", "ARMS", "ANY", "TOOL"}[q]);
+        Ui.text(c, textRenderer, "CARRIED", rx + 12 + 4 * 23 + 4, qy + 7, 0.5f, Ui.alpha(SOFT, a));
         int gy = qy + 23 + 12, viewH = shownRows * 21, contentH = sRows * 21;
         float max = Math.max(0, contentH - viewH);
         scrollWant = MathHelper.clamp(scrollWant, 0, max);

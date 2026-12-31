@@ -23,7 +23,7 @@ import java.util.Map;
  *  - drag a stack onto another slot to move it there (onto a different item: they swap places)
  *  - click a slot to pick it out (its details, what you can do with it)
  *  - right click takes half to carry: click a slot to put it all down there, right click to put down one
- *  - shift click sends it where it belongs (into an open container, onto the body, between quick slots and storage)
+ *  - shift click sends it where it belongs (into an open container, onto the body, back into storage)
  *  - Q over a slot drops one (Ctrl+Q the stack); dropped outside the panel, it goes on the ground
  *  - Creative+: click an item for the amount on the slider (into storage), drag it onto a slot, shift click a full stack;
  *    a stack dragged back onto the Creative+ list is deleted
@@ -114,8 +114,7 @@ public final class Stash {
         if (s.isEmpty()) return false;
         var p = MinecraftClient.getInstance().player;
         if (addr >= Kit.DOLL_BASE && addr < Kit.DOLL_BASE + Kit.DOLL) {
-            int d = addr - Kit.DOLL_BASE, f = Kit.fits(p, s);
-            return f == d || (f == Kit.WEAPON_1 && d == Kit.WEAPON_2);
+            return Kit.takes(p, addr - Kit.DOLL_BASE, s);
         }
         return addr != Kit.RESULT;
     }
@@ -245,7 +244,7 @@ public final class Stash {
         ItemStack fa = src, ta = dst;
         if (from != Kit.RESULT) {
             if (dst.isEmpty() || ItemStack.areItemsAndComponentsEqual(dst, src)) {
-                int cap = to >= Kit.DOLL_BASE && to < Kit.DOLL_BASE + Kit.DOLL ? 1 : src.getMaxCount();
+                int cap = to >= Kit.DOLL_BASE && to < Kit.DOLL_BASE + Kit.DOLL && to != Kit.DOLL_BASE + Kit.HEAL && to != Kit.DOLL_BASE + Kit.EXTRA ? 1 : src.getMaxCount();
                 int k = Math.min(n, cap - dst.getCount());
                 if (k > 0 && takes(to, src)) {
                     fa = src.getCount() - k > 0 ? src.copyWithCount(src.getCount() - k) : ItemStack.EMPTY;

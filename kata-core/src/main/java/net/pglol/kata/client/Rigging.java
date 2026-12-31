@@ -1017,6 +1017,20 @@ public final class Rigging {
             Vec3d next = new Vec3d(side.x * Math.cos(turn) - side.z * Math.sin(turn), 0, side.x * Math.sin(turn) + side.z * Math.cos(turn)).normalize();
             if (clear(w, p, new Vec3d(cx(w, at), feet, cz(w, at)).add(next.multiply(off(w, at))))) side = next;
         }
+        // Up a pipe on a wall, the body's out in front of it: leaned right over to one side, a shoulder's in the brick and
+        // every sill and band on the wall stops it. Going up or down brings it back round; only the keys hold it out there.
+        Vec3d front = turning || lattice ? null : front(w);
+        if (front != null && !striking) {
+            double ang = Math.atan2(side.x * front.z - side.z * front.x, side.dotProduct(front)), most = Math.abs(sw) > 0.1f ? 0.95 : Math.abs(fwd) > 0.1f || hopT >= 0 ? 0.12 : 0.6;
+            if (Math.abs(ang) > most) {
+                double turn = Math.signum(ang) * Math.min(0.24, Math.abs(ang) - most);
+                Vec3d next = new Vec3d(side.x * Math.cos(turn) - side.z * Math.sin(turn), 0, side.x * Math.sin(turn) + side.z * Math.cos(turn)).normalize();
+                float was = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
+                side = next;
+                Fight.guide(MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(side.x, -side.z)) - was));
+                if (Math.abs(ang) > 0.8) dy = Math.min(dy, 0); // (round first, then up: the hop waits for it)
+            }
+        }
         // Round a chain, along a lattice.
         int step = turning ? 0 : sw > 0.1f ? 1 : sw < -0.1f ? -1 : 0;
         if (step != 0) {
@@ -1044,7 +1058,7 @@ public final class Rigging {
                 double turn = step * 0.12;
                 Vec3d next = new Vec3d(side.x * Math.cos(turn) - side.z * Math.sin(turn), 0, side.x * Math.sin(turn) + side.z * Math.cos(turn)).normalize();
                 Vec3d spot = new Vec3d(cx(w, at), feet, cz(w, at)).add(next.multiply(off(w, at)));
-                if (clear(w, p, spot)) {
+                if (clear(w, p, spot) && (front == null || next.dotProduct(front) > 0.56)) {
                     float was = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
                     side = next;
                     float now = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
@@ -1076,7 +1090,16 @@ public final class Rigging {
                 gripR = Math.min(gripR, feetNow + 1.95);
                 gripL = Math.min(gripL, feetNow + 1.95);
                 Vec3d cc = new Vec3d(cx(w, at), 0, cz(w, at));
-                for (double a = 0.5; a <= Math.PI + 0.01 && cornerTo == null; a += 0.5)
+                if (front != null) { // (on a wall: out a little from under whatever it is and past it, if that's all it is)
+                    for (double o = 0.1; o <= 0.45; o += 0.1) {
+                        Vec3d sp = cc.add(front.multiply(off(w, at) + o)).add(0, feetNow + 0.12, 0);
+                        if (clear(w, p, sp) && clear(w, p, sp.add(0, 0.5, 0))) {
+                            p.setPosition(sp.x, feetNow + 0.12, sp.z);
+                            p.setVelocity(Vec3d.ZERO);
+                            return true;
+                        }
+                    }
+                } else for (double a = 0.5; a <= Math.PI + 0.01 && cornerTo == null; a += 0.5)
                     for (int sg = -1; sg <= 1 && cornerTo == null; sg += 2) {
                         double t = a * sg;
                         Vec3d d2 = new Vec3d(side.x * Math.cos(t) - side.z * Math.sin(t), 0, side.x * Math.sin(t) + side.z * Math.cos(t)).normalize();
@@ -1098,6 +1121,20 @@ public final class Rigging {
             w.playSound(p.getX(), p.getY() + 1.6, p.getZ(), sg.getStepSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.25f, sg.getPitch() * 1.3f, false);
         }
         return true;
+    }
+
+    /** Out from the wall, for a pipe or a post with one right behind it; null for anything stood clear. */
+    private static Vec3d front(World w) {
+        BlockState s = Span.state(w, at);
+        if (!(s.getBlock() instanceof Upright)) return null;
+        double ox = middle(w, at, Direction.Axis.X) - 0.5, oz = middle(w, at, Direction.Axis.Z) - 0.5;
+        if (Math.max(Math.abs(ox), Math.abs(oz)) < 0.2) return null; // (it stands in the middle of its block)
+        Direction back = Math.abs(ox) > Math.abs(oz) ? ox > 0 ? Direction.EAST : Direction.WEST : oz > 0 ? Direction.SOUTH : Direction.NORTH;
+        for (int dy = 0; dy <= 1; dy++) {
+            BlockPos b = at.up(dy).offset(back);
+            if (!w.getBlockState(b).getCollisionShape(w, b).isEmpty()) return Vec3d.of(back.getOpposite().getVector());
+        }
+        return null;
     }
 
     /** Bars further up past a gap (up to a couple of blocks over the top of these): the height of their bottom. */

@@ -28,6 +28,56 @@ in the Combat Deck.
 
 Both sides need the same addons: styles, moves, abilities and animations are numbered in id order for the network.
 
+## Weapons
+
+A weapon is an item that names a **category**. The category already knows how it's held, where it's worn, how it's drawn and how the body
+carries it, so an addon links its item to one, sizes it, and says only what's different. No code: one file in the addon's jar, `kata/weapons/NAME.json`:
+
+```json
+{"item": "mymod:oni_club", "category": "heavy",
+ "scale": 1.3,
+ "hold": {"pos": [0, -2, 0], "rot": [0, 0, 0]},
+ "worn": {"on": "back", "pos": [-4, 0, 3.4], "rot": [0, 0, 150], "scale": 0.9}}
+```
+
+- `item`: the item, or `"#mymod:clubs"` for every item in a tag. Several at once: `{"weapons": [{...}, {...}]}`.
+- `scale`: how big it is, everywhere.
+- `hold`: where it sits in the fist (pixels) and how it's turned (degrees).
+- `worn`: where it is till it's drawn. `on`: `back`, `hip`, `belt`, or `pocket` / `none` (not seen). `pos` is from the neck, in pixels: x to the left of the body, y down, z behind.
+- Anything else a category has can be changed for one weapon too: `damage`, `reach`, `seconds` (the draw), `grab` (how far into it the hand has hold), `stance`, `draw`, `sound`.
+- `tail`: a loose half on a chain: `{"model": "mymod:item/other_half", "at": [0, 4.2, 0], "chain": 2.6}`. It swings by itself.
+
+| Category | Under | Carried | Comes out |
+|---|---|---|---|
+| `weapon` | | at the side | off the hip |
+| `blade` | weapon | low, point ahead | across to the hip, the other hand on it |
+| `bokken`, `greatsword` | blade | low, point ahead | off the hip; over the shoulder with both hands |
+| `bat` | weapon | on the shoulder | over the shoulder |
+| `heavy` | bat | on the shoulder | over the shoulder, both hands, the body sinking under it |
+| `staff` | weapon | stood up beside you | over the shoulder |
+| `spear` | staff | stood up beside you | over the shoulder |
+| `knuckles` | weapon | on both fists | out of the pockets |
+| `chain` | weapon | hanging from the hand | from behind the belt |
+| `nunchucks` | chain | hanging from the hand | from behind the belt |
+
+A category of your own is `kata/weapon_categories/NAME.json`: `{"parent": "blade", "name": "Scythe", "draw": "shoulder", "stance": "staff", ...}`.
+Stances: `side`, `blade`, `shoulder`, `staff`, `fists`, `chain`. Draws: `hip`, `shoulder`, `belt`, `pocket`. The core's own are in
+`kata_core/weapon_categories.json`. From code: `Arms.category(...)`, `Arms.weapon(...)`, and `Arms.of(stack)` for what something is.
+
+**The model**: stood up along y, its grip at the middle (8, 8, 8), an edge towards -z. `tools/weapons/make.py` makes the core's.
+
+**Where it's found**: weapons aren't sold or crafted. `found` (a list of `dojo`, `school`, `alley`, `park`, `harbour`, `works`, `night`, `forest`, `station`,
+`roof`) is where it turns up in the Kizuna town, `often` how often against the others (1 is usual, 0 never). It comes with the category; say it for one weapon to change it.
+NPCs who wait in alleys carry whatever's found there. It's lost when whoever has it is killed, and can be got off them in a fight.
+
+With a weapon out you throw your style's own strikes: arm strikes swing it, reach further and hit harder by the category's numbers.
+
+## The four carried
+
+Everybody carries four things ready to hand: something that heals, a weapon, a tool and one extra. An item is a weapon by the above; what
+heals is any food or drink, a bandage, or an item in `#kata_core:gear/heal`; tools are pickaxes, axes, shovels, hoes and `#kata_core:gear/tool`. The extra
+takes anything. `/kata carry <item>` puts one in its place.
+
 ## How a body is drawn each frame (the layers)
 
 Every layer is open to read; addons add theirs at step 4.

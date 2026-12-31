@@ -1,0 +1,3 @@
+{"item": "minecraft:blaze_rod", "category": "staff", "scale": 1.4,
+ "hold": {"pos": [0, 0, 0], "rot": [0, 0, 0]},
+ "worn": {"on": "back", "pos": [0, 4.5, 2.9], "rot": [0, 0, -30]}}

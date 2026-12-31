@@ -1,7 +1,7 @@
 {
   "type": "kata_core:town",
   "generator": {
-    "type": "minecraft:flat",
+    "type": "kata_core:town",
     "settings": {
       "biome": "kata_core:town",
       "layers": [

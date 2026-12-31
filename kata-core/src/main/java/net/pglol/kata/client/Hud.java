@@ -285,7 +285,9 @@ public final class Hud {
         var tr = mc.textRenderer;
         boolean fighting = Fight.locked() || Fight.chargingHeavy();
         engage += ((fighting ? 1 : 0) - engage) * (1 - (float) Math.exp(-dt * 10));
-        int x = 8, y = h - 26;
+        boolean kit = KitClient.kata(mc.player);
+        if (kit) Wheel.cross(c, mc, 38, h - 38, dt);
+        int x = kit ? 74 : 8, y = h - 26;
         int acc = Ui.accent();
         // The diamond and the style.
         Ui.diamond(c, x + 9, y + 9, 8, Fight.stance(), -1, 0.95f);
