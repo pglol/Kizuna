@@ -347,47 +347,81 @@ public class Dummy extends PathAwareEntity {
         return true;
     }
 
-    /** Where their friend's been (the way to them), how fast the friend goes and how fast this one does (both evened out), blocks a tick. */
+    /** Where their friend's been (the way to them), how they're going, and which side of them this one's on. */
     private final java.util.ArrayDeque<Vec3d> trail = new java.util.ArrayDeque<>();
-    private Vec3d friendWas, gotTo = Vec3d.ZERO;
-    private double friendGoes, goes;
-    private int friendOff, gotAt, detour, mindedAt;
+    private Vec3d friendWas, gotTo = Vec3d.ZERO, friendWay = Vec3d.ZERO, friendPace = Vec3d.ZERO;
+    private double goes;
+    private int friendOff, gotAt, detour, mindedAt, flank = 1, lagged;
     private boolean along, trot;
 
+    /** Of all who are with them, which this one is (0: the first). */
+    private int placeWith(LivingEntity f) {
+        int n = 0;
+        for (Dummy d : getWorld().getEntitiesByClass(Dummy.class, f.getBoundingBox().expand(24), d -> d != this && d.isAlive() && d.foe == null && d.friend() == f)) if (d.getId() < getId()) n++;
+        return n;
+    }
+
+    /** Somewhere to stand there: room for them, and a floor. */
+    private boolean room(Vec3d p) {
+        net.minecraft.util.math.Box box = getBoundingBox().offset(p.subtract(getPos()));
+        return getWorld().isSpaceEmpty(this, box.offset(0, 0.55, 0)) && !getWorld().isSpaceEmpty(this, box.offset(0, -0.7, 0));
+    }
+
     /**
-     * With them, the way anybody walks with somebody: a moment after they've really set off, the way they went, at the pace they
-     * go, a couple of steps behind; and to a stop as they do. The pace is only ever eased, never one thing or the other.
+     * With them, the way anybody walks with a friend: at their shoulder, a moment after they've really set off, at whatever
+     * pace they go. Where there's no room abreast (a doorway, an alley, a roof's edge), close behind, the way they went.
      */
     private void keepUp(LivingEntity f) {
         Vec3d at = f.getPos();
         if (friendWas == null || age - mindedAt > 5 || at.squaredDistanceTo(friendWas) > 16) { // (back from a fight, or they've been put somewhere else)
             trail.clear();
-            friendGoes = goes = 0;
+            friendPace = Vec3d.ZERO;
+            goes = 0;
             friendWas = at;
+            friendWay = Vec3d.fromPolar(0, f.getYaw());
             gotAt = age;
             gotTo = getPos();
         }
         mindedAt = age;
-        double went = at.subtract(friendWas).horizontalLength();
+        friendPace = friendPace.lerp(at.subtract(friendWas).multiply(1, 0, 1), 0.22);
         friendWas = at;
-        friendGoes += (went - friendGoes) * 0.14;
-        friendOff = friendGoes > 0.05 ? friendOff + 1 : 0;
+        double pace = friendPace.length(), d = distanceTo(f);
+        friendOff = pace > 0.05 ? friendOff + 1 : 0;
+        if (pace > 0.05) {
+            friendWay = friendWay.lerp(friendPace.normalize(), 0.16);
+            friendWay = friendWay.lengthSquared() < 0.05 ? friendPace.normalize() : friendWay.normalize();
+        }
         if ((f.isOnGround() || f.isClimbing()) && (trail.isEmpty() || trail.peekLast().squaredDistanceTo(at) > 0.8)) trail.addLast(at);
         while (trail.size() > 80) trail.removeFirst();
-        double d = distanceTo(f);
-        if (d > 28) { // left far behind (a teleport): there again, out of the way
-            Vec3d back = at.subtract(Vec3d.fromPolar(0, f.getYaw()).multiply(1.6));
-            if (getWorld().isSpaceEmpty(this, getBoundingBox().offset(back.subtract(getPos())))) refreshPositionAndAngles(back.x, back.y, back.z, f.getYaw(), 0);
-            friendWas = null;
-            return;
+        // Lost them (somewhere it couldn't follow): there again, just behind, where nobody's looking.
+        lagged = d > 9 ? lagged + 1 : 0;
+        if (d > 24 || lagged > 50) {
+            Vec3d look = Vec3d.fromPolar(0, f.getYaw());
+            boolean seen = d < 24 && getPos().subtract(at).normalize().dotProduct(look) > 0.35 && canSee(f);
+            for (double back = 5; !seen && back > 1; back -= 1.2) {
+                Vec3d p = at.subtract(look.multiply(back));
+                if (!room(p)) continue;
+                refreshPositionAndAngles(p.x, p.y + 0.05, p.z, f.getYaw(), 0);
+                friendWas = null;
+                lagged = 0;
+                return;
+            }
         }
-        // In plain sight on the same level: straight to them. Otherwise the way they went.
-        boolean straight = d < 7 && Math.abs(at.y - getY()) < 0.7 && canSee(f);
-        while (!trail.isEmpty() && (straight && trail.size() > 1 || trail.peekFirst().subtract(getPos()).horizontalLengthSquared() < 0.8 && Math.abs(trail.peekFirst().y - getY()) < 1.3)) trail.removeFirst();
-        Vec3d next = straight || trail.isEmpty() ? at : trail.peekFirst();
-        double gap = straight ? d : Math.max(d, trail.size() * 0.9);
+        // Whichever side of them it's already on; the next one takes the other, and any more a step behind those.
+        int place = placeWith(f);
+        Vec3d right = new Vec3d(-friendWay.z, 0, friendWay.x), off = getPos().subtract(at);
+        double side = off.dotProduct(right);
+        if (place > 0) {
+            int first = 0;
+            for (Dummy o : getWorld().getEntitiesByClass(Dummy.class, f.getBoundingBox().expand(24), o -> o != this && o.isAlive() && o.friend() == f && o.getId() < getId())) if (first == 0 || o.placeWith(f) == 0) first = o.flank;
+            flank = place % 2 == 1 ? -first : first;
+        } else if (Math.abs(side) > 0.9 && side * flank < 0) flank = side > 0 ? 1 : -1;
+        double wide = 1.75, behind = -0.35 + 1.5 * (place / 2);
+        Vec3d spot = at.add(right.multiply(wide * flank)).subtract(friendWay.multiply(behind)), ahead = spot.add(friendWay.multiply(Math.min(1.6, pace * 5)));
+        boolean abreast = Math.abs(at.y - getY()) < 0.8 && d < 9 && canSee(f) && room(spot) && room(ahead);
+        double gap = abreast ? spot.subtract(getPos()).horizontalLength() : Math.max(0, Math.max(d, trail.size() * 0.9) - 1.9);
         if (!along) {
-            if (!(gap > 3 && friendOff > 7) && gap < 5.5) {
+            if (!(friendOff > 5 && gap > 0.5) && gap < 2.6) {
                 goes = 0;
                 if (!getNavigation().isIdle() || isSprinting()) stand();
                 return;
@@ -396,26 +430,37 @@ public class Dummy extends PathAwareEntity {
             gotAt = age;
             gotTo = getPos();
         }
-        if (friendGoes < 0.04 && gap < 2.9) { // (they've stopped, and so has this one)
+        if (pace < 0.04 && gap < (abreast ? 0.6 : 0.9)) { // (they've stopped, and so has this one)
             along = trot = false;
             goes = 0;
             stand();
             return;
         }
-        double want = friendGoes < 0.04 ? Math.min(0.3, (gap - 2.5) * 0.09 + 0.05) : friendGoes + (gap - 2.8) * 0.05;
-        goes += MathHelper.clamp(MathHelper.clamp(want, 0, 0.6) - goes, gap < 2.5 ? -0.05 : -0.022, 0.016);
         if (getPos().squaredDistanceTo(gotTo) > 1 || scaling()) {
             gotAt = age;
             gotTo = getPos();
-        } else if (age - gotAt > 40 && gap > 4) { // can't get by there: round some other way
-            detour = age + 50;
+        } else if (age - gotAt > 30 && gap > 2.5) { // can't get by there: round some other way
+            detour = age + 40;
             gotAt = age;
             trail.clear();
         }
         if (age < detour) {
-            if (age % 10 == 0) walkTo(at, d > 6);
+            if (age % 10 == 0) walkTo(at, d > 5);
             return;
         }
+        Vec3d want, next;
+        if (abreast) {
+            // As they go, and a little of whatever it takes to be where it should be.
+            want = friendPace.add(spot.subtract(getPos()).multiply(1, 0, 1).multiply(pace < 0.04 ? 0.12 : 0.1));
+            next = getPos().add(want.lengthSquared() < 1e-6 ? friendWay : want.normalize().multiply(2));
+            trail.clear();
+        } else {
+            while (trail.size() > 1 && trail.peekFirst().subtract(getPos()).horizontalLengthSquared() < 0.8 && Math.abs(trail.peekFirst().y - getY()) < 1.3) trail.removeFirst();
+            next = trail.isEmpty() ? at : trail.peekFirst();
+            want = new Vec3d(pace + (gap - 0.1) * 0.08, 0, 0);
+        }
+        double most = Math.max(0.6, pace * 1.4);
+        goes += MathHelper.clamp(MathHelper.clamp(want.length(), 0, most) - goes, -0.05, 0.035);
         if (goes < 0.03) {
             setSprinting(false);
             return;

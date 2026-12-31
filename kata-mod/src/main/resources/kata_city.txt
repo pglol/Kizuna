@@ -5222,15 +5222,13 @@ bar_steel_mcd324 bar 0
 building_plank_m39524 prop 0 0 13 0 16 16 16
 building_plank_mb78d4 prop 0 0 13 0 16 16 16
 building_plank_me493a prop 0 0 13 0 16 16 16
-building_plank_me6a53 prop 0 0 13 0 16 16 16
 festival_rail_red_m96467 prop 0 0 0 0 16 14 4
 festival_rail_red_m9b8a5 prop 0 0 0 0 16 14 4
 festival_rail_wood_m76925 prop 0 0 0 0 16 14 4
 festival_rail_wood_me71f0 prop 0 0 0 0 16 14 4
 harbour_crane_rail_m4bc5c prop 0 0 0 5 16 2 11
-line_cable_m02824 line 0
+line_cable_m2d036 line 0
 line_cable_m33554 line 0
-line_cable_mb3aaa line 0
 line_cable_mde884 line 0
 line_rope_m46ef9 line 0
 line_rope_mf44b0 line 0

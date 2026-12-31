@@ -126,7 +126,7 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   they run. `/kata muggers`, and `/kata muggers stroll`, `rush` or `rob`. A small gold
   arrowhead over whoever robbed you (at the edge of the screen when they're out of view), yours alone to see; 48 blocks off they've
   got away with it for good.
-- **An ally** (`/kata ally`; `Dummy.keepUp`): sets off a moment after you really do, the way you went, at your own pace, about three
-  steps behind.
+- **An ally** (`/kata ally`; `Dummy.keepUp`): at your shoulder, a block or two off, at whatever pace you go; close behind where there's
+  no room abreast; put back just behind you if they've been lost for a few seconds.
 - Runners (`Walks.on`) keep going past where the world stands still round the players: they carry a small chunk ticket with them.
 - **Money** (`Money`): yen, 1,000 to start with, `/cash`. Whoever's beaten drops what they had; walk over it.

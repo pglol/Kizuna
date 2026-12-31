@@ -1,6 +1,6 @@
 """The ways over the top: every roof in town looked at, and joined to the ones round it by a move a Kata body can do (plan.MOVES).
 What's there already is used first (a gap is jumped, a wall climbed). Where nothing reaches, something a roof would really have is put there: a plank, pipes
-to swing from, a cable, chains off a gantry, a hoarding to run along, a drainpipe. Then the big roofs get things in the way: units, tanks, low walls.
+to swing from, a cable, chains off a gantry, a drainpipe. Then the big roofs get things in the way: units, tanks, low walls.
 Every roof is made to have a way on: none is a dead end, and from each you can get to all the rest."""
 import collections, heapq, math
 import numpy as np
@@ -95,8 +95,8 @@ def build(T, PLACES, road, pave):
         if any(abs(a[0] - q[0]) + abs(a[1] - q[1]) < 4 for q in taken) and seed % 5: return None
         kinds = []
         if gap <= 7 and abs(up) <= 1 and free(min(ya, yb), ya + 5): kinds.append('swing')
-        if 5 <= gap <= 9 and -3 <= up <= 1 and free(ya - 1, ya + 4) and free(ya - 1, ya + 4, 1): kinds.append('wallrun')
-        if 7 <= gap <= 18 and abs(up) <= 2 and free(ya - 1, ya + 9): kinds.append('chains')
+        foot = lambda c, base: spot.get((c[0] + s[0] * 2, c[1] + s[1] * 2)) is not None and abs(spot[c[0] + s[0] * 2, c[1] + s[1] * 2] - base) <= 2 # (a gantry's leg has a roof under it)
+        if 7 <= gap <= 18 and abs(up) <= 2 and foot(a, ya) and foot(b, yb) and free(ya - 1, ya + 9): kinds.append('chains')
         if gap <= 24 and abs(up) <= 2 and free(min(ya, yb) - 1, max(ya, yb) + 3): kinds.append('rope')
         if gap <= 14 and abs(up) <= 1 and not over and free(min(ya, yb) - 1, max(ya, yb) + 3): kinds.append('plank')
         if not kinds: return None
@@ -115,9 +115,6 @@ def build(T, PLACES, road, pave):
                 k = min(kinds, key=lambda q: (used[q], q))
             else: [put(x, h, z, 'bar_steel', f) for (x, z, h), f in parts.items()]; frames.append(a)
         if k == 'swing': pass
-        elif k == 'wallrun': # a hoarding along the gap, its frame between the roofs
-            for x, z in mid:
-                for h in range(-1, 4): put(x + s[0], ya + h, z + s[1], ('metal_white', 'metal_red', 'metal_blue')[seed % 3] if h < 3 else 'metal_grey', 'north')
         elif k == 'chains': # a gantry, and chains down from it
             y = ya + 8
             for m in range(0, gap + 2): put(a[0] + d[0] * m, y, a[1] + d[1] * m, 'girder') if not solid(a[0] + d[0] * m, y, a[1] + d[1] * m) else None
@@ -181,13 +178,12 @@ def build(T, PLACES, road, pave):
         g = set(R[i]); flat = [c for c in g if all((c[0] + a, c[1] + b) in g and spot[c[0] + a, c[1] + b] == spot[c] and not solid(c[0] + a, spot[c], c[1] + b) for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2)) and kind(at[c[0], spot[c] - 1, c[1]][0]) in ('cube', 'turn')]; done = []
         for c in sorted(flat, key=lambda c: H(*c, 41)):
             if any(max(abs(c[0] - q[0]), abs(c[1] - q[1])) < 5 for q in done) or any(max(abs(c[0] - q[0]), abs(c[1] - q[1])) < 3 for q in taken): continue
-            x, z = c; y = spot[c]; w = int(6 * H(x, z, 42)); t = H(x, z, 43) < .5; e = (1, 0) if t else (0, 1); f = 'north' if t else 'east'; done.append(c); things += 1
+            x, z = c; y = spot[c]; w = int(5 * H(x, z, 42)); t = H(x, z, 43) < .5; e = (1, 0) if t else (0, 1); f = 'north' if t else 'east'; done.append(c); things += 1
             if w == 0: [put(x + e[0] * q, y, z + e[1] * q, 'unit', f) for q in (0, 1)]                                                                     # to vault
             elif w == 1: put(x, y, z, 'tank'); put(x, y + 1, z, 'tank')                                                                                   # to climb
             elif w == 2: [put(x + e[0] * q, y, z + e[1] * q, 'concrete') for q in (-1, 0, 1)]                                                              # a low wall
             elif w == 3: [[put(x + e[0] * q, y + h, z + e[1] * q, 'bar_steel', 'y') for h in (0, 1, 2)] for q in (-1, 1)]; put(x, y + 2, z, 'bar_steel', 'x' if t else 'z') # a laundry pole to swing off
-            elif w == 4: [put(x + e[0] * q, y, z + e[1] * q, 'pipe', f) for q in (-1, 0, 1)]
-            else: [put(x + e[0] * q, y + h, z + e[1] * q, ('metal_white', 'metal_red', 'metal_blue')[int(3 * H(x, z, 44))]) for q in (-2, -1, 0, 1, 2) for h in (0, 1, 2)] # a sign to run along
+            else: [put(x + e[0] * q, y, z + e[1] * q, 'pipe', f) for q in (-1, 0, 1)]
     # ---- what it comes to
     keep.add('street'); g = groups(); big = collections.Counter(g.values()).most_common(1)[0]; main = {k for k, v in g.items() if v == big[0]}
     dead = [i for i in keep if i != 'street' and not ways[i]]; one = [i for i in main if i != 'street' and len(ways[i]) < 2]

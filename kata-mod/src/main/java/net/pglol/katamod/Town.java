@@ -75,7 +75,7 @@ public final class Town {
     /** How far from the middle anything the mod ever built here reaches: all of it is cleared for a new town. */
     private static final int FAR = 448;
     /** Bump to rebuild the town on every server that has an older one. (10: the city drawn by hand.) */
-    private static final int VERSION = 11;
+    private static final int VERSION = 12;
     /** On whoever's been in this one. */
     private static final String SEEN = "kata_town_" + VERSION;
 
