@@ -1,0 +1,41 @@
+# Building a place for the Kata city
+
+For whoever designs one. You make **one place**: a plan (`tools/city/NAME.py`), and a kit of blocks only it needs (`tools/city/kits/NAME.py`). Many others are at it at the same moment in the same folder, so **touch nothing but your own files**. No git, no `python kit.py`, no game, no gradle, never the lab: whoever joins the work does that.
+
+Read first: `plan.py` (all of it), the helpers and a good few props in `kit.py`, one finished design (`dojo.py` for land and landmark, `street.py` for shops and flats, `mall.py` for a big interior, `homes.py`), `kits/play.py`, and "The measures" in `docs/KIZUNA_MAP.md`.
+
+## What it has to be
+- **Japan as an anime draws it**, serious and exact: real proportions, real construction, lived in. No fantasy, no neon soup, no toy colours (nothing like Trove): muted, warm, blended materials with the accent colours used sparingly.
+- **Nothing vanilla.** Only blocks from the kit, or ones you draw. Every shop, maker, school and brand is invented; Japanese on signs must be right.
+- **Piece by piece.** Every room has what such a room has, at the right height, facing the right way. No filler boxes, no empty rooms behind doors that open, no repeated wallpaper of props. If it's shut off, it's shut off for a reason you can see (a shutter, boards, a chain and a notice).
+- **Never a floor made of ceiling panels, never a stair that's a raw heap of planks.** The block between two storeys is one block: use a floor block people may stand on and put beams, `strip_light`, `downlight` or `pendant` under it. Stairs have a landing, a rail or a wall at each side, and match the room.
+- **It's a playground.** This is a parkour and fighting game. A place has: ground to fight on (15 across at least somewhere, clear), a way in, a way round the back, a way up to every roof, and runs that make someone laugh out loud the first time.
+
+## What a body can do (the limits are in `plan.MOVES`; `p.course` checks them)
+Run, vault to 1.5 high, climb onto 2.3, catch and hang from ledges to 4 up with a run at the wall, wall-run along a clean wall, kick off one wall to the next in a gap 2 to 4 wide, jump gaps of 3 to 5 (4 is right), charged jump 3 up, drop 7 easily and more onto something soft, run down walls (keep sides of buildings mostly blank for it).
+**Lines** (`line_chain`, `line_rope`, `line_cable`, `line_vine`, or yours by `strung()`): hanging free from above, you swing on it like a pendulum (leave 3 clear all round and below, 4 to 8 long, 5 to 7 apart to go from one to the next); strung level between two solid ends, you walk it like a tightrope or swing under it; upright against nothing, you climb it. **Bars** (`bar_steel`, `bar_bamboo`, `bar_red`): stiff; level, you swing round and off them; upright, you slide or climb. In a plan they take `'x'`, `'y'` or `'z'` in place of a facing.
+**`play_...`** (kits/play.py): `awning` throws you up about 5, `mat` makes any fall soft, `fan` blows you up about 8 while you're over it, `belt` carries you the way it faces, `loose` gives way a moment after you step on it, `drawer` slides out of a wall and back in, `zip` carries you along to the next pulley it faces (within 48, level or lower: draw nothing between, the game draws the cable), `spin` slings you off the way it turns, `slick` is slid along standing up, `tip` is a seesaw. They work on their own; use them where such a thing would really be.
+
+**The best obstacles are ordinary things used wrongly**: swinging signboards, laundry poles over an alley, a stack of futons on a balcony, umbrella stands, a line of parked bicycles, sliding shoji, the tops of vending machines, air conditioners, a crane's hook, school lockers, bookcases on rails, noren, koi-nobori lines, kei-truck beds, rolling shutters, bath-house chimneys, bamboo scaffolding, wet roof tiles. Think up ones nobody has seen in a game, that belong exactly where they stand and that read as obstacles only once you're running. They must not make the place look like an obstacle course to someone walking through.
+Each place needs **at least three runs** with names, each 12 moves or more, that differ in kind (one quick and flowing, one high and frightening, one that's clever or hidden), linked by shortcuts, with something worth it at the end (a view, a hidden room, a ground to fight on). Nothing ends in a dead stop: there's always a way on or a soft way down.
+
+## The rules every building keeps
+- Plan axes: x along the street, z back from it, fronts face north (towards smaller z), y 0 is the ground's own block, so feet are at y 1. Storey 4. Door 2 high. Window sill floor+2, head floor+3, or full height; one colour of frame to a building; each window over the one below. Nothing sticks out more than 2 over the pavement below head height.
+- If it stands on a street, its front wall is at z 0 and your plan lays the pavement in front (z -1 to -6: four clear, a strip for trees, lamps and poles, `kerb` at -6). The road itself isn't yours unless your place says so.
+- `facing`: a seat faces the way the sitter looks; a stair the way it climbs; a wall thing the way it's seen from; a door its outside.
+- Keep inside the footprint you're given. Under 60,000 blocks (`len(p.at)`), unless told otherwise.
+- **Light:** everywhere people walk under a roof is lit by a lamp you can see (`p.people` runs `p.dark`, which lists what isn't). A place meant to be dark (an abandoned one) still has light to read the way by: a shaft from a grating, one tube still working.
+- **Views:** a balcony is deep enough to stand on (2 or more) with a door out to it; wherever there's height, let people see out over the city.
+
+## The kit file
+It's run inside `kit.py`, so everything there is to hand: `tex, rgb, dark, lite, mix, H, words, font, el, prop, cube, door, strung, turned, bush, plaster, boards, tiles, ribs`. No imports of kit. **Every texture and block name begins with your place's prefix.** Units are sixteenths; a model stays within -16 to 32 a side; a turn is only about x, by 22.5 or 45 either way. `prop(..., box=(...), more=[(...)], edge=True)` for what it's solid as; `light` 0 to 15 with faces drawn in `c:glow` or `lamp_paper`. A thing to sit on: `BLOCKS['x']['seat'] = ('seat', height)`. Colours are toned down when the kit's finished, so draw a little brighter than you want. If your kit breaks, it's left out with a line saying where: look for that line. Make real models (a desk has legs, a shelf under it and a bag on its hook), 5 to 30 boxes each; reuse what's in `kit.py` before drawing another.
+
+## People
+`p.zone(name, x0, z0, x1, z1, y0, y1)` names a room, so its seats and beds are found by themselves. `p.spot(zone, kind, x, y, z, facing)` for the rest. Kinds: `work` (behind a counter, at a machine), `buy` (before the counter), `browse`, `stand`, `cook`, `train`, `edge` (where people come in and go out of the whole place: every place needs one or more, zone `gate`), `watch` (a crowd round a fight), `perform`. In a school also: `teach` (at the chalkboard, facing it), `podium` (behind the teacher's desk, facing the class), `pupil` (a pupil's chair, facing the board), `clean`, `play`. Then `p.people(start)`. Zone names begin with your prefix, except `gate`.
+
+## Done means
+Run as a script with a folder for pictures: `python NAME.py <folder>` does `check`, every `course`, `save`, `people`, then `shot`s. Exactly like the others, and:
+1. `sound`, no spot that can't be got to, no `DARK` (but on purpose), every run `can be done`. **Fix the design, never the checker.**
+2. You've drawn at least six pictures (from the street at eye height, inside the main rooms at eye height, from above, along each run, one at night), **looked at every one**, and gone back to put right what looked wrong: things floating, facing away, too big, bare walls, flat fronts, monotony. Go round at least three times. Compare with the reference pictures if you were given any.
+3. The file explains the place in its first lines, and is written like the others: dense, plain comments where something isn't obvious.
+Save as you go: write the file early, then grow it, so nothing's lost if you're cut off. Pictures are drawn a few at a time across the whole PC, so ask for small ones (900 x 600) until the end.
