@@ -43,6 +43,9 @@ def spot(s, right, fwd):
 def over(x, y, z, do, up=0):
     """Something done at a spot there, or on top of whatever's there."""
     return IN + (f'positioned {x:.3f} 0 {z:.3f} positioned over motion_blocking_no_leaves run {do} ~ ~{up or ""} ~' if y is None else f'run {do} {x:.3f} {y + up} {z:.3f}')
+def gone(say, names):
+    """Whoever was on stage: gone, and not to come back (fighters get up again at their spot by themselves, with nothing left on them but their name)."""
+    for w in ['tag=staged'] + ['name=' + n for n in names]: say(f'execute as @e[type=kata_core:dummy,{w}] run data merge entity @s {{Respawn:0b}}'); say(f'kill @e[type=kata_core:dummy,{w}]')
 def client(stop=False):
     f = lab.LAB / 'LabA/pid'
     if f.exists(): subprocess.run(['taskkill', '/PID', f.read_text(), '/F'], capture_output=True)
@@ -65,9 +68,9 @@ def run(f):
         time.sleep(.5)
     time.sleep(5); say('gamemode spectator LabA'); said = []
     for s in S:
-        x, y, z = s['at']; say(IN + f'run tp LabA {x} {110 if y is None else y + 7} {z} {s["yaw"]} 60'); time.sleep(3.5); say(over(x, y, z, 'tp LabA', 7)); tag = {a: f'st_{s["name"]}_{a}' for a in s['actors']}; who = lambda a: f'@e[tag={tag[a]},limit=1]'; turn = {}
+        x, y, z = s['at']; say(IN + f'run tp LabA {x} {110 if y is None else y + 7} {z} {s["yaw"]} 60'); time.sleep(3.5); say(over(x, y, z, 'tp LabA', 7)); gone(say, s['actors']); time.sleep(1.5); tag = {a: f'st_{s["name"]}_{a}' for a in s['actors']}; who = lambda a: f'@e[tag={tag[a]},limit=1]'; turn = {}
         for a, (r, w, face, looks) in s['actors'].items():
-            px, py, pz = spot(s, r, w); turn[a] = s['yaw'] + face; say(over(px, py, pz, 'summon kata_core:dummy') + f' {{Tags:["staged","{tag[a]}"],CustomName:\'"{a}"\',Look:{looks},Rotation:[{turn[a]}f,0f]}}')
+            px, py, pz = spot(s, r, w); turn[a] = s['yaw'] + face; say(over(px, py, pz, 'summon kata_core:dummy') + f' {{Tags:["staged","{tag[a]}"],CustomName:\'"{a}"\',Look:{looks},Respawn:0b,Rotation:[{turn[a]}f,0f]}}')
         time.sleep(3.2); t0 = time.time(); todo = []; said.append((s['name'], [d[1] for _, d in sorted(s['do'], key=lambda q: q[0]) if d[0] == 'finisher']))
         for at, d in s['do']:
             if d[0] == 'finisher': todo.append((at, f'execute as {who(d[2])} at @s run kata finisher {d[1]} {who(d[3])}'))
@@ -80,7 +83,7 @@ def run(f):
                 todo.append((at, c))
             else: sys.exit('nobody knows how to ' + d[0])
         for at, c in sorted(todo): time.sleep(max(0, at - (time.time() - t0))); say(c)
-        time.sleep(max(0, s['long'] - (time.time() - t0))); say('kill @e[tag=staged]'); time.sleep(1.2)
+        time.sleep(max(0, s['long'] - (time.time() - t0))); gone(say, s['actors']); time.sleep(1.2)
     say('kick LabA'); t = time.time()
     while not (new := set(rec.glob('*.mcpr')) - was):
         if time.time() - t > 60: sys.exit('no recording came of it')

@@ -12,7 +12,7 @@ Keys:  on=you|them|both|<number>  angle=degrees round from the line between the 
        high=blocks (1 or .3>2)  aim=how high on the body  roll=lean (0 or -8>8)  slow=.3@1.2-1.6 (that speed between those seconds of it; more with ,)
        lens=30 (long, for faces; 70 is wide)
        impact=1.43 (seconds in: the world turns inside out there; auto: each hard hit)  shake=1  zoom=1.2  text=WORDS  flash=1 (comes in white)  fade=.5"""
-import hashlib, json, math, os, pathlib, subprocess, sys, time, wave
+import concurrent.futures, hashlib, json, math, os, pathlib, subprocess, sys, time, wave
 import cv2, numpy as np
 HERE = pathlib.Path(__file__).resolve().parent; sys.path[:0] = [str(HERE.parent), str(HERE)]
 import tape
@@ -120,8 +120,10 @@ def impact(a, k, seed):
     g = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY), (0, 0), max(1, a.shape[1] / 900)); lo, hi = np.percentile(g, (40, 78)); m = lines(a.shape[1], a.shape[0], seed)[..., None] / 255.
     dark, mid, light = ((12, 6, 8), (40, 20, 215), (250, 250, 250)) if k == 1 else ((250, 250, 250), (250, 250, 250), (10, 6, 8)) if k == 0 else ((30, 8, 12), (255, 205, 120), (255, 250, 245))
     o = np.where((g < lo)[..., None], dark, np.where((g < hi)[..., None], mid, light)).astype(float); return (o * (1 - m) + np.array(dark if k != 0 else (10, 6, 8), float) * m).astype(np.uint8)
+CURVE = np.clip((np.arange(256) / 255 - .5) * 1.12 + .5, 0, 1); CURVE = np.round(CURVE * 255).astype(np.uint8)
 def grade(a):
-    f = a.astype(np.float32) / 255; f = np.clip((f - .5) * 1.12 + .5, 0, 1); g = f.mean(2, keepdims=True); f = g + (f - g) * 1.12; f[..., 0] += (1 - g[..., 0]) * .018; f[..., 2] += g[..., 0] * .018; return (np.clip(f, 0, 1) * 255).astype(np.uint8)
+    """A bit more contrast and colour, cool shadows, warm lights (one table and one matrix: it's done to every frame)."""
+    m = np.full((3, 3), -.04) + np.eye(3) * 1.12; m[0] -= .006; m[2] += .006; return cv2.transform(cv2.LUT(a, CURVE), np.hstack([m, [[4.6], [0], [0]]]))
 def move(a, z, dx, dy, r=0):
     h, w = a.shape[:2]; return a if z == 1 and not dx and not dy and not r else cv2.warpAffine(a, cv2.getRotationMatrix2D((w / 2, h / 2), r, z) + np.float32([[0, 0, dx], [0, 0, dy]]), (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 def words(w, h, big, small, k, end=False):
@@ -152,7 +154,7 @@ def sound(marks, long, f):
         if k in ('card', 'end'): put(m, drum(30, 120, 1.5 if k == 'card' else 2.4), 1.05); put(m - .8, air(.8, 1), .35)
     o = np.tanh(o * 1.15) * .85; o[-int(.8 * R):] *= np.linspace(1, 0, int(.8 * R)); w = wave.open(str(f), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((o * 32000).astype('<i2').tobytes()); w.close()
 def make(f, draft=False):
-    P = read(f); W, H, fps = P['size'] if not draft else (640, 360, 20); work = pathlib.Path(f).resolve().parent / (P['name'] + '_work'); work.mkdir(exist_ok=True); tapes = {}; raw = work / ('draft.avi' if draft else 'cut.avi'); marks = []; now = 0.; sheet = []; t0 = time.time()
+    P = read(f); W, H, fps = P['size'] if not draft else (640, 360, 20); work = pathlib.Path(f).resolve().parent / (P['name'] + '_work'); work.mkdir(exist_ok=True); tapes = {}; raw = work / ('draft.avi' if draft else 'cut.avi'); marks = []; now = 0.; sheet = []; t0 = time.time(); pool = concurrent.futures.ThreadPoolExecutor(6)
     out = cv2.VideoWriter(str(raw), cv2.CAP_FFMPEG, cv2.VideoWriter_fourcc(*'MJPG'), fps, (W, H)); out.set(cv2.VIDEOWRITER_PROP_QUALITY, 97); bar = int(H * P['bars'])
     tapeof = lambda s: tapes.get(s['rep']) or tapes.setdefault(s['rep'], tape.Tape(s['rep'])); shots = [s for s in P['items'] if s['kind'] == 'shot']
     for rep in sorted({s['rep'] for s in shots}, key=lambda q: not ((HERE / '.open').exists() and (HERE / '.open').read_text() == q)): # (all that's to be filmed of a replay at one opening of it)
@@ -168,7 +170,7 @@ def make(f, draft=False):
         hits = [((t / 1000 - s['t']), a >> 8 & 1, a >> 9) for t, k, e, a in T.events if k == tape.HIT and s['t'] <= t / 1000 <= s['t'] + s['long'] and e in pair(s, T)]; big = [watch(p, t) for t, hv, tier in hits if hv] if s['impact'] == 'auto' else [watch(p, float(q)) for q in str(s['impact']).split(',') if float(q) > 0]
         small = [watch(p, t) for t, hv, tier in hits]; big = [b for i, b in enumerate(big) if not i or b - big[i - 1] > .35]; marks += [(now + b, 'impact') for b in big] + [(now + b, 'hit') for b in small if all(abs(b - g) > .05 for g in big)]; keep = []
         for i in range(N):
-            r = i / fps; a = cv2.imread(str(pics[i])); a = a if a.shape[:2] == (H, W) else cv2.resize(a, (W, H)); a = grade(a); z = span(s['zoom'], i / max(1, N - 1)); dx = dy = 0.
+            r = i / fps; a = got[i % 24] if i % 24 else (got := list(pool.map(lambda q: cv2.imread(str(q)), pics[i:min(N, i + 24)])))[0]; a = a if a.shape[:2] == (H, W) else cv2.resize(a, (W, H)); a = grade(a); z = span(s['zoom'], i / max(1, N - 1)); dx = dy = 0.
             for b in small + big:
                 if 0 <= r - b < .5: e = math.exp(-(r - b) * 13) * (1 if b in big else .4) * float(s['shake']); z += .055 * e; g = np.random.default_rng(i * 7 + n); dx += g.uniform(-1, 1) * W * .011 * e; dy += g.uniform(-1, 1) * W * .009 * e
             a = move(a, z, dx, dy)
@@ -179,11 +181,11 @@ def make(f, draft=False):
             if float(s['fade']): a = (a * min(1, r / float(s['fade']))).astype(np.uint8)
             if s['text']: a = caption(a, s['text'], r)
             if bar: a[:bar] = 0; a[-bar:] = 0
-            out.write(a); keep.append(a)
+            out.write(a); keep.append(cv2.resize(a, (384, 216), interpolation=cv2.INTER_AREA))
         now += N / fps; pick = [keep[round(j * (N - 1) / 5)] for j in range(6)] if N else []; row = np.hstack([cv2.resize(q, (384, 216)) for q in pick]); cv2.putText(row, f'{n}: {s["line"][:150]}', (6, 210), 0, .5, (255, 255, 255), 1, cv2.LINE_AA); sheet.append(row); print(f'{n}: {N / fps:.1f} s of it, {time.time() - t0:.0f} s so far', flush=True)
     out.release(); cv2.imwrite(str(work / 'sheet.jpg'), np.vstack(sheet), [cv2.IMWRITE_JPEG_QUALITY, 88]) if sheet else None; m = P['music']
     if not m: m = work / 'sound.wav'; sound(marks, now, m)
-    to = pathlib.Path(f).resolve().parent / (P['name'] + ('_draft' if draft else '') + '.mp4'); r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(HERE / 'finish.ps1'), '-video', str(raw), '-out', str(to), '-music', str(pathlib.Path(m).resolve()), '-w', str(W), '-h', str(H), '-fps', str(fps), '-mbit', '3' if draft else '40', '-from', str(P['at'])], capture_output=True, text=True)
+    to = pathlib.Path(f).resolve().parent / (P['name'] + ('_draft' if draft else '') + '.mp4'); r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(HERE / 'finish.ps1'), '-video', str(raw), '-out', str(to), '-music', str(pathlib.Path(m).resolve()), '-w', str(W), '-h', str(H), '-fps', str(fps), '-mbit', '3' if draft else '22', '-from', str(P['at'])], capture_output=True, text=True)
     print(to, f'{now:.1f} s long, {to.stat().st_size / 1e6 if to.exists() else 0:.0f} MB, made in {time.time() - t0:.0f} s', r.stdout.strip(), r.stderr[:300]); raw.unlink(missing_ok=True)
 if __name__ == '__main__':
     make(sys.argv[1], 'draft' in sys.argv)

@@ -14,12 +14,12 @@ actor Ren 0 -.7 0 bomber red spiky
 actor Goro 0 .7 180 tracksuit green shaved
 1.2 finisher lariat Ren Goro
 long 6
-scene sky -58 ground 69 180
+scene sky -8 ground 64 180
 actor Ren 0 -.7 0 bomber red spiky
 actor Goro 0 .7 180 open_gakuran blue undercut brown
 1.2 finisher skyline Ren Goro
 long 7
-scene moon 134 ground -158 0
+scene moon -81 ground 27 0
 actor Ren 0 -.7 0 bomber red spiky
 actor Goro 0 .7 180 suit ink swept
 1.2 finisher moonfall Ren Goro

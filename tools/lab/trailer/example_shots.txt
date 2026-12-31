@@ -14,17 +14,17 @@ shot 1465.3 .8 side angle=95
 replay example_scenes.mcpr time=12350
 shot plant-0.1 1.6 orbit angle=100 turn=40
 shot lariat-0.1 1.6 side angle=90 far=5
-shot wall-0.1 2.0 orbit angle=85 turn=-30 far=4 slow=.5@.7-1.0
+shot wall-0.1 2.0 orbit angle=87 turn=-6 far=3.8 slow=.5@.7-1.0
 card NO MERCY | every wall is a weapon | 1.1
-replay my_fight.mcpr time=12900
+replay my_fight.mcpr time=12450
 shot 1501.35 .9 low angle=105 slow=.4@.3-.6
 shot 1529.7 1.6 orbit angle=110 turn=-80 far=4.5
 shot 1552.1 1.2 push angle=70 far=5>3.6
 replay example_scenes.mcpr time=12350
 shot palms-0.1 1.7 orbit angle=95 turn=70 far=4.5
-shot moon-0.1 2.3 low angle=80 far=5 lens=65
-shot sky-0.1 2.6 low angle=80 far=6 lens=55
-replay my_fight.mcpr time=12900
+shot moon-0.1 2.3 orbit angle=80 turn=50 far=6 high=.1>.9 lens=58
+shot sky-0.1 2.2 low angle=80 far=5 lens=62
+replay my_fight.mcpr time=12450
 shot 1555.45 .75 orbit angle=60 turn=30
 shot 1556.2 1.5 orbit angle=75 turn=110 far=4.4>3.4 high=.1 slow=.4@.7-1.15
 end KIZUNA | Kata | 2.8

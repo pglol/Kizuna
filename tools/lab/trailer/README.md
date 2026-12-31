@@ -18,6 +18,7 @@ The moves, keys and lines are at the top of `trailer.py` and `stage.py`. The one
 | slow motion as it lands | `slow=.3@.6-1.0` (between those seconds of the shot) |
 | impact frames elsewhere, or none | `impact=.8` / `impact=0` |
 | sunset, noon, midnight | `replay x.mcpr time=12400` / `6000` / `18000` |
+| who's in a staged scene | `actor Ren 0 0 0 bomber red spiky` (the words are in `stage.py`) |
 | your own song | `music song.mp3 12` (from its 12th second) |
 
 Recordings from before Dec 31 2026 (CHG-169) never kept the recorder's own strikes: `mend=1` puts likely ones back, worked out from what they hit.
