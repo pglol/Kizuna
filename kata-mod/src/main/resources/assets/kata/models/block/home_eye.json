@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"home_eye":"kata:block/home_eye","particle":"kata:block/home_eye"},"elements":[{"from":[-1,-1,15],"to":[17,17,15.8],"faces":{"north":{"texture":"#home_eye","uv":[0,0,16,16]}}}]}

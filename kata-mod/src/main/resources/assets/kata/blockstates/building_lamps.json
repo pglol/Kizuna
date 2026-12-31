@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/building_lamps","y":0},"facing=east":{"model":"kata:block/building_lamps","y":90},"facing=south":{"model":"kata:block/building_lamps","y":180},"facing=west":{"model":"kata:block/building_lamps","y":270}}}

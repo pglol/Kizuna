@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"office_meshface":"kata:block/office_meshface","particle":"kata:block/office_meshface"},"elements":[{"from":[0,0,14.6],"to":[16,16,15],"faces":{"north":{"texture":"#office_meshface","uv":[0,0,16,16]},"south":{"texture":"#office_meshface","uv":[0,0,16,16]}}}]}

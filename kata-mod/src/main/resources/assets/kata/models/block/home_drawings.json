@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"home_drawings":"kata:block/home_drawings","particle":"kata:block/home_drawings"},"elements":[{"from":[-8,1,15.6],"to":[24,17,15.9],"faces":{"north":{"texture":"#home_drawings","uv":[0,0,16,16]}}}]}

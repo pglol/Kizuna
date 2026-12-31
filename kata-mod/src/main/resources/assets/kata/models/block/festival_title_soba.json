@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"festival_sign_soba":"kata:block/festival_sign_soba","particle":"kata:block/festival_sign_soba"},"elements":[{"from":[-16,-3,0.8],"to":[32,11,1.5],"faces":{"north":{"texture":"#festival_sign_soba","uv":[0,0,16,16]},"south":{"texture":"#festival_sign_soba","uv":[0,0,16,16]}}}]}

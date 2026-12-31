@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"station_loco_glass":"kata:block/station_loco_glass","particle":"kata:block/station_loco_glass"},"elements":[{"from":[0,0,14],"to":[16,16,15.6],"faces":{"north":{"texture":"#station_loco_glass","uv":[0,0,16,16]},"south":{"texture":"#station_loco_glass","uv":[0,0,16,16]}}}]}

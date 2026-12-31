@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"schoolgrounds_maku":"kata:block/schoolgrounds_maku","particle":"kata:block/schoolgrounds_maku"},"elements":[{"from":[0,4,7.6],"to":[16,16,8],"faces":{"north":{"texture":"#schoolgrounds_maku","uv":[0,0,16,16]},"south":{"texture":"#schoolgrounds_maku","uv":[0,0,16,16]}}}]}

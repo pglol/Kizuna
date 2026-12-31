@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"harbour_menu_sign":"kata:block/harbour_menu_sign","particle":"kata:block/harbour_menu_sign"},"elements":[{"from":[-8,2,15.6],"to":[24,14,15.8],"faces":{"north":{"texture":"#harbour_menu_sign","uv":[0,0,16,16]}}}]}

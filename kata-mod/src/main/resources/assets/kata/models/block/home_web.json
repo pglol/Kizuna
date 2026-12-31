@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"home_web":"kata:block/home_web","particle":"kata:block/home_web"},"elements":[{"from":[0,0,14],"to":[16,16,14.2],"faces":{"north":{"texture":"#home_web","uv":[0,0,16,16]},"south":{"texture":"#home_web","uv":[0,0,16,16]}}}]}

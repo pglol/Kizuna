@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/harbour_skiff_stern","y":0},"facing=east":{"model":"kata:block/harbour_skiff_stern","y":90},"facing=south":{"model":"kata:block/harbour_skiff_stern","y":180},"facing=west":{"model":"kata:block/harbour_skiff_stern","y":270}}}

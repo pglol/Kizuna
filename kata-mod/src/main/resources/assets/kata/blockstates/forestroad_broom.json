@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/forestroad_broom","y":0},"facing=east":{"model":"kata:block/forestroad_broom","y":90},"facing=south":{"model":"kata:block/forestroad_broom","y":180},"facing=west":{"model":"kata:block/forestroad_broom","y":270}}}

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"station_sign_tenma":"kata:block/station_sign_tenma","particle":"kata:block/station_sign_tenma"},"elements":[{"from":[-16,2,15.8],"to":[32,20,15.9],"faces":{"north":{"texture":"#station_sign_tenma","uv":[0,0,16,16]}}}]}

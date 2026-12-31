@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"festival_sign_gun":"kata:block/festival_sign_gun","particle":"kata:block/festival_sign_gun"},"elements":[{"from":[-16,-3,0.8],"to":[32,11,1.5],"faces":{"north":{"texture":"#festival_sign_gun","uv":[0,0,16,16]},"south":{"texture":"#festival_sign_gun","uv":[0,0,16,16]}}}]}

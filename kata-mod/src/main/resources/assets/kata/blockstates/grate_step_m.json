@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/grate_step_m","y":0},"facing=east":{"model":"kata:block/grate_step_m","y":90},"facing=south":{"model":"kata:block/grate_step_m","y":180},"facing=west":{"model":"kata:block/grate_step_m","y":270}}}

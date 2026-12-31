@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"home_ivy_end":"kata:block/home_ivy_end","particle":"kata:block/home_ivy_end"},"elements":[{"from":[0,0,14.8],"to":[16,16,15.4],"faces":{"north":{"texture":"#home_ivy_end","uv":[0,0,16,16]},"south":{"texture":"#home_ivy_end","uv":[0,0,16,16]}}}]}

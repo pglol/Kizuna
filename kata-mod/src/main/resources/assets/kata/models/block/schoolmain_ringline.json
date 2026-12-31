@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"schoolmain_ringface":"kata:block/schoolmain_ringface","particle":"kata:block/schoolmain_ringface"},"elements":[{"from":[0,0.1,0],"to":[16,0.2,16],"faces":{"up":{"texture":"#schoolmain_ringface","uv":[0,0,16,16]}}}]}

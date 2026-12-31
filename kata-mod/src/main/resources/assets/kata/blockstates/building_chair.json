@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/building_chair","y":0},"facing=east":{"model":"kata:block/building_chair","y":90},"facing=south":{"model":"kata:block/building_chair","y":180},"facing=west":{"model":"kata:block/building_chair","y":270}}}

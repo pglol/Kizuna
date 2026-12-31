@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"office_doorglass":"kata:block/office_doorglass","particle":"kata:block/office_doorglass"},"elements":[{"from":[0,0,7.6],"to":[16,31,8.4],"faces":{"north":{"texture":"#office_doorglass","uv":[0,0,16,16]},"south":{"texture":"#office_doorglass","uv":[0,0,16,16]}}}]}

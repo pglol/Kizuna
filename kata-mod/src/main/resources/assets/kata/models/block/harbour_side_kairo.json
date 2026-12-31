@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"harbour_side_kairo_sign":"kata:block/harbour_side_kairo_sign","particle":"kata:block/harbour_side_kairo_sign"},"elements":[{"from":[-16,-4,15.7],"to":[32,15,15.8],"faces":{"north":{"texture":"#harbour_side_kairo_sign","uv":[0,0,16,16]}}}]}

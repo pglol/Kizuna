@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/neon_gate_foot","y":0},"facing=east":{"model":"kata:block/neon_gate_foot","y":90},"facing=south":{"model":"kata:block/neon_gate_foot","y":180},"facing=west":{"model":"kata:block/neon_gate_foot","y":270}}}

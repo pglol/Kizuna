@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"kata:block/ceilingface","bottom":"kata:block/ceilingface","side":"kata:block/concrete"}}
+{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"kata:block/concrete","bottom":"kata:block/ceilingface","side":"kata:block/concrete"}}

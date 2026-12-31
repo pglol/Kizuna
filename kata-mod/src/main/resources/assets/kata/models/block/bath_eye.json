@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"bath_sign_eye":"kata:block/bath_sign_eye","particle":"kata:block/bath_sign_eye"},"elements":[{"from":[-1,-1,14.8],"to":[17,17,15.8],"faces":{"north":{"texture":"#bath_sign_eye","uv":[0,0,16,16]}}}]}

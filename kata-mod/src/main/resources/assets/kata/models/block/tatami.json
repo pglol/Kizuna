@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"kata:block/tatami","bottom":"kata:block/wood_amber","side":"kata:block/wood_amber"}}
+{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"kata:block/tatami","bottom":"kata:block/plaster_white","side":"kata:block/plaster_white"}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/bath_flood","y":0},"facing=east":{"model":"kata:block/bath_flood","y":90},"facing=south":{"model":"kata:block/bath_flood","y":180},"facing=west":{"model":"kata:block/bath_flood","y":270}}}

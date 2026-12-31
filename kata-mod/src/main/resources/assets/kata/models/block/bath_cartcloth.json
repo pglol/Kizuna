@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"bath_sign_cart":"kata:block/bath_sign_cart","particle":"kata:block/bath_sign_cart"},"elements":[{"from":[-16,4,7.6],"to":[32,14,8],"faces":{"north":{"texture":"#bath_sign_cart","uv":[0,0,16,16]},"south":{"texture":"#bath_sign_cart","uv":[0,0,16,16]}}}]}

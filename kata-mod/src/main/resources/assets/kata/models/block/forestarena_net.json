@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"forestarena_netting":"kata:block/forestarena_netting","particle":"kata:block/forestarena_netting"},"elements":[{"from":[0,0,7.9],"to":[16,16,8],"faces":{"north":{"texture":"#forestarena_netting","uv":[0,0,16,16]},"south":{"texture":"#forestarena_netting","uv":[0,0,16,16]}}}]}

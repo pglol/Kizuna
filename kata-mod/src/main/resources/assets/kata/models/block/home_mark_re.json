@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"home_mark_re":"kata:block/home_mark_re","particle":"kata:block/home_mark_re"},"elements":[{"from":[-8,0.1,-8],"to":[24,0.2,24],"faces":{"up":{"texture":"#home_mark_re","uv":[0,0,16,16]}}}]}

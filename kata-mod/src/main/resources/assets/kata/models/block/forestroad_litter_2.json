@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"forestroad_litter_2":"kata:block/forestroad_litter_2","particle":"kata:block/forestroad_litter_2"},"elements":[{"from":[0,0.14,0],"to":[16,0.2,16],"faces":{"up":{"texture":"#forestroad_litter_2","uv":[0,0,16,16]}}}]}

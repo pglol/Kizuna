@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"forestroad_crack":"kata:block/forestroad_crack","particle":"kata:block/forestroad_crack"},"elements":[{"from":[0,0.14,0],"to":[16,0.2,16],"faces":{"up":{"texture":"#forestroad_crack","uv":[0,0,16,16]}}}]}

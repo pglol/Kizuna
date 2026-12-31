@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"old_reed":"kata:block/old_reed","particle":"kata:block/old_reed"},"elements":[{"from":[0,0,7.6],"to":[16,16,8],"faces":{"north":{"texture":"#old_reed","uv":[0,0,16,16]},"south":{"texture":"#old_reed","uv":[0,0,16,16]}}}]}

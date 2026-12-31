@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/home_kero","y":0},"facing=east":{"model":"kata:block/home_kero","y":90},"facing=south":{"model":"kata:block/home_kero","y":180},"facing=west":{"model":"kata:block/home_kero","y":270}}}

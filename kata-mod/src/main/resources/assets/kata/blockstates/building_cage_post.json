@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/building_cage_post","y":0},"facing=east":{"model":"kata:block/building_cage_post","y":90},"facing=south":{"model":"kata:block/building_cage_post","y":180},"facing=west":{"model":"kata:block/building_cage_post","y":270}}}

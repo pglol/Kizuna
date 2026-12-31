@@ -1,0 +1,1 @@
+{"variants":{"facing=up":{"model":"kata:block/bath_bar_r"},"facing=down":{"model":"kata:block/bath_bar_r","x":180},"facing=north":{"model":"kata:block/bath_bar_r","x":90},"facing=south":{"model":"kata:block/bath_bar_r","x":90,"y":180},"facing=east":{"model":"kata:block/bath_bar_r","x":90,"y":90},"facing=west":{"model":"kata:block/bath_bar_r","x":90,"y":270}}}

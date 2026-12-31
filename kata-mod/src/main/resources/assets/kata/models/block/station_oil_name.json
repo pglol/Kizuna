@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"station_sign_oil":"kata:block/station_sign_oil","particle":"kata:block/station_sign_oil"},"elements":[{"from":[-8,0,15.8],"to":[28,15,15.9],"faces":{"north":{"texture":"#station_sign_oil","uv":[0,0,16,16]}}}]}

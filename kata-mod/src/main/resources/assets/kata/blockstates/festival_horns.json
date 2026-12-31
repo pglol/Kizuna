@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"kata:block/festival_horns","y":0},"facing=east":{"model":"kata:block/festival_horns","y":90},"facing=south":{"model":"kata:block/festival_horns","y":180},"facing=west":{"model":"kata:block/festival_horns","y":270}}}

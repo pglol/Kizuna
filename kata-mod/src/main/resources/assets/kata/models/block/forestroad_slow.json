@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"forestroad_slow":"kata:block/forestroad_slow","particle":"kata:block/forestroad_slow"},"elements":[{"from":[-4,0.14,-8],"to":[20,0.2,32],"faces":{"up":{"texture":"#forestroad_slow","uv":[0,0,16,16]}}}]}
