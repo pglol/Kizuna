@@ -2,7 +2,7 @@
 for forty people to fall out in. Every roof can be got onto, and from one to the next."""
 from plan import Plan
 def works():
-    p = Plan('works_higashi'); X, Z = 52, 40
+    p = Plan('works_higashi'); p.real = True; X, Z = 52, 40
     p.box(-2, 0, -2, X, 0, Z, 'concrete')
     for x in range(-2, X + 1):
         for z in (6, 14): p.set(x, 0, z, 'drain_grate' if z == 14 else 'road_edge', 'east')
@@ -34,6 +34,9 @@ def works():
     p.row(9, 1, 36, 'workbench workbench parts parts workbench'); p.set(10, 2, 36, 'tool_wall'); p.set(20, 1, 24, 'press', 'west'); p.set(20, 1, 29, 'press', 'west'); p.set(14, 1, 36, 'compressor'); p.set(18, 1, 35, 'tool_chest'); p.set(12, 1, 28, 'pallet'); p.set(12, 1, 29, 'pallet_load'); p.set(13, 1, 28, 'pallet_load')
     for x in (6, 16):
         for z in (22, 28, 34): p.set(x, 6, z, 'strip_light')
+    for x in (8, 11): p.set(x, 5, c - 1, 'walllamp')
+    for z in (24, 31): p.box(7, 7, z, 15, 7, z, 'girder'); p.set(9, 6, z, 'pendant'); p.set(13, 6, z, 'pendant')
+    for z in (23, 28, 33): p.box(2, 7, z, 5, 7, z, 'girder'); p.box(17, 7, z, 21, 7, z, 'girder'); p.set(4, 5, z, 'pendant'); p.set(4, 6, z, 'cord'); p.set(19, 5, z, 'pendant'); p.set(19, 6, z, 'cord')
     # the store: two floors, raw concrete frame and rust-red sheet, a loading dock along it, steel stairs up the side to the roof
     a, b, c, d = 32, 48, 22, 36
     p.walls(a, 1, c, b, 8, d, 'metal_red'); p.box(a, 4, c, b, 4, d, 'concrete'); p.box(a, 8, c, b, 8, d, 'concrete'); p.box(a, 0, c, b, 0, d, 'concrete_dark')
@@ -44,6 +47,7 @@ def works():
     for x in range(34, 48, 3):
         for z in (27, 31): p.set(x, 1, z, 'pallet_load'); p.set(x + 1, 1, z, 'pallet_load'); (x + z) % 2 and p.set(x, 2, z, 'crate_stack')
     for x in (36, 44): p.set(x, 3, 25, 'strip_light'); p.set(x, 3, 32, 'strip_light')
+    for x in (34, 40, 46): p.set(x, 3, 28, 'strip_light'); p.set(x, 7, 29, 'strip_light')
     for x in range(a, b + 1): p.set(x, 9, c, 'parapet', 'south'); p.set(x, 9, d, 'parapet')
     for z in range(c + 1, d): p.set(a, 9, z, 'parapet', 'east'); p.set(b, 9, z, 'parapet', 'west')
     for i in range(8): z = 35 - i; p.set(31, 1 + i, z, 'grate_step', 'north'); [p.set(31, k, z, 'timber_steel') for k in range(1, 1 + i) if i in (4, 7)]
@@ -61,6 +65,7 @@ def works():
     p.box(3, 5, 7, 3, 5, 7, 'pipe', 'east'); [p.set(6, y, 4, 'drain', 'east') for y in range(1, 6)]
     for z in (3, 17): [p.box(x, 1, z, x, 9, z, 'girder') for x in (34, 46)]; p.box(34, 10, z, 46, 10, z, 'girder')
     for x in (34, 46): p.box(x, 10, 3, x, 10, 17, 'girder')
+    for x, z in ((36, 3), (40, 3), (44, 3), (36, 17), (40, 17), (44, 17), (34, 7), (34, 13), (46, 7), (46, 13), (37, 9), (43, 10)): p.set(x, 9, z, 'pendant')
     p.box(34, 10, 9, 46, 10, 10, 'hazard'); p.box(40, 7, 9, 40, 9, 9, 'chain_hoist'); p.set(40, 6, 9, 'hook')
     for y, x0 in ((1, 36), (2, 37)): [p.box(x, y, 6, x, y, 9, 'metal_blue') for x in range(x0, x0 + 3)]
     for k, (x, z) in enumerate(((8, 2), (9, 2), (9, 3), (12, 3), (13, 3), (24, 34), (25, 35), (50, 20), (49, 19), (28, 24))): p.set(x, 1, z, ('drum', 'drum', 'pallet_load', 'pallet', 'crate_stack')[k % 5], ('north', 'east')[k % 2])
@@ -74,5 +79,9 @@ if __name__ == '__main__':
     import sys, concurrent.futures as cf
     from plan import shot
     S = sys.argv[1]; p = works(); st = (25, 1, -1); p.check((0, 4), [], [(st, b) for b in ((9, 1, 26), (36, 1, 25), (40, 9, 25), (26, 9, 29), (10, 9, 21), (10, 9, 27), (10, 1, 30))]); p.save()
+    for x, z, f in ((4, 23, 'west'), (4, 28, 'west'), (4, 33, 'west'), (19, 24, 'east'), (19, 29, 'east'), (10, 35, 'south')): p.spot('works', 'work', x, 1, z, f)
+    p.spot('soko', 'work', 36, 1, 29, 'west'); p.spot('soko', 'work', 39, 1, 25, 'south'); p.spot('soko', 'work', 42, 1, 29, 'east')
+    for x, z, f in ((28, 6, 'south'), (30, 6, 'west'), (22, 12, 'south'), (15, 18, 'south')): p.spot('yard', 'stand', x, 1, z, f)
+    p.spot('gate', 'edge', 25, 1, -1); p.people(st)
     v = [('w1', (10, 16, -20), (27, 5, 18), 60, False), ('w2', (27, 5, 3), (30, 6, 28), 78, False)]
     with cf.ThreadPoolExecutor(2) as ex: list(ex.map(lambda j: shot(p, f'{S}/{j[0]}.png', j[1], j[2], j[3], (1300, 860), j[4]), v))

@@ -1,11 +1,12 @@
 """A place, laid out by hand, block by block. A plan's x runs along the street, z back from it (fronts face north, to z below 0), y up.
 shot() draws it (Draw.java); save() writes it for the game to build (CityPlan reads it): both from the very same plan."""
-import pathlib, struct, subprocess, sys, tempfile, json
+import contextlib, json, math, msvcrt, pathlib, struct, subprocess, sys, tempfile, time
 import numpy as np
 import kit
 HERE = pathlib.Path(__file__).resolve().parent
 JAVA = 'C:/Program Files/Java/jdk-21/bin/java'
 TURN = {'north': 0, 'east': 1, 'south': 2, 'west': 3}; SIDES = ('north', 'east', 'south', 'west')
+ALONG = ('x', 'y', 'z') # (the way a line or a bar runs, in place of a facing)
 STEP = {'north': (0, -1), 'east': (1, 0), 'south': (0, 1), 'west': (-1, 0)}
 # What every building keeps to, so they belong to one street. (Measures of the ground are in docs/KIZUNA_MAP.md.)
 STOREY = 4           # floor to floor: three clear, and the floor above
@@ -13,7 +14,7 @@ DOOR = 2             # a door's height, and never less over a doorstep
 SILL, HEAD = 2, 3    # a window stands on the second block over its floor and ends on the third
 PITCH, EAVE = 2, 2   # tiled roofs rise one in two and stand two out
 class Plan:
-    def __init__(self, name): self.name, self.at, self.wins, self.doors = name, {}, [], []
+    def __init__(self, name): self.name, self.at, self.wins, self.doors = name, {}, [], []; self.spots, self.zones, self.real, self.runs = [], [], False, {}
     def set(self, x, y, z, n, f='north', half=None):
         if n is None: self.at.pop((x, y, z), None); return
         base = n[:-5] if n.endswith('_slab') else n[:-7] if n.endswith('_stairs') else n
@@ -33,23 +34,24 @@ class Plan:
         """One window, `a`..`b` along the wall that stands at `at`, `y0`..`y1` high; `ends`: other glass for its first and last panels."""
         for i in range(a, b + 1):
             for y in range(y0, y1 + 1):
-                n = f'win_{frame}_{ends if ends and i in (a, b) else glass}' + ('_up' if y > y0 else '')
+                n = f'win_{frame}_{"view" if self.real else ends if ends and i in (a, b) else glass}' + ('_up' if y > y0 else '')
                 self.set(*((i, y, at) if f in ('north', 'south') else (at, y, i)), n, f)
         self.wins.append((y0, y1, f, a, b, at, frame))
     def door(self, x, y, z, n, f='north', side='left'):
         """One block of door, `side`: the way it slides, or where it's hung. What's over it is held clear."""
         self.set(x, y, z, n, f, side); [self.set(x, y + i, z, 'upper') for i in range(1, 3 if n.startswith(('garage', 'shoji_wide')) else 2)]; self.doors.append((x, y, z, f))
-    def stair(self, x, y, z, way, n, stuff, under=True):
+    def stair(self, x, y, z, way, n, stuff, under='wood_amber'):
         """n steps going up `way`, boxed in underneath."""
         dx, dz = STEP[way]
-        for i in range(n): self.set(x + dx * i, y + i, z + dz * i, stuff + '_stairs', way, 'bottom'); [self.set(x + dx * i, k, z + dz * i, 'wood_amber') for k in range(y, y + i) if under]
+        for i in range(n): self.set(x + dx * i, y + i, z + dz * i, stuff + '_stairs', way, 'bottom'); [self.set(x + dx * i, k, z + dz * i, under) for k in range(y, y + i) if under]
     def tall(self, c):
         """How much of a block's space is filled, from its foot: 0 for what's walked through."""
         b = self.at.get(c)
         if not b or b[0] == 'upper' or b[0] == 'water': return 0
         k = kind(b[0])
         if k == 'slab': return 1 if b[2] == 'top' else .5
-        if k in ('walk', *kit.MOVES): return 0
+        if k in ('walk', 'line', 'bar', *kit.MOVES): return 0
+        if k == 'prop' and kit.BLOCKS[b[0]].get('edge'): return 0
         return kit.BLOCKS[b[0]]['box'][4] / 16 if k == 'prop' else 1
     def reach(self, start):
         """Everywhere you can walk to from `start` (feet), doors and all, a block up at a time, never through anything."""
@@ -150,7 +152,74 @@ class Plan:
         """Another plan, stood there, turned so many quarters (clockwise from above)."""
         for (x, y, z), (n, f, h) in other.at.items():
             for _ in range(turn % 4): x, z = -z, x
+            if f in ALONG: self.at[(x + dx, y + dy, z + dz)] = (n, f if f == 'y' or turn % 2 == 0 else 'xz'['zx'.index(f)], h); continue
             self.at[(x + dx, y + dy, z + dz)] = (n, SIDES[(TURN[f] + turn) % 4], h)
+    def dark(self, start, least=7):
+        """Where you can walk, under a roof, that lamps don't reach."""
+        lit, go = {}, []
+        for c, (n, *_) in self.at.items():
+            k = kind(n) if n != 'water' else ''
+            if k in ('', 'slab', 'stairs', 'upper'): continue
+            if l := kit.BLOCKS[n]['light']: lit[c] = l; go.append(c)
+        go.sort(key=lambda c: -lit[c]); stops = {c for c, b in self.at.items() if kind(b[0]) in ('cube', 'glass', 'turn')}
+        while go:
+            nx = []
+            for c in go:
+                for o in OUT.values():
+                    n = (c[0] + o[0], c[1] + o[1], c[2] + o[2])
+                    if n not in stops and lit[c] - 1 > lit.get(n, 0): lit[n] = lit[c] - 1; nx.append(n)
+            go = nx
+        roof = {}
+        for x, y, z in stops:
+            if self.at[(x, y, z)][0].startswith(('leaf_', 'trunk', 'bark', 'girder', 'cord')): continue
+            roof[(x, z)] = max(roof.get((x, z), -99), y)
+        bad = sorted(c for c in self.reach(start) if roof.get((c[0], c[2]), -99) > c[1] and max(lit.get(c, 0), lit.get((c[0], c[1] + 1, c[2]), 0)) < least)
+        if bad: print(f'{self.name}: {len(bad)} DARK, such as', bad[::max(1, len(bad) // 6)][:7])
+    # ---- where people go: seats and beds are found from what's there (by zone); the rest are said
+    def zone(self, name, x0, z0, x1, z1, y0=0, y1=99): self.zones.append((name, x0, y0, z0, x1, y1, z1))
+    def spot(self, zone, kind, x, y, z, f='north', h=0): self.spots.append([zone, kind, (x, y, z), f, h, (x, y, z)])
+    def people(self, start):
+        """Finds the seats and beds, and where you stand to get to each; what can't be got to is said."""
+        self.dark(start); can = self.reach(start); bad = []
+        for (x, y, z), (n, f, _) in sorted(self.at.items()):
+            if n not in SEATS: continue
+            q = next((q[0] for q in self.zones if q[1] <= x <= q[4] and q[2] <= y <= q[5] and q[3] <= z <= q[6]), None)
+            if not q: continue
+            kind, h = SEATS[n]
+            if kind == 'floor': # (a cushion: to whatever it's drawn up to)
+                f = next((g for g, (dx, dz) in STEP.items() if self.at.get((x + dx, y, z + dz), ('',))[0] in ('kotatsu', 'table', 'court_table', 'court_table_set')), f)
+            dx, dz = STEP[f]; near = [(x + dx, y, z + dz), (x + dz, y, z + dx), (x - dz, y, z - dx), (x + dx + dz, y, z + dz + dx), (x + dx - dz, y, z + dz - dx), (x - dx, y, z - dz), (x + 2 * dz, y, z + 2 * dx), (x - 2 * dz, y, z - 2 * dx)]
+            s = next((c for c in near if c in can and self.tall(c) == 0), None)
+            if s: self.spots.append([q, kind, (x, y, z), f, h, s])
+            else: bad.append(f'{n} {(x, y, z)}')
+        for zone, kind, c, f, h, s in self.spots:
+            if s not in can: bad.append(f'{zone}.{kind} {c}')
+        print(f'{self.name}: {len(self.spots)} spots', ('CAN\'T BE GOT TO: ' + ', '.join(bad)) if bad else '')
+        d = kit.RES / 'city'; (d / (self.name + '.spots')).write_text('\n'.join(' '.join(map(str, (q, k, *c, f, h, *s))) for q, k, c, f, h, s in self.spots) + '\n', encoding='utf8', newline='\n')
+    # ---- a run: from place to place, each got to by one move. (What a Kata body can do, with a little in hand)
+    def course(self, name, start, legs):
+        """legs: (how, (x, y, z)) with the block your feet end in. Says what can't be done; saved as city/NAME.course for the game."""
+        at, bad = tuple(start), []; stands = lambda c: self.tall((c[0], c[1] - 1, c[2])) > .3 or 0 < self.tall(c) <= .6 or self.at.get((c[0], c[1] - 1, c[2]), ('',))[0] in LINES
+        room = lambda c: self.tall(c) <= .6 and self.tall((c[0], c[1] + 1, c[2])) == 0
+        for i, (how, to) in enumerate(legs):
+            to = tuple(to); far = math.dist(at[::2], to[::2]); gap, up = max(0, far - 1), to[1] - at[1]; why = None
+            if how not in MOVES: why = f'no such move ({", ".join(MOVES)})'
+            elif how != 'swing' and not stands(to): why = 'nothing to stand on there'
+            elif how != 'swing' and not room(to): why = 'no room to stand there'
+            elif how == 'walk': why = None if to in self.reach(at) else 'no way on foot'
+            else:
+                g, u, d = MOVES[how]
+                if gap > g + max(0, -up) * .35 * (how == 'jump'): why = f'gap {gap:.1f}, most is {g}'
+                elif up > u: why = f'{up} up, most is {u}'
+                elif -up > d: why = f'{-up} down, most is {d}'
+                elif how in ('jump', 'drop'):
+                    for k in range(1, int(far * 2)):
+                        t = k / (far * 2); c = (math.floor(at[0] + .5 + (to[0] - at[0]) * t), math.floor(at[1] + up * t + 1.2 * math.sin(math.pi * t) + .6), math.floor(at[2] + .5 + (to[2] - at[2]) * t))
+                        if c not in (at, to) and self.tall(c) > .6 and not c[1] < max(at[1], to[1]): why = f'{self.at[c][0]} in the way at {c}'; break
+            if why: bad.append(f'leg {i + 1}, {how} {at} to {to}: {why}')
+            at = to
+        print(f'{self.name}: run "{name}", {len(legs)} moves,', 'can be done' if not bad else 'CAN\'T BE DONE\n  ' + '\n  '.join(bad)); self.runs[name] = [['start', *start]] + [[h, *t] for h, t in legs]
+        (kit.RES / 'city' / (self.name + '.course')).write_text('\n\n'.join(n + '\n' + '\n'.join(' '.join(map(str, l)) for l in ls) for n, ls in self.runs.items()) + '\n', encoding='utf8', newline='\n'); return not bad
     def save(self):
         """Names, then runs along x: `y z x n i` for n of name i from x."""
         names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
@@ -160,6 +229,11 @@ class Plan:
             if runs and runs[-1][0] == y and runs[-1][1] == z and runs[-1][4] == i and runs[-1][2] + runs[-1][3] == x: runs[-1][3] += 1
             else: runs.append([y, z, x, 1, i])
         d = kit.RES / 'city'; d.mkdir(exist_ok=True); (d / (self.name + '.txt')).write_text('\n'.join(names) + '\n\n' + '\n'.join(' '.join(map(str, r)) for r in runs) + '\n', encoding='utf8', newline='\n')
+# a move: the widest gap (clear blocks between), how far up, how far down
+MOVES = dict(walk=(0, 1, 3), jump=(4, 1, 7), charged=(2.5, 3, 7), vault=(2, 1.5, 3), climb=(1, 4, 0), wallrun=(9, 2, 4), kick=(4, 2, 4), drop=(3, 0, 12), swing=(6, 3, 5), rope=(24, 2, 2), ladder=(1, 30, 30), bounce=(5, 6, 9), zip=(48, 1, 30), slide=(30, 0, 20), fan=(4, 10, 2), play=(9, 6, 9))
+LINES = {n for n, b in kit.BLOCKS.items() if b['kind'] in ('line', 'bar')}
+SEATS = dict(court_chair=('seat', .51), chair=('seat', .52), stool=('seat', .78), sofa=('seat', .59), bench=('seat', .46), bench_round=('seat', .5), cushion=('floor', .16), futon=('bed', .15))
+SEATS.update({n: b['seat'] for n, b in kit.BLOCKS.items() if 'seat' in b}) # (a kit's own: BLOCKS[name]['seat'] = ('seat', height))
 def kind(n): return n if n in ('water', 'upper') else 'slab' if n.endswith('_slab') else 'stairs' if n.endswith('_stairs') else kit.BLOCKS[n]['kind']
 FACES = {'down': ((0, 0, 1), (1, 0, 1), (1, 0, 0), (0, 0, 0)), 'up': ((0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)), 'north': ((1, 1, 0), (0, 1, 0), (0, 0, 0), (1, 0, 0)), 'south': ((0, 1, 1), (1, 1, 1), (1, 0, 1), (0, 0, 1)), 'west': ((0, 1, 0), (0, 1, 1), (0, 0, 1), (0, 0, 0)), 'east': ((1, 1, 1), (1, 1, 0), (1, 0, 0), (1, 0, 1))}
 OUT = {'down': (0, -1, 0), 'up': (0, 1, 0), 'north': (0, 0, -1), 'south': (0, 0, 1), 'west': (-1, 0, 0), 'east': (1, 0, 0)}
@@ -185,7 +259,8 @@ def quads(n, f, h):
             tn, at = kit.refs(t) if t != 'water' else ('water', None); u = [0, 0, 16, 16] if t == 'water' else kit.uv(e, fc, tn, at) if not (whole) else [0, 0, 16, 16]
             p = np.array([[e['a'][i] + (e['b'][i] - e['a'][i]) * c[i] for i in range(3)] for c in cs], float) / 16
             if e.get('r'): w = np.radians(e['r'][0]); o = np.array(e['r'][1]) / 16; q = p - o; p = np.stack([q[:, 0], q[:, 1] * np.cos(w) - q[:, 2] * np.sin(w), q[:, 1] * np.sin(w) + q[:, 2] * np.cos(w)], 1) + o
-            for _ in range(TURN[f] if kd not in ('cube', 'glass', 'clear', 'water') else 0): p = np.stack([1 - p[:, 2], p[:, 1], p[:, 0]], 1)
+            if f in ALONG: p = p if f == 'y' else p[:, [0, 2, 1]] if f == 'z' else p[:, [1, 0, 2]]
+            for _ in range(0 if f in ALONG else TURN[f] if kd not in ('cube', 'glass', 'clear', 'water') else 0): p = np.stack([1 - p[:, 2], p[:, 1], p[:, 0]], 1)
             uv = np.array([[u[0], u[1]], [u[2], u[1]], [u[2], u[3]], [u[0], u[3]]]) / 16
             shut = None
             if whole or n == 'water':
@@ -193,6 +268,18 @@ def quads(n, f, h):
                 for _ in range(TURN[f] if kd == 'turn' else 0): shut = (-shut[2], shut[1], shut[0])
             out.append((p, uv, tn, shut))
     _quads[k] = out; return out
+@contextlib.contextmanager
+def turn_at(most=4):
+    """Only so many pictures drawn at once on this PC, whoever's asking."""
+    d = pathlib.Path(tempfile.gettempdir()) / 'kata_draw'; d.mkdir(exist_ok=True); f = None
+    while f is None:
+        for i in range(most):
+            h = open(d / str(i), 'a+')
+            try: h.seek(0); msvcrt.locking(h.fileno(), msvcrt.LK_NBLCK, 1); f = h; break
+            except OSError: h.close()
+        else: time.sleep(.4)
+    try: yield
+    finally: f.seek(0); msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1); f.close()
 def shot(plan, out, eye, to, fov=50, size=(1600, 1000), night=False, sun=(-.62, .62, -.72)):
     names = sorted(kit.TEX); ix = {n: i for i, n in enumerate(names)}; ix['water'] = len(names); rows = []
     solid = {k for k, c in plan.at.items() if kind(c[0]) in ('cube', 'glass', 'turn')}; wet = {k for k, c in plan.at.items() if c[0] == 'water'}; clear = {k for k, c in plan.at.items() if kind(c[0]) == 'clear'}
@@ -212,6 +299,6 @@ def shot(plan, out, eye, to, fov=50, size=(1600, 1000), night=False, sun=(-.62, 
             o.write(struct.pack('<iii', *size, int(night))); o.write(struct.pack('<10f', *eye, *to, fov, *sun)); o.write(struct.pack('<i', len(names) + 1))
             for n in names: a = np.asarray(kit.TEX[n].convert('RGBA')).astype(np.uint32); o.write(struct.pack('<ii', a.shape[1], a.shape[0])); o.write((a[..., 3] << 24 | a[..., 0] << 16 | a[..., 1] << 8 | a[..., 2]).astype('<u4').tobytes())
             o.write(struct.pack('<iiI', 1, 1, 235 << 24 | 0x4f9fc4)); o.write(struct.pack('<i', len(rows))); o.write(np.stack(rows).astype('<f4').tobytes())
-        subprocess.run([JAVA, '-Xmx3g', str(HERE / 'Draw.java'), str(fp), str(out)], check=True)
+        with turn_at(): subprocess.run([JAVA, '-Xmx3g', str(HERE / 'Draw.java'), str(fp), str(out)], check=True)
 TONES = set(kit.TONES)
 def glows(n, t): return t not in ('metal_grey', 'concrete', 'concrete_dark', 'wood_amber', 'wood_charred') and (t != 'palette' or n in ('signal', 'lantern', 'toro', 'lantern_white')) and not (n.startswith('win_') and not t.endswith('glass'))

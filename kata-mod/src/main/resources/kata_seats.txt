@@ -1,0 +1,9 @@
+bench 0.46
+bench_round 0.5
+chair 0.52
+court_chair 0.51
+cushion 0.16
+futon 0.15
+sofa 0.59
+stool 0.78
+toilet 0.52

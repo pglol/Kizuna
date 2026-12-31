@@ -72,7 +72,7 @@ public final class CityKit {
     }
 
     /** A thing with a shape of its own; `walk`: nothing to bump into. */
-    static final class Thing extends Turned {
+    static class Thing extends Turned {
         private final VoxelShape[] shapes = new VoxelShape[4];
         private final boolean walk;
 
@@ -93,6 +93,29 @@ public final class CityKit {
         }
     }
 
+    /** A stiff bar: a handrail, a scaffold tube, a laundry pole. */
+    static final class Bar extends net.minecraft.block.RodBlock {
+        Bar(Settings s) {
+            super(s);
+            setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.UP));
+        }
+
+        @Override
+        protected com.mojang.serialization.MapCodec<? extends net.minecraft.block.RodBlock> getCodec() {
+            return createCodec(Bar::new);
+        }
+
+        @Override
+        protected void appendProperties(StateManager.Builder<Block, BlockState> b) {
+            b.add(FACING);
+        }
+
+        @Override
+        public BlockState getPlacementState(ItemPlacementContext c) {
+            return getDefaultState().with(FACING, c.getSide());
+        }
+    }
+
     static void register() {
         try (var in = new BufferedReader(new InputStreamReader(CityKit.class.getResourceAsStream("/kata_city.txt"), StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) if (!line.isBlank()) one(line.trim().split(" "));
@@ -107,13 +130,18 @@ public final class CityKit {
     }
 
     private static double[] box(String[] a) {
-        double[] box = new double[6];
-        for (int i = 0; i < 6; i++) box[i] = Double.parseDouble(a[3 + i]) / 16;
+        double[] box = new double[a.length - 3]; // (six to a box)
+        for (int i = 0; i < box.length; i++) box[i] = Double.parseDouble(a[3 + i]) / 16;
         return box;
     }
 
     /** A box as it stands facing each of the four ways. */
     static VoxelShape turned(double[] b, Direction d) {
+        if (b.length > 6) {
+            VoxelShape all = VoxelShapes.empty();
+            for (int i = 0; i < b.length; i += 6) all = VoxelShapes.union(all, turned(java.util.Arrays.copyOfRange(b, i, i + 6), d));
+            return all.simplify();
+        }
         return switch (d) {
             case EAST -> VoxelShapes.cuboid(1 - b[5], b[1], b[0], 1 - b[2], b[4], b[3]);
             case SOUTH -> VoxelShapes.cuboid(1 - b[3], b[1], 1 - b[5], 1 - b[0], b[4], 1 - b[2]);
@@ -135,11 +163,14 @@ public final class CityKit {
                 case "upper" -> new CityDoor.Upper(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
                 case "turn" -> new Turned(s);
                 case "clear" -> new TransparentBlock(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never));
-                case "prop", "walk" -> new Thing(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk"));
+                case "line" -> new net.minecraft.block.ChainBlock(s.nonOpaque().sounds(BlockSoundGroup.CHAIN));
+                case "bar" -> new Bar(s.nonOpaque().sounds(BlockSoundGroup.METAL));
+                case "prop", "walk" -> name.startsWith("play_") ? new Play(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), name) : new Thing(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk"));
                 default -> new Block(s);
             };
             if (kind.equals("clear")) CLEAR.add(b);
-            if (b instanceof Thing || b instanceof CityDoor) (name.startsWith("shop_glass") || name.equals("clear_roof") || name.equals("rail_glass") ? CLEAR : HOLED).add(b);
+            if (kind.equals("line") || kind.equals("bar")) HOLED.add(b);
+            if (b instanceof Thing || b instanceof CityDoor) (name.startsWith("shop_glass") || name.contains("_view") || name.startsWith("escalator") || name.equals("slide_glass") || name.equals("clear_roof") || name.equals("rail_glass") ? CLEAR : HOLED).add(b);
         }
         Identifier id = Identifier.of(KataMod.ID, name);
         Registry.register(Registries.BLOCK, id, b);

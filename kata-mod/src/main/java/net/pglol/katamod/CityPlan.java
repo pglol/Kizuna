@@ -1,8 +1,11 @@
 package net.pglol.katamod;
 
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -11,6 +14,7 @@ import net.minecraft.block.enums.DoorHinge;
 import net.minecraft.block.enums.SlabType;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.argument.BlockPosArgumentType;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.world.ServerWorld;
@@ -19,11 +23,16 @@ import net.minecraft.text.Text;
 import net.minecraft.util.BlockRotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.WorldSavePath;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Builds the places laid out in tools/city (city/NAME.txt: the names used, a blank line, then runs of them, `y z x how-many which`).
@@ -32,10 +41,20 @@ import java.util.List;
 public final class CityPlan {
     private CityPlan() {}
 
-    static final String[] PLANS = {"home_tiled", "home_modern", "home_corner", "dojo_lake", "street_asahina", "mall_hinata", "works_higashi"};
+    /** What there is to build (tools/city writes the list). */
+    static final String[] PLANS = index();
     private static final int FLAGS = Block.NOTIFY_LISTENERS | Block.FORCE_STATE;
 
+    private static String[] index() {
+        try (var in = CityPlan.class.getResourceAsStream("/city/index.txt")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).trim().split("\\s+");
+        } catch (IOException e) {
+            throw new IllegalStateException("The city's list of places can't be read", e);
+        }
+    }
+
     static void register() {
+        ServerLifecycleEvents.SERVER_STARTED.register(CityPlan::load);
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("place").requires(s -> s.hasPermissionLevel(2))
             .then(CommandManager.argument("plan", StringArgumentType.word()).suggests((c, b) -> CommandSource.suggestMatching(PLANS, b))
                 .then(CommandManager.argument("at", BlockPosArgumentType.blockPos()).executes(c -> place(c.getSource(), StringArgumentType.getString(c, "plan"), BlockPosArgumentType.getBlockPos(c, "at"), 0))
@@ -84,7 +103,79 @@ public final class CityPlan {
                 }
             }
         }
+        PLACED.put(plan, new Placed(world.getRegistryKey().getValue().toString(), at.getX(), at.getY(), at.getZ(), turn));
+        SPOTS = null;
+        Residents.moved();
+        save(world.getServer());
         return n;
+    }
+
+    // ---- what stands where, and the places in it that people use
+
+    /** Where a plan was last built. */
+    record Placed(String world, int x, int y, int z, int turn) { }
+
+    /** A place someone can be: a seat, a bed, behind a counter, before one. `stand`: the block their feet are in when they've walked up to it. */
+    record Spot(String plan, String world, String zone, String kind, Vec3d at, float yaw, BlockPos stand) { }
+
+    static final Map<String, Placed> PLACED = new LinkedHashMap<>();
+    private static List<Spot> SPOTS;
+    private static final Gson GSON = new Gson();
+
+    private static java.nio.file.Path file(MinecraftServer s) {
+        return s.getSavePath(WorldSavePath.ROOT).resolve("kata").resolve("city.json");
+    }
+
+    private static void save(MinecraftServer s) {
+        try {
+            Files.createDirectories(file(s).getParent());
+            Files.writeString(file(s), GSON.toJson(PLACED));
+        } catch (IOException e) {
+            net.pglol.kata.KataCore.LOG.warn("Where the city's places stand couldn't be saved", e);
+        }
+    }
+
+    static void load(MinecraftServer s) {
+        PLACED.clear();
+        SPOTS = null;
+        try {
+            if (Files.exists(file(s))) PLACED.putAll(GSON.fromJson(Files.readString(file(s)), new TypeToken<LinkedHashMap<String, Placed>>() { }.getType()));
+        } catch (IOException | RuntimeException e) {
+            net.pglol.kata.KataCore.LOG.warn("Where the city's places stand couldn't be read", e);
+        }
+    }
+
+    /** Every spot in every place that stands. */
+    static List<Spot> spots() {
+        if (SPOTS != null) return SPOTS;
+        List<Spot> all = new ArrayList<>();
+        PLACED.forEach((plan, o) -> {
+            try (var in = CityPlan.class.getResourceAsStream("/city/" + plan + ".spots")) {
+                if (in == null) return;
+                for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                    String[] a = line.trim().split(" ");
+                    if (a.length < 10) continue;
+                    BlockPos at = turned(o, a, 2), stand = turned(o, a, 7);
+                    Direction f = BlockRotation.values()[o.turn].rotate(Direction.byName(a[5]));
+                    Vec3d p = new Vec3d(at.getX() + .5, at.getY() + Double.parseDouble(a[6]), at.getZ() + .5);
+                    if (a[1].equals("bed")) p = p.add(f.getOffsetX() * .45, 0, f.getOffsetZ() * .45); // (their feet at the foot of it)
+                    all.add(new Spot(plan, o.world, a[0], a[1], p, f.asRotation(), stand));
+                }
+            } catch (IOException e) {
+                net.pglol.kata.KataCore.LOG.warn("The spots of {} can't be read", plan, e);
+            }
+        });
+        return SPOTS = all;
+    }
+
+    private static BlockPos turned(Placed o, String[] a, int i) {
+        int x = Integer.parseInt(a[i]), z = Integer.parseInt(a[i + 2]);
+        for (int t = 0; t < o.turn; t++) {
+            int w = x;
+            x = -z;
+            z = w;
+        }
+        return new BlockPos(o.x + x, o.y + Integer.parseInt(a[i + 1]), o.z + z);
     }
 
     /** `name`, or `name[facing/part]`: part is top or bottom of a slab or stairs, left or right of a door. */
@@ -97,6 +188,10 @@ public final class CityPlan {
         BlockState s = block.getDefaultState();
         if (b < 0) return s;
         String[] in = key.substring(b + 1, key.length() - 1).split("/");
+        if (in[0].length() == 1) { // (a line or a bar: the way it runs)
+            Direction.Axis a = Direction.Axis.fromName(in[0]);
+            return s.contains(Properties.AXIS) ? s.with(Properties.AXIS, a) : s.with(Properties.FACING, Direction.from(a, Direction.AxisDirection.POSITIVE));
+        }
         if (!in[0].isEmpty()) s = s.with(Properties.HORIZONTAL_FACING, Direction.byName(in[0]));
         if (in.length < 2) return s;
         if (s.contains(Properties.SLAB_TYPE)) return s.with(Properties.SLAB_TYPE, in[1].equals("top") ? SlabType.TOP : SlabType.BOTTOM);

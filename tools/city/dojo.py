@@ -52,6 +52,7 @@ def dojo():
             for z in range(9, Z1 + 4):
                 if p.at.get((x, y, z), ('water',))[0] == 'water' and z % 3 and all(p.at.get((x, y, q), ('',))[0] == 'pillar' for q in (z - z % 3, z - z % 3 + 3)): p.set(x, y, z, 'tie', 'east')
     p.box(X0, F, Z0, X1, F, Z1, 'tatami'); p.box(X0 + 1, F, Z0, X1 - 1, F, Z0 + 1, 'deck')
+    for x in (-3, 2, 7, 12, 17): p.set(x, F - 1, 20, 'lantern_white') # (under the deck's edge, on the water)
     # its front: a door of two leaves in the middle, plaster and posts either side, boards to the knee
     Y = F + 1
     for x in range(X0, X1 + 1):
@@ -123,6 +124,6 @@ def dojo():
 if __name__ == '__main__':
     import sys, concurrent.futures as cf
     from plan import shot
-    S = sys.argv[1]; p = dojo(); p.check((DECK,), [(7, DECK + 2, 7)]); p.save()
+    S = sys.argv[1]; p = dojo(); p.check((DECK,), [(7, DECK + 2, 7)]); p.save(); p.spot('dojo', 'work', 7, DECK + 1, 6, 'south'); [p.spot('dojo', 'train', x, DECK + 1, z, 'north') for z in (10, 12) for x in (5, 7, 9)]; p.people((7, DECK + 1, 6))
     v = [('d1', (34, 17, 50), (9, 10, 6), 55, False), ('d2', (1, 12, -38), (9, 11, 0), 58, False), ('d3', (7, 11.6, 4.6), (7.4, 10.6, 30), 74, False)]
     with cf.ThreadPoolExecutor(3) as ex: list(ex.map(lambda j: shot(p, f'{S}/{j[0]}.png', j[1], j[2], j[3], (1300, 860), j[4], sun=(.55, .5, .6) if j[0] != 'd2' else (-.62, .62, -.72)), v))

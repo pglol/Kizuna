@@ -1,0 +1,13 @@
+aoki cook 10 1 7 south 0 10 1 7
+aoki cook 11 1 7 south 0 11 1 7
+gate edge 12 1 0 north 0 12 1 0
+aoki seat 4 1 6 north 0.59 4 1 5
+aoki seat 4 5 2 south 0.59 4 5 3
+aoki seat 4 5 6 south 0.52 5 5 6
+aoki seat 5 1 6 north 0.59 5 1 5
+aoki seat 8 6 7 east 0.52 8 6 8
+aoki seat 9 1 4 south 0.52 10 1 4
+aoki seat 9 1 6 north 0.52 8 1 6
+aoki seat 10 6 7 west 0.52 10 6 6
+aoki bed 13 6 7 north 0.15 13 6 6
+aoki bed 15 6 7 north 0.15 15 6 6

@@ -1,0 +1,13 @@
+morita cook 2 1 10 south 0 2 1 10
+morita cook 3 1 10 south 0 3 1 10
+gate edge 4 1 -3 north 0 4 1 -3
+morita bed 1 9 8 south 0.15 1 9 9
+morita seat 2 5 2 north 0.52 2 5 1
+morita seat 2 9 2 north 0.52 2 9 1
+morita seat 3 1 6 south 0.52 4 1 6
+morita seat 3 1 8 north 0.52 2 1 8
+morita seat 3 5 9 north 0.59 3 5 8
+morita bed 3 9 8 south 0.15 3 9 9
+morita seat 4 5 9 north 0.59 4 5 8
+morita seat 4 9 10 south 0.52 5 9 10
+morita bed 5 9 8 south 0.15 5 9 9

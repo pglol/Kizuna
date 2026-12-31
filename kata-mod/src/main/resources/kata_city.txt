@@ -121,17 +121,19 @@ pole prop 0 5 0 5 11 16 11
 pole_arms prop 0 5 0 5 11 16 11
 pole_box prop 0 5 0 5 11 16 11
 pole_ad prop 0 5 0 5 11 16 11
-street_lamp prop 13 5 0 5 11 16 11
+street_lamp prop 15 5 0 5 11 16 11
 mirror prop 0 6 0 7 10 16 11
 rail prop 0 0 0 6 16 14 11
-lantern prop 12 4 1 4 12 16 12
+lantern prop 15 4 1 4 12 16 12
 noren prop 0 0 4 13 16 16 14
 awning prop 0 0 3 0 16 12 16
 menu_board prop 0 3 0 5 13 15 11
 signal prop 8 0 3 6 16 12 10
 meters prop 0 1 0 10 14 16 15
 balcony prop 0 0 0 13 16 16 16
+balcony_corner prop 0 0 0 13 16 16 16 13 0 0 16 16 16
 balcony_rail prop 0 0 0 13 16 16 15
+balcony_rail_corner prop 0 0 0 13 16 16 15 13 0 0 15 16 16
 laundry prop 0 1 5 10 15 16 16
 pipe prop 0 0 1 6 16 14 16
 drum prop 0 2 0 2 14 15 14
@@ -162,7 +164,14 @@ clear clear 0
 shop_glass prop 0 0 0 7 16 16 9
 shop_glass_top prop 0 0 0 7 16 16 9
 shop_glass_foot prop 0 0 0 7 16 16 9
+win_chrome_view prop 0 0 0 5 16 16 12
+win_chrome_view_up prop 0 0 0 5 16 16 12
+win_dark_view prop 0 0 0 5 16 16 12
+win_dark_view_up prop 0 0 0 5 16 16 12
+win_brown_view prop 0 0 0 5 16 16 12
+win_brown_view_up prop 0 0 0 5 16 16 12
 autodoor auto 0 0 0 8 16 16 10
+slide_glass slide 0 0 0 7 16 16 9
 steeldoor swing 0 0 0 11 16 16 16
 homedoor swing 0 0 0 11 16 16 16
 garage garage 0 0 0 10 16 16 12
@@ -272,7 +281,7 @@ red_post prop 0 3 0 3 13 16 13
 rail_wood prop 0 0 0 6 16 14 10
 rail_red prop 0 0 0 6 16 14 10
 step_stone prop 0 2 0 2 14 2 14
-toro prop 11 3 0 3 13 16 13
+toro prop 14 3 0 3 13 16 13
 shrub prop 0 2 0 2 14 11 14
 azalea prop 0 2 0 2 14 11 14
 hydrangea prop 0 2 0 2 14 11 14
@@ -290,7 +299,9 @@ parts prop 0 0 0 8 16 16 16
 workbench prop 0 0 0 2 16 13 16
 tool_chest prop 0 1 0 4 15 15 15
 compressor prop 0 2 0 1 14 14 15
-strip_light prop 13 6 13 0 10 16 16
+pendant prop 15 3 0 3 13 8 13
+cord prop 0 7 0 7 9 16 9
+strip_light prop 15 6 13 0 10 16 16
 oil_stain walk 0 0 0 0 16 1 16
 posters prop 0 0 2 15 16 16 16
 liftdoor prop 0 0 0 13 16 16 16
@@ -312,11 +323,11 @@ gate_beam prop 0 0 2 3 16 15 13
 gate_tip prop 0 0 2 3 16 15 13
 gate_post prop 0 2 0 2 14 16 14
 gate_foot prop 0 1 0 1 15 16 15
-stand prop 0 0 0 10 16 14 15
+stand prop 0 0 0 8 16 16 15
 drum_taiko prop 0 1 0 1 15 16 15
 pillar prop 0 3 0 3 13 16 13
 tie prop 0 0 5 6 16 11 10
-lantern_white prop 13 3 3 3 13 16 13
+lantern_white prop 15 3 3 3 13 16 13
 reeds prop 0 2 0 2 14 16 14
 asphalt_l1 prop 0 0 0 0 16 4 16
 asphalt_l2 prop 0 0 0 0 16 8 16
@@ -344,7 +355,7 @@ arch_1 prop 13 0 0 6 16 16 10
 arch_2 prop 13 0 0 6 16 16 10
 timber_wall prop 0 0 0 0 16 16 16
 bench prop 0 0 0 4 16 14 13
-downlight prop 12 4 13 4 12 16 12
+downlight prop 15 4 13 4 12 16 12
 noren_home prop 0 0 4 13 16 16 14
 sofa prop 0 0 0 2 16 9 15
 tv prop 5 0 0 5 16 16 13
@@ -369,7 +380,8 @@ bench_round prop 0 0 0 2 16 8 14
 mall_map prop 7 1 0 5 15 16 10
 store_blank prop 0 0 3 13 16 13 16
 hoarding_top prop 0 0 0 6 16 16 8
-escalator prop 0 0 0 0 16 16 16
+escalator prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+escalator_r prop 0 0 0 0 16 16 8 0 0 8 16 8 16
 till prop 0 3 0 5 13 10 13
 trays prop 0 1 0 2 15 8 13
 hood prop 0 0 0 3 16 16 16
@@ -392,9 +404,11 @@ unit prop 0 0 2 3 16 16 16
 duct_run prop 0 0 5 3 16 16 16
 grate prop 0 0 13 0 16 16 16
 timber_steel prop 0 6 0 6 10 16 10
-walllamp prop 11 4 6 4 12 10 16
-grate_step prop 0 0 0 0 16 16 16
-rail_steel prop 0 0 0 13 16 16 16
+walllamp prop 14 4 6 4 12 10 16
+grate_step prop 0 0 0 0 16 16 8 0 0 8 16 8 16
+rail_steel prop 0 0 0 14 16 16 16
+rail_steel_corner prop 0 0 0 14 16 16 16 14 0 0 16 16 16
+post_steel prop 0 6 0 0 10 16 3
 trash prop 0 1 0 2 15 8 15
 mall_0 prop 11 0 0 12 16 16 15
 mall_1 prop 11 0 0 12 16 16 15
@@ -420,3 +434,20 @@ barrier prop 0 0 0 5 16 14 10
 bin prop 0 1 0 3 15 16 15
 floor_mall cube 0
 upper upper 0 0 0 0 16 16 16
+play_awning prop 0 0 8 0 16 10 16
+play_mat prop 0 0 0 0 16 9 16
+play_fan prop 0 0 0 0 16 11 16
+play_belt prop 0 0 0 0 16 8 16
+play_loose prop 0 0 13 0 16 15 16
+play_drawer prop 0 0 10 0 16 16 16
+play_zip prop 0 4 0 0 12 14 16
+play_spin prop 0 5 0 5 11 16 11
+play_slick prop 0 5 0 0 11 8 16
+play_tip prop 0 3 0 0 13 8 16
+line_chain line 0
+line_rope line 0
+line_cable line 0
+line_vine line 0
+bar_steel bar 0
+bar_bamboo bar 0
+bar_red bar 0
