@@ -663,8 +663,6 @@ public final class Aura extends Spirit {
         float o = s - (float) GATHER, burst = l.on && o > 0 ? (float) (1.5 * Math.exp(-o * 4) * Math.cos(o * 8)) : 0;
         float tall = l.level * (1 + 0.5f * burst + 0.28f * l.swell + 0.6f * (float) l.push + 0.3f * (float) (l.boil * (0.6 + 0.4 * Math.sin(now / 1e9 * 47)))) * (1 - 0.85f * (float) l.hold), wide = (0.35f + 0.65f * l.level) * (1 + 0.38f * burst + 0.12f * l.swell + 0.2f * (float) l.push);
         double big = e.getHeight() / 1.8;
-        AuraKin.eye = cam.subtract(at);
-        AuraKin.arriveFace = l.face;
         // Standing fixed round the body, a solid thing: walked round, it's seen from round there. Not drawn round your own eye.
         boolean inside = me && MinecraftClient.getInstance().options.getPerspective().isFirstPerson();
         if (l.leak < 1) { // (nothing anyone's own eyes would see: it's there for Focus, see again)
@@ -699,7 +697,7 @@ public final class Aura extends Spirit {
             // (your own, from your own eyes: only while it's as big as that)
             if (inside && (style == DRAGON || style == MURMUR)) {
                 if (style == DRAGON) AuraForms.coil(l.show, l, at, heart, c, l.fight.clock + e.getId() * 0.37 % 10, tall, big, e.getId() * 7919L);
-                else AuraKin.murmur(l.show, l, at, heart, c, l.fight.clock + e.getId() * 0.37 % 10, tall, big, e.getId() * 7919L);
+                else AuraKin.murmur(l.show, l, body(e, l, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)), at, heart, c, l.fight.clock + e.getId() * 0.37 % 10, tall, big, e.getId() * 7919L);
                 l.show.thin((x, y, z) -> x * x + z * z < 1.2 && y < 2.3 * big ? 0 : 1);
             }
             l.show.draw(vcp.getBuffer(FLOW), m.getPositionMatrix(), at.subtract(cam), -1, 1, 0.35f, (style == STORM ? 0.7f : 0.35f) * (1 - (float) l.flash), EDGE[c], style == STORM ? 0.55f * (float) l.flash : 0.12f + 0.6f * (float) l.flash);
@@ -1210,13 +1208,13 @@ public final class Aura extends Spirit {
             case VOID, INFINITY, DRAGON, BLOOM, KOTODAMA, MURMUR, ONI -> {
                 Vec3d heart = Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at);
                 long id = e.getId() * 7919L;
-                if (style == VOID) AuraForms.hole(px, l, at, heart, c, t, tall, big, id);
-                else if (style == INFINITY) AuraForms.endless(px, l, at, heart, c, t, tall, big, id);
+                if (style == VOID) AuraSkin.sink(px, l, body, at, c, t, tall, big);
+                else if (style == INFINITY) AuraSkin.slowed(px, l, body, at, c, t, tall, big);
                 else if (style == DRAGON) AuraForms.coil(px, l, at, heart, c, t, tall, big, id);
-                else if (style == BLOOM) AuraForms.bloom(px, l, at, heart, c, t, tall, big, id);
-                else if (style == KOTODAMA) AuraKin.kotodama(px, l, heart, c, t, tall, big, id);
-                else if (style == MURMUR) AuraKin.murmur(px, l, at, heart, c, t, tall, big, id);
-                else AuraKin.oni(px, l, body, at, heart, c, t, tall, big, id);
+                else if (style == BLOOM) AuraSkin.swelling(px, l, body, at, c, t, tall, big);
+                else if (style == KOTODAMA) AuraSkin.sound(px, l, body, at, heart, c, t, tall, big);
+                else if (style == MURMUR) AuraKin.murmur(px, l, body, at, heart, c, t, tall, big, id);
+                else AuraSkin.strain(px, l, body, at, heart, c, t, tall, big);
             }
             default -> {
                 night(px, l, body, at, Focus.chest(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false)).subtract(at), c, t, tall, big, e.getId());
@@ -1811,18 +1809,17 @@ public final class Aura extends Spirit {
             Vec3d heart = new Vec3d(0, 1.25, 0);
             SHOWN.clear();
             AuraForms.low = 0.02;
-            AuraKin.eye = new Vec3d(0, 1, 9);
-            if (style == VOID) AuraForms.hole(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
-            else if (style == INFINITY) AuraForms.endless(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+                if (style == VOID) AuraSkin.sink(SHOWN, MODEL, STOOD, Vec3d.ZERO, t, t2, 1, 1);
+            else if (style == INFINITY) AuraSkin.slowed(SHOWN, MODEL, STOOD, Vec3d.ZERO, t, t2, 1, 1);
             else if (style == DRAGON) {
                 MODEL.wound = t2 * 2.3;
                 AuraForms.coil(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
-            } else if (style == KOTODAMA) AuraKin.kotodama(SHOWN, MODEL, heart, t, t2, 1, 1, 7);
+            } else if (style == KOTODAMA) AuraSkin.sound(SHOWN, MODEL, STOOD, Vec3d.ZERO, heart, t, t2, 1, 1);
             else if (style == MURMUR) {
                 MODEL.wound = t2 * 2.3;
-                AuraKin.murmur(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
-            } else if (style == ONI) AuraKin.oni(SHOWN, MODEL, STOOD, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
-            else AuraForms.bloom(SHOWN, MODEL, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+                AuraKin.murmur(SHOWN, MODEL, STOOD, Vec3d.ZERO, heart, t, t2, 1, 1, 7);
+            } else if (style == ONI) AuraSkin.strain(SHOWN, MODEL, STOOD, Vec3d.ZERO, heart, t, t2, 1, 1);
+            else AuraSkin.swelling(SHOWN, MODEL, STOOD, Vec3d.ZERO, t, t2, 1, 1);
             java.util.List<double[]> all = new java.util.ArrayList<>();
             SHOWN.each((ax, ay, az, rgb) -> all.add(new double[] {ax, ay, az, rgb}));
             all.sort(java.util.Comparator.comparingDouble(p -> p[2]));

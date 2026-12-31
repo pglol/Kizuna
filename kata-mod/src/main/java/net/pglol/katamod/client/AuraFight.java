@@ -2,7 +2,6 @@ package net.pglol.katamod.client;
 
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import net.pglol.kata.client.Glyphs;
 import net.pglol.kata.client.Pixels;
 import net.pglol.kata.client.Ragdoll;
 import net.pglol.kata.client.Spirit;
@@ -230,13 +229,13 @@ final class AuraFight {
                     ring(px, p.subtract(at), p.subtract(before).normalize(), r, i > 5 ? hot : i > 2 ? light : full);
                 }
             }
-            // Where it's been, flowers: open as it goes by, one after another, and let go.
+            // Where it's been, it swells: full as it goes by, one after another, and let go.
             case Spirit.BLOOM -> sweep(l, at, 0.24, now, (p, way, in, q, along, n) -> {
                 double open = Math.min(1, q / 0.18) * (1 - clamp((q - 0.7) / 0.3));
                 AuraForms.flower(px, p.add(0, -0.25 * q * q, 0), way.add((hash(n) - 0.5) * 0.8, 0.3, (hash(n + 3L) - 0.5) * 0.8).normalize(), (0.13 + 0.1 * hash(n + 5L)) * open * k, 6 * hash(n + 7L) + q, c);
                 if (q > 0.3) AuraForms.petal(px, p.add((hash(n + 11L) - 0.5) * 0.7 * q, -0.9 * q * q, (hash(n + 13L) - 0.5) * 0.7 * q), n, t * 4, 0.05 * big, c);
             });
-            // It's written: one stroke of a wide brush along the very line, and at the end of it, the word for it.
+            // It's said: the air shaken along the very line, and at the end of it, the sound.
             case Spirit.KOTODAMA -> {
                 sweep(l, at, g * 0.8, now, (p, way, in, q, along, n) -> {
                     Vec3d side = in.subtract(way.multiply(in.dotProduct(way)));
@@ -247,7 +246,7 @@ final class AuraFight {
                 double q = clamp((now - last.at) / 1e9 / STAYS);
                 word(px, l.fight.blow, last.p.subtract(at).add(l.fight.way.multiply((0.3 + 0.35 * q) * big)), l.fight.way, (0.55 + 0.5 * Math.min(1, q * 5)) * k, q, c);
             }
-            // The path of that great fist: bars of it left on the air, each a knuckle wide.
+            // The path of that great weight: bars of it left on the air.
             case Spirit.ONI -> sweep(l, at, g * 1.3, now, (p, way, in, q, along, n) -> {
                 Vec3d a = AuraKin.turned(way, 0), b = way.crossProduct(a);
                 for (int j = 0; j < 4; j++) {
@@ -268,11 +267,9 @@ final class AuraFight {
         }
     }
 
-    /** A word thrown out that way, stood square to it (level enough to read). */
+    /** A sound thrown out that way. */
     private static void word(Pixels px, long which, Vec3d o, Vec3d way, double size, double gone, int c) {
-        Vec3d n = Math.abs(way.y) > 0.8 ? AuraKin.eye.subtract(o).multiply(1, 0, 1).normalize() : new Vec3d(way.x, 0.35 * way.y, way.z).normalize(), up = new Vec3d(0, 1, 0);
-        up = up.subtract(n.multiply(up.dotProduct(n))).normalize();
-        AuraKin.word(px, Glyphs.bold(which * 3), o, n, up, size, gone < 0.3 ? 0xFFFFFF : hot(c), BODY[c], clamp((gone - 0.4) / 0.6));
+        AuraKin.word(px, which, o, way, size, gone < 0.3 ? 0xFFFFFF : hot(c), BODY[c], clamp((gone - 0.4) / 0.6));
     }
 
     /** A hand or a foot that's been at it, and what it carries: more the more it has done. */
@@ -370,12 +367,12 @@ final class AuraFight {
                 }
             }
             case Spirit.KOTODAMA -> {
-                // The one word, as tall as the one who said it, and rings of ink off it as it goes.
+                // One shout, as wide as whoever gave it is tall, the air ringing off it as it goes.
                 Vec3d m = o.add(d.multiply(2.6 * go * k));
                 word(px, f.seed % 97, m, d, (0.9 + 1.0 * Math.min(1, q * 4)) * k, q, c);
                 for (int n = 0; n < 3; n++) if (q > 0.12 * n) ring(px, o.add(d.multiply((2.6 * go - 0.35 * n) * k)), d, (0.5 + 0.5 * q + 0.16 * n) * k * Math.min(1, q * 5), n == 0 ? hot : light);
             }
-            // Its own fist, off its arm, as big as they are.
+            // All that weight, off the end of the arm, as big as they are.
             case Spirit.ONI -> AuraKin.thrown(px, o.add(d.multiply((0.3 + 2.4 * go) * k)), o, d, (0.55 + 0.6 * Math.min(1, q * 4)) * (1 - q * q) * k, q, c);
             default -> { }
         }

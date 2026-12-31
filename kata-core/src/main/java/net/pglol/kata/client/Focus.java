@@ -757,9 +757,9 @@ public final class Focus {
                 if (o > 0.97 || front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.07 && o <= 0.97 ? hot : rgb);
             }
             case Spirit.BLOOM -> {
-                // It flowers: petal after petal of it folds down and out from the chest.
-                double a = (Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 5, petal = Math.abs(a - Math.floor(a) - 0.5) * 2, own = 0.12 * Math.floor(a);
-                double front = (o - own * 0.6) * 3.4 * (1.15 - 0.55 * petal * petal) - far;
+                // It swells: a fold of it, then the next, down and out from the chest.
+                double a = (Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 5, fold = Math.abs(a - Math.floor(a) - 0.5) * 2, own = 0.12 * Math.floor(a);
+                double front = (o - own * 0.6) * 3.4 * (1.15 - 0.55 * fold * fold) - far;
                 if (o > 0.97 || front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.12 && o <= 0.97 ? hot : rgb);
             }
             case Spirit.KOTODAMA -> {
@@ -773,7 +773,7 @@ public final class Focus {
                 if (q > 0) to.put(chest.x + (x * ca - z * sa) * q, chest.y + y * q + 0.5 * Math.sin(Math.PI * q), chest.z + (x * sa + z * ca) * q, q < 0.6 ? hot : rgb);
             }
             case Spirit.ONI -> {
-                // It creeps: black, over all of them from the chest, its edge all points.
+                // It's forced through them from the chest, tearing along the edge of it.
                 double front = o * 3 - 0.2 - far + 0.35 * Math.pow(Pixels.hash(lump), 3);
                 if (front > 0) to.put(chest.x + x, chest.y + y, chest.z + z, front < 0.08 ? light : rgb);
             }

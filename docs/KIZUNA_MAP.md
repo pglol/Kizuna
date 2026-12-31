@@ -85,7 +85,7 @@ Measured: 504 level roofs of thirty blocks or more; 469 have another within a ju
 with `/kata town x y z`. To move a place, change its line and run it again; it says if two overlap.
 
 `tools/city/roofs.py` then joins the roofs: jumps and climbs that are there already, and where nothing reaches, planks, pipes to swing from,
-chains off a gantry, cables, hoardings to run along, drainpipes and service poles. Every one is within what `plan.MOVES` says a body can do.
+chains off a gantry, cables, drainpipes and service poles. Every one is within what `plan.MOVES` says a body can do.
 It says how many roofs all reach one another, and which can't be got up to.
 
 ## One piece of ground
@@ -121,8 +121,9 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
 - **People who play like players** (`Rovers`): two dozen by name, five about each player. They run the streets and the roofs, and
   now and then one picks a fight with a player. Fights between people in town are rare: one at a time, nine to eighteen minutes apart.
   `/kata rovers`, and `/kata rovers <name>` sets one on you.
-- **Muggers** (`Muggers`): one to three in some of the 54 alleys, more after dark. Some only look; some rush; some stroll out with
-  their hands in their pockets, and it's a fight if you shove them or they shove you. Hurt badly enough, you lose two fifths of your money and
+- **Muggers** (`Muggers`): one to three in a few of the 54 alleys (a fifth of them by day, under half after dark). Out on the street
+  they leave you be: it's only within 6 blocks of them, mostly they just look, and once you've been come at nobody tries again for 15 minutes
+  (9 after dark). Some rush; some stroll out with their hands in their pockets, and it's a fight if you shove them or they shove you. Hurt badly enough, you lose two fifths of your money and
   they run. `/kata muggers`, and `/kata muggers stroll`, `rush` or `rob`. A small gold
   arrowhead over whoever robbed you (at the edge of the screen when they're out of view), yours alone to see; 48 blocks off they've
   got away with it for good.

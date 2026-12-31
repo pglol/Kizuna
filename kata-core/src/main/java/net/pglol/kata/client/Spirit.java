@@ -21,8 +21,8 @@ import java.util.function.Consumer;
 public class Spirit {
     public static Spirit it = new Spirit();
 
-    /** The forms one takes: a flame, a drop of light, a dark flame, coals, a spark; and the rare ones: a hole, a ring that never closes, a
-     *  dragon, a flower, words with a will, a flock, a horned mask. Nobody has a rare one from who they are: it's picked, or given. */
+    /** The forms one takes: a flame, water, a clenched dark, coals, a spark; and the rare ones, each a force: a weight that everything falls into, a
+     *  nearness nothing gets through, a torrent, a swelling, a sound, a swarm, a strain. Nobody has a rare one from who they are: it's picked, or given. */
     public static final int BLAZE = 0, SHROUD = 1, NIGHT = 2, CINDER = 3, STORM = 4, VOID = 5, INFINITY = 6, DRAGON = 7, BLOOM = 8, KOTODAMA = 9, MURMUR = 10, ONI = 11;
     public static final int COMMON = 5;
     public static final String[] FORMS = {"Blaze", "Shroud", "Night", "Cinder", "Storm", "Void", "Infinity", "Dragon", "Bloom", "Kotodama", "Murmur", "Oni"};

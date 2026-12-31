@@ -480,12 +480,12 @@ final class AuraReach {
         }
     }
 
-    /** Kotodama: when it lets go of some, or a heavy's sent, whoever's near is marked: a word, burnt in on the side toward them, for a moment. */
+    /** Kotodama: when it lets go of some, or a heavy's sent, whoever's near feels it: it lands on the side of them that's toward it, for a moment. */
     private static void ringing(Pixels px, LivingEntity x, Lit l, Vec3d at, Vec3d base, int c, double big, long now, float td) {
         double off = x.getLerpedPos(td).distanceTo(at), s = (now - (l.burst > 0.3 ? l.noteAt : Math.max(l.kickAt, l.fight.sentAt))) / 1e9 - Math.max(0, off - 0.6) / 7;
         if (s < 0 || s > 0.7 || off > 4 || off < 0.2) return;
         Vec3d mid = x.getLerpedPos(td).add(0, x.getHeight() * 0.66, 0), n = at.subtract(x.getLerpedPos(td)).multiply(1, 0, 1).normalize();
-        net.pglol.kata.client.Glyphs.word(px, x.getId() + (int) l.note, mid.add(n.multiply(0.34)).subtract(base), n, new Vec3d(0, 1, 0), 0.75 * (1 + 0.8 * Math.exp(-s * 16)), s < 0.15 ? 0xFFFFFF : mix(EDGE[c], 0xFFFFFF, 0.55f), BODY[c], clamp((s - 0.4) / 0.3), -99);
+        AuraSkin.pulse(px, x.getId() + (int) l.note, mid.add(n.multiply(0.34)).subtract(base), n, 0.8 * (1 + 0.8 * Math.exp(-s * 16)), clamp((s - 0.4) / 0.3), s < 0.15 ? 0xFFFFFF : mix(EDGE[c], 0xFFFFFF, 0.55f), BODY[c]);
     }
 
     /** How long it keeps hold (s), and when in that it closes on them. */
