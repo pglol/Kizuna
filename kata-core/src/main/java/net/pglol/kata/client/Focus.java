@@ -35,7 +35,7 @@ import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.KataNet;
 import net.pglol.kata.api.KataApi;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -65,6 +65,8 @@ public final class Focus {
     private static boolean caught;
 
     private static long pulse, frame;
+    /** Whose it is, and where. */
+    private static Object world, me;
     private static float dusk, ever;
     private static Vec3d from = Vec3d.ZERO;
     /** What's been found, and when it first answered. */
@@ -85,13 +87,20 @@ public final class Focus {
     }
 
     static void tick(MinecraftClient mc) {
-        if (mc.player == null) {
+        if (mc.world != world || mc.player != me) {
+            // (none of it is carried into another world, or another life)
+            world = mc.world;
+            me = mc.player;
             pulse = 0;
-            dusk = ever = 0;
+            dusk = ever = flood = showing = gaze = 0;
             FOUND.clear();
+            SIGHT.clear();
+            ANSWERS.clear();
+            WORDS.clear();
+            PEOPLE.clear();
             marks = List.of();
-            return;
         }
+        if (mc.player == null) return;
         boolean asked = false;
         while (key.wasPressed()) asked = true;
         float since = since();
@@ -175,7 +184,8 @@ public final class Focus {
         boolean on = mc.player != null && t < LAST;
         dusk += ((on ? 1 : 0) - dusk) * (1 - (float) Math.exp(-dt * (on ? 9 : 4.5f)));
         if (!on && dusk < 0.01f) {
-            dusk = 0;
+            dusk = gaze = 0;
+            PEOPLE.clear();
             return;
         }
         // What's found comes up with it and is gone as it ends, not after.
@@ -187,6 +197,7 @@ public final class Focus {
         Vec3d cam = mc.gameRenderer.getCamera().getPos();
         List<Runnable> found = new ArrayList<>();
         look(mc, cam, now, td, found);
+        attend(mc, cam, dt);
 
         Framebuffer main = mc.getFramebuffer();
         int w = main.textureWidth, h = main.textureHeight;
@@ -194,6 +205,7 @@ public final class Focus {
         GlStateManager._glBindFramebuffer(GlConst.GL_READ_FRAMEBUFFER, main.fbo);
         GlStateManager._glBindFramebuffer(GlConst.GL_DRAW_FRAMEBUFFER, picture.fbo);
         GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GlConst.GL_COLOR_BUFFER_BIT, GlConst.GL_NEAREST);
+        people(cam, td);
         main.beginWrite(false);
         int tint = Look.mine(Look.TINT), style = Spirit.it.form(net.minecraft.client.MinecraftClient.getInstance().player);
         program.getUniformOrDefault("Back").set(new Matrix4f(seen).mul(turned).invert());
@@ -204,6 +216,7 @@ public final class Focus {
         float[] low = rgb(mix(Spirit.BODY[tint], 0x18204A, 0.62f)), high = rgb(mix(Spirit.BODY[tint], Spirit.EDGE[tint], 0.6f));
         program.getUniformOrDefault("Low").set(low[0], low[1], low[2]);
         program.getUniformOrDefault("High").set(high[0], high[1], high[2]);
+        program.getUniformOrDefault("Gaze").set(gaze);
         // Somebody's aura forced out: open to it as this is, it comes in like the light at the end of a tunnel.
         Vec3d source = Vec3d.ZERO;
         double most = 0;
@@ -251,6 +264,7 @@ public final class Focus {
         RenderSystem.disableCull();
         RenderSystem.setShaderTexture(0, picture.getColorAttachment());
         RenderSystem.setShaderTexture(1, depth.getDepthAttachment());
+        RenderSystem.setShaderTexture(2, depth.getColorAttachment());
         RenderSystem.setShader(() -> program);
         var b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
         b.vertex(-1, -1, 0).texture(0, 0);
@@ -283,6 +297,82 @@ public final class Focus {
         RenderSystem.restoreProjectionMatrix();
         RenderSystem.clear(GlConst.GL_DEPTH_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
         RenderSystem.enableCull();
+    }
+
+    /** Someone in sight: how much of them has come out of the dusk, and how hard they're looked at (0..1 each, evenly). */
+    private static final class Person {
+        final LivingEntity e;
+        final int tint;
+        boolean on;
+        float show, look;
+
+        Person(LivingEntity e, int tint) {
+            this.e = e;
+            this.tint = tint;
+        }
+    }
+
+    private static final Map<Integer, Person> PEOPLE = new HashMap<>();
+    /** How hard anyone at all is being looked at: they come forward, and all the rest falls back. */
+    private static float gaze;
+
+    /** Who's being looked at: whoever they've squared up to, or whoever's nearest the middle of it (the one it was already, if it's close between them). */
+    private static void attend(MinecraftClient mc, Vec3d cam, float dt) {
+        var c = mc.gameRenderer.getCamera();
+        Vec3d way = Vec3d.fromPolar(c.getPitch(), c.getYaw());
+        Entity foe = Fight.targetEntity(mc);
+        PEOPLE.values().removeIf(p -> p.e.isRemoved() || !p.e.isAlive() || p.e.isInvisible() || Dissolve.hiding(p.e.getId()) || Fx.vanished(p.e) || !p.on && p.show <= 0);
+        Person best = null;
+        double least = 1;
+        for (Person p : PEOPLE.values()) {
+            Vec3d to = p.e.getPos().add(0, p.e.getHeight() * 0.6, 0).subtract(cam);
+            double far = Math.max(0.5, to.length()), along = to.dotProduct(way);
+            if (!p.on || p.e == mc.player || along <= 0) continue;
+            double miss = Math.sqrt(Math.max(0, far * far - along * along)) / (0.45 + far * 0.1) * (p.look > 0.3f ? 0.65 : 1) * (p.e == foe ? 0.2 : 1);
+            if (miss >= least) continue;
+            least = miss;
+            best = p;
+        }
+        float most = 0;
+        for (Person p : PEOPLE.values()) {
+            p.show = MathHelper.clamp(p.show + (p.on ? 3.5f : -2.5f) * dt, 0, 1);
+            p.look = MathHelper.clamp(p.look + (p == best ? 3.2f : -2.4f) * dt, 0, 1);
+            most = Math.max(most, p.look * p.show);
+            p.on = false;
+        }
+        // (eased down, not dropped, if the one it was is gone all at once)
+        gaze = Math.max(most, gaze - 2.4f * dt);
+    }
+
+    /** Which of the picture is somebody, and whose: cut out against how far off everything is, for the dusk to be laid round. */
+    private static void people(Vec3d cam, float td) {
+        depth.beginWrite(false);
+        RenderSystem.clearColor(0, 0, 0, 0);
+        RenderSystem.clear(GlConst.GL_COLOR_BUFFER_BIT, MinecraftClient.IS_SYSTEM_MAC);
+        if (PEOPLE.isEmpty()) return;
+        RenderSystem.depthMask(false);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(515);
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(seen, VertexSorter.BY_DISTANCE);
+        var view = RenderSystem.getModelViewStack();
+        view.pushMatrix();
+        view.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        var b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        for (Person p : PEOPLE.values()) {
+            int k = (int) (255 * ease(p.show) * (0.4 + 0.6 * ease(p.look)));
+            if (k > 0) FocusArt.cutout(b, turned, cam, Hitbox.of(p.e, td), k << 24 | mix(Spirit.BODY[p.tint], Spirit.EDGE[p.tint], 0.45f));
+        }
+        var built = b.endNullable();
+        if (built != null) BufferRenderer.drawWithGlobalProgram(built);
+        view.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.restoreProjectionMatrix();
     }
 
     /** How much of what's found shows (0..1, evenly). */
@@ -413,6 +503,10 @@ public final class Focus {
                 float k = known(e.getId(), mid, Spirit.EDGE[tint], now, reach);
                 if (k < 0) continue;
                 int colour = tint, st = style;
+                if (seen && kata && (e != mc.player || mc.gameRenderer.getCamera().isThirdPerson())) {
+                    Person p = PEOPLE.computeIfAbsent(e.getId(), i -> new Person(l, colour));
+                    p.on = true;
+                }
                 out.add(() -> soul(l, mid, cam, st, colour, kata, k, t, td));
             }
         }
@@ -788,9 +882,8 @@ public final class Focus {
     /** Where on the screen that is (null: behind). */
     private static float[] spot(Vec3d at, int w, int h) {
         Vec3d r = at.subtract(MinecraftClient.getInstance().gameRenderer.getCamera().getPos());
-        Vector3f v = turned.transformPosition(new Vector3f((float) r.x, (float) r.y, (float) r.z));
-        if (v.z > -0.1f) return null;
-        return new float[] {w / 2f + seen.m00() * v.x / -v.z * w / 2, h / 2f - seen.m11() * v.y / -v.z * h / 2};
+        Vector4f v = seen.transform(turned.transform(new Vector4f((float) r.x, (float) r.y, (float) r.z, 1))); // (as it was drawn, the sway of a run and all)
+        return v.w < 0.1f ? null : new float[] {w / 2f * (1 + v.x / v.w), h / 2f * (1 - v.y / v.w)};
     }
 
     private static void soft(DrawContext c, MinecraftClient mc, String s, float x, float y, float scale, int rgb, float a) {
