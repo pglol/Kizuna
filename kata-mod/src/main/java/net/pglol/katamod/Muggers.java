@@ -30,7 +30,7 @@ import java.util.UUID;
 
 /**
  * Whoever's waiting down the alleys. One to three of them against the wall, not in every alley and not every night the same.
- * Go by and mostly they only look. Sometimes they come at you for what's in your pocket. And sometimes one just strolls out, hands in
+ * Go by and they only look. Go in where they are and now and then, not often, they come at you for what's in your pocket. And sometimes one just strolls out, hands in
  * his, slow, right up to you; those hands stay there till he shoves you or you walk into him.
  * What they take they run with. Put them down and it's all on the ground, with whatever else they had.
  */
@@ -53,7 +53,10 @@ final class Muggers {
     private static final Map<BlockPos, Gang> GANGS = new HashMap<>();
     /** When someone last had a fight picked with them, by anyone: nobody else does for a while. */
     private static final Map<UUID, Integer> PICKED = new HashMap<>();
-    private static final int BREATHER = 20 * 80;
+    private static final int BREATHER = 20 * 240;
+    /** When someone was last come at out of an alley, and how long it is before anyone else tries: it's a thing that happens now and then. */
+    private static final Map<UUID, Integer> MUGGED = new HashMap<>();
+    private static final int AGAIN = 20 * 60 * 15, AGAIN_DARK = 20 * 60 * 9;
 
     static void register() {
         ServerTickEvents.END_SERVER_TICK.register(s -> {
@@ -62,6 +65,7 @@ final class Muggers {
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
             GANGS.clear();
             PICKED.clear();
+            MUGGED.clear();
         });
         // Where they are; and the nearest of them sent at you, to see how it goes.
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("muggers").requires(s -> s.hasPermissionLevel(2)).executes(c -> {
@@ -130,7 +134,7 @@ final class Muggers {
             });
             Random r = Random.create(s.stand().asLong() * 31 + shift);
             r.nextInt();
-            if (!g.all.isEmpty() || now < g.backAt || r.nextFloat() > (dark ? 0.72f : 0.42f) || !near(w, s.at(), NEAR) || near(w, s.at(), 15)
+            if (!g.all.isEmpty() || now < g.backAt || r.nextFloat() > (dark ? 0.45f : 0.2f) || !near(w, s.at(), NEAR) || near(w, s.at(), 15)
                 || !w.shouldTickEntity(s.stand()) || Walks.seen(w, s.at(), 15, 32)) continue;
             int n = 1 + r.nextInt(dark ? 3 : 2);
             for (int i = 0; i < n; i++) {
@@ -167,12 +171,14 @@ final class Muggers {
         Mugger a = g.all.get(0);
         if (a.what != LURK || a.d.inFight() || now < g.backAt) return;
         for (ServerPlayerEntity p : w.getPlayers()) {
-            if (p.squaredDistanceTo(a.d) > 10 * 10 || Math.abs(p.getY() - a.d.getY()) > 3 || !fair(p) || !a.d.canSee(p)) continue;
+            // (out on the street's nothing to them: it's whoever comes in where they are)
+            if (p.squaredDistanceTo(a.d) > 6 * 6 || Math.abs(p.getY() - a.d.getY()) > 3 || !fair(p) || !a.d.canSee(p)) continue;
             g.backAt = now + 20 * 150; // (whatever it is, that's their mind made up about this one)
             float roll = w.random.nextFloat();
-            if (roll < (dark ? 0.22f : 0.42f)) return; // just looks
+            if (roll < (dark ? 0.5f : 0.65f) || now - MUGGED.getOrDefault(p.getUuid(), -99999) < (dark ? AGAIN_DARK : AGAIN)) return; // just looks
             picked(p);
-            if (roll < 0.62f) { // out they come, the lot of them
+            MUGGED.put(p.getUuid(), now);
+            if (roll < 0.78f) { // out they come, the lot of them
                 say(p, a.d, new String[] {"Wallet. Now.", "Empty your pockets.", "Nobody's coming. Hand it over.", "That's a toll road you're on."}[w.random.nextInt(4)]);
                 for (Mugger m : g.all) m.go(RUSH, p);
             } else a.go(STROLL, p); // one of them, in no hurry

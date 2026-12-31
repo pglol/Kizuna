@@ -309,7 +309,7 @@ final class Rovers {
                     return;
                 }
             for (ServerPlayerEntity p : w.getPlayers()) {
-                if (p.squaredDistanceTo(d) > 18 * 18 || Math.abs(p.getY() - d.getY()) > 5 || r.nextFloat() > 0.03f || !Muggers.fair(p) || !d.canSee(p)) continue;
+                if (p.squaredDistanceTo(d) > 18 * 18 || Math.abs(p.getY() - d.getY()) > 5 || r.nextFloat() > 0.012f || !Muggers.fair(p) || !d.canSee(p)) continue;
                 Muggers.picked(p);
                 Muggers.say(p, d, new String[] {"You. Right now.", "I've been looking for a fight all day.", "Let's see what you've got.", "Hands up. Come on."}[r.nextInt(4)]);
                 hunt(p);
