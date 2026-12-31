@@ -102,6 +102,7 @@ def film(s, T, size, out):
         while said() == n:
             if time.time() - t > 600: sys.exit('it never finished filming')
             time.sleep(.4)
+        if not any(d.rglob('*.png')): sys.exit('nothing was filmed of: ' + s['line'] + '  (lens= wants a whole number; the lab log says why)')
         (d / 'done').write_text(r)
     pics = sorted(d.rglob('*.png'), key=lambda q: (len(q.stem), q.stem)); return pics[round(lead / 1000 * fps):], p, L
 def ready(rep):
