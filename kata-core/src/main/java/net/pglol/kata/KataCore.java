@@ -127,6 +127,17 @@ public final class KataCore implements ModInitializer {
                 c.getSource().sendFeedback(() -> Text.literal("Training dummy placed. Right click to guard, R to lock on, left click to punch."), false);
                 return 1;
             }))
+            // Fighters sent flying (blocks a tick), or struck as they lie: for looking at falls.
+            .then(CommandManager.literal("knock").then(CommandManager.argument("who", net.minecraft.command.argument.EntityArgumentType.entities())
+                .then(CommandManager.argument("across", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0, 3)).then(CommandManager.argument("up", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0, 3)).executes(c -> {
+                    int n = 0;
+                    float a = com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "across"), u = com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "up");
+                    for (net.minecraft.entity.Entity e : net.minecraft.command.argument.EntityArgumentType.getEntities(c, "who")) if (e instanceof Dummy dm) {
+                        dm.knockdown(net.minecraft.util.math.Vec3d.fromPolar(0, c.getSource().getRotation().y).multiply(a).add(0, u, 0));
+                        n++;
+                    }
+                    return n;
+                })))))
             // Sparring: a crowd of fighters on you (the ring, the turns, the sense and the counter, to practise).
             .then(CommandManager.literal("spar")
                 .then(CommandManager.literal("stop").executes(c -> {

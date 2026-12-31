@@ -76,6 +76,9 @@ public final class Ragdoll {
     private double[] spanFrom;
     /** Got up on purpose (space): up quicker. */
     boolean quickUp;
+    /** One of the town's (or a dummy): nobody's at its keys to bring it round in water, and it's as long getting up as the server has it down. */
+    boolean npc;
+    private float floated;
     /** Knocked down in a fight (not a fall): air slows it across, and it's up again quickly. */
     boolean combat;
     /** The next body to go limp was knocked down in a fight. */
@@ -116,11 +119,11 @@ public final class Ragdoll {
     }
 
     /** The ways up, by how it lies and which way it means to face: never turned round on the ground, it picks the one that comes up nearest that way. */
-    static final int SIT_UP = 0, KIP_UP = 1, OVER_AND_UP = 2, PUSH_UP = 3, SPRING_UP = 4, BACK_AND_UP = 5;
+    static final int SIT_UP = 0, KIP_UP = 1, OVER_AND_UP = 2, PUSH_UP = 3, SPRING_UP = 4, BACK_AND_UP = 5, RIGHTED = 6; // (the last: in water, nothing to push off)
     private static final Pose TUCKED = new Pose(), SNAPPED = new Pose(), CROUCHED = new Pose(), HOPPED = new Pose();
     /** Each one's shapes after lying there (then standing), and when it's in them. */
     private static final Pose[][] UPS;
-    private static final float[][] UP_AT = {{0.34f, 0.68f}, {0.3f, 0.54f, 0.74f}, {0.38f, 0.7f}, {0.32f, 0.68f}, {0.28f, 0.54f, 0.72f}, {0.4f, 0.7f}};
+    private static final float[][] UP_AT = {{0.34f, 0.68f}, {0.3f, 0.54f, 0.74f}, {0.38f, 0.7f}, {0.32f, 0.68f}, {0.28f, 0.54f, 0.72f}, {0.4f, 0.7f}, {}};
 
     static {
         // Rolled back onto the shoulders, knees to the chest, hands by the ears...
@@ -141,7 +144,7 @@ public final class Ragdoll {
         HOPPED.set(Bone.RIGHT_LEG, -108, 0, 7).set(Bone.RIGHT_SHIN, 104, 0, 0).set(Bone.LEFT_LEG, -98, 0, -7).set(Bone.LEFT_SHIN, 108, 0, 0);
         for (Pose p : new Pose[] {TUCKED, SNAPPED, CROUCHED, HOPPED}) stand(p, 0);
         stand(SNAPPED, 5);
-        UPS = new Pose[][] {{SIT, Presets.KNEEL}, {TUCKED, SNAPPED, CROUCHED}, {PUSH, Presets.KNEEL}, {PUSH, Presets.KNEEL}, {PUSH, HOPPED, CROUCHED}, {SIT, Presets.KNEEL}};
+        UPS = new Pose[][] {{SIT, Presets.KNEEL}, {TUCKED, SNAPPED, CROUCHED}, {PUSH, Presets.KNEEL}, {PUSH, Presets.KNEEL}, {PUSH, HOPPED, CROUCHED}, {SIT, Presets.KNEEL}, {}};
     }
 
     /** Set down with its lowest point on the ground (or that many pixels off it). */
@@ -187,7 +190,7 @@ public final class Ragdoll {
 
     /** How far through getting up the body has turned from the way it lay to the way you face. */
     float turnShare() {
-        float from = UP_AT[way][UP_AT[way].length - 1] - 0.06f, u = MathHelper.clamp((getUp - from) / (1 - from), 0, 1);
+        float from = UP_AT[way].length == 0 ? 0 : UP_AT[way][UP_AT[way].length - 1] - 0.06f, u = MathHelper.clamp((getUp - from) / (1 - from), 0, 1);
         return u * u * (3 - 2 * u);
     }
 
@@ -365,6 +368,16 @@ public final class Ragdoll {
         return getUp >= 0;
     }
 
+    /** In someone's hands. */
+    boolean inHand() {
+        return pinHead != null || pinHips != null;
+    }
+
+    /** How near it is to being back on its feet (0..1): a little of it's lying there, the rest's getting up. */
+    float upShare() {
+        return getUp >= 0 ? 0.2f + 0.8f * getUp : 0.2f * MathHelper.clamp(Math.max(still / Math.max(0.05f, stayDown), floated / 1.4f), 0, 1);
+    }
+
     // ---- physics ----
 
     private static boolean finite(Vec3d v) {
@@ -395,7 +408,7 @@ public final class Ragdoll {
         age += dt;
         if (frozen) return; // a dead body that's come to rest: it lies exactly as it lies, for good
         if (getUp >= 0) {
-            getUp = Math.min(1, getUp + dt / (quickUp ? 0.38f : combat ? 0.68f : GET_UP));
+            getUp = Math.min(1, getUp + dt / (quickUp ? 0.38f : npc ? net.pglol.kata.Dummy.UP_TICKS[way] / 20f : combat ? 0.68f : GET_UP));
             return;
         }
         if (stuck > 0) {
@@ -503,7 +516,8 @@ public final class Ragdoll {
         }
         boolean settled = age > (combat ? 0.3f : MIN_TIME) && still > (combat ? stayDown : 0.12);
         boolean longDown = age > MAX_TIME && lain > 0; // (never up out of a roll that's still going)
-        boolean ready = afloat ? wake && age > 1.0f : (lying && (settled || longDown)) || age > 12;
+        floated = afloat ? floated + dt : 0;
+        boolean ready = afloat ? (npc ? floated > 1.4f : wake && age > 1.0f) : (lying && (settled || longDown)) || age > 12;
         if (comeRound || (!followsOwner && ready)) {
             getUp = 0;
             // Which way up it ended: chest towards the sky (on its back) or not.
@@ -521,6 +535,7 @@ public final class Ragdoll {
             float offLegs = Float.isNaN(toward) ? 0 : Math.abs(MathHelper.wrapDegrees(toward - legs)), offHead = Float.isNaN(toward) ? 0 : Math.abs(MathHelper.wrapDegrees(toward - head));
             boolean springy = combat && !afloat && Math.random() < 0.45;
             if (told >= 0 && told < UPS.length) way = told;
+            else if (npc && afloat) way = RIGHTED;
             else if (faceUp) way = offHead + 40 < offLegs ? OVER_AND_UP : springy ? KIP_UP : SIT_UP;
             else way = offLegs + 40 < offHead ? BACK_AND_UP : springy ? SPRING_UP : PUSH_UP;
             lieYaw = way == SIT_UP || way == KIP_UP || way == BACK_AND_UP ? legs : head;

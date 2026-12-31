@@ -604,6 +604,11 @@ public class Dummy extends PathAwareEntity {
     private int knockedAt = -999, splatAt, splatOf = -1;
     /** Its body (as a player's screen sees it) has come to rest since it went down. */
     private boolean bodyRested = true;
+    /** When there was last word of where its body is. */
+    private int wordAt = -999;
+    /** How long each way up takes (ticks), by Ragdoll's numbers for them: sat up, kipped up, rolled over and up, pushed up, sprung up, back and up,
+     *  righted in water. It's down here for just as long as it's seen getting up. */
+    public static final int[] UP_TICKS = {21, 15, 23, 21, 16, 22, 18};
 
     /** Slammed into the ground for good: down, stunned, a while before it can get up. */
     void embed() {
@@ -756,6 +761,8 @@ public class Dummy extends PathAwareEntity {
                 // Hit while it's down: knocked flying again, and it stays down longer (once: it isn't kept
                 // on the floor by being hit over and over).
                 relaunched = true;
+                bodyRested = false; // (flying again: it's up when that's come to rest, not before)
+                knockedAt = age;
                 Vec3d away = getPos().subtract(l.getPos()).multiply(1, 0, 1);
                 away = away.lengthSquared() < 1e-4 ? Vec3d.ZERO : away.normalize();
                 setVelocity(getVelocity().add(away.multiply(0.25 + amount * 0.05)).add(0, 0.2, 0));
@@ -848,7 +855,9 @@ public class Dummy extends PathAwareEntity {
     }
 
     /** Where its knocked-down body came to rest (seen on a player's screen): it gets up there. */
-    void settleAt(Vec3d at, boolean resting) {
+    void settleAt(Vec3d at, int rising, int knock) {
+        wordAt = age;
+        boolean resting = rising >= 0 && knock == (short) knocks(); // (up out of this fall, not word of the one before)
         if (down() <= 0 || getPos().squaredDistanceTo(at) > 12 * 12) return;
         // Never through a wall: where its body is said to be, but no further than the first thing in the way.
         Vec3d from = getPos().add(0, 0.6, 0), to = at.add(0, 0.6, 0);
@@ -870,7 +879,8 @@ public class Dummy extends PathAwareEntity {
         // While it's flying the dummy goes with its body; at rest, getting up takes a moment, then it's back on its feet.
         if (resting && Pummel.under(this)) return; // (not while there's somebody on top of it)
         if (resting) bodyRested = true;
-        if (resting && grounded()) dataTracker.set(DOWN, Math.min(down(), 24));
+        // Exactly as long as is left of what they're seen doing.
+        if (resting && (grounded() || isTouchingWater())) dataTracker.set(DOWN, 2 + (int) Math.ceil(UP_TICKS[Math.min(rising / 2000, UP_TICKS.length - 1)] * (1 - Math.min(1000, rising % 2000) / 1000.0)));
     }
 
     /** Something under it (on the ground, or within a hand's breadth of it). */
@@ -981,7 +991,7 @@ public class Dummy extends PathAwareEntity {
         setVelocity(v);
         velocityModified = true;
         dataTracker.set(KNOCK_V, Fighting.packVelocity(v));
-        if (down() > 0) dataTracker.set(KNOCKS, dataTracker.get(KNOCKS) + 1); // already down (held, dragged): flung again
+        dataTracker.set(KNOCKS, dataTracker.get(KNOCKS) + 1); // (every fall its own number: already down, held or dragged, it's flung again)
         dataTracker.set(DOWN, 200); // down until its body is seen to come to rest (then it gets up), ten seconds at most
         cancelSwing();
         setGuard(false);
@@ -1024,6 +1034,11 @@ public class Dummy extends PathAwareEntity {
         // flown on further than this entity, off a roof, down a slope): the get-up waits for the body.
         // (Nobody watching to say so: up after twelve seconds anyway.)
         if (down() > 0 && down() < 24 && (!grounded() && !isTouchingWater() || !bodyRested && age - knockedAt < 240)) dataTracker.set(DOWN, 24);
+        // (Whoever's game was working its fall out has gone quiet: the nearest one's does.)
+        if (down() > 0 && !bodyRested && age - Math.max(wordAt, knockedAt) > 30 && age % 20 == 0) {
+            PlayerEntity o = getWorld().getClosestPlayer(this, 64);
+            dataTracker.set(FALL, o == null ? 0 : o.getId());
+        }
         if (staggered() > 0) dataTracker.set(STAGGER, staggered() - 1);
         if (splatted() > 0) {
             // Stuck to the wall: sliding slowly down it; a blow keeps it there a beat longer.

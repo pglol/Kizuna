@@ -372,7 +372,7 @@ public final class KataNet {
             if (p.getWorld().getEntityById(payload.dead()) instanceof Dummy down && down.isAlive() && payload.points().length > 46 && !Grapple.busy(down))
                 {
                 Fighting.lies(down, new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points());
-                down.settleAt(new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points()[45] >= 0);
+                down.settleAt(new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points()[45], payload.points()[46]);
             }
             if (Math.abs(payload.ax() - p.getX()) > 96 || Math.abs(payload.az() - p.getZ()) > 96) return;
             for (ServerPlayerEntity other : p.getServerWorld().getPlayers()) {

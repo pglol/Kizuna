@@ -186,6 +186,23 @@ public final class DummyAnim {
 
     private static final Map<Integer, State> STATES = new HashMap<>();
 
+    /** Where their feet would be if they were stood where their body is (limp, or on its way up); null: they're on them. */
+    static Vec3d lyingAt(Dummy d, float td) {
+        State s = STATES.get(d.getId());
+        Ragdoll r = s != null && s.ragdoll ? Ragdoll.of(d) : null;
+        if (r == null || r.finished()) return null;
+        // (the tag's as high over a body on the ground as over one that's stood, less how much lower it is)
+        Vec3d at = r.pelvis().add(0, -1.05, 0);
+        return r.resting() ? at.lerp(d.getLerpedPos(td), r.getUp) : at;
+    }
+
+    /** How near they are to being back up (0..1), or -1: they're not down. */
+    static float upShare(Dummy d) {
+        State s = STATES.get(d.getId());
+        Ragdoll r = s != null && s.ragdoll ? Ragdoll.of(d) : null;
+        return r == null || r.finished() ? -1 : r.upShare();
+    }
+
     /** Any angle (or offset) that came out not a number goes back to what it was before; the rest stays. */
     static void heal(Pose p, Pose before) {
         for (Bone b : Bone.values())
@@ -255,9 +272,9 @@ public final class DummyAnim {
         long now = System.nanoTime();
         float dt = s.last == 0 ? 0 : MathHelper.clamp((now - s.last) / 1e9f, 0, 0.1f);
         // Out of this player's sight for a while: what's shown now is how it is now, never the fall from where it was left.
-        boolean away = now - s.last > 250_000_000L && !mine(d);
+        boolean unseen = now - s.last > 250_000_000L, away = unseen && !mine(d);
         s.last = now;
-        if (away && s.ragdoll && d.down() <= 0) {
+        if (unseen && s.ragdoll && d.down() <= 0) {
             Ragdoll.stop(d);
             s.ragdoll = false;
             s.shown = s.prev = null;
@@ -305,6 +322,7 @@ public final class DummyAnim {
             s.ragdoll = true;
             Ragdoll.nextCombat = true;
             Ragdoll.start(d, s.shown, by, d.knockVelocity().multiply(20)); // the knock's own speed (the velocity can arrive a tick late)
+            if (Ragdoll.of(d) != null) Ragdoll.of(d).npc = true;
             s.knocks = d.knocks();
             s.ragSince = now;
             s.lastPel = null;
@@ -320,6 +338,16 @@ public final class DummyAnim {
                 s.flight = s.shownAs = 0;
                 }
             s.knocks = d.knocks();
+            // On its feet, and its body still lying there: up now, quick; and too far off it to be the same one, it's simply where it is.
+            // (A body and whoever it is are never left apart.)
+            if (r != null && !r.finished() && d.down() <= 0 && !r.inHand()) {
+                Vec3d off = r.pelvis().subtract(d.getLerpedPos(td));
+                if (off.horizontalLength() > 2.2 || Math.abs(off.y) > 2.5) {
+                    Ragdoll.stop(d);
+                    r = null;
+                    s.prev = null;
+                } else if (!r.resting()) r.comeRound = r.quickUp = true;
+            }
             if (r != null && !r.finished()) {
                 boolean mine = mine(d), held = Grip.isDragged(d.getId());
                 Told word = mine ? null : newest(d, s);
@@ -372,6 +400,10 @@ public final class DummyAnim {
                 r.onto = r.resting() ? target(d, td) : null; // (straight up into its guard)
                 s.shown = r.resting() ? r.rise(d, d.getLerpedPos(td), by, td, MathHelper.lerp(td, d.prevPitch, d.getPitch()), MathHelper.lerpAngleDegrees(td, d.prevHeadYaw, d.headYaw)) : limp;
                 HeadTurn.ease(d, td, by, s.shown, !r.resting());
+                if (Telemetry.on) {
+                    Vec3d gap = r.pelvis().subtract(d.getLerpedPos(td));
+                    Telemetry.note(d.getId(), "BODY", String.format(java.util.Locale.ROOT, "%.2f s, down %d, up %.2f, %.2f across and %.2f over where they are%s", s.flight, d.down(), r.getUp, gap.horizontalLength(), gap.y, r.inWater() ? ", in water" : ""));
+                }
                 s.prev = s.shown.copy(); // getting up carries on from where the body lies
                 return s.shown;
             }

@@ -87,12 +87,14 @@ public final class Nametags {
         // shown while they're in a fight or hurt.
         for (net.minecraft.entity.Entity ent : mc.world.getEntities()) {
             if (!(ent instanceof net.pglol.kata.Dummy e) || !e.isAlive() || Corpses.is(e.getId()) || Dissolve.hiding(e)) continue;
-            double d0 = e.getLerpedPos(td).add(0, e.getHeight(), 0).distanceTo(eye);
+            Vec3d lies = DummyAnim.lyingAt(e, td), feet = lies != null ? lies : e.getLerpedPos(td); // (down: it's over their body)
+            float up = DummyAnim.upShare(e);
+            double d0 = feet.add(0, e.getHeight(), 0).distanceTo(eye);
             // Need to know: the bar while they're fighting (you or anyone), or were hurt in the last few
             // seconds; just the name when you look right at them close by; otherwise nothing over them.
             if (e.hurtTime > 0) HURT_AT.put(e.getId(), System.currentTimeMillis());
             boolean hurtLately = System.currentTimeMillis() - HURT_AT.getOrDefault(e.getId(), 0L) < 6000;
-            boolean bar = !e.isInvisible() && d0 < 28 && (e.inFight() || hurtLately);
+            boolean bar = !e.isInvisible() && d0 < 28 && (e.inFight() || hurtLately || up >= 0);
             float aware = AwarenessFx.level(e.getId());
             boolean lookedAt = (mc.targetedEntity == e && d0 < 10) || (aware > 0.05f && d0 < 24);
             float want = !focus && (bar || lookedAt || Fight.mate(e.getId()) || threats.containsKey(e.getId())) ? MathHelper.clamp((float) (28 - d0) / 6f, 0, 1) : 0;
@@ -107,7 +109,7 @@ public final class Nametags {
             // height is allowed for at its size), never into the body.
             float sc = 0.016f * (float) Math.max(1, d0 / 12);
             float plateH = 16;
-            Vec3d at = e.getLerpedPos(td).add(0, e.getHeight() + 0.42 + plateH * sc, 0);
+            Vec3d at = feet.add(0, e.getHeight() + 0.42 + plateH * sc, 0);
             ms.push();
             ms.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);
             ms.multiply(cam.getRotation());
@@ -134,9 +136,10 @@ public final class Nametags {
                 // angle, and head-on under shaders the dark backing won.)
                 quad(bg, m, -half, 11, half, 13.4f, -0.8f, argb(ba * 0.5f, 0x4A2222));
                 quad(bg, m, -half, 11, -half + 2 * half * hp, 13.4f, -1.6f, argb(ba, hp < 0.25f ? 0xFFE04A : hp < 0.5f ? 0xFF9A3C : 0xFF4F45));
-                float st = MathHelper.clamp(Fight.poise(e.getId()), 0, 1);
+                // (down, that line's how near they are to getting up: full, they're on their feet)
+                float st = MathHelper.clamp(up >= 0 ? up : Fight.poise(e.getId()), 0, 1);
                 quad(bg, m, -half, 13.9f, half, 15.2f, -0.8f, argb(ba * 0.45f, 0x3A3A3A));
-                quad(bg, m, -half, 13.9f, -half + 2 * half * st, 15.2f, -1.6f, argb(ba, st < 0.2f ? 0x9A9A9A : 0xFFF3CF));
+                quad(bg, m, -half, 13.9f, -half + 2 * half * st, 15.2f, -1.6f, argb(ba, up >= 0 ? 0x9FD8FF : st < 0.2f ? 0x9A9A9A : 0xFFF3CF));
             }
             threat(ms, vcp, tr, threats.get(e.getId()), -Math.max(23, (tw + mw) / 2f + 2), Math.max(23, (tw + mw) / 2f + 2), a);
             ms.pop();
