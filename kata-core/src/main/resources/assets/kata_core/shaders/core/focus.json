@@ -7,6 +7,9 @@
   },
   {
    "name": "Sampler1"
+  },
+  {
+   "name": "Sampler2"
   }
  ],
  "uniforms": [
@@ -142,6 +145,14 @@
    "values": [
     0.0,
     0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Gaze",
+   "type": "float",
+   "count": 1,
+   "values": [
     0.0
    ]
   },
