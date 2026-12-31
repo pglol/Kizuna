@@ -58,6 +58,11 @@ public class Dummy extends PathAwareEntity {
     public static final int BLOCK_R = 1, BLOCK_L = 2, PARRY = 3, CATCH = 4, BROKEN = 5;
 
     /** What they look like (see Looks; 0 the plain gi), and 1: has something to say, 2: comes and goes quietly. */
+    /** What their body's at, going about their day (see settle). */
+    private static final TrackedData<Integer> DOING = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
+    public static final int SIT = 1, EAT = 2, FLOOR = 3, LIE = 4, WORK = 5, BROWSE = 6, PHONE = 7, TRAIN = 8;
+    private Vec3d seat, seatFrom;
+    private float seatYaw;
     private static final TrackedData<Integer> LOOK = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> WAYS = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
 
@@ -154,6 +159,74 @@ public class Dummy extends PathAwareEntity {
     public void walkTo(Vec3d to, boolean run) {
         setSprinting(run);
         getNavigation().startMovingTo(to.x, to.y, to.z, run ? pace(RUN) : 0.62); // (a run's a player's run)
+    }
+
+    public int doing() {
+        return dataTracker.get(DOING);
+    }
+
+    /** On their feet, busy with something (0: nothing). */
+    public void busyWith(int what) {
+        if (seat == null) dataTracker.set(DOING, what);
+    }
+
+    /** Sat or laid down: on this spot, facing this way, held there (whatever it's made of) until they rise. */
+    public void settle(int what, Vec3d at, float yaw) {
+        if (seat == null) seatFrom = getPos();
+        seat = at;
+        seatYaw = yaw;
+        dataTracker.set(DOING, what);
+        stand();
+        noClip = true;
+        setNoGravity(true);
+        hold();
+    }
+
+    public boolean seated() {
+        return seat != null;
+    }
+
+    /** Up again, beside it. */
+    public void rise() {
+        dataTracker.set(DOING, 0);
+        if (seat == null) return;
+        seat = null;
+        noClip = false;
+        setNoGravity(false);
+        fallDistance = 0;
+        setPosition(seatFrom);
+    }
+
+    private void hold() {
+        setPosition(seat);
+        setVelocity(Vec3d.ZERO);
+        fallDistance = 0;
+        setYaw(seatYaw);
+        setBodyYaw(seatYaw);
+        if (doing() == LIE) {
+            setHeadYaw(seatYaw);
+            setPitch(0);
+        }
+    }
+
+    @Override
+    public boolean isPushable() {
+        return seat == null && super.isPushable();
+    }
+
+    /** On their feet, one tick straight towards there at this many blocks a tick (whoever calls knows the way's clear). */
+    public void stroll(Vec3d to, double speed) {
+        getNavigation().stop();
+        setSprinting(false);
+        Vec3d h = to.subtract(getPos()).multiply(1, 0, 1);
+        if (h.lengthSquared() < 1e-4 || !isOnGround()) return;
+        float yaw = (float) Math.toDegrees(Math.atan2(-h.x, h.z));
+        setYaw(MathHelper.stepUnwrappedAngleTowards(getYaw(), yaw, 14));
+        setBodyYaw(getYaw());
+        double turn = Math.abs(MathHelper.wrapDegrees(yaw - getYaw())) > 50 ? 0.3 : 1; // (turns first, then goes)
+        h = h.normalize().multiply(Math.min(speed * turn, h.length()));
+        setVelocity(h.x, getVelocity().y, h.z);
+        velocityModified = true;
     }
 
     public boolean walking() {
@@ -283,6 +356,7 @@ public class Dummy extends PathAwareEntity {
         b.add(BLOCK, 0);
         b.add(FOE, -1);
         b.add(LOOK, 0);
+        b.add(DOING, 0);
         b.add(WAYS, 0);
         b.add(FRIEND, -1);
     }
@@ -476,6 +550,7 @@ public class Dummy extends PathAwareEntity {
 
     @Override
     public boolean damage(DamageSource source, float amount) {
+        if (!getWorld().isClient && doing() != 0) rise();
         if (source.isOf(DamageTypes.GENERIC_KILL) || source.isOf(DamageTypes.OUT_OF_WORLD)) return super.damage(source, amount);
         if (!getWorld().isClient && source.getAttacker() instanceof LivingEntity f && f != this && friendly(f)) return false; // (a friend's stray blow)
         if (!getWorld().isClient && source.getAttacker() instanceof LivingEntity l && l != this) {
@@ -740,6 +815,10 @@ public class Dummy extends PathAwareEntity {
     public void tick() {
         super.tick();
         if (getWorld().isClient) return;
+        if (seat != null || doing() != 0) {
+            if (foe != null || down() > 0 || staggered() > 0 || Grapple.busy(this)) rise();
+            else if (seat != null) hold();
+        }
         if (home == null) home = getBlockPos();
         if (age % 20 == 1) dataTracker.set(NERVE, training ? 0 : skill);
         if (wary() && (age > waryUntil || down() > 0)) dataTracker.set(WARY, false);
