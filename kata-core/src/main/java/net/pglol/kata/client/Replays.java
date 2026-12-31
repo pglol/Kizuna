@@ -118,6 +118,12 @@ public final class Replays {
     }
 
     private static java.io.PrintWriter log;
+    private static boolean filming;
+
+    /** While a shot's being filmed: no names over anybody. */
+    public static boolean filming() {
+        return filming;
+    }
 
     /** Every frame in a replay (orders are read here: paused, there are no ticks). */
     static void frame(MinecraftClient mc) {
@@ -126,6 +132,9 @@ public final class Replays {
     }
 
     private static void shoot(Object handler, java.util.List<String> lines) {
+        var lens = MinecraftClient.getInstance().options.getFov();
+        int was = lens.getValue(), fov = was;
+        String smooth = "NONE";
         try {
             Class<?> tc = Class.forName("com.replaymod.simplepathing.SPTimeline"), rs = Class.forName("com.replaymod.render.RenderSettings");
             Object tl = tc.getConstructor().newInstance();
@@ -137,6 +146,8 @@ public final class Replays {
                 String[] v = l.trim().split(" ");
                 switch (v[0]) {
                     case "out" -> out = new java.io.File(l.trim().substring(4));
+                    case "fov" -> fov = Integer.parseInt(v[1]); // (the lens: 30 is a long one, for faces)
+                    case "smooth" -> smooth = v[1]; // (X2, X4: edges without steps, and slower)
                     case "log" -> log = new java.io.PrintWriter(l.trim().substring(4), java.nio.charset.StandardCharsets.UTF_8);
                     case "size" -> {
                         w = Integer.parseInt(v[1]);
@@ -161,18 +172,22 @@ public final class Replays {
                 else if (t[i] == java.io.File.class) v[i] = out;
                 else if (t[i] == String.class) v[i] = "";
                 else if (t[i].isEnum()) {
-                    String want = t[i].getSimpleName().equals("EncodingPreset") ? "PNG" : t[i].getSimpleName().equals("RenderMethod") ? "DEFAULT" : "NONE";
+                    String want = t[i].getSimpleName().equals("EncodingPreset") ? "PNG" : t[i].getSimpleName().equals("RenderMethod") ? "DEFAULT" : smooth;
                     for (Object e : t[i].getEnumConstants()) if (((Enum<?>) e).name().equals(want)) v[i] = e;
                 }
             }
             Object set = make.newInstance(v), line = tc.getMethod("getTimeline").invoke(tl);
             var vr = Class.forName("com.replaymod.render.rendering.VideoRenderer").getConstructors()[0].newInstance(set, handler, line);
             net.pglol.kata.KataCore.LOG.info("Filming to {}", out);
+            filming = true;
+            lens.setValue(fov);
             Object ok = vr.getClass().getMethod("renderVideo").invoke(vr);
             net.pglol.kata.KataCore.LOG.info("Filmed: {} ({})", out, ok);
         } catch (Throwable t) {
             net.pglol.kata.KataCore.LOG.warn("That shot couldn't be filmed", t);
         } finally {
+            filming = false;
+            if (fov != was) lens.setValue(was);
             if (log != null) log.close();
             log = null;
         }

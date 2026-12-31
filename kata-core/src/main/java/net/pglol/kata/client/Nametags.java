@@ -30,6 +30,7 @@ public final class Nametags {
     private static final int LIGHT = LightmapTextureManager.MAX_LIGHT_COORDINATE;
 
     static void render(MatrixStack ms, VertexConsumerProvider vcp, Camera cam) {
+        if (Replays.filming()) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || mc.player == null || mc.options.hudHidden) return;
         long now = Clock.now();

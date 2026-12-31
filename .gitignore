@@ -12,3 +12,9 @@ party/node_modules/
 party/.wrangler/
 __pycache__/
 kata-core/build/
+
+*.mcpr
+tools/lab/trailer/.open
+*_work/
+tools/lab/trailer/*.mp4
+tools/lab/trailer/*.json
