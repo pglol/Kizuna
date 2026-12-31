@@ -2778,17 +2778,19 @@ public final class Fight {
         Vec3d from = p.getEyePos().add(0, cur.leg() ? -0.75 : -0.25, 0);
         var r = p.getWorld().raycast(new net.minecraft.world.RaycastContext(from, from.add(look.multiply(cur.leg() ? 2.2 : 1.9)),
             net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, p));
-        if (r.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        var solid = net.pglol.kata.Solids.ray(p.getWorld(), from, from.add(look.multiply(cur.leg() ? 2.2 : 1.9)));
+        if (r.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK && solid == null) return false;
+        if (solid != null && r.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && r.getPos().distanceTo(from) < solid.far()) solid = null;
         Physique.landed(p.getId(), right, cur.leg(), cur.heavy(), curPower);
         // It doesn't give: the jar of it comes straight back up the arm into the head (the view snaps back
         // off it and shakes), and the crack of it on the stone, right now.
         float k = cur.heavy() ? 0.7f + 0.6f * curPower : 0.55f;
         float side = right ? 1 : -1;
         ImpactFrames.jolt(-side * 2.2f * k, -3.2f * k, 1.2f * k);
-        if (cur.heavy() && curPower >= 0.4f) ImpactFrames.hit(r.getPos(), 0.55f * curPower, ImpactFrames.ATTACKER);
+        Vec3d at = solid != null ? solid.at() : r.getPos();
+        if (cur.heavy() && curPower >= 0.4f) ImpactFrames.hit(at, 0.55f * curPower, ImpactFrames.ATTACKER);
         var w = p.getWorld();
-        var st = w.getBlockState(r.getBlockPos());
-        Vec3d at = r.getPos();
+        var st = solid != null ? solid.solid().made() : w.getBlockState(r.getBlockPos());
         var group = st.getSoundGroup();
         w.playSound(at.x, at.y, at.z, group.getBreakSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.8f + 0.4f * k, 0.55f + w.random.nextFloat() * 0.1f, false);
         w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.55f, false);
