@@ -32,6 +32,7 @@ public final class KataMod implements ModInitializer {
         Car.register();
         Traffic.register();
         Money.register();
+        Thief.register();
         Rovers.register();
         Muggers.register();
         // No monsters in Kata's world: it isn't that kind of game (and it means you needn't play on

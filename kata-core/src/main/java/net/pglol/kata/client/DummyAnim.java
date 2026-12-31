@@ -541,7 +541,7 @@ public final class DummyAnim {
             o.set(Bone.RIGHT_FOREARM, 8, 0, 0).set(Bone.LEFT_FOREARM, 8, 0, 0);
             o.set(Bone.LEFT_LEG, -4, 0, -3).set(Bone.LEFT_SHIN, 8, 0, 0);
             gait(d, td, o, false);
-            return d.doing() == 0 ? o : Daily.pose(d, td, o);
+            return d.doing() == 0 || running(d, st) && !Daily.off(d) ? o : Daily.pose(d, td, o); // (nobody runs with their hands in their pockets)
         }
         if (!d.guarding() && d.move() < 0) gait(d, td, o, true);
 

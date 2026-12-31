@@ -51,7 +51,7 @@ final class Daily {
             }
             case Dummy.PHONE -> o.set(Bone.RIGHT_ARM, -34, -14, 2).set(Bone.RIGHT_FOREARM, 92 + 2 * MathHelper.sin(t * 5), 0, 0).set(Bone.HEAD, 20, -4, 0).set(Bone.CHEST, 4 + breath, 0, 0);
             // Hands in the pockets, shoulders up, elbows out behind: in no hurry at all.
-            case Dummy.POCKETS -> o.set(Bone.RIGHT_ARM, 15, -52, 1).set(Bone.LEFT_ARM, 15, 52, -1).set(Bone.RIGHT_FOREARM, 58, 0, 0).set(Bone.LEFT_FOREARM, 58, 0, 0)
+            case Dummy.POCKETS -> o.set(Bone.RIGHT_ARM, 25, -46, -3).set(Bone.LEFT_ARM, 25, 46, 3).set(Bone.RIGHT_FOREARM, 47, 0, 0).set(Bone.LEFT_FOREARM, 47, 0, 0)
                 .set(Bone.CHEST, 5 + breath, 2 * MathHelper.sin(t * 2.2f), 0).set(Bone.HEAD, 5, 0, 0);
             case Dummy.TRAIN -> {
                 // Low in a horse stance, a fist out and a fist back, once a second, and a pause at the end of ten.

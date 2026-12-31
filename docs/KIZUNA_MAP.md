@@ -123,5 +123,10 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   `/kata rovers`, and `/kata rovers <name>` sets one on you.
 - **Muggers** (`Muggers`): one to three in some of the 54 alleys, more after dark. Some only look; some rush; some stroll out with
   their hands in their pockets, and it's a fight if you shove them or they shove you. Hurt badly enough, you lose two fifths of your money and
-  they run. `/kata muggers`, and `/kata muggers stroll` or `rush`.
+  they run. `/kata muggers`, and `/kata muggers stroll`, `rush` or `rob`. A small gold
+  arrowhead over whoever robbed you (at the edge of the screen when they're out of view), yours alone to see; 48 blocks off they've
+  got away with it for good.
+- **An ally** (`/kata ally`; `Dummy.keepUp`): sets off a moment after you really do, the way you went, at your own pace, about three
+  steps behind.
+- Runners (`Walks.on`) keep going past where the world stands still round the players: they carry a small chunk ticket with them.
 - **Money** (`Money`): yen, 1,000 to start with, `/cash`. Whoever's beaten drops what they had; walk over it.

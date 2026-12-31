@@ -2,8 +2,10 @@ package net.pglol.katamod;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import net.pglol.kata.Dummy;
@@ -29,6 +31,16 @@ final class Walks {
         ServerTickEvents.START_SERVER_TICK.register(s -> budget = 420);
     }
 
+    private static final ChunkTicketType<ChunkPos> GOING = ChunkTicketType.create("kata_going", java.util.Comparator.comparingLong(ChunkPos::toLong), 40);
+
+    /** Someone on their way keeps going however far off it is: past where the world stands still round the players, it goes on round them. */
+    static void on(Dummy d) {
+        if ((d.age + d.getId()) % 10 != 0 || !(d.getWorld() instanceof ServerWorld w)) return;
+        double edge = (w.getServer().getPlayerManager().getSimulationDistance() - 2) * 16;
+        for (ServerPlayerEntity p : w.getPlayers()) if (Math.max(Math.abs(p.getX() - d.getX()), Math.abs(p.getZ() - d.getZ())) < edge) return;
+        w.getChunkManager().addTicket(GOING, d.getChunkPos(), 3, d.getChunkPos());
+    }
+
     static List<Spot> all(ServerWorld w, String kind) {
         List<Spot> s = CityPlan.spots("town", kind);
         return s.isEmpty() || !s.get(0).world().equals(w.getRegistryKey().getValue().toString()) ? List.of() : s;
@@ -41,7 +53,7 @@ final class Walks {
         Random r = w.random;
         for (Spot s : all(w, "walk")) {
             double d = s.at().distanceTo(from);
-            if (d < near || d > far || Math.abs(s.at().y - from.y) > 9 || !w.shouldTickEntity(s.stand())) continue;
+            if (d < near || d > far || Math.abs(s.at().y - from.y) > 9 || !w.isChunkLoaded(s.stand().getX() >> 4, s.stand().getZ() >> 4)) continue;
             double q = r.nextDouble() * 1.4 + (s.kind().equals("pave") ? 0.45 : 0) + (headed == null || headed.lengthSquared() < 1e-3 ? 0 : s.at().subtract(from).multiply(1, 0, 1).normalize().dotProduct(headed.normalize()));
             if (q > b) {
                 b = q;
@@ -90,6 +102,7 @@ final class Walks {
 
         /** A tick on towards there: 0 on the way, 1 there, -1 there's no getting there. */
         int step(Dummy d, BlockPos to, double speed, boolean run) {
+            on(d);
             if (goal == null || goal.getSquaredDistance(to) > 2.5) { // (someone who's moving isn't chased afresh every step)
                 drop();
                 goal = to;

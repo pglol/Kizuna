@@ -33,7 +33,7 @@ bark
 crate_stack[north]
 tyres[north]
 schoolgrounds_fence[south]
-noren_home_mfa6f7[north]
+noren_home_md1e19[north]
 lantern_white[north]
 schoolgrounds_fence_top[north]
 schoolgrounds_fence_top[west]
@@ -59,9 +59,9 @@ leaf_sakura_out[north]
 street_lamp[south]
 leaf_sakura
 street_lamp[north]
-ridge_end_brown[north]
-ridge_brown[north]
-ridge_end_brown[south]
+ridge_end_hi_brown[north]
+ridge_hi_brown[north]
+ridge_end_hi_brown[south]
 
 0 0 0 46 0
 0 1 0 46 0
@@ -675,9 +675,7 @@ ridge_end_brown[south]
 7 30 25 1 60
 8 6 28 16 52
 8 7 28 1 61
-8 7 29 1 15
-8 7 30 12 62
-8 7 42 1 15
+8 7 29 14 62
 8 7 43 1 63
 8 8 28 16 53
 8 17 38 1 55

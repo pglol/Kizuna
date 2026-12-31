@@ -290,6 +290,7 @@ for k, c, t in (('blue', '3d62ad', 'Blue'), ('grey', '59617a', 'Grey'), ('brown'
     prop('roof_eave_hip_' + k, t + ' Roof, Eave Corner', slope(0, True) + [el(-1.6, -1.2, -1.6, 16, .6, .2, 'c:brown'), el(-1.6, -1.2, .2, .2, .6, 16, 'c:brown'), el(-2, 3, -2, 5, 5, 5, 'c:grey'), el(-4, 5, -4, 0, 7.5, 0, 'c:grey')], box=(0, 0, 0, 16, 5, 16))
     prop('ridge_' + k, t + ' Ridge', [el(0, -1, 2, 16, 3, 14, end, up=top), el(0, 3, 4, 16, 6, 12, 'c:grey', up=top), el(0, 6, 5.5, 16, 9, 10.5, end, up=top)], box=(0, 0, 3, 16, 9, 13))
     prop('ridge_end_' + k, t + ' Ridge End', [el(0, -1, 2, 16, 3, 14, end, up=top), el(0, 3, 4, 16, 6, 12, 'c:grey'), el(0, 6, 5.5, 16, 9, 10.5, end, up=top), el(-2, -2, 1, 0, 9, 15, 'c:dark'), el(-2.6, 0, 4, -2, 7, 12, 'c:grey'), el(-2, 9, 4, 1, 13, 12, 'c:dark'), el(-3, 12, 6.5, 0, 16, 9.5, 'c:grey')], box=(0, 0, 3, 16, 9, 13))
+    for _n, _t in (('ridge_', ' Ridge, High'), ('ridge_end_', ' Ridge End, High')): prop(_n + 'hi_' + k, t + _t, [el(0, 0, 0, 16, 7, 16, 'c:brown')] + [dict(e, a=(e['a'][0], e['a'][1] + 8, e['a'][2]), b=(e['b'][0], e['b'][1] + 8, e['b'][2])) for e in BLOCKS[_n + k]['els']], box=(0, 0, 0, 16, 14, 16)) # (over a low course of tiles)
 # ---- what grows, and what it grows in
 for k, c, t, light in (('leaf_green', '5aa648', 'Leaves', 0), ('leaf_deep', '2f7a52', 'Deep Leaves', 0), ('leaf_sakura', 'f7a3c4', 'Blossom', 0), ('leaf_maple', 'e0592f', 'Maple Leaves', 0), ('leaf_pine', '2c6650', 'Pine Needles', 0)):
     c = rgb(c); im, d = tex(k, bg=dark(c, .2))

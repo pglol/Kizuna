@@ -74,6 +74,7 @@ final class Muggers {
             c.getSource().sendFeedback(() -> Text.literal(all + " in the alleys near anyone."), false);
             return n;
         }).then(CommandManager.literal("stroll").executes(c -> send(c.getSource().getPlayerOrThrow(), STROLL)))
+            .then(CommandManager.literal("rob").executes(c -> send(c.getSource().getPlayerOrThrow(), RUN)))
             .then(CommandManager.literal("rush").executes(c -> send(c.getSource().getPlayerOrThrow(), RUSH))))));
         // Down, and robbed where they lie.
         ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
@@ -85,6 +86,10 @@ final class Muggers {
         Mugger best = null;
         for (Gang g : GANGS.values()) for (Mugger m : g.all) if (best == null || m.d.squaredDistanceTo(p) < best.d.squaredDistanceTo(p)) best = m;
         if (best == null || best.d.squaredDistanceTo(p) > 22 * 22) return 0;
+        if (how == RUN) {
+            best.rob(best.d, p);
+            return 1;
+        }
         for (Mugger m : how == RUSH ? best.gang.all : List.of(best)) m.go(how, p);
         return 1;
     }
@@ -120,6 +125,7 @@ final class Muggers {
             g.all.removeIf(m -> {
                 if (m.d.isDead()) g.backAt = now + 20 * 60 * 6; // (beaten: that alley's quiet for a bit)
                 else if (!m.d.isRemoved() && !m.d.inFight() && !near(w, m.d.getPos(), GONE)) m.d.discard(); // (and with whatever they'd taken)
+                if (m.d.isRemoved() || m.d.isDead()) m.square();
                 return m.d.isRemoved() || m.d.isDead();
             });
             Random r = Random.create(s.stand().asLong() * 31 + shift);
@@ -174,6 +180,8 @@ final class Muggers {
         }
     }
 
+    /** This far from whoever they robbed, nobody's catching them. */
+    private static final double AWAY = 48;
     private static final int LURK = 0, STROLL = 1, RUSH = 2, RUN = 3, BACK = 4;
 
     static final class Mugger implements Dummy.Life, Money.Purse {
@@ -186,7 +194,8 @@ final class Muggers {
         private ServerPlayerEntity on;
         private int since, close, shoved = -1, waits;
         private float whole;
-        private boolean robbed, broke;
+        private boolean robbed, broke, away;
+        private final java.util.Set<java.util.UUID> robbedOf = new java.util.HashSet<>();
         private final Walks.Way way = new Walks.Way();
         private Spot to;
         private ServerPlayerEntity with;
@@ -209,6 +218,13 @@ final class Muggers {
         @Override
         public void emptied() {
             purse = 0;
+            square();
+        }
+
+        /** Nobody's money on him any more. */
+        void square() {
+            for (java.util.UUID u : robbedOf) Thief.tell(d.getServer() == null ? null : d.getServer().getPlayerManager().getPlayer(u), d.getId(), false);
+            robbedOf.clear();
         }
 
         String tell() {
@@ -274,6 +290,20 @@ final class Muggers {
 
         /** Watched over even in the middle of a fight: when there's enough in it, they take it and go. */
         void mind(ServerWorld w) {
+            // Too far off from whoever it was: they've got away with it, for good.
+            if (!robbedOf.isEmpty() && !d.inFight()) {
+                boolean near = false;
+                for (java.util.UUID u : robbedOf) near |= w.getPlayerByUuid(u) instanceof ServerPlayerEntity p && p.squaredDistanceTo(d) < AWAY * AWAY;
+                if (!near) {
+                    for (java.util.UUID u : robbedOf) if (w.getServer().getPlayerManager().getPlayer(u) instanceof ServerPlayerEntity p) p.sendMessage(Text.literal("They got away.").withColor(0x8E887C), true);
+                    square();
+                    away = true;
+                }
+            }
+            if (away && !d.inFight() && !Walks.seen(w, d.getPos(), 20, 64)) {
+                d.discard();
+                return;
+            }
             if (d.foe() instanceof ServerPlayerEntity p && !robbed && p.squaredDistanceTo(d) < 2.4 * 2.4 && d.down() <= 0 && whole - p.getHealth() > p.getMaxHealth() * 0.4f && Money.of(p) > 0 && d.getRandom().nextInt(3) == 0) rob(d, p);
             else if (d.inFight() && !broke && d.getHealth() < d.getMaxHealth() * 0.22f) { // had enough
                 broke = true;
@@ -289,7 +319,11 @@ final class Muggers {
             robbed = true;
             int got = Money.take(p, (int) MathHelper.clamp(Money.of(p) * 2 / 5, 60, 1500));
             purse += got;
-            if (got > 0) say(p, d, "Pleasure.");
+            if (got > 0) {
+                say(p, d, "Pleasure.");
+                robbedOf.add(p.getUuid());
+                Thief.tell(p, d.getId(), true);
+            }
             for (Mugger m : gang.all) {
                 m.d.calm();
                 m.go(RUN, p);
@@ -326,7 +360,7 @@ final class Muggers {
                     ServerWorld w = (ServerWorld) d.getWorld();
                     if (to == null) to = Walks.on(w, d.getPos(), on == null ? null : d.getPos().subtract(on.getPos()).multiply(1, 0, 1), 20, 48);
                     if (to == null || way.step(d, to.stand(), 0.31, true) != 0) to = null;
-                    if (d.age - since > 20 * 40) go(BACK, null); // got away with it
+                    if (!away && d.age - since > 20 * (robbedOf.isEmpty() ? 40 : 100)) go(BACK, null); // got away with it
                 }
                 case BACK -> {
                     d.busyWith(Dummy.POCKETS);

@@ -43,6 +43,7 @@ public final class KataModClient implements ClientModInitializer {
         RampView.init();
         Aura.init();
         CarView.init();
+        ThiefMark.init();
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> Aura.hud(c));
         // The shop seal in the meditation menu (this server's; Kata Core alone has none).
         MeditationScreen.addTab(new ShopTab());

@@ -339,14 +339,14 @@ final class Rovers {
             speed = 0.27 + r.nextFloat() * 0.09;
             if (roof >= 0) {
                 List<Run> on = new ArrayList<>();
-                if (more-- > 0) for (Run x : runs()) if (!x.up && x.from == roof && w.shouldTickEntity(x.b)) on.add(x);
+                if (more-- > 0) for (Run x : runs()) if (!x.up && x.from == roof && w.isChunkLoaded(x.b.getX() >> 4, x.b.getZ() >> 4)) on.add(x);
                 if (on.isEmpty()) down(w);
                 else begin(on.get(r.nextInt(on.size())));
                 return;
             }
             if (r.nextInt(5) < 2) {
                 List<Run> up = new ArrayList<>();
-                for (Run x : runs()) if (x.up && x.a.getSquaredDistance(d.getPos()) < 36 * 36 && w.shouldTickEntity(x.b)) up.add(x);
+                for (Run x : runs()) if (x.up && x.a.getSquaredDistance(d.getPos()) < 36 * 36 && w.isChunkLoaded(x.b.getX() >> 4, x.b.getZ() >> 4)) up.add(x);
                 if (!up.isEmpty()) {
                     more = 2 + r.nextInt(7);
                     begin(up.get(r.nextInt(up.size())));
@@ -378,6 +378,7 @@ final class Rovers {
         }
 
         private void over(Random r) {
+            Walks.on(d);
             if (part == 0) {
                 int how = way.step(d, run.a, speed, true);
                 if (how == 0) return;

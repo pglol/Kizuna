@@ -62,6 +62,9 @@ ridge_blue[north]
 ridge_end_blue[south]
 roof_lo_blue[north]
 roof_lo_blue[south]
+ridge_end_hi_blue[north]
+ridge_hi_blue[north]
+ridge_end_hi_blue[south]
 
 0 -7 -3 9 0
 0 -7 6 4 1
@@ -572,11 +575,7 @@ roof_lo_blue[south]
 8 7 -2 20 48
 8 8 -2 20 63
 9 4 -2 20 62
-9 5 -2 1 59
-9 5 -1 1 60
-9 5 0 1 27
-9 5 1 14 60
-9 5 15 1 27
-9 5 16 1 60
-9 5 17 1 61
+9 5 -2 1 64
+9 5 -1 18 65
+9 5 17 1 66
 9 6 -2 20 63

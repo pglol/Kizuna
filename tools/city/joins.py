@@ -134,7 +134,7 @@ def mend(p, ground=lambda c: False, passes=4):
         if not done: break
     # a rail runs right up to the post or the wall at its end
     for c, (n, f, h) in list(at.items()):
-        if not re.match(r'(.*_)?(rail|guard|handrail|railing)(_|$)', plain(n)) or n not in kit.BLOCKS or f not in plan.STEP or kit.BLOCKS[n]['kind'] != 'prop': continue
+        if not re.match(r'(.*_)?(rail|guard|handrail|railing)(_|$)', plain(n)) or n not in kit.BLOCKS or f not in plan.STEP or kit.BLOCKS[n]['kind'] != 'prop' or 'stair_rail' in n: continue # (one that climbs with the stairs has no end to run on)
         t = 0 if f in ('north', 'south') else 2
         for sign in (1, -1):
             q = tuple(c[k] + (sign if k == t else 0) for k in range(3)); r = at.get(q)

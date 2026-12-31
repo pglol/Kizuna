@@ -174,7 +174,7 @@ class Plan:
             self.set(x, y + half // 2, mid, ('ridge_end_' if x in (x0 - side, x1 + side) else 'ridge_') + k, 'south' if x == x1 + side else 'north')
         if wall:
             for i in range(over, half + 1):
-                for yy in range(y, y + i // 2 + (1 if half % 2 and i == half else 0)):
+                for yy in range(y, y + i // 2):
                     for z in {mid - half + i, mid + half - i}: self.set(x0, yy, z, wall, 'west'); self.set(x1, yy, z, wall, 'east')
     def skirt(self, x0, x1, z0, z1, y, k, wide=2, up=0):
         """A roof run round the outside of walls x0..x1, z0..z1, its corners hipped."""
@@ -288,9 +288,16 @@ class Plan:
             if y - end < 4 or any((x + i, k, z + j) in at for k in range(end - 1, y - 1) for i in (-1, 0, 1) for j in (-1, 0, 1)): continue
             [self.set(x, k, z, 'line_vine', 'y') for k in range(end, y)]; got.append((x, y, z))
         print(self.name + ':', len(got), 'vines to swing on'); return got
+    def crest(self):
+        """A ridge sits on the tiles that run up to it: half a block higher where the last course is a low one."""
+        for (x, y, z), (n, f, h) in list(self.at.items()):
+            if not n.startswith('ridge_') or '_hi_' in n: continue
+            for s in (1, -1):
+                q = self.at.get((x, y, z + s) if f in ('north', 'south') else (x + s, y, z))
+                if q and q[0].startswith(('roof_lo_', 'roof_eave_')): self.at[x, y, z] = (n.replace('ridge_end_', 'ridge_end_hi_') if 'end' in n else n.replace('ridge_', 'ridge_hi_'), f, h); break
     def save(self):
         """Names, then runs along x: `y z x n i` for n of name i from x."""
-        self.seal(); names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
+        self.crest(); self.seal(); names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
         for (y, z, x), c in sorted(((y, z, x), key(c)) for (x, y, z), c in self.at.items()):
             if c not in names: names.append(c)
             i = names.index(c)

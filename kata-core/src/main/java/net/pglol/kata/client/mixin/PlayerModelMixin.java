@@ -55,6 +55,12 @@ public abstract class PlayerModelMixin {
             m.rightArm.pitch -= -c * limbDistance;
             m.leftArm.pitch -= c * limbDistance;
         }
+        else if (!p.gait && entity instanceof net.pglol.kata.Dummy d && d.doing() != 0) {
+            // Hands busy (in the pockets, at a counter, one on a phone): those don't swing as they walk.
+            float c = net.minecraft.util.math.MathHelper.cos(limbAngle * 0.6662f);
+            m.rightArm.pitch -= -c * limbDistance;
+            if (d.doing() != net.pglol.kata.Dummy.PHONE) m.leftArm.pitch -= c * limbDistance;
+        }
         // Minecraft's own walk swing (and its sneak tilt) is taken out wherever Kata poses the limbs: walking,
         // and anything else that poses them itself (a chain, a rope, a grapple, a bow). Only riding, gliding,
         // swimming and flying keep Minecraft's.

@@ -30,7 +30,7 @@ def gable_z(p, x0, x1, z0, z1, y, k, over=1, wall=None, side=1):
         for i in range(half): n = 'roof_eave_' if i == 0 else 'roof_lo_' if i % 2 == 0 else 'roof_hi_'; p.set(mid - half + i, y + i // 2, z, n + k, 'west'); p.set(mid + half - i, y + i // 2, z, n + k, 'east')
         p.set(mid, y + half // 2, z, ('ridge_end_' if z in (z0 - side, z1 + side) else 'ridge_') + k, 'west' if z == z1 + side else 'east')
     for i in range(over, half + 1):
-        for yy in range(y, y + i // 2 + (1 if half % 2 and i == half else 0)):
+        for yy in range(y, y + i // 2):
             for x in {mid - half + i, mid + half - i}: p.set(x, yy, z0, wall); p.set(x, yy, z1, wall, 'south')
 
 # ---- the houses, each a plan of its own, its front wall at z 0

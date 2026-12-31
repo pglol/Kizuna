@@ -357,6 +357,21 @@
 ]
 ]
 ],
+"building_lattice_m19d43": [
+"building_lattice",
+[
+[
+"add",
+12.75,
+15.0,
+7.25,
+13.75,
+16.5,
+8.75,
+5
+]
+]
+],
 "building_mesh_m3720b": [
 "building_mesh",
 [
@@ -432,33 +447,9 @@
 ]
 ]
 ],
-"building_sign_first_m115b1": [
+"building_sign_first_mf2c6f": [
 "building_sign_first",
 [
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
 [
 "move",
 0.0,

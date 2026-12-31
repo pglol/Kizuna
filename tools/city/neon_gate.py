@@ -69,7 +69,7 @@ def gate(p):
         p.set(x, 1, -2, 'neon_gate_foot'); y = 2
         while (x, y, -2) not in p.at: p.set(x, y, -2, 'neon_gate_post'); y += 1
     p.set(43, Y + 3, -2, 'neon_name_1'); p.set(46, Y + 3, -2, 'neon_name_0')
-def kit_cells(): return sorted({tuple(map(int, n.split('_')[2:])) for n in kit.BLOCKS if n.startswith('neon_gate_') and n[10].isdigit()})
+def kit_cells(): return sorted({tuple(map(int, n.split('_')[2:])) for n in kit.BLOCKS if n.startswith('neon_gate_') and n[10].isdigit() and '_m' not in n})
 
 # ---- the west side
 def kaguya():

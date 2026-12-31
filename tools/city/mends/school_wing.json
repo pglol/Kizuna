@@ -1,19 +1,4 @@
 {
-"bar_steel_mede2a": [
-"bar_steel",
-[
-[
-"add",
-7.25,
-7.25,
--0.5,
-8.75,
-8.75,
-7.5,
-0
-]
-]
-],
 "line_chain_m0b1ee": [
 "line_chain",
 [
@@ -69,33 +54,9 @@
 ]
 ]
 ],
-"schoolwing_cabinet_top_m93f0d": [
+"schoolwing_cabinet_top_m87391": [
 "schoolwing_cabinet_top",
 [
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
 [
 "move",
 0.0,
@@ -170,7 +131,7 @@
 ]
 ]
 ],
-"schoolwing_linen_mad547": [
+"schoolwing_linen_mb99be": [
 "schoolwing_linen",
 [
 [
@@ -196,60 +157,12 @@
 0.0,
 0.0,
 0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
 ]
 ]
 ],
-"schoolwing_lockers_top_m125f6": [
+"schoolwing_lockers_top_meeabb": [
 "schoolwing_lockers_top",
 [
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
-[
-"move",
-0.0,
-0.0,
-0.0
-],
 [
 "move",
 0.0,
