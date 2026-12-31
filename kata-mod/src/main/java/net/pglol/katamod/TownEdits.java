@@ -150,11 +150,11 @@ public final class TownEdits {
                 }
             }
             Path own = dir == null ? null : dir.resolve("town_edits.txt");
-            if (was < 8) {
+            if (was < 10) {
                 // Every street and building has moved since. Kept in a file of their own (never thrown away), just not laid over the new ones.
                 if (own != null && Files.exists(own)) {
-                    Path old = dir.resolve("town_edits_before_8.txt");
-                    for (int n = 2; Files.exists(old); n++) old = dir.resolve("town_edits_before_8_" + n + ".txt");
+                    Path old = dir.resolve("town_edits_before_10.txt");
+                    for (int n = 2; Files.exists(old); n++) old = dir.resolve("town_edits_before_10_" + n + ".txt");
                     Files.move(own, old);
                     KataCore.LOG.info("The town's laid out anew: what was built by hand in the old one is kept in {}", old);
                 }
@@ -170,7 +170,7 @@ public final class TownEdits {
         if (n > 0) KataCore.LOG.info("Laid {} hand-built blocks back over the town", n);
     }
 
-    /** The version this town was last built as. What was changed by hand before 8 (the wide streets) isn't laid back: nothing's where it was. */
+    /** The version this town was last built as. What was changed by hand before 10 (the city drawn by hand) isn't laid back: nothing's where it was. */
     static int was = 99;
 
     private static int apply(ServerWorld w, String text) {

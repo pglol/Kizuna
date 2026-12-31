@@ -56,43 +56,40 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 
 /**
- * Kizuna town: the server's play world, a flat dimension (kata_core:town) the mod builds itself the
- * first time the server starts (and again whenever {@link #VERSION} goes up). A grid of 4 x 4 city
- * blocks, 99 blocks a side, between 25-wide streets (thirteen of road, a pavement of six each side):
- * downtown towers for rooftop runs and fights along the north, industry down the east, the school in
- * the middle (where everyone spawns), the tournament hall and the shopping street south of it, and
- * neighbourhoods with a dojo in each.
+ * Kizuna: the server's play world, a flat dimension (kata_core:town) the mod lays out itself the first time the
+ * server starts, and again whenever {@link #VERSION} goes up. What stands in it is drawn in tools/city and laid piece by
+ * piece from city/town.map (see CityPlan); this is what clears the ground for it, keeps the server on its feet meanwhile, and
+ * takes people there.
  *
- * The building runs a little every tick (a time budget), so the server stays responsive while it
- * goes; players who join meanwhile are told, and taken to the school when it's done.
+ * It runs a little every tick, so the server stays responsive while it goes; players who join meanwhile are told, and
+ * taken to the school when it's done.
  */
 public final class Town {
     private Town() {}
 
     public static final RegistryKey<World> WORLD = RegistryKey.of(RegistryKeys.WORLD, Identifier.of(KataCore.ID, "town"));
-    /** The first air above the ground: the flat ground's grass is at G - 1. */
+    /** The first air above the flat ground (its grass is at G - 1), and level with every street that doesn't climb. */
     static final int G = 64;
-    /** Block pitch, street width, the west/north edge, a city block's size. */
-    static final int P = 124, R = 25, MIN = -260, LOT = P - R, MAX = MIN + 4 * P + R - 1;
-    /** A lot that keeps its own size inside a block, and how far it's set back from the pavement (see ox, oz). */
-    static final int IN = 87, YARD = (LOT - IN) / 2;
-    /** The tree belt round the outside. */
-    static final int BELT = 24;
-    /** Bump to rebuild the town on every server that has an older one. */
-    private static final int VERSION = 9;
+    /** Where the city plan's own 0 0 0 stands. */
+    static final BlockPos AT = new BlockPos(-200, G - 1, -250);
+    /** How far from the middle anything the mod ever built here reaches: all of it is cleared for a new town. */
+    private static final int FAR = 448;
+    /** Bump to rebuild the town on every server that has an older one. (10: the city drawn by hand.) */
+    private static final int VERSION = 10;
+    /** On whoever's been in this one. */
+    private static final String SEEN = "kata_town_" + VERSION;
 
-    static int lx(int i) { return MIN + R + i * P; }
-    static int lz(int j) { return MIN + R + j * P; }
-    /** Where a set-back lot starts inside its block. */
-    static int ox(int i) { return lx(i) + YARD; }
-    static int oz(int j) { return lz(j) + YARD; }
+    /** A place in the city, by the plan's own blocks. */
+    static BlockPos in(int x, int y, int z) {
+        return AT.add(x, y, z);
+    }
 
     private static MinecraftServer server;
     static ServerWorld w;
     private static boolean ready, building;
     private static Path file;
-    /** Where everyone arrives: the school courtyard, looking at the school. */
-    static BlockPos spawn = new BlockPos(ox(1) + 50, G, oz(1) + 45);
+    /** Where everyone arrives: the school yard, looking at the school. */
+    static final BlockPos spawn = in(150, 5, 285);
     private static int jobsTotal, jobsDone;
     private static long lastNote;
 
@@ -155,7 +152,6 @@ public final class Town {
         }
         file = s.getSavePath(WorldSavePath.ROOT).resolve("kata_core").resolve("town.txt");
         TownEdits.open(s);
-        TownStory.open(s);
         TownFocus.open(s);
         int v = 0;
         try {
@@ -167,17 +163,42 @@ public final class Town {
         if (v == VERSION && intact()) {
             ready = true;
             KataCore.LOG.info("Town ready");
-        } else start(v > 0 || !intactGround());
+        } else {
+            boolean old = v > 0 || !intactGround();
+            if (old && v < VERSION && !putBy(v)) return; // (not cleared without a copy of it: it's tried again next time)
+            start(old);
+        }
     }
 
-    /** The marker stone under the spawn is there (the town really is in this world). */
+    /** It really is in this world: down on the list, and something other than the bare ground under the spawn. */
     private static boolean intact() {
-        return w.getBlockState(spawn.down()).isOf(Blocks.CHISELED_STONE_BRICKS);
+        CityPlan.Placed p = CityPlan.PLACED.get("town_ground");
+        return p != null && p.world().equals(WORLD.getValue().toString()) && p.x() == AT.getX() && p.y() == AT.getY() && p.z() == AT.getZ() && !w.getBlockState(spawn.down()).isAir();
     }
 
-    /** Nothing has ever been built here: plain grass at the spawn and at a downtown corner. */
+    /** Nothing has ever been built here: plain grass where the first town had its own spawn. */
     private static boolean intactGround() {
-        return w.getBlockState(spawn.down()).isOf(Blocks.GRASS_BLOCK) && w.getBlockState(new BlockPos(lx(0) + 10, G, lz(0) + 10)).isAir();
+        return w.getBlockState(new BlockPos(-55, G - 1, -60)).isOf(Blocks.GRASS_BLOCK);
+    }
+
+    /** The world as it was, put by before it's cleared: the region files the old town's in, whole. */
+    private static boolean putBy(int was) {
+        Path from = server.getSavePath(WorldSavePath.ROOT).resolve("dimensions").resolve("kata_core").resolve("town"), to = file.resolveSibling("town_before_" + VERSION);
+        if (!Files.isDirectory(from) || Files.exists(to)) return true;
+        Path half = to.resolveSibling(to.getFileName() + ".part");
+        try (var all = Files.walk(from)) {
+            for (Path p : (Iterable<Path>) all::iterator) {
+                Path q = half.resolve(from.relativize(p).toString());
+                if (Files.isDirectory(p)) Files.createDirectories(q);
+                else if (!p.toString().endsWith(".mca") || p.getFileName().toString().matches("r\\.(-1|0)\\.(-1|0)\\.mca")) Files.copy(p, q, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            Files.move(half, to);
+            KataCore.LOG.info("The old town (version {}) is kept in {}", was, to);
+            return true;
+        } catch (Exception e) {
+            KataCore.LOG.error("The old town could not be put by in " + to + ", so it has been left as it is", e);
+            return false;
+        }
     }
 
     private static void start(boolean clear) {
@@ -189,9 +210,28 @@ public final class Town {
         head = joinHead = 0;
         ready = false;
         // Whatever's been built by hand is saved first and laid back on top at the end.
-        if (clear && TownEdits.count() > 0) TownEdits.export(w);
+        // (Not from an older town with no end of it: looking at every one takes minutes, and that town's put by whole.)
+        if (clear && TownEdits.count() > 0 && (TownEdits.was >= VERSION || TownEdits.count() < 60_000)) TownEdits.export(w);
         hold();
-        TownWorks.plan(clear);
+        if (clear) for (int cx = Math.floorDiv(-FAR, 16); cx <= Math.floorDiv(FAR, 16); cx++) for (int cz = Math.floorDiv(-FAR, 16); cz <= Math.floorDiv(FAR, 16); cz++) {
+            int a = cx, b = cz;
+            JOBS.add(() -> clearChunk(a, b));
+        }
+        // The sea goes on, past the end of the plan.
+        BlockState water = Blocks.WATER.getDefaultState(), sand = Blocks.SAND.getDefaultState(), air = Blocks.AIR.getDefaultState();
+        for (int x = AT.getX() + 466; x <= FAR; x += 8) {
+            int from = x;
+            JOBS.add(() -> {
+                for (int i = from; i < Math.min(FAR + 1, from + 8); i++) for (int z = AT.getZ() - 25; z < AT.getZ() + 226; z++) {
+                    set(i, G - 5, z, sand);
+                    set(i, G - 4, z, water);
+                    set(i, G - 3, z, water);
+                    set(i, G - 2, z, air);
+                    set(i, G - 1, z, air);
+                }
+            });
+        }
+        JOBS.add(() -> CityPlan.lay(server.getCommandSource().withWorld(w).withSilent(), AT));
         MinecraftServer srv = server;
         ServerWorld tw = w;
         JOBS.add(() -> TownEdits.applyAll(srv, tw));
@@ -207,7 +247,8 @@ public final class Town {
     }
 
     private static int percent() {
-        return jobsTotal == 0 ? 0 : jobsDone * 100 / jobsTotal;
+        // (the clearing's the quick half of it)
+        return jobsTotal == 0 ? 0 : CityPlan.laying() ? 50 + CityPlan.percent() / 2 : jobsDone * 50 / jobsTotal;
     }
 
     private static void finish() {
@@ -223,32 +264,28 @@ public final class Town {
         KataCore.LOG.info("Town built");
         for (ServerPlayerEntity p : new ArrayList<>(server.getPlayerManager().getPlayerList())) {
             p.sendMessage(Text.literal("The town is ready.").formatted(Formatting.GOLD), true);
-            if (p.getWorld().getRegistryKey() != WORLD) bring(p);
+            if (!Tutorial.in(p)) bring(p); // (whoever was stood in the old one, too: nothing's where it was)
         }
     }
 
     private static void arrive(ServerPlayerEntity p) {
         if (Tutorial.in(p)) return; // training: left where they are
         if (ready) {
-            if (p.getWorld().getRegistryKey() != WORLD) bring(p);
+            // (Last seen in the town before this one: there's something else there now.)
+            if (p.getWorld().getRegistryKey() != WORLD || !p.getCommandTags().contains(SEEN)) bring(p);
             else adventure(p);
         } else if (building) {
             p.sendMessage(Text.literal("The town is being built (" + percent() + "%). You'll be taken there when it's done.").formatted(Formatting.GRAY), false);
         }
     }
 
-    /** Into town: home and the run to school the first time, else the school courtyard. */
+    /** Into town: to the school yard, and that's where they come back to. */
     static void bring(ServerPlayerEntity p) {
-        if (TownStory.fresh(p)) TownStory.start(p);
-        else toSchool(p);
-    }
-
-    /** To the school courtyard, and that's where they come back to. */
-    static void toSchool(ServerPlayerEntity p) {
         ServerWorld tw = server.getWorld(WORLD);
         if (tw == null) return;
-        p.teleport(tw, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 180f, 0f);
-        p.setSpawnPoint(WORLD, spawn, 180f, true, false);
+        p.addCommandTag(SEEN);
+        p.teleport(tw, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0f, 0f);
+        p.setSpawnPoint(WORLD, spawn, 0f, true, false);
         adventure(p);
     }
 
@@ -294,7 +331,7 @@ public final class Town {
 
     private static void hold() {
         letGo();
-        int c0 = Math.floorDiv(TownWorks.FAR0, 16) - 1, c1 = Math.floorDiv(TownWorks.FAR1, 16) + 1;
+        int c0 = Math.floorDiv(-FAR, 16) - 1, c1 = Math.floorDiv(FAR, 16) + 1;
         for (int cx = c0; cx <= c1; cx++) for (int cz = c0; cz <= c1; cz++) ASK.add(new ChunkPos(cx, cz));
         cameAt = System.nanoTime();
     }
@@ -343,6 +380,10 @@ public final class Town {
             note(s, HELD.size() - COMING.size(), ASK.size() + HELD.size());
             return;
         }
+        if (CityPlan.laying()) { // (it lays itself, a piece every few ticks)
+            note(s, 0, 0);
+            return;
+        }
         // A server that's already behind gets the smaller share taken out of it.
         long end = begin + (took > 75_000_000L ? 6_000_000L : s.getCurrentPlayerCount() == 0 ? 40_000_000L : 18_000_000L);
         BlockPos.Mutable m = new BlockPos.Mutable();
@@ -386,6 +427,7 @@ public final class Town {
                 KataCore.LOG.error("A town building step failed", e);
             }
             jobsDone++;
+            if (CityPlan.laying()) return;
         }
         note(s, 0, 0);
     }
@@ -438,136 +480,4 @@ public final class Town {
     static void after(Runnable r) {
         AFTER.add(r);
     }
-
-    static void box(int x0, int y0, int z0, int x1, int y1, int z1, BlockState s) {
-        for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++)
-            for (int y = Math.min(y0, y1); y <= Math.max(y0, y1); y++)
-                for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) set(x, y, z, s);
-    }
-
-    /** The four side walls of a box (no floor or ceiling). */
-    static void walls(int x0, int y0, int z0, int x1, int y1, int z1, BlockState s) {
-        box(x0, y0, z0, x1, y1, z0, s);
-        box(x0, y0, z1, x1, y1, z1, s);
-        box(x0, y0, z0, x0, y1, z1, s);
-        box(x1, y0, z0, x1, y1, z1, s);
-    }
-
-    static BlockState s(Block b) { return b.getDefaultState(); }
-
-    static final BlockState AIR = Blocks.AIR.getDefaultState();
-
-    static BlockState stair(Block b, Direction facing, boolean top) {
-        return b.getDefaultState().with(StairsBlock.FACING, facing).with(StairsBlock.HALF, top ? BlockHalf.TOP : BlockHalf.BOTTOM);
-    }
-
-    static BlockState slab(Block b, boolean top) {
-        return b.getDefaultState().with(SlabBlock.TYPE, top ? SlabType.TOP : SlabType.BOTTOM);
-    }
-
-    static BlockState axis(Block b, Direction.Axis a) {
-        return b.getDefaultState().with(PillarBlock.AXIS, a);
-    }
-
-    static BlockState leaves(Block b) {
-        return b.getDefaultState().with(LeavesBlock.PERSISTENT, true);
-    }
-
-    /** Ladders, wall signs and the like: facing away from the block they hang on. */
-    static BlockState facing(Block b, Direction f) {
-        return b.getDefaultState().with(Properties.HORIZONTAL_FACING, f);
-    }
-
-    static BlockState lantern(boolean hanging) {
-        return Blocks.LANTERN.getDefaultState().with(LanternBlock.HANGING, hanging);
-    }
-
-    static BlockState grate() {
-        return Blocks.IRON_TRAPDOOR.getDefaultState().with(TrapdoorBlock.HALF, BlockHalf.TOP);
-    }
-
-    static void door(int x, int y, int z, Block b, Direction f) {
-        set(x, y, z, b.getDefaultState().with(DoorBlock.FACING, f).with(DoorBlock.HALF, DoubleBlockHalf.LOWER));
-        set(x, y + 1, z, b.getDefaultState().with(DoorBlock.FACING, f).with(DoorBlock.HALF, DoubleBlockHalf.UPPER));
-    }
-
-    /** A wall sign hanging on the block behind it (facing f), with up to four lines, glowing so it reads at night. */
-    static void sign(int x, int y, int z, Block wallSign, Direction f, String... lines) {
-        set(x, y, z, facing(wallSign, f));
-        BlockPos at = new BlockPos(x, y, z);
-        AFTER.add(() -> {
-            if (w.getBlockEntity(at) instanceof SignBlockEntity be) {
-                SignText t = new SignText().withGlowing(true).withColor(DyeColor.WHITE);
-                for (int i = 0; i < Math.min(4, lines.length); i++) t = t.withMessage(i, Text.literal(lines[i]));
-                be.setText(t, true);
-                be.setWaxed(true);
-                be.markDirty();
-                w.updateListeners(at, be.getCachedState(), be.getCachedState(), Block.NOTIFY_LISTENERS);
-            }
-        });
-    }
-
-    /** A standing sign turned to face (16ths of a turn, 0 = south), with up to four lines. */
-    static void post(int x, int y, int z, int rotation, String... lines) {
-        set(x, y, z, Blocks.SPRUCE_SIGN.getDefaultState().with(Properties.ROTATION, rotation));
-        BlockPos at = new BlockPos(x, y, z);
-        AFTER.add(() -> {
-            if (w.getBlockEntity(at) instanceof SignBlockEntity be) {
-                SignText t = new SignText().withGlowing(true).withColor(DyeColor.WHITE);
-                for (int i = 0; i < Math.min(4, lines.length); i++) t = t.withMessage(i, Text.literal(lines[i]));
-                be.setText(t, true);
-                be.setWaxed(true);
-                be.markDirty();
-                w.updateListeners(at, be.getCachedState(), be.getCachedState(), Block.NOTIFY_LISTENERS);
-            }
-        });
-    }
-
-    // ------------------------------------------------------------------ a local frame
-
-    /*
-     * For buildings that can face any street: u runs along the front (left to right, seen from the
-     * street), v runs back from it (v = 0 is the front edge), y is as is. Set with frame() at the start
-     * of a job, from the plot's world rectangle and the way it faces.
-     */
-    static int ox, oz, ux, uz, vx, vz;
-    static Direction front, right;
-
-    static void frame(Direction f, int x0, int z0, int x1, int z1) {
-        front = f;
-        right = f.rotateYClockwise();
-        ux = right.getOffsetX();
-        uz = right.getOffsetZ();
-        vx = -f.getOffsetX();
-        vz = -f.getOffsetZ();
-        int ax = Math.min(x0, x1), bx = Math.max(x0, x1), az = Math.min(z0, z1), bz = Math.max(z0, z1);
-        switch (f) {
-            case NORTH -> { ox = ax; oz = az; }
-            case SOUTH -> { ox = bx; oz = bz; }
-            case EAST -> { ox = bx; oz = az; }
-            default -> { ox = ax; oz = bz; }
-        }
-    }
-
-    static int fx(int u, int v) { return ox + u * ux + v * vx; }
-    static int fz(int u, int v) { return oz + u * uz + v * vz; }
-
-    static void ls(int u, int y, int v, BlockState s) { set(fx(u, v), y, fz(u, v), s); }
-
-    static void lbox(int u0, int y0, int v0, int u1, int y1, int v1, BlockState s) {
-        for (int u = Math.min(u0, u1); u <= Math.max(u0, u1); u++)
-            for (int v = Math.min(v0, v1); v <= Math.max(v0, v1); v++)
-                for (int y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) ls(u, y, v, s);
-    }
-
-    static void lwalls(int u0, int y0, int v0, int u1, int y1, int v1, BlockState s) {
-        lbox(u0, y0, v0, u1, y1, v0, s);
-        lbox(u0, y0, v1, u1, y1, v1, s);
-        lbox(u0, y0, v0, u0, y1, v1, s);
-        lbox(u1, y0, v0, u1, y1, v1, s);
-    }
-
-    /** Directions in the frame. */
-    static Direction back() { return front.getOpposite(); }
-    static Direction left() { return right.getOpposite(); }
 }

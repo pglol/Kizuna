@@ -162,7 +162,7 @@ public final class Shop {
 
     /** A player's Kata profile: credits, crate keys, the season pass, the cosmetics they own, crate pity. */
     static final class Profile {
-        long credits;
+        long credits, cash = 1000;
         int keys, xp, pity, honor;
         boolean premium;
         long freeClaimed, premClaimed;
@@ -477,7 +477,7 @@ public final class Shop {
         for (Profile f : PROFILES.values()) if (f.owned == null) f.owned = new ArrayList<>();
     }
 
-    private static void save() {
+    static void save() {
         if (file == null) return;
         try {
             Map<String, Profile> m = new HashMap<>();

@@ -1,6 +1,6 @@
 # Kizuna: the map, measured
 
-What's where in the town, how wide it is and how you get up it. The builder (`Town`, `TownWorks`, `TownCity`, `TownWays`) follows this; change one, change the other. `python tools/lab/survey.py <town world>` reads a built town and measures it again.
+What's where in the town, how wide it is and how you get up it. The town is the one `tools/city` designs, and `Town` lays it by itself (plan 0 0 0 is at -200 63 -250 in the town world). The first town, which the tables down to "Roof to roof" were measured in, has been replaced; a world that had it keeps its files in `kata_core/town_before_10`. `python tools/lab/survey.py <town world>` reads a built town and measures it again.
 
 ## The measures
 
@@ -19,7 +19,6 @@ What's where in the town, how wide it is and how you get up it. The builder (`To
 | A ground to fight on | 15 across, at the least | The Budokan's mat is 18 |
 | A footbridge | Deck 5 up, 3 wide | A truck goes under; two pass on it |
 
-The old centre is drawn on a plan with lanes of 4 and 5 (offsets 0 to 86) and spread out as it's built: `TownCity.x()` and `z()` say where a place on the plan really is.
 
 ## Room, block by block
 
@@ -110,3 +109,19 @@ standing are real ones as well: `PARKED` in `town.py`.
 `tools/city/heat.py` weighs every place by what's done there (dojo, fight, parkour, shop, school, home, sight). Every point of
 the streets is within 70 blocks of something to do, 39 on average. There are five dojos: the lake's, Kurogane, Shirasagi,
 Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-east middle street and the sea side.
+
+## Who's about
+
+`python tools/city/people.py` (after `town.py`) walks the finished town and writes down where people can go: `town_ground.spots`
+(pavements, seats, beds, counters, alleys, crews' corners), `town_ground.runs` (ways up from the street and over the roofs) and
+`kata_people_more.txt` (314 people with homes and work).
+
+- **Residents** keep their hours: home, school, work, shops, the park. `/kata who`.
+- **Passers-by**: up to 34 about each player, 90 in all, fewer late at night; about one in ten is a pair from a crew.
+- **People who play like players** (`Rovers`): two dozen by name, five about each player. They run the streets and the roofs, and
+  now and then one picks a fight with a player. Fights between people in town are rare: one at a time, nine to eighteen minutes apart.
+  `/kata rovers`, and `/kata rovers <name>` sets one on you.
+- **Muggers** (`Muggers`): one to three in some of the 54 alleys, more after dark. Some only look; some rush; some stroll out with
+  their hands in their pockets, and it's a fight if you shove them or they shove you. Hurt badly enough, you lose two fifths of your money and
+  they run. `/kata muggers`, and `/kata muggers stroll` or `rush`.
+- **Money** (`Money`): yen, 1,000 to start with, `/cash`. Whoever's beaten drops what they had; walk over it.

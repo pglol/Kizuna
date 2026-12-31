@@ -50,6 +50,9 @@ final class Daily {
                 o.set(Bone.LEFT_ARM, -22, 14, -4).set(Bone.LEFT_FOREARM, 84, 0, 0).set(Bone.CHEST, 3 + 4 * reach + breath, -6 * reach, 0).set(Bone.HEAD, 9 * reach, 0, 0);
             }
             case Dummy.PHONE -> o.set(Bone.RIGHT_ARM, -34, -14, 2).set(Bone.RIGHT_FOREARM, 92 + 2 * MathHelper.sin(t * 5), 0, 0).set(Bone.HEAD, 20, -4, 0).set(Bone.CHEST, 4 + breath, 0, 0);
+            // Hands in the pockets, shoulders up, elbows out behind: in no hurry at all.
+            case Dummy.POCKETS -> o.set(Bone.RIGHT_ARM, 15, -52, 1).set(Bone.LEFT_ARM, 15, 52, -1).set(Bone.RIGHT_FOREARM, 58, 0, 0).set(Bone.LEFT_FOREARM, 58, 0, 0)
+                .set(Bone.CHEST, 5 + breath, 2 * MathHelper.sin(t * 2.2f), 0).set(Bone.HEAD, 5, 0, 0);
             case Dummy.TRAIN -> {
                 // Low in a horse stance, a fist out and a fist back, once a second, and a pause at the end of ten.
                 float n = t * 1.1f % 12, k = n % 1, e = n > 10 ? 1 : 1 - (float) Math.pow(1 - Math.min(1, k * 4), 3), w = ((int) Math.min(n, 9)) % 2 == 0 ? e : 1 - e;

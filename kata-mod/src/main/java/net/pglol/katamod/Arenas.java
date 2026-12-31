@@ -73,10 +73,10 @@ public final class Arenas {
     private static MinecraftServer server;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    /** The built-in one: the Budokan's mat in town. */
+    /** The built-in one: the floor of the arena in the forest. */
     static Area budokan() {
-        int cx = Town.ox(1) + 43, cz = Town.oz(2) + 43;
-        return new Area("budokan", "tournament", Town.WORLD.getValue().toString(), cx - 9, cz - 9, cx + 8, cz + 8, Town.G + 1);
+        BlockPos a = Town.in(220, 20, 464), b = Town.in(233, 20, 477);
+        return new Area("budokan", "tournament", Town.WORLD.getValue().toString(), a.getX(), a.getZ(), b.getX(), b.getZ(), a.getY());
     }
 
     static List<Area> all() {

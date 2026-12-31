@@ -44,7 +44,7 @@ final class Residents {
     private Residents() {}
 
     private static final double NEAR = 48, GONE = 66;
-    private static final int MOST = 56;
+    private static final int MOST = 110;
     /** Blocks a tick, at a stroll. */
     private static final double PACE = 0.105;
     private static final String[] DAYS = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"};
@@ -89,7 +89,7 @@ final class Residents {
     static void register() {
         read();
         ServerTickEvents.END_SERVER_TICK.register(s -> {
-            budget = 260;
+            budget = 420;
             if (s.getTicks() % 10 == 0) keep(s);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
@@ -111,7 +111,7 @@ final class Residents {
     // ---- the week
 
     private static void read() {
-        try (var in = Residents.class.getResourceAsStream("/kata_people.txt")) {
+        for (String file : new String[] {"/kata_people.txt", "/kata_people_more.txt"}) try (var in = Residents.class.getResourceAsStream(file)) {
             Resident r = null;
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\r?\n")) {
                 if (line.isBlank() || line.startsWith("#")) continue;
@@ -126,7 +126,7 @@ final class Residents {
                 ALL.add(r);
             }
         } catch (Exception e) {
-            throw new IllegalStateException("The city's people (kata_people.txt) can't be read", e);
+            throw new IllegalStateException("The city's people (" + file + ") can't be read", e);
         }
         visitors();
     }
@@ -197,7 +197,8 @@ final class Residents {
         return switch (e.what) {
             case "home" -> h < 6.5 || h >= 22.5 ? "asleep at home" : "at home";
             case "away" -> r.home.equals("out") && e == OUT ? "out of town" : "off at " + e.where;
-            case "work" -> "working at " + place(e.where);
+            case "work", "desk", "teach", "hold" -> "working at " + place(e.where);
+            case "class" -> "in class";
             case "meal" -> "in the food court";
             default -> "at " + place(e.where);
         };
@@ -222,7 +223,21 @@ final class Residents {
             case "soko" -> "the warehouse";
             case "yard" -> "the works yard";
             case "dojo" -> "the lake dojo";
-            default -> zone;
+            case "dojo_kurogane" -> "the Kurogane dojo";
+            case "dojo_shirasagi" -> "the Shirasagi dojo";
+            case "dojo_tengu" -> "the Tengu dojo";
+            case "dojo_chikurin" -> "the dojo at the end of the lane";
+            case "office_block" -> "the offices";
+            case "building_site" -> "the building site";
+            case "harbour" -> "the harbour";
+            case "station_yard" -> "the station";
+            case "neon_gate" -> "the neon streets";
+            case "festival" -> "the shrine stalls";
+            case "old_slope" -> "the old slope";
+            case "canal_side" -> "the canal";
+            case "bath_park" -> "the bath house";
+            case "school_grounds", "school_wing", "school_corner" -> "the school";
+            default -> zone.startsWith("school") ? "class" : zone.replace('_', ' ');
         };
     }
 
@@ -306,6 +321,16 @@ final class Residents {
             case "sora", "roku" -> "Shop assistant";
             default -> "Cook";
         };
+        for (Entry e : r.week) switch (e.what) {
+            case "class" -> { return "Student"; }
+            case "teach" -> { return "Teacher"; }
+            case "hold" -> { return "Sensei"; }
+            case "desk" -> { return "Office worker"; }
+            case "visit" -> {
+                if (List.of("harbour", "building_site", "station_yard").contains(e.where) && e.from < 8.5) return "Works hand";
+            }
+            default -> { }
+        }
         return "";
     }
 
@@ -313,7 +338,20 @@ final class Residents {
     private static Spot edge(Vec3d here, String plan) {
         Spot best = null;
         for (Spot s : CityPlan.spots()) if (s.kind().equals("edge") && s.plan().equals(plan) && (best == null || s.at().squaredDistanceTo(here) < best.at().squaredDistanceTo(here))) best = s;
-        return best != null && best.at().squaredDistanceTo(here) < 80 * 80 ? best : null;
+        if (best != null && best.at().squaredDistanceTo(here) < 80 * 80) return best;
+        // Nowhere's marked: off down the street.
+        best = null;
+        double b = 0;
+        for (Spot s : CityPlan.spots("town", "walk")) {
+            double d = s.at().distanceTo(here);
+            if (d < 24 || d > 60 || Math.abs(s.at().y - here.y) > 9) continue;
+            double q = 1 / (1 + Math.abs(d - 38)) + Math.floorMod(s.stand().hashCode(), 97) / 400.0;
+            if (q > b) {
+                b = q;
+                best = s;
+            }
+        }
+        return best;
     }
 
     // ---- what to do next
@@ -330,6 +368,17 @@ final class Residents {
             case "eat" -> or(step(r, w, e.where, "seat", Dummy.EAT, 99999), step(r, w, "street", "seat", Dummy.PHONE, 1200));
             case "meal" -> part == 0 ? or(step(r, w, e.where, "buy", 0, 140 + n.nextInt(80)), step(r, w, "court", "seat", Dummy.EAT, 99999)) : step(r, w, "court", "seat", Dummy.EAT, 99999);
             case "shop" -> part % 5 == 4 ? or(step(r, w, e.where, "buy", 0, 160 + n.nextInt(80)), step(r, w, e.where, "browse", Dummy.BROWSE, 300)) : or(step(r, w, e.where, "browse", Dummy.BROWSE, 200 + n.nextInt(360)), step(r, w, e.where, "buy", 0, 200));
+            case "class" -> or(step(r, w, e.where, "pupil", Dummy.SIT, 99999), step(r, w, "school_grounds", "seat", Dummy.SIT, 2400));
+            case "teach" -> or(step(r, w, e.where, part % 3 == 2 ? "podium" : "teach", part % 3 == 2 ? 0 : Dummy.WORK, 400 + n.nextInt(500)), step(r, w, e.where, "teach", 0, 600));
+            case "desk" -> part % 5 == 4 ? or(step(r, w, e.where, "browse", Dummy.BROWSE, 200 + n.nextInt(200)), step(r, w, e.where, "seat", Dummy.SIT, 1800))
+                : or(step(r, w, e.where, "seat", Dummy.SIT, 1800 + n.nextInt(1800)), step(r, w, e.where, "stand", Dummy.PHONE, 600));
+            case "drill" -> or(step(r, w, e.where, "train", Dummy.TRAIN, 2400), step(r, w, e.where, "stand", 0, 800));
+            case "hold" -> or(step(r, w, e.where, "stand", 0, 600 + n.nextInt(600)), step(r, w, e.where, "browse", 0, 600));
+            case "visit" -> switch (n.nextInt(5)) {
+                case 0, 1 -> or(step(r, w, e.where, "seat", n.nextInt(3) == 0 ? Dummy.EAT : Dummy.SIT, 900 + n.nextInt(1500)), step(r, w, e.where, "stand", Dummy.PHONE, 500 + n.nextInt(500)));
+                case 2 -> or(step(r, w, e.where, "stand", n.nextBoolean() ? Dummy.PHONE : Dummy.POCKETS, 400 + n.nextInt(600)), step(r, w, e.where, "seat", Dummy.SIT, 1200));
+                default -> or(step(r, w, e.where, "browse", role(r).equals("Works hand") ? Dummy.WORK : Dummy.BROWSE, 250 + n.nextInt(400)), step(r, w, e.where, "seat", Dummy.SIT, 1200));
+            };
             case "hang" -> or(part % 2 == 0 ? step(r, w, e.where, "seat", Dummy.SIT, 1200 + n.nextInt(1200)) : null,
                 or(step(r, w, e.where, "browse", Dummy.PHONE, 300 + n.nextInt(400)), step(r, w, e.where, "stand", Dummy.PHONE, 500 + n.nextInt(600))));
             default -> h < 6.5 || h >= 22.5 ? step(r, w, r.home, "bed", Dummy.LIE, 99999)
@@ -339,7 +388,7 @@ final class Residents {
 
     private static Step rest(Resident r, ServerWorld w, Random n) {
         boolean floor = n.nextBoolean();
-        return or(step(r, w, r.home, floor ? "floor" : "seat", floor ? Dummy.FLOOR : Dummy.SIT, 900 + n.nextInt(1500)), step(r, w, r.home, floor ? "seat" : "floor", floor ? Dummy.SIT : Dummy.FLOOR, 1200));
+        return or(step(r, w, r.home, floor ? "floor" : "seat", floor ? Dummy.FLOOR : Dummy.SIT, 900 + n.nextInt(1500)), or(step(r, w, r.home, floor ? "seat" : "floor", floor ? Dummy.SIT : Dummy.FLOOR, 1200), step(r, w, r.home, "browse", Dummy.BROWSE, 500)));
     }
 
     private static Step or(Step a, Step b) {
@@ -349,7 +398,7 @@ final class Residents {
     /** A free place of that kind there (null: it isn't built, or they're all taken). */
     private static Step step(Resident r, ServerWorld w, String zone, String kind, int doing, int ticks) {
         List<Spot> free = new ArrayList<>();
-        for (Spot s : CityPlan.spots()) if (s.zone().equals(zone) && s.kind().equals(kind) && !taken(r, w, s)) free.add(s);
+        for (Spot s : CityPlan.spots(zone, kind)) if (!taken(r, w, s)) free.add(s);
         if (free.isEmpty()) return null;
         // (their own bed every night)
         return new Step(kind.equals("bed") ? free.get(0) : free.get(w.random.nextInt(free.size())), doing, ticks);
@@ -363,7 +412,7 @@ final class Residents {
     // ---- doing it
 
     /** One body's way through its day: there, at it, and on to the next. */
-    static final class Routine {
+    static final class Routine implements Townsfolk.Day {
         private final Resident r;
         private Step at;
         private int until, stuck, fails, pauseUntil, movedAt;
@@ -381,7 +430,8 @@ final class Residents {
         }
 
         /** Something's come up: they'll pick up where they left off. */
-        void broken() {
+        @Override
+        public void broken() {
             at = null;
             look = null;
             way = null;
@@ -397,7 +447,8 @@ final class Residents {
             else d.busyWith(at.doing);
         }
 
-        void tick(Dummy d) {
+        @Override
+        public void tick(Dummy d) {
             ServerWorld w = (ServerWorld) d.getWorld();
             if (at != null && at == r.step) {
                 if (d.age < until) {
@@ -428,7 +479,7 @@ final class Residents {
                 }
             }
             boolean off = r.step == null || r.step.spot.at().squaredDistanceTo(d.getPos()) > 75 * 75;
-            Spot to = off ? leaving && going != null ? going : edge(d.getPos(), in) : r.step.spot;
+            Spot to = off ? leaving && going != null ? going : edge(d.getPos(), going == null && leaving ? "" : in) : r.step.spot;
             if (to == null) {
                 gone(d);
                 return;
@@ -446,8 +497,10 @@ final class Residents {
             if (i >= way.size()) {
                 way = null;
                 d.stand();
-                if (off) gone(d);
-                else arrive(d);
+                if (off) {
+                    if (!Walks.seen(w, d.getPos(), 12, 48)) gone(d);
+                    else going = null; // (not in front of anyone: a bit further on first)
+                } else arrive(d);
                 return;
             }
             Vec3d next = way.get(i);
@@ -628,7 +681,9 @@ final class Residents {
             if ((e.days >> day & 1) == 0 || e.to <= h) continue;
             String till = e.from <= h ? "till " + clock(e.to) : "from " + clock(e.from);
             plans.add((switch (e.what) {
-                case "work" -> "work, " + place(e.where);
+                case "work", "desk", "teach", "hold" -> "work, " + place(e.where);
+                case "class" -> "school";
+                case "drill" -> "training at " + place(e.where);
                 case "train" -> "training at the dojo";
                 case "meal" -> "something to eat at the mall";
                 case "eat" -> "a meal at " + place(e.where);

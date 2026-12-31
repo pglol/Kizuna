@@ -60,7 +60,7 @@ public class Dummy extends PathAwareEntity {
     /** What they look like (see Looks; 0 the plain gi), and 1: has something to say, 2: comes and goes quietly. */
     /** What their body's at, going about their day (see settle). */
     private static final TrackedData<Integer> DOING = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
-    public static final int SIT = 1, EAT = 2, FLOOR = 3, LIE = 4, WORK = 5, BROWSE = 6, PHONE = 7, TRAIN = 8;
+    public static final int SIT = 1, EAT = 2, FLOOR = 3, LIE = 4, WORK = 5, BROWSE = 6, PHONE = 7, TRAIN = 8, POCKETS = 9;
     private Vec3d seat, seatFrom;
     private float seatYaw;
     private static final TrackedData<Integer> LOOK = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
@@ -236,6 +236,66 @@ public class Dummy extends PathAwareEntity {
         h = h.normalize().multiply(Math.min(speed * turn, h.length()));
         setVelocity(h.x, getVelocity().y, h.z);
         velocityModified = true;
+    }
+
+    /** On their feet, one tick at a run straight towards there, a player's way: a step hopped, a low wall gone over, a high one climbed if there's somewhere up it. */
+    public void run(Vec3d to, double speed) {
+        getNavigation().stop();
+        if (wall != 0) wallTick();
+        else {
+            if (rollOut && isOnGround()) {
+                rollOut = false;
+                Fighting.dodgeOf(this, 80 + 9);
+            }
+            Vec3d h = to.subtract(getPos()).multiply(1, 0, 1);
+            double up = to.y - getY();
+            if (!isOnGround() || h.lengthSquared() > 1e-4 && h.lengthSquared() < 9 && up > 2.4 && wallWay(h.normalize(), up)) return;
+            legs(h, speed, true);
+        }
+        float yaw = getVelocity().horizontalLengthSquared() > 1e-4 && Float.isNaN(runFacing) ? (float) Math.toDegrees(Math.atan2(-getVelocity().x, getVelocity().z)) : runFacing;
+        if (Float.isNaN(yaw)) return;
+        setYaw(MathHelper.stepUnwrappedAngleTowards(getYaw(), yaw, 22));
+        bodyYaw = MathHelper.stepUnwrappedAngleTowards(bodyYaw, getYaw(), 22);
+        headYaw = getYaw();
+    }
+
+    /** Up a wall, or down one. */
+    public boolean scaling() {
+        return wall != 0;
+    }
+
+    public void offWalls() {
+        offWall();
+    }
+
+    /** Off their feet and over to there in one: thrown just as hard as it needs (a roll out of it if it's a way down). */
+    public void leap(Vec3d to) {
+        if (!isOnGround()) return;
+        getNavigation().stop();
+        double vy = 0.42, y = 0, down = to.y - getY(), far = 0, keep = 1;
+        for (int t = 0; t < 60; t++) { // (how long it's in the air for, and how far a push of 1 goes in that)
+            y += vy;
+            far += keep;
+            keep *= 0.91;
+            vy = (vy - 0.08) * 0.98;
+            if (vy < 0 && y <= down) break;
+        }
+        Vec3d h = to.subtract(getPos()).multiply(1, 0, 1);
+        h = h.multiply(Math.min(1, 0.95 / Math.max(1e-3, h.length() / far)) / far);
+        setSprinting(true);
+        setVelocity(h.x, 0.42, h.z);
+        velocityModified = true;
+        if (down < -3) rollOut = true;
+        if (h.lengthSquared() < 1e-6) return;
+        setYaw((float) Math.toDegrees(Math.atan2(-h.x, h.z)));
+        setBodyYaw(getYaw());
+        setHeadYaw(getYaw());
+    }
+
+    /** Two hands in the chest: sent back a couple of steps, not hurt. */
+    public void shove(LivingEntity e) {
+        Vec3d to = e.getPos().subtract(getPos()).multiply(1, 0, 1);
+        if (to.lengthSquared() > 1e-4) Fighting.unsettle(this, e, to.normalize(), 1.7, 12);
     }
 
     public boolean walking() {
@@ -918,6 +978,11 @@ public class Dummy extends PathAwareEntity {
 
         if (busy || Finisher.busy(this) || Pummel.giving(this)) return;
         holdOn();
+        if (life != null && (isTouchingWater() || wet > 0 && !isOnGround()) && !Grapple.busy(this) && !(foe != null && foe.isTouchingWater() && foe.distanceTo(this) < 5)) {
+            outOfWater();
+            return;
+        }
+        wet = 0;
         if (Grapple.busy(this)) getNavigation().stop(); // caught in a hold (or holding one): it goes where it's taken
         else if (foe != null) fight(foe);
         else {
@@ -940,6 +1005,35 @@ public class Dummy extends PathAwareEntity {
             // Rests only once it's been out of any fight a while (a bout's break, a referee's call is no rest).
             if (age % 20 == 0 && hurtTime == 0 && getHealth() < getMaxHealth() && age - foughtAt > (training ? 300 : 1200)) heal(training ? 4 : 1);
         }
+    }
+
+    private int wet;
+    private Vec3d bank;
+    /** Somewhere on dry land near there that people walk (whoever knows the town says). */
+    public static java.util.function.BiFunction<World, Vec3d, Vec3d> ASHORE = (w, at) -> null;
+
+    /** In the canal (thrown there, as likely as not): to the side, and hand over hand up out of it. */
+    private void outOfWater() {
+        if (wet++ == 0) bank = ASHORE.apply(getWorld(), getPos());
+        if (bank == null) return;
+        getNavigation().stop();
+        offWall();
+        if (wet > 240) { // no way up it from here
+            refreshPositionAndAngles(bank.x, bank.y, bank.z, getYaw(), 0);
+            return;
+        }
+        Vec3d h = bank.subtract(getPos()).multiply(1, 0, 1);
+        if (h.lengthSquared() > 0.01) h = h.normalize();
+        setVelocity(h.x * 0.14, horizontalCollision ? 0.2 : isSubmergedInWater() ? 0.12 : getVelocity().y, h.z * 0.14);
+        velocityModified = true;
+        setYaw(MathHelper.stepUnwrappedAngleTowards(getYaw(), (float) Math.toDegrees(Math.atan2(-h.x, h.z)), 18));
+        setBodyYaw(getYaw());
+        setHeadYaw(getYaw());
+    }
+
+    @Override
+    protected int getNextAirUnderwater(int air) {
+        return air; // (they're on their way up)
     }
 
     // ---- the mind (follows docs/NPC_FIGHTER_ONTOLOGY.md term for term) ----

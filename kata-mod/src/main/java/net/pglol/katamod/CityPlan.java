@@ -57,6 +57,24 @@ public final class CityPlan {
     private static final java.util.ArrayDeque<Runnable> TOWN = new java.util.ArrayDeque<>();
     private static int beat;
 
+    private static int pieces;
+
+    /** Still going up. */
+    static boolean laying() {
+        return !TOWN.isEmpty();
+    }
+
+    static int percent() {
+        return pieces == 0 ? 0 : 100 - TOWN.size() * 100 / pieces;
+    }
+
+    /** The whole of it, at `at`, in this source's world. */
+    static void lay(ServerCommandSource src, BlockPos at) {
+        PLACED.clear();
+        SPOTS = null;
+        town(src, at);
+    }
+
     /** /kata town: everything in city/town.map, `at` being its 0 0 0. */
     private static int town(ServerCommandSource src, BlockPos at) {
         if (!TOWN.isEmpty()) {
@@ -83,7 +101,7 @@ public final class CityPlan {
             return 0;
         }
         TOWN.add(() -> src.sendFeedback(() -> Text.literal("The town stands."), true));
-        return TOWN.size();
+        return pieces = TOWN.size();
     }
 
     private static int num(String s) {
@@ -224,6 +242,23 @@ public final class CityPlan {
             }
         });
         return SPOTS = all;
+    }
+
+    private static Map<String, List<Spot>> BY;
+    private static List<Spot> byOf;
+
+    /** Those of one kind in one zone. */
+    static List<Spot> spots(String zone, String kind) {
+        List<Spot> all = spots();
+        if (byOf != all) {
+            BY = new java.util.HashMap<>();
+            for (Spot s : all) {
+                BY.computeIfAbsent(s.zone + '/' + s.kind, k -> new ArrayList<>()).add(s);
+                if (s.kind.equals("pave")) BY.computeIfAbsent(s.zone + "/walk", k -> new ArrayList<>()).add(s); // (a pavement's somewhere to walk, too)
+            }
+            byOf = all;
+        }
+        return BY.getOrDefault(zone + '/' + kind, List.of());
     }
 
     private static BlockPos turned(Placed o, String[] a, int i) {

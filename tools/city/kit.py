@@ -566,6 +566,7 @@ def write():
         shutil.rmtree(ASSETS / p, True); (ASSETS / p).mkdir(parents=True)
     for n, im in TEX.items(): im.save(ASSETS / f'textures/block/{n}.png', optimize=True)
     def j(p, o): (ASSETS / f'{p}.json').write_text(json.dumps(o, default=lambda v: v.item(), separators=(',', ':')), encoding='utf8')
+    (ASSETS / 'models/item/cash.json').write_text(json.dumps(dict(parent='minecraft:item/generated', textures=dict(layer0='kata:item/cash'))), encoding='utf8') # (the one thing that isn't a block)
     lang = {k: v for k, v in json.loads((ASSETS / 'lang/en_us.json').read_text(encoding='utf8')).items() if not k.startswith('block.kata.')}; rows = []
     turn = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
     for n, b in BLOCKS.items():

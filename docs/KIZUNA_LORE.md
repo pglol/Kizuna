@@ -2,7 +2,7 @@
 
 The story is a high schooler growing up in Kizuna, a clean, corporate town. Kids who were trouble in middle school are bigger now, and they've noticed that their parents' names and buildings keep them out of reach. Most of the town is exactly what it looks like. One family isn't.
 
-The buildings take their tenants, signs and story rooms from `kata-mod/src/main/java/net/pglol/katamod/TownLore.java`, so the town and the story stay in step. Change a name there and it changes on the signs at the next town rebuild. Keep this page and that file matching.
+The first town took its signs and story rooms from this page by way of a file, `TownLore.java`. That town has been replaced and the file with it (it's in the git history); the new one's signs are in its designs, `tools/city`.
 
 ## The eight families
 

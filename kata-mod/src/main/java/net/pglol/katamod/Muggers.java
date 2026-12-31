@@ -1,0 +1,391 @@
+package net.pglol.katamod;
+
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.random.Random;
+import net.pglol.kata.Dummy;
+import net.pglol.kata.Looks;
+import net.pglol.katamod.CityPlan.Spot;
+import net.pglol.katamod.People.Person;
+import net.pglol.katamod.Talk.Choice;
+import net.pglol.katamod.Talk.Line;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Whoever's waiting down the alleys. One to three of them against the wall, not in every alley and not every night the same.
+ * Go by and mostly they only look. Sometimes they come at you for what's in your pocket. And sometimes one just strolls out, hands in
+ * his, slow, right up to you; those hands stay there till he shoves you or you walk into him.
+ * What they take they run with. Put them down and it's all on the ground, with whatever else they had.
+ */
+final class Muggers {
+    private Muggers() {}
+
+    private static final double NEAR = 46, GONE = 74;
+
+    /** One alley's lot. */
+    private static final class Gang {
+        final Spot at;
+        final List<Mugger> all = new ArrayList<>();
+        int backAt;
+
+        Gang(Spot at) {
+            this.at = at;
+        }
+    }
+
+    private static final Map<BlockPos, Gang> GANGS = new HashMap<>();
+    /** When someone last had a fight picked with them, by anyone: nobody else does for a while. */
+    private static final Map<UUID, Integer> PICKED = new HashMap<>();
+    private static final int BREATHER = 20 * 80;
+
+    static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (Town.w != null && Town.ready() && s.getTicks() % 10 == 0) keep(Town.w, s.getTicks());
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
+            GANGS.clear();
+            PICKED.clear();
+        });
+        // Where they are; and the nearest of them sent at you, to see how it goes.
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").then(CommandManager.literal("muggers").requires(s -> s.hasPermissionLevel(2)).executes(c -> {
+            int n = 0;
+            for (Gang g : GANGS.values()) for (Mugger m : g.all) {
+                n++;
+                c.getSource().sendFeedback(() -> Text.literal(m.tell()), false);
+            }
+            int all = n;
+            c.getSource().sendFeedback(() -> Text.literal(all + " in the alleys near anyone."), false);
+            return n;
+        }).then(CommandManager.literal("stroll").executes(c -> send(c.getSource().getPlayerOrThrow(), STROLL)))
+            .then(CommandManager.literal("rush").executes(c -> send(c.getSource().getPlayerOrThrow(), RUSH))))));
+        // Down, and robbed where they lie.
+        ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
+            if (e instanceof ServerPlayerEntity p && source.getAttacker() instanceof Dummy d && d.life instanceof Mugger m) m.rob(d, p);
+        });
+    }
+
+    private static int send(ServerPlayerEntity p, int how) {
+        Mugger best = null;
+        for (Gang g : GANGS.values()) for (Mugger m : g.all) if (best == null || m.d.squaredDistanceTo(p) < best.d.squaredDistanceTo(p)) best = m;
+        if (best == null || best.d.squaredDistanceTo(p) > 22 * 22) return 0;
+        for (Mugger m : how == RUSH ? best.gang.all : List.of(best)) m.go(how, p);
+        return 1;
+    }
+
+    // ---- fair game (for everyone who picks fights in town, not only these)
+
+    /** Someone a fight can be picked with, just now. */
+    static boolean fair(ServerPlayerEntity p) {
+        if (!p.isAlive() || p.isCreative() || p.isSpectator() || p.age < 20 * 40 || Tutorial.in(p) || p.isSleeping() || p.hasVehicle()) return false;
+        if (p.server.getTicks() - PICKED.getOrDefault(p.getUuid(), -99999) < BREATHER) return false;
+        return p.getWorld().getEntitiesByClass(Dummy.class, p.getBoundingBox().expand(24), d -> d.foe() == p).isEmpty();
+    }
+
+    static void picked(ServerPlayerEntity p) {
+        PICKED.put(p.getUuid(), p.server.getTicks());
+    }
+
+    /** Said to one person, by someone near them. */
+    static void say(ServerPlayerEntity to, Dummy by, String what) {
+        to.sendMessage(Text.literal(by.getName().getString() + "  ").formatted(Formatting.GRAY).append(Text.literal(what).withColor(0xF2ECE0)), false);
+    }
+
+    // ---- who's down there
+
+    private static void keep(ServerWorld w, int now) {
+        List<ServerPlayerEntity> ps = w.getPlayers();
+        if (ps.isEmpty()) return;
+        double hour = Residents.hour(w);
+        boolean dark = hour < 6 || hour >= 18.5;
+        long shift = Math.floorDiv(w.getTimeOfDay() + 6000, 12000L);
+        for (Spot s : Walks.all(w, "alley")) {
+            Gang g = GANGS.computeIfAbsent(s.stand(), k -> new Gang(s));
+            g.all.removeIf(m -> {
+                if (m.d.isDead()) g.backAt = now + 20 * 60 * 6; // (beaten: that alley's quiet for a bit)
+                else if (!m.d.isRemoved() && !m.d.inFight() && !near(w, m.d.getPos(), GONE)) m.d.discard(); // (and with whatever they'd taken)
+                return m.d.isRemoved() || m.d.isDead();
+            });
+            Random r = Random.create(s.stand().asLong() * 31 + shift);
+            r.nextInt();
+            if (!g.all.isEmpty() || now < g.backAt || r.nextFloat() > (dark ? 0.72f : 0.42f) || !near(w, s.at(), NEAR) || near(w, s.at(), 15)
+                || !w.shouldTickEntity(s.stand()) || Walks.seen(w, s.at(), 15, 32)) continue;
+            int n = 1 + r.nextInt(dark ? 3 : 2);
+            for (int i = 0; i < n; i++) {
+                Vec3d side = Vec3d.fromPolar(0, s.yaw() + 90).multiply((i + 1) / 2 * (i % 2 == 0 ? 1.4 : -1.4));
+                Vec3d at = s.at().add(side);
+                BlockPos b = BlockPos.ofFloored(at);
+                if (i > 0 && (!w.getBlockState(b).getCollisionShape(w, b).isEmpty() || !w.getBlockState(b.up()).getCollisionShape(w, b.up()).isEmpty() || w.getBlockState(b.down()).getCollisionShape(w, b.down()).isEmpty())) continue;
+                int clothes = new int[] {Looks.HOODIE, Looks.BOMBER, Looks.TRACKSUIT}[r.nextInt(3)], accent = new int[] {Looks.INK, Looks.SLATE, Looks.EARTH, Looks.INK}[r.nextInt(4)];
+                Person who = new Person(People.name(r), Looks.any(r, clothes, accent), 0.96f + r.nextFloat() * 0.16f, 1 + r.nextInt(2), null);
+                Dummy d = People.make(w, at, s.yaw(), who);
+                d.side = "alley" + s.stand().asLong();
+                d.together = 2;
+                Mugger m = new Mugger(g, d, at, s.yaw(), i, 90 + r.nextInt(420));
+                d.life = m;
+                d.ways(true, true);
+                w.spawnEntity(d);
+                g.all.add(m);
+            }
+        }
+        for (Gang g : GANGS.values()) {
+            if (g.all.isEmpty()) continue;
+            for (Mugger m : g.all) m.mind(w);
+            look(w, g, now, dark);
+        }
+    }
+
+    private static boolean near(ServerWorld w, Vec3d at, double far) {
+        for (ServerPlayerEntity p : w.getPlayers()) if (p.squaredDistanceTo(at) < far * far) return true;
+        return false;
+    }
+
+    /** Someone going by: what they'll do about it, made up once and stuck to. */
+    private static void look(ServerWorld w, Gang g, int now, boolean dark) {
+        Mugger a = g.all.get(0);
+        if (a.what != LURK || a.d.inFight() || now < g.backAt) return;
+        for (ServerPlayerEntity p : w.getPlayers()) {
+            if (p.squaredDistanceTo(a.d) > 10 * 10 || Math.abs(p.getY() - a.d.getY()) > 3 || !fair(p) || !a.d.canSee(p)) continue;
+            g.backAt = now + 20 * 150; // (whatever it is, that's their mind made up about this one)
+            float roll = w.random.nextFloat();
+            if (roll < (dark ? 0.22f : 0.42f)) return; // just looks
+            picked(p);
+            if (roll < 0.62f) { // out they come, the lot of them
+                say(p, a.d, new String[] {"Wallet. Now.", "Empty your pockets.", "Nobody's coming. Hand it over.", "That's a toll road you're on."}[w.random.nextInt(4)]);
+                for (Mugger m : g.all) m.go(RUSH, p);
+            } else a.go(STROLL, p); // one of them, in no hurry
+            return;
+        }
+    }
+
+    private static final int LURK = 0, STROLL = 1, RUSH = 2, RUN = 3, BACK = 4;
+
+    static final class Mugger implements Dummy.Life, Money.Purse {
+        final Gang gang;
+        final Dummy d;
+        final Vec3d at;
+        final float yaw;
+        final int n;
+        int purse, what = LURK;
+        private ServerPlayerEntity on;
+        private int since, close, shoved = -1, waits;
+        private float whole;
+        private boolean robbed, broke;
+        private final Walks.Way way = new Walks.Way();
+        private Spot to;
+        private ServerPlayerEntity with;
+        private Vec3d was = Vec3d.ZERO;
+
+        Mugger(Gang gang, Dummy d, Vec3d at, float yaw, int n, int purse) {
+            this.gang = gang;
+            this.d = d;
+            this.at = at;
+            this.yaw = yaw;
+            this.n = n;
+            this.purse = purse;
+        }
+
+        @Override
+        public int purse() {
+            return purse;
+        }
+
+        @Override
+        public void emptied() {
+            purse = 0;
+        }
+
+        String tell() {
+            return d.getName().getString() + " " + d.getBlockPos().toShortString() + " " + (d.inFight() ? "fighting" : new String[] {"waiting", "strolling out", "coming at someone", "getting away", "going back"}[what]) + ", " + Money.yen(purse);
+        }
+
+        void go(int how, ServerPlayerEntity p) {
+            what = how;
+            on = p;
+            since = d.age;
+            close = 0;
+            shoved = -1;
+            waits = 60 + d.getRandom().nextInt(90);
+            to = null;
+            way.drop();
+            if (p != null) was = p.getPos();
+        }
+
+        /** Hands out of his pockets. */
+        private void hands(ServerPlayerEntity p) {
+            whole = p.getHealth();
+            picked(p);
+            for (Mugger m : gang.all) if (m.what != RUN) {
+                m.go(RUSH, p);
+                m.whole = whole;
+            }
+            d.engage(p, 20 * 90);
+        }
+
+        @Override
+        public boolean provoked(Dummy d, LivingEntity by) {
+            if (with != null) Talk.end(with);
+            with = null;
+            if (by instanceof ServerPlayerEntity p && on != p) {
+                on = p;
+                whole = p.getHealth();
+            }
+            if (what != RUN) what = RUSH;
+            return true; // (caught running with it, too: they've no choice then)
+        }
+
+        @Override
+        public boolean talk(Dummy d, ServerPlayerEntity by) {
+            if (what == RUN || what == RUSH) return false;
+            with = by;
+            d.stand();
+            int ask = 200 + Math.floorMod(d.getId(), 5) * 50;
+            Talk.open(by, d, "", new Line(what == STROLL ? "You're in my way. That costs." : "What're you looking at?",
+                new Choice("Here. " + Money.yen(ask) + ".", p -> {
+                    int got = Money.take(p, ask);
+                    purse += got;
+                    go(BACK, null);
+                    return new Line(got == 0 ? "That's nothing. You've got nothing. Go home." : "See? Easy. Off you go.", new Choice("...", x -> null));
+                }),
+                new Choice("Make me.", p -> {
+                    Talk.end(p);
+                    hands(p);
+                    return null;
+                }),
+                new Choice("I'm going.", p -> null)));
+            return true;
+        }
+
+        /** Watched over even in the middle of a fight: when there's enough in it, they take it and go. */
+        void mind(ServerWorld w) {
+            if (d.foe() instanceof ServerPlayerEntity p && !robbed && p.squaredDistanceTo(d) < 2.4 * 2.4 && d.down() <= 0 && whole - p.getHealth() > p.getMaxHealth() * 0.4f && Money.of(p) > 0 && d.getRandom().nextInt(3) == 0) rob(d, p);
+            else if (d.inFight() && !broke && d.getHealth() < d.getMaxHealth() * 0.22f) { // had enough
+                broke = true;
+                if (d.getRandom().nextInt(3) > 0) {
+                    d.calm();
+                    go(RUN, on);
+                }
+            }
+        }
+
+        void rob(Dummy d, ServerPlayerEntity p) {
+            if (robbed) return;
+            robbed = true;
+            int got = Money.take(p, (int) MathHelper.clamp(Money.of(p) * 2 / 5, 60, 1500));
+            purse += got;
+            if (got > 0) say(p, d, "Pleasure.");
+            for (Mugger m : gang.all) {
+                m.d.calm();
+                m.go(RUN, p);
+            }
+        }
+
+        @Override
+        public void tick(Dummy d) {
+            d.fallDistance = 0;
+            if (with != null) {
+                if (Talk.with(with, d) && with.isAlive() && with.squaredDistanceTo(d) < 6 * 6) {
+                    Townsfolk.Folk.face(d, with);
+                    return;
+                }
+                if (Talk.with(with, d)) Talk.end(with);
+                with = null;
+            }
+            if (on != null && (on.isRemoved() || !on.isAlive() || on.isCreative() || on.isSpectator()) && what != RUN) go(BACK, null);
+            switch (what) {
+                case STROLL -> stroll(d);
+                case RUSH -> {
+                    if (on == null || d.squaredDistanceTo(on) > 22 * 22 || d.age - since > 200) {
+                        go(BACK, null);
+                        return;
+                    }
+                    d.busyWith(0);
+                    if (d.squaredDistanceTo(on) < 4.5 * 4.5) {
+                        if (whole <= 0) whole = on.getHealth();
+                        d.engage(on, 20 * 90);
+                    } else if (way.step(d, on.getBlockPos(), 0.3, true) < 0) go(BACK, null);
+                }
+                case RUN -> {
+                    d.busyWith(0);
+                    ServerWorld w = (ServerWorld) d.getWorld();
+                    if (to == null) to = Walks.on(w, d.getPos(), on == null ? null : d.getPos().subtract(on.getPos()).multiply(1, 0, 1), 20, 48);
+                    if (to == null || way.step(d, to.stand(), 0.31, true) != 0) to = null;
+                    if (d.age - since > 20 * 40) go(BACK, null); // got away with it
+                }
+                case BACK -> {
+                    d.busyWith(Dummy.POCKETS);
+                    if (d.squaredDistanceTo(at) < 1.2) {
+                        what = LURK;
+                        robbed = false;
+                        whole = 0;
+                    } else if (way.step(d, BlockPos.ofFloored(at), 0.09, false) < 0 && !Walks.seen((ServerWorld) d.getWorld(), d.getPos(), 12, 60)) d.discard();
+                }
+                default -> {
+                    d.stand();
+                    d.busyWith(n % 2 == 0 ? Dummy.POCKETS : Dummy.PHONE);
+                    var p = d.getWorld().getClosestPlayer(d, 11);
+                    if (p != null) d.getLookControl().lookAt(p, 10, 30); // (only the head: he doesn't move)
+                    Townsfolk.Folk.turn(d, yaw);
+                    if (d.age % 40 == 0 && d.getHealth() < d.getMaxHealth()) d.heal(1);
+                }
+            }
+        }
+
+        /** Slow, hands in his pockets, right up to you. They stay there unless somebody shoves somebody. */
+        private void stroll(Dummy d) {
+            ServerPlayerEntity p = on;
+            Vec3d step = p.getPos().subtract(was).multiply(1, 0, 1);
+            was = p.getPos();
+            double far = Math.sqrt(d.squaredDistanceTo(p));
+            if (shoved >= 0) { // it's landed: a beat, and then it's a fight
+                Townsfolk.Folk.face(d, p);
+                if (d.age - shoved > 11) hands(p);
+                return;
+            }
+            if (far > 17 || Math.abs(p.getY() - d.getY()) > 3 || d.age - since > 20 * 30) {
+                go(BACK, null);
+                return;
+            }
+            d.busyWith(Dummy.POCKETS);
+            Vec3d to = d.getPos().subtract(p.getPos()).multiply(1, 0, 1).normalize();
+            if (far < 1.05 && step.length() > 0.07 && step.normalize().dotProduct(to) > 0.6) { // walked into
+                say(p, d, "You want to try that again?");
+                hands(p);
+                return;
+            }
+            if (far > 1.5) {
+                way.step(d, p.getBlockPos(), 0.055, false);
+                if (d.age % 20 == 0 && far < 3) way.drop(); // (as they move)
+                return;
+            }
+            Townsfolk.Folk.face(d, p);
+            d.stand();
+            if (close++ == 8) say(p, d, new String[] {"Evening.", "You dropped something?", "Lost?", "Nice shoes.", "Going somewhere?"}[Math.floorMod(d.getId(), 5)]);
+            if (close < waits) return;
+            if (d.getRandom().nextInt(5) < 3) { // he does the shoving
+                d.busyWith(0);
+                d.shove(p);
+                shoved = d.age;
+            } else {
+                say(p, d, "Heh.");
+                go(BACK, null);
+            }
+        }
+    }
+}

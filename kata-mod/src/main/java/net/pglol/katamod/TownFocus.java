@@ -34,9 +34,9 @@ final class TownFocus {
 
     private static Keepsake[] keepsakes;
 
-    private static Keepsake kept(String name, double x, int y, double z, String note) {
+    private static Keepsake kept(String name, int x, int y, int z, String note) {
         // On top of whatever's there: the first place up from it with room.
-        BlockPos at = BlockPos.ofFloored(x, y, z);
+        BlockPos at = Town.in(x, y, z);
         for (int up = 0; up < 9; up++) {
             BlockPos b = at.up(up);
             if (!Town.w.getBlockState(b.down()).getCollisionShape(Town.w, b.down()).isEmpty() && Town.w.getBlockState(b).getCollisionShape(Town.w, b).isEmpty() && Town.w.getBlockState(b.up()).getCollisionShape(Town.w, b.up()).isEmpty()) {
@@ -50,14 +50,14 @@ final class TownFocus {
     private static Keepsake[] keepsakes() {
         if (keepsakes == null) {
             keepsakes = new Keepsake[] {
-                kept("Kurosawa seal", TownCity.x(1, 60), TownCity.stand(1, 1, 3), TownCity.z(30), "The council stamps things with this. Somebody left it on a roof."),
-                kept("Hoshino abacus", TownCity.x(0, 43), TownCity.GLASS + 1, TownCity.z(43), "Kenta's grandfather's. It still counts right."),
-                kept("Tachibana lens", TownCity.x(0, 60), TownCity.stand(0, 2, 3), TownCity.z(60), "Off a camera that isn't on Mio's map."),
-                kept("Mori case file", TownCity.x(1, 61), Town.G + 1, TownCity.z(59), "Everyone's name is in it. Yours is the last."),
-                kept("Onoda rivet", TownCity.x(1, 30), TownCity.stand(1, 0, 1), TownCity.z(15), "The first one off the line, Daiki says. He says that about all of them."),
-                kept("Ishikawa manifest", TownCity.x(0, 82), TownCity.stand(0, 2, 4), TownCity.z(61), "Forty crates in. Thirty-one crates out."),
-                kept("Fujimoto hairpin", Town.ox(1) + 20, Town.G + 15, Town.oz(1) + 12, "Real gold. Aya hasn't said she's lost it."),
-                kept("Nakamura plumb line", TownCity.x(1, 4), TownCity.stand(1, 2, 0), TownCity.z(61), "Hangs straight even when the building doesn't.")};
+                kept("Kurosawa seal", 177, 5, 36, "The council stamps things with this. Somebody left it on a roof."),
+                kept("Hoshino abacus", 133, 1, 65, "Kenta's grandfather's. It still counts right."),
+                kept("Tachibana lens", 154, 34, 92, "Off a camera that isn't on Mio's map."),
+                kept("Mori case file", 48, 8, 36, "Everyone's name is in it. Yours is the last."),
+                kept("Onoda rivet", 403, 7, 86, "The first one off the line, Daiki says. He says that about all of them."),
+                kept("Ishikawa manifest", 425, 5, 142, "Forty crates in. Thirty-one crates out."),
+                kept("Fujimoto hairpin", 182, 20, 320, "Real gold. Aya hasn't said she's lost it."),
+                kept("Nakamura plumb line", 52, 8, 178, "Hangs straight even when the building doesn't.")};
             for (Keepsake k : keepsakes) KataCore.LOG.info("Keepsake {} at {}", k.name, k.at);
         }
         return keepsakes;
@@ -105,9 +105,7 @@ final class TownFocus {
     private static void sense(ServerPlayerEntity p, java.util.function.Consumer<Mark> out) {
         if (!Town.ready() || p.getWorld().getRegistryKey() != Town.WORLD) return;
         ASKED.put(p.getUuid(), p.server.getTicks());
-        Vec3d next = TownStory.next(p);
-        if (next != null) out.accept(new Mark(Mark.WAY, next, RED, "To school", "物語"));
-        else out.accept(new Mark(Mark.WAY, new Vec3d(Town.ox(1) + 43, Town.G, Town.lz(2) - 2.5), KIZUNA, "The Budokan", "道場"));
+        out.accept(new Mark(Mark.WAY, Town.in(226, 20, 462).toBottomCenterPos(), KIZUNA, "The Arena", "闘技場"));
         int have = HAVE.getOrDefault(p.getUuid(), 0);
         Keepsake[] all = keepsakes();
         for (int i = 0; i < all.length; i++)
