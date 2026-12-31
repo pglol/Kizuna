@@ -49,14 +49,19 @@ public final class KataCore implements ModInitializer {
      * at a jog, more the harder you hit. Only ever about the player themselves, once a half second.
      */
     public static void impact(ServerPlayerEntity p, double speed) {
+        if (hurtBy(p, speed)) Walls.slam(p, speed); // and the wall takes it too
+    }
+
+    /** What running into something at that speed does to them (false: they've only just hit something). */
+    static boolean hurtBy(ServerPlayerEntity p, double speed) {
         int now = p.getServer().getTicks();
         Integer last = SLAMMED.get(p.getUuid());
-        if (last != null && now - last < 10) return;
+        if (last != null && now - last < 10) return false;
         SLAMMED.put(p.getUuid(), now);
         if (SLAMMED.size() > 512) SLAMMED.clear();
         float dmg = (float) (Math.min(speed, 4) * 10 - 3);
         if (dmg > 0.5f && !p.isCreative() && !p.isSpectator()) p.damage(p.getDamageSources().flyIntoWall(), dmg);
-        Walls.slam(p, speed); // and the wall takes it too
+        return true;
     }
 
     /**
@@ -216,6 +221,7 @@ public final class KataCore implements ModInitializer {
         Injuries.register();
         Meditation.register();
         Walls.register();
+        Solids.register();
         Kit.GEAR.identifier(); // the gear attachment is registered with the player's data
         Kit.register();
         Vitality.register(); // fighters' health (/gamerule kataHealth)

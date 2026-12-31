@@ -596,6 +596,7 @@ public final class Parkour {
      */
     /** Anything solid in b, rails and bars included (what a vaulting hand presses on). */
     private static boolean railUnder(net.minecraft.world.World w, Box b) {
+        if (net.pglol.kata.Solids.any(w, null, b)) return true;
         net.minecraft.util.math.BlockPos.Mutable m = new net.minecraft.util.math.BlockPos.Mutable();
         for (int x = MathHelper.floor(b.minX); x <= MathHelper.floor(b.maxX); x++)
             for (int y = MathHelper.floor(b.minY); y <= MathHelper.floor(b.maxY); y++)
@@ -609,6 +610,7 @@ public final class Parkour {
     }
 
     private static boolean ledgeUnder(net.minecraft.world.World w, Box b) {
+        if (net.pglol.kata.Solids.any(w, null, b)) return true;
         net.minecraft.util.math.BlockPos.Mutable m = new net.minecraft.util.math.BlockPos.Mutable();
         for (int x = MathHelper.floor(b.minX); x <= MathHelper.floor(b.maxX); x++)
             for (int y = MathHelper.floor(b.minY); y <= MathHelper.floor(b.maxY); y++)

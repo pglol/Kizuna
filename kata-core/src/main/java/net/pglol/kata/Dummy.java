@@ -445,6 +445,16 @@ public class Dummy extends PathAwareEntity {
         if (speed > 0.25) damage(getDamageSources().flyIntoWall(), (float) Math.min(6, speed * 6));
     }
 
+    private int crashedAt = -99;
+
+    /** What crashing into something at that speed does to it: as a wall would (false: it's only just hit something). */
+    boolean hurtBy(double speed) {
+        if (age - crashedAt < 10) return false;
+        crashedAt = age;
+        if (speed > 0.25) damage(getDamageSources().flyIntoWall(), (float) Math.min(6, speed * 6));
+        return true;
+    }
+
     public int staggered() {
         return dataTracker.get(STAGGER);
     }

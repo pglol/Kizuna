@@ -419,6 +419,7 @@ public final class Ragdoll {
         acc = Math.min(acc + dt, 0.1f);
         int steps = (int) (acc * 240);
         if (steps == 0) return;
+        near(w);
         acc -= steps / 240f;
         double h = 1 / 240.0;
         double moved = 0;
@@ -467,6 +468,7 @@ public final class Ragdoll {
                 hinges();
             }
             for (int i = 0; i < N; i++) collide(w, i);
+            if (near != null) for (int i = 0; i < N; i++) meet(i);
             if (trunk != null) for (int k = 0; k < TRUNK.length; k++) hold(TRUNK[k], trunk[k]);
             else if (pinHead == null && pinR == null) land(h);
             if (pinHips != null) hold(PELVIS, pinHips);
@@ -1323,6 +1325,7 @@ public final class Ragdoll {
 
     /** Crashing into a wall or the floor hard: it's heard (the thud of the body on it). */
     private void crash(World w) {
+        if (bumpSolid != null && bump > 3) met();
         // (a dead body's settling never thuds: only the real impacts of its fall)
         if (bump > 6.5 && bumpAt != null && bumpState != null && age - lastCrash > 0.22f && !(dead && age > 2.5f)) {
             lastCrash = age;
@@ -1338,6 +1341,69 @@ public final class Ragdoll {
             }
         }
         bump = 0;
+    }
+
+    // ---- solids (a car): whichever way they stand, and whether or not they're moving ----
+
+    /** The ones this body could reach this frame (null: none), the one it hit hardest, and when it last told of hitting one. */
+    private List<net.pglol.kata.api.Solid> near;
+    private net.pglol.kata.api.Solid bumpSolid;
+    private long metAt;
+
+    private void near(World w) {
+        near = null;
+        if (net.pglol.kata.Solids.in(w).isEmpty()) return;
+        Box round = new Box(pelvis(), pelvis()).expand(3);
+        for (var s : net.pglol.kata.Solids.in(w)) if (s.bounds().intersects(round)) (near == null ? near = new java.util.ArrayList<>() : near).add(s);
+    }
+
+    /** As push, out of the pieces of a solid: against the way each face really looks, and against how it's going itself. */
+    private void meet(int i) {
+        for (var s : near) for (var p : s.pieces()) {
+            double l = p.left(x[i], z[i]), f = p.ahead(x[i], z[i]);
+            if (Math.abs(l) > p.hx + RADIUS || Math.abs(f) > p.hz + RADIUS || y[i] < p.low - RADIUS) continue;
+            double sl = p.slope(), sq = Math.sqrt(1 + sl * sl), over = (y[i] - p.top(f)) / sq;
+            if (over > RADIUS) continue;
+            double pl = p.left(px[i], pz[i]), pf = p.ahead(px[i], pz[i]);
+            // Out by the face it came in by, else by the nearest.
+            double[] deep = {RADIUS - over, p.hx + RADIUS - Math.abs(l), p.hz + RADIUS - Math.abs(f), y[i] - p.low + RADIUS};
+            int best = (py[i] - p.top(pf)) / sq >= RADIUS - 1e-4 ? 0 : py[i] <= p.low - RADIUS + 1e-4 ? 3 : Math.abs(pl) >= p.hx + RADIUS - 1e-4 ? 1 : Math.abs(pf) >= p.hz + RADIUS - 1e-4 ? 2 : -1;
+            if (best < 0) {
+                best = 0;
+                for (int k = 1; k < 3; k++) if (deep[k] < deep[best]) best = k;
+            }
+            double nl = best == 1 ? Math.signum(l) : 0, nf = best == 2 ? Math.signum(f) : best == 0 ? -sl / sq : 0, ny = best == 0 ? 1 / sq : best == 3 ? -1 : 0;
+            double nx = nl * p.cos - nf * p.sin, nz = nl * p.sin + nf * p.cos;
+            Vec3d g = s.going(new Vec3d(x[i], y[i], z[i])).multiply(1 / 12.0); // (a tick's worth, to a step's)
+            double vx = x[i] - px[i] - g.x, vy = y[i] - py[i] - g.y, vz = z[i] - pz[i] - g.z, vn = vx * nx + vy * ny + vz * nz, into = Math.max(0, -vn);
+            if (into > 0) {
+                if (into * 240 > bump) {
+                    bump = into * 240;
+                    bumpAt = new Vec3d(x[i], y[i], z[i]);
+                    bumpWay = new Vec3d(-nx, -ny, -nz);
+                    bumpState = s.made();
+                    bumpSolid = s;
+                }
+                touched++;
+                tx += x[i]; ty += y[i]; tz += z[i];
+                tnx += nx; tny += ny; tnz += nz;
+            }
+            vx -= nx * vn; vy -= ny * vn; vz -= nz * vn;
+            double vt = Math.sqrt(vx * vx + vy * vy + vz * vz), keep = vt > 1e-9 ? Math.max(0, 1 - (sinceTouch < 0.3f && vt * 240 > 1.2 ? MU * 0.35 : MU) * into / vt) : 0, back = into > 0 ? 0 : vn;
+            x[i] += nx * deep[best]; y[i] += ny * deep[best]; z[i] += nz * deep[best];
+            px[i] = x[i] - vx * keep - nx * back - g.x;
+            py[i] = y[i] - vy * keep - ny * back - g.y;
+            pz[i] = z[i] - vz * keep - nz * back - g.z;
+        }
+    }
+
+    /** It hit one hard enough to feel: whoever works this body's fall out tells the server, once a hit. */
+    private void met() {
+        if (followsOwner || dead || trunk != null || pinHead != null && bump < 8 || System.nanoTime() - metAt < 250_000_000L || !(bumpSolid instanceof net.minecraft.entity.Entity s)) return;
+        for (var en : ACTIVE.entrySet()) if (en.getValue() == this) {
+            metAt = System.nanoTime();
+            net.pglol.kata.Solids.tell.accept(new net.pglol.kata.Solids.Met(en.getKey(), s.getId(), bumpAt, bumpWay, (float) (bump / 20), false));
+        }
     }
 
     private boolean push(int i, Box b) {
@@ -1372,6 +1438,7 @@ public final class Ragdoll {
             double to = best % 2 == 0 ? 1 : -1;
             bumpWay = new Vec3d(axis == 0 ? to : 0, axis == 1 ? to : 0, axis == 2 ? to : 0);
             bumpState = hitState;
+            bumpSolid = null;
         }
         if (inward) {
             touched++;
@@ -1440,7 +1507,8 @@ public final class Ragdoll {
             net.minecraft.util.math.BlockPos at = net.minecraft.util.math.BlockPos.ofFloored(x[i], y[i], z[i]);
             if (!w.getBlockState(at).getCollisionShape(w, at).isEmpty()) continue; // in something: not lying on it
             net.minecraft.util.math.BlockPos b = net.minecraft.util.math.BlockPos.ofFloored(x[i], y[i] - RADIUS - 0.12, z[i]);
-            if (!w.getBlockState(b).getCollisionShape(w, b).isEmpty()) on++;
+            if (near != null && !Double.isNaN(net.pglol.kata.Solids.top(w, x[i], z[i], y[i], y[i] - RADIUS - 0.12))) on++;
+            else if (!w.getBlockState(b).getCollisionShape(w, b).isEmpty()) on++;
         }
         // And not falling any more (its pelvis barely moving down).
         return on >= 2 && py[PELVIS] - y[PELVIS] < 0.02;
