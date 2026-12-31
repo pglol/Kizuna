@@ -2255,6 +2255,8 @@ public final class Animator {
 
     /** The top of what a foot at (x, z) stands on, between top and bottom (blocks); NaN if nothing. */
     private static double groundAt(net.minecraft.world.World w, double x, double z, double top, double bottom) {
+        double on = net.pglol.kata.Solids.top(w, x, z, top, bottom);
+        if (!Double.isNaN(on)) return on; // (nothing of a street's is above one)
         net.minecraft.util.math.BlockPos.Mutable m = new net.minecraft.util.math.BlockPos.Mutable();
         int bx = MathHelper.floor(x), bz = MathHelper.floor(z);
         double fx = x - bx, fz = z - bz;

@@ -111,6 +111,7 @@ public final class KataClient implements ClientModInitializer {
             Pummels.frame(MinecraftClient.getInstance());
             Grip.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false));
         });
+        SolidFeel.init();
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(Stance::render);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.pglol.kata.KataEntities.DUMMY, DummyRenderer::new);
         ClientTickEvents.START_CLIENT_TICK.register(KataClient::early);
