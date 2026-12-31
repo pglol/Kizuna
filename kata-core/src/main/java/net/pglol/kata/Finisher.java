@@ -27,9 +27,15 @@ import java.util.function.BiPredicate;
 public final class Finisher {
     private Finisher() {}
 
-    /** Where the last blow sends them: along the line of it, across it (to the striker's right), and up; into the ground, cracking it. */
+    /** Where the last blow sends them: along the line of it, across it (to the striker's right), and up; into the ground, cracking it. stays: how long
+     *  they're left where it put them (in the wall, on the floor) before it's over for them, in ticks;
+     *  left: how far along from where they stood that is. */
     public record Kind(String id, String name, String style, boolean quick, int length, int[] hits, double gap, double passAt, double pass,
-                       double along, double across, double up, boolean crater) {
+                       double along, double across, double up, boolean crater, int stays, double left) {
+        Kind(String id, String name, String style, boolean quick, int length, int[] hits, double gap, double passAt, double pass, double along, double across, double up, boolean crater) {
+            this(id, name, style, quick, length, hits, gap, passAt, pass, along, across, up, crater, 0, 0);
+        }
+
         int last() {
             return hits[hits.length - 1];
         }
@@ -46,7 +52,12 @@ public final class Finisher {
         new Kind("moonfall", "MOONFALL", "tenkyaku", false, 34, new int[] {5, 20}, 1.25, 0, 0, 0.05, 0, -1.1, true),
         new Kind("heavens_gate", "HEAVEN'S GATE", "tenkyaku", false, 28, new int[] {4, 9, 21}, 1.3, 0, 0, 0.55, -0.85, 0.4, false),
         new Kind("flash_kick", "FLASH KICK", "tenkyaku", true, 17, new int[] {6}, 1.2, 0, 0, 0.25, 0, 0.9, false),
+        // Anybody's, whatever they were taught: with what's around them.
+        new Kind("wall", "HEAD FIRST", "wall", false, 40, new int[] {15}, 1.0, 0, 0, -0.16, 0, 0.02, false, 44, 0.05),
+        new Kind("faceplant", "GROUNDED", "any", false, 36, new int[] {15}, 1.05, 0, 0, 0.04, 0, 0.16, true, 16, 0.1),
+        new Kind("lariat", "CLOTHESLINE", "any", true, 34, new int[] {12}, 1.35, 9, 1.05, -0.06, 0, 0.1, false, 24, -0.85),
     };
+    private static final int WALL = 9;
 
     /** Whether this one may be finished by that one here (a server's rules: a bout not yet at its end, the same side). */
     public static BiPredicate<LivingEntity, LivingEntity> may = (by, t) -> true;
@@ -57,7 +68,7 @@ public final class Finisher {
         final Vec3d at, way;
         final float yaw;
         final int start;
-        boolean done;
+        boolean done, landed;
 
         Scene(LivingEntity by, LivingEntity t, Kind k, Vec3d at, Vec3d way, float yaw, int start) {
             this.by = by;
@@ -79,8 +90,12 @@ public final class Finisher {
     private static boolean ending;
 
     public static boolean busy(LivingEntity e) {
-        for (Scene s : SCENES) if (s.by == e || s.t == e) return true;
+        for (Scene s : SCENES) if (s.by == e && now(e) - s.start < s.k.length || s.t == e) return true;
         return false;
+    }
+
+    private static int now(LivingEntity e) {
+        return e.getServer() == null ? 0 : e.getServer().getTicks();
     }
 
     static boolean ending() {
@@ -122,12 +137,17 @@ public final class Finisher {
         if (!(by.getWorld() instanceof ServerWorld w)) return;
         Fighting.Style of = Fighting.styleOf(m);
         String style = of == null ? "" : of.id();
+        // A wall to one side of them, or behind: into it.
+        if (forced < 0 && LAST.getOrDefault(by.getId(), -1) != WALL && w.random.nextFloat() < 0.6f && wall(w, by, t) != null) {
+            begin(by, t, WALL);
+            return;
+        }
         // With more of them on you there's no time for the long ones.
         boolean quick = Flow.foes(by).size() >= 2 && w.random.nextFloat() < 0.75f;
         List<Integer> can = new ArrayList<>();
         for (int pass = 0; pass < 3 && can.isEmpty(); pass++)
             for (int i = 0; i < KINDS.length; i++)
-                if ((pass > 1 || KINDS[i].style.equals(style)) && (pass > 0 || KINDS[i].quick == quick && LAST.getOrDefault(by.getId(), -1) != i)) can.add(i);
+                if (i != WALL && (pass > 1 || KINDS[i].style.equals(style) || KINDS[i].style.equals("any")) && (pass > 0 || KINDS[i].quick == quick && LAST.getOrDefault(by.getId(), -1) != i)) can.add(i);
         begin(by, t, forced >= 0 ? forced : can.get(w.random.nextInt(can.size())));
     }
 
@@ -143,11 +163,21 @@ public final class Finisher {
         Vec3d way = to.lengthSquared() < 1e-4 ? Vec3d.fromPolar(0, by.getYaw()) : to.normalize();
         // Going through them and out past: only with the room for it.
         if (k.pass > 0 && !room(w, by, floor(w, by, t), way, k.pass + 0.5)) {
-            begin(by, t, 3);
+            begin(by, t, k.stays > 0 ? WALL + 1 : 3);
             return;
         }
+        Vec3d at = floor(w, by, t);
+        if (which == WALL) {
+            Vec3d[] in = wall(w, by, t);
+            if (in == null) {
+                begin(by, t, WALL + 1);
+                return;
+            }
+            at = in[0];
+            way = in[1];
+        }
         float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
-        Scene s = new Scene(by, t, k, floor(w, by, t), way, yaw, w.getServer().getTicks());
+        Scene s = new Scene(by, t, k, at, way, yaw, w.getServer().getTicks());
         SCENES.add(s);
         STRUCK.remove(t);
         open(t, false);
@@ -163,6 +193,37 @@ public final class Finisher {
         if (t instanceof ServerPlayerEntity p) all.add(p);
         for (ServerPlayerEntity p : all) if (ServerPlayNetworking.canSend(p, KataNet.FinishOf.ID)) ServerPlayNetworking.send(p, msg);
     }
+
+    /** A flat, whole bit of wall within a step or two of whoever's getting it, with room to put them through it: where the striker stands for that, and which way it is. */
+    private static Vec3d[] wall(ServerWorld w, LivingEntity by, LivingEntity t) {
+        Vec3d from = new Vec3d(t.getX(), floor(w, by, t).y, t.getZ()), best = null, in = null;
+        double near = 2.7;
+        for (var d : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+            Vec3d way = Vec3d.of(d.getVector()), face = null;
+            for (double y : new double[] {1.05, 0.55, 1.45}) {
+                Vec3d a = from.add(0, y, 0);
+                var hit = w.raycast(new net.minecraft.world.RaycastContext(a, a.add(way.multiply(near)), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, t));
+                if (hit.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK || hit.getSide() != d.getOpposite() || !w.getBlockState(hit.getBlockPos()).isSideSolidFullSquare(w, hit.getBlockPos(), hit.getSide())
+                    || face != null && Math.abs(hit.getPos().subtract(face).dotProduct(way)) > 0.02) {
+                    face = null;
+                    break;
+                }
+                if (face == null) face = hit.getPos();
+            }
+            if (face == null) continue;
+            Vec3d at = new Vec3d(face.x, from.y, face.z).subtract(way.multiply(OFF_WALL + KINDS[WALL].gap));
+            double far = Math.abs(face.subtract(from).dotProduct(way)) + (way.dotProduct(t.getPos().subtract(by.getPos())) < -0.3 ? 0.8 : 0); // (rather not the one behind the striker)
+            Box b = by.getBoundingBox().offset(at.subtract(by.getPos())).contract(0.05);
+            if (far >= near || !w.isSpaceEmpty(by, b.offset(0, 0.05, 0)) || w.isSpaceEmpty(by, b.offset(0, -0.6, 0))) continue;
+            near = far;
+            best = at;
+            in = way;
+        }
+        return best == null ? null : new Vec3d[] {best, in};
+    }
+
+    /** How far from the wall they're stood, going into it. */
+    private static final double OFF_WALL = 0.95;
 
     /** Where the striker is, down on the ground (the blow that opened it may have had them off it). */
     private static Vec3d floor(ServerWorld w, LivingEntity by, LivingEntity t) {
@@ -200,21 +261,23 @@ public final class Finisher {
         for (Scene s : new ArrayList<>(SCENES)) {
             int age = now - s.start;
             // Either of them gone (left the game, a command): it's over, and the one it was for goes the way they were going.
-            if (s.by.isRemoved() || !s.by.isAlive() || s.t.isRemoved() || !s.done && !s.t.isAlive()) {
+            if (age < s.k.length && (s.by.isRemoved() || !s.by.isAlive()) || s.t.isRemoved() || !s.done && !s.t.isAlive()) {
                 if (!s.done && s.t.isAlive()) end(s);
                 SCENES.remove(s);
                 continue;
             }
             double gone = s.k.pass <= 0 || age < s.k.passAt ? 0 : s.k.pass * Math.min(1, (age - s.k.passAt) / 2.0);
-            keep(s.by, s.at.add(s.way.multiply(gone)), s.yaw);
-            if (!s.done) keep(s.t, s.at.add(s.way.multiply(s.k.gap)), s.yaw + 180);
+            if (age < s.k.length) keep(s.by, s.at.add(s.way.multiply(gone)), s.yaw);
+            if (!s.done) keep(s.t, s.at.add(s.way.multiply(s.k.gap + (s.landed ? s.k.left : 0))), s.yaw + 180);
             for (int i = 0; i < s.k.hits.length; i++) if (age == s.k.hits[i]) {
                 boolean last = i == s.k.hits.length - 1;
                 Fighting.relayAround(s.t, KataNet.HIT, Fighting.Part.HEAD.ordinal() | (last ? Fighting.Path.OVERHAND : Fighting.Path.STRAIGHT).ordinal() << 2 | (last ? 1 << 8 | 2 << 9 : 0));
                 s.t.getWorld().playSound(null, s.t.getX(), s.t.getY(), s.t.getZ(), last ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1f, last ? 0.55f : 0.95f + 0.05f * i);
-                if (last) end(s);
+                if (last) land(s);
+                if (last && s.k.stays == 0) end(s);
             }
-            if (age >= s.k.length) SCENES.remove(s);
+            if (s.landed && !s.done && age >= s.k.last() + s.k.stays) end(s);
+            if (s.done && age >= s.k.length) SCENES.remove(s);
         }
     }
 
@@ -228,6 +291,22 @@ public final class Finisher {
             e.setVelocity(off.x * 0.7, e.isOnGround() ? 0 : -0.1, off.z * 0.7);
         } // (a player's own game keeps them there: see client Finish)
         e.fallDistance = 0;
+    }
+
+    /** What the last of it does to where it puts them. */
+    private static void land(Scene s) {
+        s.landed = true;
+        if (!(s.t.getWorld() instanceof ServerWorld w)) return;
+        if (KINDS[WALL] == s.k) {
+            Vec3d at = s.at.add(s.way.multiply(s.k.gap + OFF_WALL)).add(0, 1.12, 0);
+            Walls.crater(w, BlockPos.ofFloored(at.add(s.way.multiply(0.3))), at, 0.5f, s.by, net.minecraft.util.math.Direction.getFacing(-s.way.x, 0, -s.way.z));
+            w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.7f, 1.6f);
+        }
+        if (s.k.crater) {
+            Vec3d at = s.at.add(s.way.multiply(s.k.gap + (s.k.stays > 0 ? 0.75 : 0.2)));
+            Walls.crater(w, BlockPos.ofFloored(at.x, s.at.y - 0.3, at.z), new Vec3d(at.x, s.at.y, at.z), 0.8f, s.by);
+            w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.8f, 1.4f);
+        }
     }
 
     private static void end(Scene s) {
@@ -256,11 +335,6 @@ public final class Finisher {
         else {
             t.setVelocity(v);
             t.velocityModified = true;
-        }
-        if (s.k.crater && t.getWorld() instanceof ServerWorld w) {
-            Vec3d at = s.at.add(s.way.multiply(s.k.gap + 0.2));
-            Walls.crater(w, BlockPos.ofFloored(at.x, s.at.y - 0.3, at.z), new Vec3d(at.x, s.at.y, at.z), 0.8f, by);
-            w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.8f, 1.4f);
         }
     }
 }

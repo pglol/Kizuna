@@ -89,6 +89,19 @@ final class FinishForm {
         shape("heelEnd", "f.3 t360 c8,16,0 h2,-12 a-58,12,6,104 l-74,-10,-6,84 r18,0,6,22 k-26,0,-5,26");
         shape("gateEnd", "f.35 y-360 c8,16,0 h2,-12 a-58,12,6,104 l-74,-10,-6,84 r18,0,6,22 k-26,0,-5,26");
         shape("windEnd", "f.2 y-360 c8,16,0 h2,-12 a-58,12,6,104 l-74,-10,-6,84 r18,0,6,22 k-26,0,-5,26");
+        // with what's there: a wall, the ground, an arm held out
+        shape("scruff", "f.12 c6,-18,0 h4,14 a-92,-6,0,18 l-78,-16,-4,40 r26,0,6,20 k-30,0,-6,30");           // a hand round the back of the neck, the other in the collar
+        shape("heave", "f-.02 c-8,34,-4 h-4,-28 a-84,20,10,64 l-60,-14,-8,70 r10,0,8,26 k-24,0,-8,34");         // drawn back to go
+        shape("ram", "f.52 c36,-30,2 h-14,22 a-98,-8,0,2 l-70,-6,-10,40 r52,0,6,44 k-54,0,-6,30");          // and through, all of it behind the one arm
+        shape("press", "f.5 c30,-26,2 h-8,18 a-92,-8,0,6 l-20,0,-18,46 r46,0,6,42 k-48,0,-6,30");
+        shape("dust", "f.1 c4,-10,0 h14,10 a-56,-30,0,70 l-50,34,0,76 r10,0,6,12 k-14,0,-6,14");               // stood back off it, a hand brushed against the other
+        shape("palmface", "f.2 c10,-34,0 h0,26 a-104,-10,0,6 l-30,0,-16,80 r34,0,6,28 k-40,0,-6,40");          // the whole hand over their face
+        shape("lift", "f.34 u.12 c-10,-30,0 h-14,24 a-140,-8,0,10 l10,0,-26,60 r24,0,6,20 k-30,0,-6,40");       // up off their heels by it
+        shape("plant", "f.95 c74,-26,0 h-24,20 a-66,-6,0,2 l46,0,-50,30 r-84,0,12,92 k24,0,-8,70");            // down on it, the arm straight, the head under the hand
+        shape("reach", "f.14 z-.1 c14,30,0 h0,-26 a-30,10,20,90 l-88,-6,0,8 r24,0,6,22 k-28,0,-6,32");          // the left has them by the wrist
+        shape("yank", "f.1 z-.34 c4,-34,0 h0,20 a-20,20,70,20 l10,0,-26,96 r-20,0,8,40 k20,0,-6,30");           // hauled past it; the right arm coming up, straight, at the side
+        shape("bar", "f.62 z-.52 c6,-26,-4 h0,34 a-6,-6,92,0 l34,0,-30,60 r-40,0,8,36 k34,0,-6,24");            // stuck straight out across their throat
+        shape("barred", "f1.05 z-.52 c14,-52,-2 h0,46 a-20,-10,88,2 l30,0,-30,50 r-46,0,8,44 k40,0,-6,24");
         // ---- the one taking it (f from where they stand, back the way it drives them)
         shape("out", "c18,8,4 h26,6 a-6,0,8,24 l-10,0,-8,20 r8,0,6,30 k-16,0,-6,32");                       // out on their feet
         shape("outL", "c10,-10,-8 h20,-12 a4,0,12,18 l-4,0,-14,26 r-8,0,6,28 k6,0,-6,30");
@@ -108,6 +121,16 @@ final class FinishForm {
         shape("tossed", "f.12 u.9 t-30 c-30,0,0 h-44,0 a-60,0,50,14 l-60,0,-50,14 r10,0,8,26 k-4,0,-8,34");
         shape("aloft", "f-.1 u2.15 t-78 c-14,0,0 h-30,0 a-70,0,60,12 l-70,0,-60,12 r-16,0,10,30 k-8,0,-10,24");
         shape("snapped", "f-.05 u1.7 t-86 c44,0,0 h30,0 a-110,0,30,6 l-110,0,-30,6 r-60,0,8,12 k-54,0,-8,10");
+        shape("hauled", "f-.02 y120 c20,0,8 h30,0 a-20,0,40,30 l-34,0,-30,40 r20,0,8,30 k-24,0,-8,36");         // spun round by the scruff
+        shape("driven", "f.3 u.2 y180 t-52 c10,0,0 h20,0 a-60,0,30,20 l-60,0,-30,20 r20,0,8,30 k-10,0,-8,40");
+        shape("in", "f.05 u.42 y180 t-88 c0,0,0 h0,0 a-34,0,26,30 l-28,0,-26,40 r-40,0,8,26 k-28,0,-8,34");     // in to the shoulders, the rest of them hanging out of it
+        shape("gripped", "f.02 u.05 c-10,0,0 h-26,0 a-96,14,0,70 l-96,-14,0,70 r8,0,6,20 k-10,0,-6,26");       // both hands at the wrist of the one on their face
+        shape("offheels", "f.06 u.34 t-14 c-12,0,0 h-26,0 a-100,14,0,66 l-100,-14,0,66 r-14,0,8,30 k-24,0,-8,40");
+        shape("planted", "f.1 u-.56 t-98 c0,0,0 h-10,0 a-20,0,70,20 l-20,0,-70,20 r-34,0,10,40 k-18,0,-10,26");    // on their back, the head in the floor
+        shape("pulled", "f-.45 c26,10,0 h20,0 a-88,0,0,6 l20,0,-30,40 r30,0,6,20 k-36,0,-6,50");
+        shape("caught", "f-.6 u.12 t-26 c-10,0,0 h30,0 a-70,0,50,20 l-70,0,-50,20 r-50,0,8,14 k-64,0,-8,10");    // the throat stops, the feet don't
+        shape("upended", "f-.75 u.3 t-66 c14,0,0 h30,0 a-50,0,70,10 l-50,0,-70,10 r-46,0,10,20 k-60,0,-10,14");
+        shape("sat", "f-.85 u-.56 t-14 c18,0,0 h24,0 a28,0,24,10 l28,0,-24,10 r-78,0,16,10 k-84,0,-14,14");       // down on their backside, hands behind them
         shape("buckled", "f.02 c34,18,10 h10,10 a-20,0,30,30 l-30,0,-20,40 r14,0,6,96 k-30,0,-6,64");
     }
 
@@ -151,6 +174,16 @@ final class FinishForm {
         SCENES.put("flash_kick", new At[][] {
             {at(0, "guard"), at(.14, "dip"), at(.20, "dip"), at(.30, "flashUp"), at(.48, "flashOver"), at(.68, "flashLand"), at(.76, "flashLand"), at(.86, "flashEnd")},
             {at(0, "out"), at(.27, "out"), at(.33, "chin"), at(.85, "tossed")}});
+        SCENES.put("wall", new At[][] {
+            {at(0, "guard"), at(.16, "scruff"), at(.30, "heave"), at(.50, "heave", "f-.08 c-10,42,-4"), at(.75, "ram"), at(.95, "ram", "f.54"), at(1.15, "press"), at(1.50, "dust", "f-.2"), at(1.95, "guard", "f0")},
+            {at(0, "out"), at(.16, "held"), at(.32, "hauled"), at(.52, "hauled", "y170 f-.12"), at(.68, "driven"), at(.75, "in"), at(.80, "in", "r-10,0,14,10 k-4,0,-14,14"), at(.94, "in", "r-52,0,8,30 k-44,0,-8,40"), at(1.2, "in"),
+                at(1.7, "in", "r-46,0,6,30 k-24,0,-8,30"), at(2.2, "in", "r-40,0,8,24 k-30,0,-8,36"), at(3.1, "in", "u.38")}});
+        SCENES.put("faceplant", new At[][] {
+            {at(0, "guard"), at(.16, "palmface"), at(.28, "palmface", "f.26"), at(.48, "lift"), at(.58, "lift", "u.16"), at(.75, "plant"), at(1.05, "plant", "c78,-26,0"), at(1.4, "rest", "f.45"), at(1.75, "guard", "f0")},
+            {at(0, "out"), at(.16, "gripped"), at(.30, "gripped"), at(.50, "offheels"), at(.59, "offheels", "u.4"), at(.75, "planted"), at(.81, "planted", "r-96,0,10,14 k-84,0,-10,10"), at(1.0, "planted", "r-40,0,10,50 k-20,0,-12,20"), at(1.75, "planted")}});
+        SCENES.put("lariat", new At[][] {
+            {at(0, "guard"), at(.15, "reach"), at(.24, "reach", "f.18"), at(.42, "yank"), at(.60, "bar"), at(.78, "barred"), at(1.1, "barred", "a10,0,60,10"), at(1.42, "rest", "f1.05 z-.3"), at(1.65, "guard", "f1.05 z0")},
+            {at(0, "out"), at(.20, "out"), at(.40, "pulled", "f-.25"), at(.58, "pulled"), at(.63, "caught"), at(.76, "upended"), at(.92, "sat", "u-.52 c-6,0,0 h-10,0"), at(1.02, "sat", "u-.5 c26,0,0 r-86,0,16,4 k-92,0,-14,6"), at(1.22, "sat"), at(1.34, "sat", "c26,6,4 h34,0"), at(1.52, "planted", "f-.85 t-90 h6,10"), at(1.8, "planted", "f-.85 t-90 h2,14 r-10,0,8,24 k-6,0,-12,10")}});
     }
 
     static float length(int which) {

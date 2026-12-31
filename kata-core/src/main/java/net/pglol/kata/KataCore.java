@@ -183,7 +183,14 @@ public final class KataCore implements ModInitializer {
                     for (int i = 0; i < Finisher.KINDS.length; i++) if (Finisher.KINDS[i].id().equals(which)) Finisher.forced = i;
                     c.getSource().sendFeedback(() -> Text.literal(Finisher.forced < 0 ? "Finishers: any." : "Finishers: only " + which + "."), false);
                     return 1;
-                })))
+                })
+                // This one, now, by whoever's running it, on them.
+                .then(CommandManager.argument("on", net.minecraft.command.argument.EntityArgumentType.entity()).executes(c -> {
+                    String which = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "which");
+                    if (!(c.getSource().getEntity() instanceof net.minecraft.entity.LivingEntity by) || !(net.minecraft.command.argument.EntityArgumentType.getEntity(c, "on") instanceof net.minecraft.entity.LivingEntity t)) return 0;
+                    for (int i = 0; i < Finisher.KINDS.length; i++) if (Finisher.KINDS[i].id().equals(which)) Finisher.begin(by, t, i);
+                    return 1;
+                }))))
             // Everyone close by off balance for ten seconds, to look at being caught like that.
             .then(CommandManager.literal("stumble").executes(c -> {
                 var at = c.getSource().getPosition();

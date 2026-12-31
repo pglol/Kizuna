@@ -29,7 +29,7 @@ final class Finish {
     private static final class Scene {
         int by, on, which, told, side = 1;
         Vec3d at, way;
-        float yaw;
+        float yaw, byYaw, onYaw;
         long began;
 
         float s() {
@@ -54,6 +54,8 @@ final class Finish {
         SCENES.add(s);
         OPEN.remove(m.on());
         MinecraftClient mc = MinecraftClient.getInstance();
+        s.byYaw = mc.world != null && mc.world.getEntityById(s.by) instanceof LivingEntity e ? e.bodyYaw : s.yaw;
+        s.onYaw = mc.world != null && mc.world.getEntityById(s.on) instanceof LivingEntity e ? e.bodyYaw : s.yaw + 180;
         if (mc.player != null && mc.player.getId() == s.by) Hud.pop(Finisher.KINDS[s.which].name(), 0xFFFFFFFF);
     }
 
@@ -64,13 +66,23 @@ final class Finish {
     }
 
     private static Scene of(int id) {
-        for (Scene s : SCENES) if (s.by == id || s.on == id && s.s() < last(s) + 0.12f) return s;
+        for (Scene s : SCENES) if (s.by == id && s.s() <= FinishForm.length(s.which) || s.on == id && s.s() < over(s)) return s;
         return null;
     }
 
     private static float last(Scene s) {
         int[] h = Finisher.KINDS[s.which].hits();
         return h[h.length - 1] / 20f;
+    }
+
+    /** When it's over for the one it's done to. */
+    private static float over(Scene s) {
+        return last(s) + Finisher.KINDS[s.which].stays() / 20f + 0.12f;
+    }
+
+    /** How long they take to be where it has them: longer where that's round and into a wall. */
+    private static float enter(Scene s) {
+        return Finisher.KINDS[s.which].stays() > 0 ? 0.22f : 0.09f;
     }
 
     static boolean on(int id) {
@@ -95,7 +107,7 @@ final class Finish {
     /** Every frame: the clock, each blow as it comes. */
     static void frame(MinecraftClient mc, float td) {
         if (mc.world == null || SCENES.isEmpty()) return;
-        SCENES.removeIf(s -> s.s() > FinishForm.length(s.which));
+        SCENES.removeIf(s -> s.s() > Math.max(FinishForm.length(s.which), over(s)));
         for (Scene s : SCENES) {
             int[] h = Finisher.KINDS[s.which].hits();
             while (s.told < h.length && s.s() >= h[s.told] / 20f) {
@@ -108,7 +120,7 @@ final class Finish {
                 s.told++;
             }
             for (int id : new int[] {s.by, s.on}) if (of(id) == s && mc.world.getEntityById(id) instanceof LivingEntity e) {
-                float y = s.yaw + (id == s.on ? 180 : 0);
+                float y = MathHelper.lerpAngleDegrees(smooth(s.s() / enter(s)), id == s.on ? s.onYaw : s.byYaw, s.yaw + (id == s.on ? 180 : 0));
                 e.bodyYaw = e.prevBodyYaw = e.headYaw = e.prevHeadYaw = y;
                 if (e != mc.player) {
                     e.setPitch(0);
@@ -129,7 +141,7 @@ final class Finish {
         Scene s = p == null ? null : of(p.getId());
         if (s == null) return;
         Finisher.Kind k = Finisher.KINDS[s.which];
-        double along = p.getId() == s.on ? k.gap() : k.pass() <= 0 || s.s() * 20 < k.passAt() ? 0 : k.pass() * Math.min(1, (s.s() * 20 - k.passAt()) / 2);
+        double along = p.getId() == s.on ? k.gap() + (s.s() > last(s) ? k.left() : 0) : k.pass() <= 0 || s.s() * 20 < k.passAt() ? 0 : k.pass() * Math.min(1, (s.s() * 20 - k.passAt()) / 2);
         Vec3d off = s.at.add(s.way.multiply(along)).subtract(p.getPos());
         p.setVelocity(off.x * 0.7, Math.min(0, p.getVelocity().y), off.z * 0.7);
         p.setSprinting(false);
@@ -145,7 +157,7 @@ final class Finish {
             return;
         }
         boolean on = e.getId() == s.on;
-        float t = s.s(), len = FinishForm.length(s.which), w = smooth(t / 0.09f) * (on ? 1 : 1 - smooth((t - len + 0.1f) / 0.1f));
+        float t = s.s(), len = FinishForm.length(s.which), w = smooth(t / enter(s)) * (on ? 1 : 1 - smooth((t - len + 0.1f) / 0.1f));
         FinishForm.pose(out, s.which, on, t, w);
         float[] at = FinishForm.place(s.which, on, t);
         Finisher.Kind k = Finisher.KINDS[s.which];
