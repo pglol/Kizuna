@@ -82,6 +82,8 @@ Players and NPCs alike, with two or more on them.
   till they're up again, and 5 s more), then sinks into the ground over 3 s in a drift of ash. At most 16 bodies at once.
 - Down on the ground a body only ever loses speed, goes over off its side, and an arm or leg it's propped on gives way.
   `tools/lab/bodies.py` throws 40 and measures how they end up.
+- Whoever's in the way is walked round, standing, coming or lying there (`Room.java`; `tools/lab/passby.py`); with no way past they wait.
+- A body thrown at a wall slides down it and comes away from it to lie flat (`tools/lab/bywall.py`).
 - Your own death: the view goes round your body, no red; what did it, and two words to choose from (Get back up, Leave).
 - The warning is on the attacker's nameplate: a bold `!` (`!!` for a heavy), the plate edged gold or red,
   flashing once it's in the counter's window. Out of view: large outlined chevrons at the screen's edge,

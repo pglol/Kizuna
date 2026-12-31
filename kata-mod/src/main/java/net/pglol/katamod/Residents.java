@@ -504,7 +504,7 @@ final class Residents {
                 return;
             }
             Vec3d next = way.get(i);
-            if (d.getPos().subtract(next).horizontalLengthSquared() < (i == way.size() - 1 ? .02 : .06)) {
+            if (d.getPos().subtract(next).horizontalLengthSquared() < (i == way.size() - 1 ? .02 : .06) || i < way.size() - 1 && d.past(next, way.get(i + 1))) {
                 i++;
                 return;
             }
@@ -518,7 +518,7 @@ final class Residents {
                 return;
             }
             d.busyWith(0);
-            d.stroll(next, PACE * (0.92 + (r.seed % 9) * 0.02));
+            d.through(i < way.size() - 1).stroll(next, PACE * (0.92 + (r.seed % 9) * 0.02));
             if (d.age - movedAt > 40) {
                 if (d.getPos().squaredDistanceTo(movedFrom) < .25 && ++stuck > 1) {
                     way = null;

@@ -408,6 +408,7 @@ public final class KataNet {
                 down.settleAt(new net.minecraft.util.math.Vec3d(payload.ax(), payload.ay(), payload.az()), payload.points()[45], payload.points()[46]);
             }
             if (Math.abs(payload.ax() - p.getX()) > 96 || Math.abs(payload.az() - p.getZ()) > 96) return;
+            Room.fell(p.getWorld(), payload.dead(), payload.ax(), payload.ay(), payload.az(), payload.points());
             echo(p, payload);
             for (ServerPlayerEntity other : p.getServerWorld().getPlayers()) {
                 if (other != p && other.squaredDistanceTo(p) < 96 * 96 && ServerPlayNetworking.canSend(other, Corpse.ID)) ServerPlayNetworking.send(other, payload);
@@ -422,6 +423,7 @@ public final class KataNet {
             short[] pts = payload.points();
             if (pts.length < 46 || pts[45] < 0 || pts[45] % 2000 < 150) Fighting.ragged(p);
             Fighting.lies(p, p.getPos(), pts);
+            Room.fell(p.getWorld(), p.getId(), p.getX(), p.getY(), p.getZ(), pts);
             echo(p, new RagOf(p.getId(), pts));
             for (ServerPlayerEntity other : PlayerLookup.tracking(p)) {
                 if (other != p && ServerPlayNetworking.canSend(other, RagOf.ID)) ServerPlayNetworking.send(other, new RagOf(p.getId(), payload.points()));

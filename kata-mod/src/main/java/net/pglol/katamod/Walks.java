@@ -209,7 +209,7 @@ final class Walks {
             }
             Vec3d n = way.get(i);
             double close = i == way.size() - 1 ? run ? .6 : .25 : run ? .95 : .4;
-            if (d.getPos().subtract(n).horizontalLengthSquared() < close * close && Math.abs(d.getY() - n.y) < 1.4) {
+            if (d.getPos().subtract(n).horizontalLengthSquared() < close * close && Math.abs(d.getY() - n.y) < 1.4 || i < way.size() - 1 && d.past(n, way.get(i + 1)) && Math.abs(d.getY() - n.y) < 1.4) {
                 i++;
                 return 0;
             }
@@ -218,6 +218,7 @@ final class Walks {
                 movedAt = d.age;
                 return 0;
             }
+            d.through(i < way.size() - 1);
             if (run) d.runOn(n, speed);
             else d.stroll(n, speed);
             if (d.age - movedAt > 40) {

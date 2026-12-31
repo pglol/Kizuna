@@ -192,6 +192,17 @@ public class Dummy extends PathAwareEntity {
         return true;
     }
 
+    /** Finding their own way somewhere with nobody to fight (following, getting out of it, going home): round whoever's in the way. */
+    @Override
+    public void travel(Vec3d input) {
+        if (!getWorld().isClient && foe() == null && down() <= 0 && isOnGround() && input.z > 0 && !getNavigation().isIdle()) {
+            Vec3d n = Vec3d.fromPolar(0, getYaw()), by = Room.round(this, n, 2);
+            if (by == Vec3d.ZERO) input = Vec3d.ZERO;
+            else if (by != n) setYaw((float) Math.toDegrees(Math.atan2(-by.x, by.z)));
+        }
+        super.travel(input);
+    }
+
     /** On their feet, going there: at a stroll, or running. */
     public void walkTo(Vec3d to, boolean run) {
         setSprinting(run);
@@ -260,12 +271,45 @@ public class Dummy extends PathAwareEntity {
         return seat == null && super.isPushable();
     }
 
+    private boolean through;
+    private int asideAt = -99;
+
+    /** The next step isn't where they're stopping: whoever's just past it matters as well (said before each stroll or run). */
+    public Dummy through(boolean on) {
+        through = on;
+        return this;
+    }
+
+    /** Going round somebody just now: near enough to a place on the way is as good as there. */
+    public boolean aside() {
+        return age - asideAt < 12;
+    }
+
+    /** Past it, going round somebody on it: on to the next place. */
+    public boolean past(Vec3d at, Vec3d next) {
+        return aside() && getPos().subtract(at).horizontalLengthSquared() < 1.7 && getPos().subtract(next).horizontalLength() < next.subtract(at).horizontalLength() + 0.35;
+    }
+
+    private Vec3d round(Vec3d h) {
+        Vec3d n = h.normalize(), by = Room.round(this, n, h.length() + (through ? 2 : 0));
+        through = false;
+        if (by != n) asideAt = age;
+        return by;
+    }
+
     /** On their feet, one tick straight towards there at this many blocks a tick (whoever calls knows the way's clear). */
     public void stroll(Vec3d to, double speed) {
         getNavigation().stop();
         setSprinting(false);
         Vec3d h = to.subtract(getPos()).multiply(1, 0, 1);
         if (h.lengthSquared() < 1e-4 || !isOnGround()) return;
+        Vec3d by = round(h); // (whoever's in the way gone round)
+        if (by == Vec3d.ZERO) {
+            setVelocity(0, getVelocity().y, 0);
+            velocityModified = true;
+            return;
+        }
+        h = by.multiply(h.length());
         float yaw = (float) Math.toDegrees(Math.atan2(-h.x, h.z));
         setYaw(MathHelper.stepUnwrappedAngleTowards(getYaw(), yaw, 14));
         setBodyYaw(getYaw());
@@ -287,6 +331,7 @@ public class Dummy extends PathAwareEntity {
             Vec3d h = to.subtract(getPos()).multiply(1, 0, 1);
             double up = to.y - getY();
             if (!isOnGround() || h.lengthSquared() > 1e-4 && h.lengthSquared() < 9 && up > 2.4 && wallWay(h.normalize(), up)) return;
+            if (led != 2 && isOnGround() && h.lengthSquared() > 1e-4) h = round(h).multiply(h.length());
             legs(h, speed, true);
         }
         float yaw = getVelocity().horizontalLengthSquared() > 1e-4 && Float.isNaN(runFacing) ? (float) Math.toDegrees(Math.atan2(-getVelocity().x, getVelocity().z)) : runFacing;
@@ -907,6 +952,7 @@ public class Dummy extends PathAwareEntity {
     }
 
     private void act() {
+        if (!isAlive()) return; // (finished: it stays that way)
         setHealth(getMaxHealth());
         if (goTo != null) {
             if (goTo.subtract(getPos()).horizontalLength() < Math.max(0.25, goPace)) goTo = null;
