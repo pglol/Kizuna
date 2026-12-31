@@ -4155,6 +4155,22 @@ public final class Fight {
         return from + (to - from) * e;
     }
 
+    /**
+     * The same turn for a fighter who isn't a player: s seconds into a spinning strike, how far round it is (degrees), from
+     * wherever it stood and back to there. Without it the leg still went out behind it, or to its side, and that's where it kicked.
+     */
+    static float spun(Move m, boolean right, float from, float s) {
+        int spin = spinDir(m, right);
+        float at = spinContact(m, right), cT = Math.max(0.05f, m.contact()), T = Math.max(cT + 0.1f, m.length() * 0.8f), x = MathHelper.clamp(s / cT, 0, 1);
+        if (Float.isNaN(at)) return from + spin * 360 * x * x * (3 - 2 * x);
+        float ac = from + spin * 45;
+        ac += spin * MathHelper.floorMod(spin * (at - ac), 360f);
+        float to = round(from, ac, spin, Fighting.flip(m) == 3 ? 4 : 25), even = Math.abs(ac - from) > 170 ? 0.7f : 0.35f;
+        if (s <= cT) return from + (ac - from) * (even * x + (1 - even) * x * x);
+        float n = Math.abs(to - ac) < 1 ? 1 : MathHelper.clamp((2 - even) * (ac - from) / cT * (T - cT) / (to - ac), 1, 3);
+        return ac + (to - ac) * (1 - (float) Math.pow(1 - MathHelper.clamp((s - cT) / (T - cT), 0, 1), n));
+    }
+
     public static float bodyTurn(PlayerEntity p, float dt) {
         if (mine(p) && previewing) return previewTurn();
         float want = 0;
@@ -5107,7 +5123,7 @@ public final class Fight {
     private static float moveS, moveWind;
 
     /** How far above the ground this body is drawn (blocks, up to three). */
-    private static float above(PlayerEntity p, Vec3d pos) {
+    static float above(net.minecraft.entity.LivingEntity p, Vec3d pos) {
         var hit = p.getWorld().raycast(new net.minecraft.world.RaycastContext(pos.add(0, 0.1, 0), pos.add(0, -3, 0),
             net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, p));
         return (float) Math.max(0, pos.y - hit.getPos().y);

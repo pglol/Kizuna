@@ -451,6 +451,8 @@ public final class DummyAnim {
         // but continuously, from what was shown last frame.
         if (dt > 0 && s.prev != null) {
             float f = Math.min(1, dt * 28);
+            net.pglol.kata.Fighting.Move thrown = striking && d.move() < net.pglol.kata.Fighting.MOVES.length ? net.pglol.kata.Fighting.MOVES[d.move()] : null;
+            if (thrown != null && (thrown.turns() || net.pglol.kata.Fighting.flip(thrown) != 0)) f = Math.max(f, Math.min(1, (d.moveAge() + td) / 3)); // (smoothed, a spin trails a quarter of a turn behind the blow)
             for (Bone b : Bone.values()) blendTurn(out, s.prev, b, f);
             for (int a = 0; a < 3; a++) out.offset[a] = s.prev.offset[a] + (out.offset[a] - s.prev.offset[a]) * f;
         }
@@ -672,6 +674,7 @@ public final class DummyAnim {
         } else if (u < c + hold) k = 1;
         else k = 1 - MathHelper.clamp((u - c - hold) / Math.max(0.05f, end - c - hold), 0, 1);
         k = k * k * (3 - 2 * k);
+        if (m.turns() && u < c) k = Math.max(0, u / c); // (out as the turn brings it round)
         k = Contact.stopK(d.getId(), k, Contact.guardNear(d, m.leg())); // blocked: stopped where it met the block, then drawn back
         if (k > 0.86f && Contact.guardNear(d, m.leg())) k = 0.86f; // never drawn through a raised arm
         boolean right = Fighting.rightLimb(m, Fighting.TR, hit);
@@ -706,6 +709,15 @@ public final class DummyAnim {
         }
         if (aimW == null) aimW = d.getEyePos().add(Vec3d.fromPolar(0, by).multiply(1.0)).add(0, m.leg() ? -0.75 : -0.2, 0);
         Vector3f aim = Animator.toModel(aimW, pos, by);
+        if (m.turns()) {
+            float from = out.get(Bone.ROOT, Pose.YAW);
+            out.set(Bone.ROOT, Pose.YAW, Fight.spun(m, right, from, s)); // the turn it's thrown with, as a player's
+        }
+        if (Fighting.flip(m) != 0) {
+            FlipForm.pose(out, m, s, right);
+            if (m.from() != Fighting.From.AIR) FlipForm.lift(out, m, s, Fight.above(d, pos));
+            return;
+        }
         if (CloseForm.fits(m)) {
             CloseForm.pose(out, m, u, c, k, 0, right, aim);
             return;
@@ -718,7 +730,7 @@ public final class DummyAnim {
             UpperForm.pose(out, m, u, c, k, 0, right, aim, d.isOnGround()); // the same body behind it as a player's
             return;
         }
-        if (cock > 0) {
+        if (cock > 0 && !m.turns()) {
             out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) - sign * 22 * cock);
             out.set(Bone.ROOT, Pose.YAW, out.get(Bone.ROOT, Pose.YAW) - sign * 10 * cock);
             if (m.leg()) {

@@ -80,7 +80,7 @@ final class Stage {
                     return 1;
                 }))))
             .then(CommandManager.literal("act").requires(s -> s.hasPermissionLevel(2)).then(CommandManager.argument("who", EntityArgumentType.entity())
-                .then(CommandManager.literal("strike").then(CommandManager.argument("move", StringArgumentType.word()).then(CommandManager.argument("on", EntityArgumentType.entity())
+                .then(CommandManager.literal("strike").then(CommandManager.argument("move", StringArgumentType.string()).then(CommandManager.argument("on", EntityArgumentType.entity())
                     .executes(c -> strike(c, 1))
                     .then(CommandManager.argument("power", FloatArgumentType.floatArg(0, 1)).executes(c -> strike(c, FloatArgumentType.getFloat(c, "power")))))))
                 .then(CommandManager.literal("guard").then(CommandManager.argument("on", EntityArgumentType.entity()).then(CommandManager.argument("ticks", IntegerArgumentType.integer(1, 400)).executes(c -> {
