@@ -130,6 +130,7 @@ public final class Animator {
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
+    private static final State PREVIEW = new State();
     /** The world frame being drawn (counted at the start of each). */
     static long frame;
 
@@ -199,13 +200,13 @@ public final class Animator {
 
     private static Pose poseInner(PlayerEntity p, float td) {
         if (Corpses.is(p.getId())) return Corpses.pose(p, td); // a body left by a death: only its ragdoll
-        State s = STATES.computeIfAbsent(p.getId(), k -> new State());
+        boolean previewing = Fight.previewing && p == MinecraftClient.getInstance().player;
+        // (The deck's preview is a body of its own: on the springs of the one in the world, each pulled the other into its pose.)
+        State s = previewing ? PREVIEW : STATES.computeIfAbsent(p.getId(), k -> new State());
         long now = System.nanoTime();
         float dt = MathHelper.clamp((now - s.last) / 1e9f, 0, 0.1f);
         // Posed once a frame: anyone else asking this frame (a strike's reach, a hand's touch, a hitbox)
-        // gets the body exactly as it's drawn, and the layers' clocks only move once a frame. (The deck's
-        // preview is its own body.)
-        boolean previewing = Fight.previewing && p == MinecraftClient.getInstance().player;
+        // gets the body exactly as it's drawn, and the layers' clocks only move once a frame.
         if (!s.first && s.out != null && s.frame == frame && dt < 0.05f && !previewing) return s.out;
         s.frame = frame;
         s.last = now;
@@ -214,11 +215,11 @@ public final class Animator {
             STATES.keySet().removeIf(id -> w == null || w.getEntityById(id) == null);
         }
         if (dt <= 0 && !s.first) return s.out;
-        Fight.landing(p.getId());
-        if (!s.first && s.out != null && Fight.frozen(p)) {
+        if (!previewing) Fight.landing(p.getId());
+        if (!previewing && !s.first && s.out != null && Fight.frozen(p)) {
             // The hit-stop: held exactly where the strike met. Noted as drawn each frame, so however long
             // it holds, letting go eases on from here instead of cutting to the next pose.
-            if (!previewing) Fluid.track(p.getId(), s.out);
+            Fluid.track(p.getId(), s.out);
             return s.out;
         }
 
@@ -230,7 +231,7 @@ public final class Animator {
         // while), whatever else was said in passing (letting go of a chain says "nothing", mid-fall too).
         short[] latest = local ? null : Ragdoll.latest(p.getId());
         boolean theyLie = latest != null && latest[latest.length - 1] < 0 && (rv.mode() == Parkour.Mode.NONE || rv.mode() == Parkour.Mode.RAGDOLL) && Rigging.of(p) == Rigging.Mode.NONE;
-        boolean lies = rv.mode() == Parkour.Mode.RAGDOLL || theyLie || Grip.isDragged(p.getId()); // (hung from a hand, it's limp whatever they've said)
+        boolean lies = !previewing && (rv.mode() == Parkour.Mode.RAGDOLL || theyLie || Grip.isDragged(p.getId())); // (hung from a hand, it's limp whatever they've said)
         if (theyLie && s.ragdolled) {
             if (live == null || live.finished()) s.ragdolled = false; // stood up here too soon, or down again: from the top
             else if (live.resting()) live.backDown();
@@ -350,7 +351,7 @@ public final class Animator {
         // Walking and running, the legs are exactly where the stride has them: smoothed, the planted foot would lag, and slide.
         float exact = s.stepping * s.gaitW * (1 - s.air);
         if (exact > 0.01f) {
-            if (exact > 0.8f) Fluid.striding(p.getId());
+            if (exact > 0.8f && !previewing) Fluid.striding(p.getId());
             for (Bone b : new Bone[] {Bone.RIGHT_LEG, Bone.LEFT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_SHIN}) s.ang[b.ordinal()][0] = MathHelper.lerp(exact, s.ang[b.ordinal()][0], want.get(b, 0));
             s.off[1] = MathHelper.lerp(exact, s.off[1], want.offset[1]);
         }

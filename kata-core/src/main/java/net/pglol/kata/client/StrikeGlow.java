@@ -141,6 +141,7 @@ public final class StrikeGlow<T extends net.minecraft.entity.LivingEntity> exten
     @Override
     public void render(MatrixStack ms, VertexConsumerProvider vcp, int light, T e, float limbAngle, float limbDistance,
                        float tickDelta, float animationProgress, float headYaw, float headPitch) {
+        if (Fight.previewing && e == net.minecraft.client.MinecraftClient.getInstance().player) return; // (a picture of them: nothing they've got on in the world)
         Glow g = GLOWS.get(e.getId());
         PlayerEntityModel<T> model = getContextModel();
         if (!e.isInvisible()) {

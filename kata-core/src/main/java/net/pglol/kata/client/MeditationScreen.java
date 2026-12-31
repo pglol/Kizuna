@@ -960,7 +960,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
         Fight.previewRun = lookPart == Look.RUN;
         Fight.previewDodge = lookPart == Look.DODGE ? 0 : -1;
         Fight.previewStance = Fight.stance();
-        if (lookPart > Look.RUN) {
+        if (lookPart == Look.AURA || lookPart == Look.TINT) {
             c.enableScissor(dx, y + 18, dx + dw, y + 18 + ph);
             Spirit.it.preview(c, dx + dw * 0.5f, y + 18 + ph * 0.5f + 44 * 0.96f, 36, a);
             c.disableScissor();

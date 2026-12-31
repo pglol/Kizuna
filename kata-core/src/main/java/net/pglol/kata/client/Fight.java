@@ -3528,11 +3528,12 @@ public final class Fight {
         Parkour.View rv = Parkour.view(p);
         boolean over = rv.mode() == Parkour.Mode.LAND && Parkour.landKind(rv.side()) != Parkour.LAND_CAUGHT && rv.progress() < 0.72f; // (rolling: no squaring up in the middle of it)
         boolean on = engaged(p) && !busy && !staggered(p) && p.isOnGround() && !over;
-        float w = STANCE_W.getOrDefault(p.getId(), 0f);
+        int whose = mine(p) && previewing ? ~p.getId() : p.getId(); // (the deck's preview squares up by itself)
+        float w = STANCE_W.getOrDefault(whose, 0f);
         // By the clock, not by the frame: at 30 frames a second it was still pulling the body back to its stance as the
         // blow landed. Out of the way at once for a strike (the join between the two is Fluid's).
         w += ((on ? 1 : 0) - w) * (1 - (float) Math.exp(-dt * (busy ? 45 : 15)));
-        STANCE_W.put(p.getId(), w);
+        STANCE_W.put(whose, w);
         if (STANCE_W.size() > 256) STANCE_W.clear();
         if (w < 0.01f) return;
         int look = stanceForm(p);
