@@ -18,9 +18,9 @@ def tower():
     for x in (2, 5, 8): p.set(x, 4, -1, 'board_konbini')
     p.box(1, 1, 8, W - 1, 3, 8, 'plaster_white')
     for x in range(1, W): p.set(x, 1, 7, 'fridge')
-    for x in (2, 3): p.box(x, 1, 3, x, 2, 5, 'shelf', 'west')
-    for z in (3, 4, 5): p.set(9, 1, z, 'counter', 'west')
-    for x in (6, 7): p.box(x, 1, 5, x, 2, 5, 'shelf')
+    p.box(2, 1, 3, 2, 2, 5, 'shelf', 'west'); p.box(4, 1, 4, 4, 2, 5, 'shelf', 'east')
+    for z in (3, 4, 5): p.set(8, 1, z, 'counter', 'west')
+    p.set(8, 2, 3, 'till', 'east')
     # up the corner, what's on each floor
     for f, s in enumerate(('dental', 'books', 'coffee', 'karaoke', 'mahjong', 'sento'), 1): p.set(0, 4 * f + 1, -1, 'sign_' + s); 
     p.set(5, 4 * 6 + 2, -1, 'screen')
@@ -50,31 +50,43 @@ def ramen():
     p.set(3, T + 1, 6, 'tank'); p.set(2, T + 1, 3, 'aircon'); p.set(5, T + 1, 8, 'aerial'); p.check([4 * f for f in range(N)], [(5, 2, 5), (3, 6, 5)]); return p
 
 def flats():
-    """Nine wide, four floors of small pink tile with a strip of teal: a lock-up below with its door half the week down, balconies above, bedding out on two."""
-    p = Plan('shop_flats'); W, D, N = 8, 11, 4; T = 4 * N
+    """Nine wide, four floors of small pink tile with a strip of teal. The bicycle shop's at the foot of it; through the steel door beside, stairs go up to
+    three flats, each with a wall of glass on a balcony four deep, and on up to the roof."""
+    p = Plan('shop_flats'); W, D, N = 8, 11, 4; T = 4 * N; p.real = True
     p.box(0, 0, 0, W, 0, D, 'concrete'); p.walls(0, 1, 0, W, T, D, 'tile_pink'); p.box(0, 1, 0, 2, T, 0, 'tile_teal')
     for f in range(1, N): p.box(1, 4 * f, 1, W - 1, 4 * f, D - 1, 'ceiling' if f == 1 else 'concrete')
-    for f in range(1, N): # each balcony is cut back two into the front
-        y = 4 * f + 1; p.box(3, y, 0, 7, y + 2, 1, None); p.box(3, y, 2, 7, y + 2, 2, 'plaster_cream'); p.box(3, 4 * f, 0, 7, 4 * f, 1, 'concrete'); p.box(2, y, 1, 2, y + 2, 1, 'tile_pink')
-        for x in range(3, 8): p.set(x, y, 0, 'balcony', 'south')
-        p.win(3, y, 6, y + 2, 2, glass='room' if f == 2 else 'sky', ends='sky_c'); p.set(7, y, 1, 'aircon'); p.win(1, y + 1, 2, y + 2, 0, glass='room' if f == 3 else 'sky')
-        if f != 2: p.set(4 + f % 3, y + 1, 0, 'laundry', 'south')
+    for f in range(1, N): # the balcony: two cut back into the front, two out over the pavement
+        y = 4 * f + 1; p.box(3, y, 0, 7, y + 2, 2, None); p.box(2, y, 0, 2, y + 2, 2, 'tile_pink'); p.box(3, 4 * f, -2, 7, 4 * f, 2, 'concrete')
+        p.set(3, y, -2, 'balcony_corner', 'south'); p.set(7, y, -2, 'balcony_corner', 'west'); [p.set(x, y, -2, 'balcony', 'south') for x in (4, 5, 6)]; p.set(3, y, -1, 'balcony', 'east'); p.set(7, y, -1, 'balcony', 'west')
+        for x in (3, 4, 7):
+            for k, n in enumerate(('shop_glass_foot', 'shop_glass', 'shop_glass_top')): p.set(x, y + k, 3, n)
+        for x in (5, 6): p.door(x, y, 3, 'slide_glass', side='left' if x == 5 else 'right'); p.set(x, y + 2, 3, 'shop_glass_top')
+        p.set(5, y + 2, 1, 'downlight'); p.set(7, y, 2, 'aircon', 'west'); p.set(3, y, 1, ('plant_1', 'hydrangea', 'plant_2')[f - 1]); p.set(4 if f != 2 else 6, y, 0, 'chair', 'north'); p.win(1, y + 1, 2, y + 2, 0)
+        if f != 2: p.set(6, y + 1, -2, 'laundry', 'south')
         for z in (4, 8): p.win(z, y + 1, z + 1, y + 2, W, 'east')
+        # the flat: a room to live in, a kitchen along the back, two beds rolled out by the window side
+        p.box(3, y, 3, 3, y + 2, D - 1, 'plaster_cream'); p.box(3, y, 3, 3, y + 2, 3, 'plaster_cream'); p.door(3, y, 5, 'homedoor', 'west'); p.box(4, 4 * f, 4, 7, 4 * f, 9, 'deck'); p.box(6, 4 * f, 5, 7, 4 * f, 8, 'tatami')
+        p.row(4, y, 10, 'fridge_home kitchen sink stove'); p.set(7, y, 7, 'futon'); p.set(7, y, 5, 'futon'); p.set(5, y, 7, 'kotatsu'); p.set(5, y, 6, 'cushion'); p.set(5, y, 8, 'cushion'); p.set(4, y, 7 if f == 2 else 8, 'bookcase', 'east'); p.set(4, y, 4, 'shoes', 'east')
+        p.set(5, y + 2, 6, 'lantern_white'); p.set(6, y + 2, 9, 'strip_light')
     p.box(4, 1, 0, 7, 3, 0, None); [p.door(x, 1, 0, 'garage') for x in range(4, 8)]
     p.door(1, 1, 0, 'steeldoor'); p.set(2, 1, -1, 'vend_blue'); p.set(3, 1, -1, 'vend')
-    # Mori Cycles, in the lock-up: a bike on the stand under the light, more waiting along the wall, wheels hung over them, the bench and its tools
-    # across the back; beside it, through the steel door, the flats' own hall with the letter boxes and a lift
-    p.box(3, 1, 0, 3, 3, D - 1, 'plaster_grey'); p.set(5, 4, -1, 'board_cycle')
+    # Mori Cycles, in the lock-up: a bike on the stand under the light, more waiting along the wall, wheels hung over them, the bench and its tools across the back
+    p.box(3, 1, 0, 3, 3, D - 1, 'plaster_grey'); p.set(5, 4, -3, 'board_cycle')
     p.set(5, 1, 5, 'bike_stand'); p.set(5, 3, 4, 'strip_light'); p.set(5, 3, 8, 'strip_light'); p.set(6, 1, 3, 'oil_stain'); p.set(5, 1, 3, 'oil_stain', 'east')
     p.row(4, 1, 10, 'workbench workbench parts parts'); p.set(4, 2, 10, 'tool_wall'); p.row(6, 2, 10, 'parts parts'); p.set(4, 1, 8, 'tool_chest', 'east'); p.set(7, 1, 8, 'compressor'); p.set(7, 1, 7, 'tyres'); p.set(7, 2, 7, 'tyres')
     p.set(7, 1, 1, 'bike'); p.set(7, 1, 3, 'bike_blue', 'south'); p.set(7, 1, 5, 'bike_sport'); [p.set(7, 3, z, 'wheels_wall') for z in (2, 4, 6)]; p.set(4, 2, 6, 'posters', 'east'); p.set(4, 1, 1, 'tyres'); p.set(4, 3, 3, 'bike_frame'); p.set(4, 1, 6, 'stool')
-    p.box(1, 1, 5, 2, 3, 5, 'plaster_grey'); p.set(2, 2, 2, 'mailboxes', 'west'); p.set(2, 1, 4, 'plant_1'); p.set(1, 1, 4, 'liftdoor'); p.set(1, 3, 2, 'downlight')
+    # the hall, and the stairs: up the west wall a floor at a time, back along the landing beside them to the next
+    p.set(2, 2, 2, 'mailboxes', 'west'); p.set(2, 1, 3, 'plant_1'); p.set(1, 3, 2, 'downlight')
+    for f in range(N): p.box(1, 4 * f + 4, 5, 1, 4 * f + 4, 8, None)
+    p.box(1, T, 1, W - 1, T, D - 1, 'concrete'); p.box(1, T, 5, 1, T, 8, None)
+    for f in range(N): p.stair(1, 4 * f + 1, 5, 'south', 4, 'concrete', under='concrete' if f == 0 else None); p.set(1, 4 * f + 3, 10, 'walllamp', 'north'); (f and p.set(2, 4 * f + 3, 4, 'downlight')); f and [p.set(2, 4 * f + 1, z, 'rail_steel', 'east') for z in (6, 7, 8)]
     p.set(0, 5, -1, 'sign_coffee')
     for y in range(1, T): p.set(8, y, -1, 'drain')
-    p.box(1, T, 1, W - 1, T, D - 1, 'concrete')
     for x in range(W + 1): p.set(x, T + 1, 0, 'parapet', 'south'); p.set(x, T + 1, D, 'parapet')
     for z in range(1, D): p.set(0, T + 1, z, 'parapet', 'east'); p.set(W, T + 1, z, 'parapet', 'west')
-    p.set(2, T + 1, 8, 'tank'); p.row(4, T + 1, 5, 'aircon aircon'); p.set(6, T + 1, 9, 'aerial'); p.check([4 * f for f in range(N)], [(6, 2, 6), (4, 6, 6)]); return p
+    p.box(0, T + 1, 4, 3, T + 3, 10, 'plaster_grey'); p.box(1, T + 1, 5, 2, T + 3, 9, None); p.box(0, T + 4, 4, 3, T + 4, 10, 'concrete'); p.door(3, T + 1, 9, 'steeldoor', 'east'); p.set(2, T + 3, 7, 'downlight'); [p.set(2, T + 1, z, 'rail_steel', 'east') for z in (6, 7, 8)]
+    p.set(6, T + 1, 9, 'tank'); p.row(5, T + 1, 2, 'aircon aircon'); p.set(2, T + 5, 6, 'aerial'); p.set(5, T + 1, 6, 'bench')
+    p.check([4 * f for f in range(N)], [(6, 2, 6), (5, 6, 5), (5, 10, 5), (5, 14, 5)]); return p
 
 def izakaya():
     """Ten wide, two floors of black boards under grey tile: lattice, lanterns under the eave, crates to sit on outside."""
@@ -110,16 +122,17 @@ def climb(p, x, f, start, things, way):
         else: p.set(x, y, z, n, f)
         y += 1; z += way
 
-def firestair(p, x0, z, floors, f='south'):
-    """Steel stairs down a back wall whose face is at z: a flight to a floor, a landing at each end, a rail outside."""
+def firestair(p, x0, z, floors):
+    """Steel stairs down a back wall whose face is at z: a flight to a floor, out along the wall and back outside it, a landing two deep at each turn,
+    rails on every open side, and a post at each end from the ground to the top."""
     for k in range(floors):
-        y = 4 * k; along = 'east' if k % 2 == 0 else 'west'; a = x0 + 1 if k % 2 == 0 else x0 + 4
-        for i in range(4): x = a + i if k % 2 == 0 else a - i; p.set(x, y + 1 + i, z + 1 + k % 2, 'grate_step', along); p.set(x, y + 2 + i, z + 3, 'rail_steel', 'north') if k % 2 else None
-        e = x0 + 5 if k % 2 == 0 else x0
-        for q in (1, 2): p.set(e, y + 4, z + q, 'grate'); p.set(e, y + 5, z + 3, 'rail_steel', 'north')
-    for x in (x0, x0 + 5):
-        for y in range(1, 4 * floors + 1):
-            if (x, y, z + 3) not in p.at: p.set(x, y, z + 3, 'timber_steel')
+        y = 4 * k; out = k % 2 == 0; a, e, back = (x0 + 1, x0 + 5, x0) if out else (x0 + 4, x0, x0 + 5)
+        for i in range(4): p.set(a + i if out else a - i, y + 1 + i, z + (1 if out else 2), 'grate_step', 'east' if out else 'west')
+        for q in (1, 2): p.set(e, y + 4, z + q, 'grate')
+        p.set(e, y + 5, z + 1, 'rail_steel', 'west' if out else 'east'); p.set(e, y + 5, z + 2, 'rail_steel_corner', 'north' if out else 'east')
+    for x in (x0, x0 + 5): p.box(x, 1, z + 3, x, 4 * floors + 1, z + 3, 'post_steel')
+    e = x0 + 5 if floors % 2 else x0
+    p.set(e, 4 * floors + 1, z, None)
 
 def back(p):
     """The alleys and the lane behind: where the bins go, where the fights go, and three ways up."""
@@ -158,11 +171,20 @@ def street(near=True):
     for z in range(-20, -5): p.set(-9, 8, z, 'metal_red')
     for z, i in ((-15, 0), (-13, 1), (-11, 2)): p.set(-10, 8, z, f'arch_{i}', 'west')
     p.set(42, 1, -6, 'bench'); p.set(43, 1, -6, 'bench'); p.set(18, 1, -6, 'bike', 'east'); p.set(20, 1, -6, 'bike_sport', 'east'); p.set(22, 1, -6, 'rail'); p.set(23, 1, -6, 'rail'); p.set(24, 1, -6, 'rail'); p.set(7, 1, -6, 'plant_2'); p.set(31, 1, -6, 'plant_1')
+    p.zone('ramen', 17, 1, 23, 9, 1, 3); p.zone('bikes', 27, 1, 31, 10, 1, 3); p.zone('izakaya', 39, 1, 48, 7, 1, 3); p.zone('street', X0, -8, X1, -1)
+    p.spot('mart', 'work', 9, 1, 4, 'west'); p.spot('mart', 'buy', 7, 1, 4, 'east')
+    for x, z, f in ((3, 6, 'south'), (6, 6, 'south'), (8, 6, 'south'), (3, 4, 'west'), (5, 4, 'west')): p.spot('mart', 'browse', x, 1, z, f)
+    p.spot('ramen', 'work', 19, 1, 3, 'east'); p.spot('ramen', 'work', 19, 1, 6, 'east')
+    p.spot('bikes', 'work', 30, 1, 5, 'west'); p.spot('bikes', 'work', 28, 1, 9, 'south'); p.spot('bikes', 'buy', 29, 1, 2, 'south'); [p.zone(f'flat{f}', 27, 0, 31, 10, 4 * f + 1, 4 * f + 3) for f in (1, 2, 3)]; [p.spot(f'flat{f}', 'cook', x, 4 * f + 1, 9, 'south') for f in (1, 2, 3) for x in (29, 30)]
+    p.spot('izakaya', 'work', 42, 1, 6); p.spot('izakaya', 'work', 45, 1, 6)
+    for x, f in ((26, 'south'), (27, 'south'), (17, 'south'), (40, 'south')): p.spot('street', 'browse', x, 1, -2, f)
+    for x in (-8, 50):
+        for z in (-3, -23): p.spot('gate', 'edge', x, 1, z)
     return p
 if __name__ == '__main__':
     import sys, concurrent.futures as cf
     from plan import shot
-    S = sys.argv[1]; p = street(); p.check(walks=[((4, 1, -3), b) for b in ((14, 1, 6), (36, 1, 18), (6, 1, 4), (22, 1, 3), (43, 1, 2), (30, 1, 6), (44, 10, 0), (20, 21, 5), (27, 17, 3))]); p.save()
+    S = sys.argv[1]; p = street(); p.check(walks=[((4, 1, -3), b) for b in ((14, 1, 6), (36, 1, 18), (6, 1, 4), (22, 1, 3), (43, 1, 2), (30, 1, 6), (44, 10, 0), (20, 21, 5), (29, 17, 5), (29, 5, -1), (29, 9, -1), (29, 13, -1), (30, 13, 6))]); p.save(); p.people((4, 1, -3))
     for x in range(28, 32): p.at.pop((x, 1, 0), None) # (its door up, for the picture)
-    v = [('s1', (3, 9, -30), (18, 9, 0), 66, False), ('s2', (14, 3, -9), (14.5, 6, 6), 74, False), ('s3', (30, 14, 34), (24, 7, 12), 66, False), ('s4', (31.2, 2.9, 1.2), (28.6, 1.7, 9), 84, True), ('s5', (22, 2.2, -8.6), (19.6, 1.4, -5.6), 50, False)]
+    v = [('s1', (3, 9, -30), (18, 9, 0), 66, False), ('s2', (14, 3, -9), (14.5, 6, 6), 74, False), ('s3', (28, 12, 32), (22, 9, 11), 62, False), ('s6', (38, 9, -13), (28, 8, 0), 60, False), ('s7', (28.6, 14.6, 8.6), (29.4, 13.9, -6), 80, False), ('s4', (31.2, 2.9, 1.2), (28.6, 1.7, 9), 84, True), ('s5', (22, 2.2, -8.6), (19.6, 1.4, -5.6), 50, False)]
     with cf.ThreadPoolExecutor(3) as ex: list(ex.map(lambda j: shot(p, f'{S}/{j[0]}.png', j[1], j[2], j[3], (1300, 860), j[4]), v))

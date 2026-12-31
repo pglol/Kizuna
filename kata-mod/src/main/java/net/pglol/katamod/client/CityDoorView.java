@@ -59,7 +59,7 @@ final class CityDoorView implements BlockEntityRenderer<CityDoor.Leaf> {
         var model = mc.getBakedModelManager().getModel(leaf(Registries.BLOCK.getId(door).getPath()));
         if (model == null) return;
         var draw = mc.getBlockRenderManager().getModelRenderer();
-        var to2 = vc.getBuffer(door.how.equals("auto") ? RenderLayer.getTranslucentMovingBlock() : RenderLayer.getCutout()); // (one's glass)
+        var to2 = vc.getBuffer(door.how.equals("auto") || CityKit.CLEAR.contains(door) ? RenderLayer.getTranslucentMovingBlock() : RenderLayer.getCutout()); // (one's glass)
         float side = s.get(CityDoor.SIDE) == DoorHinge.LEFT ? -1 : 1;
         m.push();
         m.translate(.5, 0, .5);

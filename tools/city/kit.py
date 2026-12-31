@@ -116,7 +116,7 @@ for i, (k, c) in enumerate(dict(white='f7f5ee', cream='f3e3c0', red='e2403b', de
     x, y = i % 8 * 8, i // 8 * 8; PAL[k] = (x, y); c = rgb(c)
     for j in range(8): d.line((x, y + j, x + 7, y + j), mix(lite(c, .16), dark(c, .12), j / 7))
 def el(x0, y0, z0, x1, y1, z1, t, **f): return dict(a=(x0, y0, z0), b=(x1, y1, z1), t=t, f=f)
-def prop(name, title, els, light=0, box=None, mats='palette', wall=False): BLOCKS[name] = dict(kind='prop', title=title, light=light, els=els, box=box or (0, 0, 0, 16, 16, 16), wall=wall)
+def prop(name, title, els, light=0, box=None, mats='palette', wall=False, more=(), edge=False): BLOCKS[name] = dict(kind='prop', title=title, light=light, els=els, box=box or (0, 0, 0, 16, 16, 16), wall=wall, more=more, edge=edge)
 
 FONT = '/c/Windows/Fonts/' if pathlib.Path('/c/Windows').exists() else 'C:/Windows/Fonts/'
 def font(n): return ImageFont.truetype(FONT + 'YuGothB.ttc', n)
@@ -165,12 +165,13 @@ prop('pole_arms', 'Utility Pole Arms', [el(5, 0, 5, 11, 16, 11, 'c:pole'), el(-1
 prop('pole_box', 'Pole Transformer', [el(5, 0, 5, 11, 16, 11, 'c:pole'), el(-7, 2, 3, 4, 15, 13, 'c:grey'), el(-6, 15, 6, -4, 18, 8, 'c:brown'), el(0, 15, 6, 2, 18, 8, 'c:brown'), el(11, 6, 7, 13, 16, 9, 'c:ink')], box=(5, 0, 5, 11, 16, 11))
 im, d = tex('polead', 32, 64, rgb('fffbe8')); d.rectangle((0, 0, 31, 12), rgb('2f74c8')); words(d, 'よしだ質店', (4, 14, 28, 62), rgb('2b355e'), True)
 prop('pole_ad', 'Utility Pole Notice', [el(5, 0, 5, 11, 16, 11, 'c:pole'), el(4.4, 1, 4.4, 11.6, 15, 11.6, 'polead', up='c:pole', down='c:pole')], box=(5, 0, 5, 11, 16, 11))
-prop('street_lamp', 'Street Lamp Arm', [el(5, 0, 5, 11, 16, 11, 'c:pole'), el(7, 11, -6, 9, 13, 6, 'c:midgrey'), el(5.5, 9.5, -15, 10.5, 13, -5, 'c:grey', down='c:glow')], 13, (5, 0, 5, 11, 16, 11))
+prop('street_lamp', 'Street Lamp Arm', [el(5, 0, 5, 11, 16, 11, 'c:pole'), el(7, 11, -6, 9, 13, 6, 'c:midgrey'), el(5.5, 9.5, -15, 10.5, 13, -5, 'c:grey', down='c:glow')], 15, (5, 0, 5, 11, 16, 11))
 prop('mirror', 'Street Mirror', [el(7, 0, 9, 9, 16, 11, 'c:orange'), el(1, 6, 7, 15, 20, 9, 'c:orange', north='mirrorface')], box=(6, 0, 7, 10, 16, 11))
 im, d = tex('mirrorface', bg=rgb('f2803a')); d.ellipse((2, 2, 29, 29), rgb('8fd0ee')); d.chord((2, 2, 29, 29), 10, 170, rgb('6f7a90')); d.polygon([(12, 28), (15, 15), (17, 15), (22, 28)], rgb('4a4d62')); d.arc((5, 5, 26, 26), 190, 260, rgb('ffffff'), 2)
 prop('rail', 'Guard Rail', [el(0, 5, 6, 16, 12, 9, 'c:white', north='railface', south='railface'), el(6.5, 0, 9, 9.5, 11, 12, 'c:grey')], box=(0, 0, 6, 16, 14, 11))
 im, d = tex('railface', 32, 16, rgb('f7f5ee')); d.rectangle((0, 4, 31, 6), rgb('c4c8d2')); d.rectangle((0, 10, 31, 12), rgb('c4c8d2')); d.rectangle((0, 0, 31, 1), rgb('ffffff'))
-prop('lantern', 'Red Lantern', [el(4, 2, 4, 12, 13, 12, 'akachochin', up='c:ink', down='c:ink'), el(5, 1, 5, 11, 2, 11, 'c:ink'), el(5, 13, 5, 11, 14, 11, 'c:ink'), el(7.5, 14, 7.5, 8.5, 16, 8.5, 'c:ink')], 12, (4, 1, 4, 12, 16, 12))
+im, d = tex('lamp_paper', 32, 32); [d.line((0, y, 31, y), mix(rgb('fff8e2'), rgb('ffd591'), abs(y - 15.5) / 15.5)) for y in range(32)]; [d.line((0, y, 31, y), rgb('f0c888')) for y in range(3, 32, 5)]
+prop('lantern', 'Red Lantern', [el(4, 2, 4, 12, 13, 12, 'akachochin', up='c:ink', down='c:ink'), el(5, 1, 5, 11, 2, 11, 'c:ink'), el(5, 13, 5, 11, 14, 11, 'c:ink'), el(7.5, 14, 7.5, 8.5, 16, 8.5, 'c:ink')], 15, (4, 1, 4, 12, 16, 12))
 im, d = tex('akachochin', 32, 44, rgb('ff5340')); [d.line((0, y, 31, y), rgb('c22f35')) for y in range(3, 44, 5)]; words(d, '祭', (4, 8, 28, 36), rgb('fff3d0'))
 im, d = tex('norenface', 96, 40, (0, 0, 0, 0))
 for i, ch in enumerate('めし処'): d.rectangle((i * 32 + 1, 0, i * 32 + 30, 39), rgb('27468f')); d.line((i * 32 + 2, 0, i * 32 + 2, 39), rgb('4a70c0')); words(d, ch, (i * 32 + 3, 5, i * 32 + 29, 36), rgb('fffaf0'))
@@ -181,9 +182,11 @@ im, d = tex('menu', 48, 80, rgb('35304a')); d.rectangle((0, 0, 47, 79), None, rg
 prop('menu_board', 'Menu Board', [el(3, 0, 6, 13, 15, 7.5, 'c:wood', north='menu'), el(3, 0, 10, 13, 13, 11, 'c:wood')], box=(3, 0, 5, 13, 15, 11))
 prop('signal', 'Traffic Light', [el(-14, 3, 6, 16, 12, 10, 'c:chrome'), el(-15, 12, 2, 16, 13, 10, 'c:chrome')] + [el(x, 4.5, 5.4, x + 6, 10.5, 6, 'c:' + c) for x, c in ((-12, 'lampgreen'), (-2, 'dark'), (8, 'dark'))], 8, (0, 3, 6, 16, 12, 10))
 prop('meters', 'Gas Meters', [el(x, 4, 10, x + 5, 11, 15, 'c:cream') for x in (1, 9)] + [el(x + 1, 7, 9.6, x + 4, 10, 10, 'c:ink') for x in (1, 9)] + [el(x + 2, a, 12, x + 3, b, 13, 'c:midgrey') for x in (1, 9) for a, b in ((0, 4), (11, 16))], box=(1, 0, 10, 14, 16, 15))
-prop('balcony', 'Balcony Front', [el(0, 0, 13, 16, 13, 15, 'c:cream', north='balface', south='balface'), el(0, 13, 12.5, 16, 15, 15.5, 'c:midgrey')], box=(0, 0, 13, 16, 16, 16))
+front = [el(0, 0, 13, 16, 13, 15, 'c:cream', north='balface', south='balface'), el(0, 13, 12.5, 16, 15, 15.5, 'c:midgrey')]; aside = [el(13, 0, 0, 15, 13, 16, 'c:cream', east='balface', west='balface'), el(12.5, 13, 0, 15.5, 15, 16, 'c:midgrey')]
+prop('balcony', 'Balcony Front', front, box=(0, 0, 13, 16, 16, 16), edge=True); prop('balcony_corner', 'Balcony Front, Corner', front + aside, box=(0, 0, 13, 16, 16, 16), more=((13, 0, 0, 16, 16, 16),), edge=True)
 im, d = tex('balface', bg=rgb('e9dfcd')); [d.line((x, 0, x, 31), rgb('c5b9b2')) for x in range(7, S, 8)]; d.rectangle((0, 0, 31, 2), rgb('fff8e8')); d.rectangle((0, 29, 31, 31), rgb('b5a8a8'))
-prop('balcony_rail', 'Balcony Rail', [el(x, 0, 13.5, x + 1, 14, 14.5, 'c:dark') for x in range(0, 16, 3)] + [el(0, 14, 13, 16, 15.5, 15, 'c:dark')], box=(0, 0, 13, 16, 16, 15))
+bars = [el(x, 0, 13.5, x + 1, 14, 14.5, 'c:dark') for x in range(0, 16, 3)] + [el(0, 14, 13, 16, 15.5, 15, 'c:dark'), el(0, 0, 13.2, 16, 1, 14.8, 'c:dark')]; bars_e = [el(e['a'][2], e['a'][1], e['a'][0], e['b'][2], e['b'][1], e['b'][0], e['t']) for e in bars]
+prop('balcony_rail', 'Balcony Rail', bars, box=(0, 0, 13, 16, 16, 15), edge=True); prop('balcony_rail_corner', 'Balcony Rail, Corner', bars + bars_e, box=(0, 0, 13, 16, 16, 15), more=((13, 0, 0, 15, 16, 16),), edge=True)
 prop('laundry', 'Bedding Out to Air', [el(1, 5, 10.5, 15, 16.5, 12.8, 'futon'), el(1, 7, 15.2, 15, 16.5, 16, 'futon'), el(1, 15.6, 11, 15, 17, 16, 'futon')], box=(1, 5, 10, 15, 16, 16))
 im, d = tex('futon', bg=rgb('fff6ee')); [d.rectangle((x, y, x + 3, y + 3), rgb('f7a8bf') if (x + y) % 16 else rgb('8fc7ee')) for x in range(2, S, 8) for y in range(2, S, 8)]
 prop('pipe', 'Pipe Run', [el(0, 9, 8, 16, 13, 12, 'c:orange'), el(0, 2, 7, 16, 7, 12, 'c:chrome'), el(6, 1, 6.4, 9, 8, 12.6, 'c:midgrey'), el(12, 8.4, 7.4, 14, 13.6, 12.6, 'c:clay'), el(6, 0, 12, 9, 16, 16, 'c:dark')], box=(0, 1, 6, 16, 14, 16))
@@ -223,10 +226,14 @@ def sheet(z=7.5, frame='c:dark', mull=True, head=False):
 prop('shop_glass', 'Shop Glass', sheet(), box=(0, 0, 7, 16, 16, 9)); prop('shop_glass_top', 'Shop Glass, Head', sheet(head=True), box=(0, 0, 7, 16, 16, 9))
 prop('shop_glass_foot', 'Shop Glass, Foot', sheet() + [el(0, 0, 6, 16, 3, 10, 'c:midgrey')], box=(0, 0, 7, 16, 16, 9))
 im, d = tex('autodoor', 32, 64, (190, 228, 240, 60)); d.rectangle((0, 0, 31, 63), None, rgb('c9d2dc'), 2); d.rectangle((0, 30, 31, 33), rgb('f0862c')); d.rectangle((0, 34, 31, 35), rgb('1f9a6d')); d.ellipse((11, 12, 21, 22), rgb('fff6e0'))
+for fr, ft in (('chrome', 'Aluminium'), ('dark', 'Dark'), ('brown', 'Timber')): # (a window with nothing painted on it: a room behind, and a view from the room)
+    for u in (False, True): prop(f'win_{fr}_view' + ('_up' if u else ''), ft + ' Window, Clear' + (', Upper' if u else ''), [el(0, 0, 5, 1, 16, 12, 'c:' + fr), el(15, 0, 5, 16, 16, 12, 'c:' + fr), el(1, 15, 5, 15, 16, 12, 'c:' + fr), el(1, 0, 5, 15, 1, 12, 'c:' + fr), el(1, 1, 8, 15, 15, 8.8, None, north='clear', south='clear')] + ([] if u else [el(0, 0, -1.5, 16, 1.4, 5, 'c:' + fr), el(0, 0, 12, 16, 1.4, 16, 'c:' + fr)]), box=(0, 0, 5, 16, 16, 12))
 def door(name, title, how, frame, leaf, light=0, box=(0, 0, 0, 16, 16, 16), high=2):
     """how: slide, auto (slides by itself), swing or garage. `leaf`: what moves; a garage's is one slat, drawn over and over."""
     BLOCKS[name] = dict(kind=how, title=title, light=light, frame=frame, leaf=leaf, els=frame + ([dict(e, a=(e['a'][0], e['a'][1] + 4 * i, e['a'][2]), b=(e['b'][0], e['b'][1] + 4 * i, e['b'][2])) for i in range(12) for e in leaf] if how == 'garage' else leaf), box=box, wall=False)
 door('autodoor', 'Sliding Glass Door', 'auto', [el(0, 31, 8.4, 16, 32, 10.4, 'c:chrome')], [el(0, 0, 9, 16, 31, 9.8, None, north='autodoor', south='autodoor')], box=(0, 0, 8, 16, 16, 10))
+im, d = tex('slideglass', 32, 64, (190, 228, 240, 46)); d.rectangle((0, 0, 31, 63), None, rgb('3a3f4a'), 3); d.line((8, 60, 22, 4), (255, 255, 255, 90)); d.line((11, 60, 25, 4), (255, 255, 255, 60)); d.rectangle((26, 28, 28, 38), rgb('c9ced6'))
+door('slide_glass', 'Balcony Door', 'slide', [el(0, 31, 7, 16, 32, 10, 'c:dark')], [el(0, 0, 7.6, 16, 31, 8.4, None, north='slideglass', south='slideglass')], box=(0, 0, 7, 16, 16, 9))
 im, d = tex('steeldoor', 32, 64, rgb('8b93a6')); d.rectangle((1, 1, 30, 63), rgb('9fa8ba')); d.rectangle((5, 6, 26, 28), None, rgb('7c8498')); d.rectangle((5, 34, 26, 58), None, rgb('7c8498')); d.rectangle((24, 31, 27, 36), rgb('e8edf2')); d.rectangle((13, 12, 18, 18), rgb('5d667c')); d.line((1, 1, 1, 63), rgb('c3cad6'))
 im, d = tex('homedoor', 32, 64, rgb('7a4c3c')); [d.rectangle((x, 2, x + 4, 62), rgb('8f5c46')) for x in (3, 10, 17, 24)]; d.rectangle((12, 6, 19, 40), rgb('ffe0a0')); d.rectangle((25, 28, 27, 42), rgb('e8d9b0'))
 for k, t in (('steeldoor', 'Steel Door'), ('homedoor', 'Front Door')): door(k, t, 'swing', [el(-1, 0, 11, 0, 32, 16, 'c:chrome'), el(16, 0, 11, 17, 32, 16, 'c:chrome'), el(0, 31, 11, 16, 32, 16, 'c:chrome')], [el(0, 0, 12, 16, 31, 14, 'c:dark', north=k, south=k), el(13, 14, 11, 14, 19, 12, 'c:chrome'), el(13, 14, 14, 14, 19, 15, 'c:chrome')], box=(0, 0, 11, 16, 16, 16))
@@ -320,7 +327,7 @@ for w, t in (('plaster_cream', 'Cream'), ('plaster_white', 'White')):
 prop('timber', 'Timber Post', [el(4, 0, 4, 12, 16, 12, 'c:brown')], box=(4, 0, 4, 12, 16, 12)); prop('timber_beam', 'Timber Beam', [el(0, 9, 5, 16, 16, 11, 'c:brown')], box=(0, 9, 5, 16, 16, 11)); prop('red_post', 'Vermilion Post', [el(3, 0, 3, 13, 16, 13, 'c:red')], box=(3, 0, 3, 13, 16, 13))
 prop('rail_wood', 'Veranda Rail', [el(0, 12, 6.5, 16, 14, 9.5, 'c:brown'), el(0, 6, 7.3, 16, 7.4, 8.7, 'c:brown'), el(7, 0, 7, 9, 12, 9, 'c:brown')], box=(0, 0, 6, 16, 14, 10)); prop('rail_red', 'Vermilion Rail', [el(-1, 12, 6.5, 17, 14, 9.5, 'c:red'), el(0, 6, 7.3, 16, 7.4, 8.7, 'c:red'), el(6.5, 0, 6.5, 9.5, 15.5, 9.5, 'c:red'), el(6.5, 15.5, 6.5, 9.5, 17, 9.5, 'c:yellow')], box=(0, 0, 6, 16, 14, 10))
 prop('step_stone', 'Stepping Stone', [el(2, 0, 3, 14, 1.6, 13, 'c:grey', up='c:white'), el(4, 0, 1.5, 12, 1.4, 14.5, 'c:grey')], box=(2, 0, 2, 14, 2, 14))
-prop('toro', 'Stone Lantern', [el(3, 0, 3, 13, 2.5, 13, 'c:midgrey'), el(6, 2.5, 6, 10, 12, 10, 'c:grey'), el(3.5, 12, 3.5, 12.5, 14, 12.5, 'c:grey'), el(5, 14, 5, 11, 20, 11, 'c:grey', north='c:glow', south='c:glow', east='c:glow', west='c:glow'), el(2, 20, 2, 14, 22, 14, 'c:midgrey'), el(4, 22, 4, 12, 24, 12, 'c:grey'), el(7, 24, 7, 9, 27, 9, 'c:grey')], 11, (3, 0, 3, 13, 16, 13))
+prop('toro', 'Stone Lantern', [el(3, 0, 3, 13, 2.5, 13, 'c:midgrey'), el(6, 2.5, 6, 10, 12, 10, 'c:grey'), el(3.5, 12, 3.5, 12.5, 14, 12.5, 'c:grey'), el(5, 14, 5, 11, 20, 11, 'lamp_paper'), el(2, 20, 2, 14, 22, 14, 'c:midgrey'), el(4, 22, 4, 12, 24, 12, 'c:grey'), el(7, 24, 7, 9, 27, 9, 'c:grey')], 14, (3, 0, 3, 13, 16, 13))
 def bush(seed, cols, n=13, r=7, tall=11): return [el(8 + r * (H(seed, k, 1) - .5) * 1.7 - 2.5, tall * .62 * H(seed, k, 2), 8 + r * (H(seed, k, 3) - .5) * 1.7 - 2.5, 8 + r * (H(seed, k, 1) - .5) * 1.7 + 2.5, tall * .62 * H(seed, k, 2) + 4.5, 8 + r * (H(seed, k, 3) - .5) * 1.7 + 2.5, cols[k % len(cols)]) for k in range(n)]
 prop('shrub', 'Shrub', bush(3, ['c:leaf', 'c:deepleaf', 'c:leaf']), box=(2, 0, 2, 14, 11, 14)); prop('azalea', 'Azalea', bush(5, ['c:deepleaf', 'c:leaf', 'c:pink'], 15), box=(2, 0, 2, 14, 11, 14)); prop('hydrangea', 'Hydrangea', bush(8, ['c:deepleaf', 'c:sky', 'c:deepleaf', 'c:purple'], 15), box=(2, 0, 2, 14, 11, 14))
 BLOCKS['fern'] = dict(kind='walk', title='Ferns', light=0, wall=False, box=(2, 0, 2, 14, 8, 14), els=[el(8 + 6 * np.cos(a) * u - .8, 1 + 7 * u * (1.4 - u), 8 + 6 * np.sin(a) * u - .8, 8 + 6 * np.cos(a) * u + 1, 2 + 7 * u * (1.4 - u), 8 + 6 * np.sin(a) * u + 1, 'c:leaf' if u < .6 else 'c:deepleaf') for a in np.arange(0, 6.2, .9) for u in (.25, .5, .75, 1)])
@@ -360,7 +367,8 @@ d.arc((6, 27, 24, 45), 30, 330, rgb('2a2a30'), 3); d.polygon([(30, 30), (46, 30)
 prop('tool_wall', 'Tool Board', [el(-8, 2, 14.6, 24, 26, 15.6, 'c:wood', north='tools')], box=(0, 2, 14, 16, 16, 16)); im, d = tex('drawers', 32, 32, rgb('5f6d7c')); [(d.rectangle((x, y, x + 6, y + 5), rgb(('9fb0bd', 'c9b98f', 'a9b6a2')[(x + y) % 3]), rgb('3e4854')), d.line((x + 2, y + 3, x + 4, y + 3), rgb('30343c'))) for x in (1, 9, 17, 25) for y in range(1, 30, 7)]
 prop('parts', 'Parts Drawers', [el(0, 0, 8, 16, 16, 16, 'c:midgrey', north='drawers')], box=(0, 0, 8, 16, 16, 16)); prop('workbench', 'Workbench', [el(0, 11, 2, 16, 13, 16, 'wood_amber'), el(0, 0, 3, 2, 11, 15, 'c:brown'), el(14, 0, 3, 16, 11, 15, 'c:brown'), el(2, 3, 4, 14, 4, 15, 'c:brown'), el(2, 13, 5, 6, 16, 9, 'c:navy'), el(3.4, 14, 3, 4.6, 15, 5, 'c:chrome'), el(9, 13, 8, 15, 13.6, 9, 'c:chrome'), el(9, 13, 11, 13, 15.4, 14, 'c:deepred')], box=(0, 0, 2, 16, 13, 16))
 prop('tool_chest', 'Rolling Tool Chest', [el(1, 2, 4, 15, 15, 15, 'c:deepred')] + [el(2, y, 3.6, 14, y + .6, 4, 'c:chrome') for y in (5, 8, 11, 14)] + [el(x, 0, z, x + 2, 2, z + 2, 'c:ink') for x in (2, 12) for z in (5, 12)] + [el(3, 15, 6, 8, 16.4, 8, 'c:chrome')], box=(1, 0, 4, 15, 15, 15)); prop('compressor', 'Air Compressor', [el(2, 3, 1, 14, 10, 15, 'c:orange'), el(3, 2, 2, 13, 11, 14, 'c:orange'), el(4, 11, 3, 9, 16, 8, 'c:dark'), el(10, 11, 8, 12, 14, 10, 'c:chrome'), el(3, 0, 2, 5, 3, 4, 'c:ink'), el(11, 0, 12, 13, 3, 14, 'c:ink')], box=(2, 0, 1, 14, 14, 15))
-prop('strip_light', 'Strip Light', [el(6, 14, -4, 10, 16, 20, 'c:white'), el(6.6, 13, -3.4, 9.4, 14, 19.4, 'c:glow')], 13, (6, 13, 0, 10, 16, 16)); im, d = tex('stainface', 32, 32, (0, 0, 0, 0)); d.ellipse((4, 8, 24, 24), rgb('4a4744')); d.ellipse((16, 4, 28, 14), rgb('57534e')); d.ellipse((9, 12, 18, 20), rgb('3c3a3a')); BLOCKS['oil_stain'] = dict(kind='walk', title='Oil Stain', light=0, wall=False, box=(0, 0, 0, 16, 1, 16), els=[el(0, .1, 0, 16, .2, 16, None, up='stainface')])
+prop('pendant', 'Hanging Lamp', [el(3, 0, 3, 13, 5, 13, 'c:dark', down='c:glow'), el(5, 5, 5, 11, 8, 11, 'c:dark'), el(7.8, 8, 7.8, 8.2, 16, 8.2, 'c:ink'), el(5, -1.4, 5, 11, 0, 11, 'lamp_paper')], 15, (3, 0, 3, 13, 8, 13)); prop('cord', 'Lamp Cord', [el(7.8, 0, 7.8, 8.2, 16, 8.2, 'c:ink')], box=(7, 0, 7, 9, 16, 9))
+prop('strip_light', 'Strip Light', [el(6, 14, -4, 10, 16, 20, 'c:white'), el(6.6, 13, -3.4, 9.4, 14, 19.4, 'c:glow')], 15, (6, 13, 0, 10, 16, 16)); im, d = tex('stainface', 32, 32, (0, 0, 0, 0)); d.ellipse((4, 8, 24, 24), rgb('4a4744')); d.ellipse((16, 4, 28, 14), rgb('57534e')); d.ellipse((9, 12, 18, 20), rgb('3c3a3a')); BLOCKS['oil_stain'] = dict(kind='walk', title='Oil Stain', light=0, wall=False, box=(0, 0, 0, 16, 1, 16), els=[el(0, .1, 0, 16, .2, 16, None, up='stainface')])
 im, d = tex('postersface', 64, 48, (0, 0, 0, 0)); d.rectangle((2, 2, 28, 40), rgb('d9c9a4')); d.ellipse((6, 22, 14, 30), None, rgb('30343c'), 2); d.ellipse((17, 22, 25, 30), None, rgb('30343c'), 2); d.line((10, 26, 15, 18, 21, 26), rgb('a4433a'), 2); words(d, '点検', (5, 4, 25, 15), rgb('4a3a34')); d.rectangle((34, 6, 60, 44), rgb('f0ece0')); d.rectangle((34, 6, 60, 13), rgb('a4433a')); [d.point((37 + (i % 7) * 3, 18 + i // 7 * 5), rgb('3a3a40')) for i in range(31)]
 prop('posters', 'Posters and Calendar', [el(-8, 0, 15.6, 24, 24, 15.9, None, north='postersface')], box=(0, 2, 15, 16, 16, 16)); im, d = tex('liftface', 32, 64, rgb('8f959e')); d.rectangle((3, 4, 28, 63), rgb('b4b9c0')); d.line((15, 4, 15, 63), rgb('5a6068')); d.line((16, 4, 16, 63), rgb('d8dce0')); d.rectangle((11, 0, 20, 3), rgb('e0a24a')); prop('liftdoor', 'Lift Door', [el(0, 0, 13, 16, 32, 16, 'c:midgrey', north='liftface')], box=(0, 0, 13, 16, 16, 16)); prop('mailboxes', 'Letter Boxes', [el(0, 4, 13, 16, 16, 16, 'c:grey')] + [el(x + .4, y + .3, 12.6, x + 7.6, y + 3.5, 13, 'c:chrome') for x in (0, 8) for y in (4.2, 8.2, 12.2)], box=(0, 4, 12, 16, 16, 16))
 
@@ -377,8 +385,16 @@ im, d = tex('scroll', 32, 64, rgb('fff8e6')); d.rectangle((0, 0, 31, 5), rgb('5b
 prop('finial', 'Pagoda Spire', [el(5, 0, 5, 11, 4, 11, 'c:yellow'), el(7.2, 4, 7.2, 8.8, 32, 8.8, 'c:yellow')] + [el(8 - w, y, 8 - w, 8 + w, y + 1.4, 8 + w, 'c:yellow') for y, w in ((6, 4.5), (9, 4.1), (12, 3.7), (15, 3.3), (18, 2.9), (21, 2.5))] + [el(6.4, 26, 6.4, 9.6, 29, 9.6, 'c:orange')], box=(5, 0, 5, 11, 16, 11))
 prop('bracket', 'Eave Brackets', [el(2, 0, 8, 14, 4, 16, 'c:red'), el(0, 4, 4, 16, 8, 16, 'c:red'), el(-1, 8, 0, 17, 12, 16, 'c:red'), el(1, 4, 3.6, 4, 8, 4, 'c:yellow'), el(12, 4, 3.6, 15, 8, 4, 'c:yellow'), el(0, 12, -2, 16, 16, 16, 'c:brown')], box=(0, 0, 4, 16, 16, 16))
 prop('gate_beam', 'Gate Beam', [el(0, 2, 3, 16, 11, 13, 'c:red'), el(0, 11, 1, 16, 15, 15, 'c:ink')], box=(0, 2, 3, 16, 15, 13)); prop('gate_tip', 'Gate Beam End', [el(0, 2, 3, 16, 11, 13, 'c:red'), el(-6, 11, 1, 16, 15, 15, 'c:ink'), el(-9, 14, 1, 2, 18, 15, 'c:ink')], box=(0, 2, 3, 16, 15, 13)); prop('gate_post', 'Gate Post', [el(2, 0, 2, 14, 16, 14, 'c:red')], box=(2, 0, 2, 14, 16, 14)); prop('gate_foot', 'Gate Foot', [el(2, 0, 2, 14, 16, 14, 'c:red'), el(1, 0, 1, 15, 7, 15, 'c:ink')], box=(1, 0, 1, 15, 16, 15))
-prop('stand', 'Weapon Stand', [el(0, 0, 11, 1.4, 14, 14, 'c:brown'), el(14.6, 0, 11, 16, 14, 14, 'c:brown')] + [el(-4, y, 11.5, 20, y + 1, 12.5, c) for y, c in ((4, 'c:ink'), (8, 'c:deepred'), (12, 'c:navy'))], box=(0, 0, 10, 16, 14, 15)); prop('drum_taiko', 'Great Drum', [el(1, 0, 3, 3, 8, 13, 'c:brown'), el(13, 0, 3, 15, 8, 13, 'c:brown'), el(1, 6, 1, 15, 20, 15, 'c:deepred', north='c:cream', south='c:cream'), el(3, 4, 1.4, 13, 22, 14.6, 'c:deepred', north='c:cream', south='c:cream')], box=(1, 0, 1, 15, 16, 15))
-prop('pillar', 'Great Post', [el(3, 0, 3, 13, 16, 13, 'wood_amber', up='c:wood', down='c:wood')], box=(3, 0, 3, 13, 16, 13)); prop('tie', 'Tie Beam', [el(0, 5, 6, 16, 11, 10, 'wood_amber')], box=(0, 5, 6, 16, 11, 10)); prop('lantern_white', 'Paper Lantern', [el(3, 3, 3, 13, 14, 13, 'c:glow', up='c:ink', down='c:ink'), el(2.8, 6, 2.8, 13.2, 6.6, 13.2, 'c:wood'), el(2.8, 10, 2.8, 13.2, 10.6, 13.2, 'c:wood'), el(7.5, 14, 7.5, 8.5, 16, 8.5, 'c:ink')], 13, (3, 3, 3, 13, 16, 13))
+def sword(y, x0, x1, scab, wrap, z=9.4):
+    """Lying in its scabbard, hilt to the right."""
+    n = 6; hilt = x1 - (x1 - x0) * .27; o = []
+    for i in range(n): a = x0 + (hilt - x0) * i / n; b = x0 + (hilt - x0) * (i + 1) / n; k = (i + .5) / n; h = y + 1.5 * (1 - (2 * k - 1) ** 2) * -.8 + .9; o.append(el(a, h, z, b + .05, h + 1.5, z + 1, scab))
+    o += [el(x0 - .3, y + .6, z - .1, x0 + .7, y + 2.3, z + 1.1, 'c:chrome'), el(hilt - 1.4, y + .6, z - .1, hilt - .3, y + 2.4, z + 1.1, 'c:chrome'), el(hilt - .3, y - .2, z - .8, hilt + .3, y + 3.2, z + 1.8, 'c:orange'), el(hilt + (0 - 6), y + 2.2, z - .5, hilt - 4.6, y + 3, z + 1.4, wrap)]
+    for i in range(5): a = hilt + .3 + (x1 - hilt - .8) * i / 5; b = hilt + .3 + (x1 - hilt - .8) * (i + 1) / 5; o += [el(a, y + .9 + .1 * i, z, b, y + 2.4 + .1 * i, z + 1, wrap), el(a + .3, y + 1.3 + .1 * i, z - .08, a + .9, y + 2 + .1 * i, z + 1.08, 'c:cream')]
+    return o + [el(x1 - .5, y + 1.1, z - .1, x1, y + 2.9, z + 1.1, 'c:chrome')]
+prop('stand', 'Sword Rack', [e for x in (.4, 13.6) for e in (el(x, 0, 11, x + 2, 16, 13.4, 'c:brown'), el(x - .8, 0, 7, x + 2.8, 1.6, 15.4, 'c:brown'), *[q for y in (3, 8, 13) for q in (el(x + .3, y, 8.6, x + 1.7, y + 1, 11, 'c:brown'), el(x + .3, y, 8.2, x + 1.7, y + 2.6, 9, 'c:brown'))])] + [el(1, 5.6, 11.6, 15, 6.8, 12.8, 'c:brown')]
+    + sword(13.4, -6.5, 21, 'c:ink', 'c:navy') + sword(8.4, -2, 18, 'c:ink', 'c:navy') + sword(3.4, -6, 20.5, 'c:deepred', 'c:ink'), box=(0, 0, 8, 16, 16, 15)); prop('drum_taiko', 'Great Drum', [el(1, 0, 3, 3, 8, 13, 'c:brown'), el(13, 0, 3, 15, 8, 13, 'c:brown'), el(1, 6, 1, 15, 20, 15, 'c:deepred', north='c:cream', south='c:cream'), el(3, 4, 1.4, 13, 22, 14.6, 'c:deepred', north='c:cream', south='c:cream')], box=(1, 0, 1, 15, 16, 15))
+prop('pillar', 'Great Post', [el(3, 0, 3, 13, 16, 13, 'wood_amber', up='c:wood', down='c:wood')], box=(3, 0, 3, 13, 16, 13)); prop('tie', 'Tie Beam', [el(0, 5, 6, 16, 11, 10, 'wood_amber')], box=(0, 5, 6, 16, 11, 10)); prop('lantern_white', 'Paper Lantern', [el(3, 3, 3, 13, 14, 13, 'lamp_paper', up='c:ink', down='c:glow'), el(2.8, 3, 2.8, 13.2, 3.8, 13.2, 'c:ink', down='c:glow'), el(2.8, 13.4, 2.8, 13.2, 14.2, 13.2, 'c:ink'), el(2.8, 6, 2.8, 13.2, 6.6, 13.2, 'c:wood'), el(2.8, 10, 2.8, 13.2, 10.6, 13.2, 'c:wood'), el(7.5, 14, 7.5, 8.5, 16, 8.5, 'c:ink')], 15, (3, 3, 3, 13, 16, 13))
 prop('reeds', 'Reeds', [el(2 + 12 * H(i, 1), 0, 2 + 12 * H(i, 2), 2.9 + 12 * H(i, 1), 9 + 10 * H(i, 3), 2.9 + 12 * H(i, 2), 'c:leaf' if i % 3 else 'c:wood') for i in range(12)], box=(2, 0, 2, 14, 16, 14))
 
 # ---- ground that rises a quarter at a time: a road or a lawn goes up as smoothly as it can
@@ -390,7 +406,7 @@ for i in range(3): TEX[f'arch_{i}'] = im.crop((i * 128, 0, i * 128 + 128, 64)); 
 del TEX['arch_all']
 prop('timber_wall', 'Boards and Post', [el(0, 0, 0, 16, 16, 16, 'wood_charred'), el(5, 0, -1, 11, 16, 0, 'c:brown')])
 prop('bench', 'Bench', [el(0, 6, 4, 16, 7.4, 7.6, 'deck'), el(0, 6, 8.2, 16, 7.4, 11.8, 'deck'), el(0, 10, 12, 16, 14, 13, 'deck'), el(2, 0, 5, 3.4, 13, 13, 'c:dark'), el(12.6, 0, 5, 14, 13, 13, 'c:dark')], box=(0, 0, 4, 16, 14, 13))
-prop('downlight', 'Eave Light', [el(4, 13, 4, 12, 16, 12, 'c:dark', down='c:glow')], 12, (4, 13, 4, 12, 16, 12))
+prop('downlight', 'Eave Light', [el(4, 13, 4, 12, 16, 12, 'c:dark', down='c:glow')], 15, (4, 13, 4, 12, 16, 12))
 # ---- indoors
 im, d = tex('noren_home', 96, 40, (0, 0, 0, 0)); [(d.rectangle((i * 32 + 1, 0, i * 32 + 30, 39), rgb('d9cfb8')), d.rectangle((i * 32 + 1, 28, i * 32 + 30, 33), rgb('6c7f8f'))) for i in range(3)]; d.ellipse((38, 6, 57, 25), None, rgb('6c7f8f'), 3)
 prop('noren_home', 'House Noren', [el(-8, 15, 13, 24, 16, 14, 'c:wood'), el(-7, 4, 13.4, 23, 15, 13.6, None, north='noren_home', south='noren_home')], box=(0, 4, 13, 16, 16, 14))
@@ -405,7 +421,10 @@ prop('desk', 'Desk', [el(0, 11, 3, 16, 12.4, 16, 'wood_amber'), el(0, 0, 4, 1.4,
 im, d = tex('fitface', 32, 64, rgb('b9a98e')); [d.line((x, 0, x, 63), rgb('9c8b70')) for x in range(2, 32, 5)]; d.rectangle((0, 0, 31, 3), rgb('5a4a3c')); prop('fitting', 'Fitting Room', [el(0, 0, 0, 1, 32, 16, 'wood_amber'), el(15, 0, 0, 16, 32, 16, 'wood_amber'), el(1, 1, 2, 15, 31, 2.6, 'c:cream', north='fitface')], box=(0, 0, 0, 16, 16, 16)); prop('glass_mirror', 'Tall Mirror', [el(1, 0, 13, 15, 30, 15, 'c:brown', north='sky_glass')], box=(1, 0, 13, 15, 16, 15))
 prop('bench_round', 'Fitting Bench', [el(1, 0, 3, 15, 5, 13, 'c:brown'), el(0, 5, 2, 16, 8, 14, 'c:cream')], box=(0, 0, 2, 16, 8, 14)); im, d = tex('mapface', 48, 64, rgb('e9e4d8')); d.rectangle((0, 0, 47, 11), rgb('b86a4b')); words(d, '館内案内', (3, 1, 45, 11), rgb('fff6e8')); [d.rectangle(q, rgb(c), rgb('8a8278')) for q, c in (((5, 16, 18, 26), 'a9bac2'), ((29, 16, 42, 26), 'd3b9a2'), ((5, 30, 42, 44), 'c6cda8'), ((5, 47, 42, 54), 'd9a58a'))]; d.ellipse((21, 24, 26, 29), rgb('c0392b')); prop('mall_map', 'Mall Map', [el(1, 2, 6, 15, 30, 9, 'c:dark', north='mapface'), el(4, 0, 4, 12, 2, 11, 'c:dark')], 7, (1, 0, 5, 15, 16, 10))
 im, d = tex('blankface', 192, 32, rgb('cfc8ba')); d.rectangle((0, 0, 191, 31), None, rgb('9d9586'), 2); [d.rectangle((40 + i * 22, 10, 54 + i * 22, 22), rgb('bfb7a7')) for i in range(5)]; prop('store_blank', 'Sign, Taken Down', [el(-16, 3, 14, 32, 13, 15.6, 'c:grey', north='blankface')], box=(0, 3, 13, 16, 13, 16)); prop('hoarding_top', 'Hoarding, Plain', [el(0, 0, 6, 16, 16, 8, 'panel_cream')], box=(0, 0, 6, 16, 16, 8))
-prop('escalator', 'Escalator', [el(1, 0, 8, 15, 8, 16, 'c:midgrey', up='shutter', north='shutter'), el(1, 0, 0, 15, 16, 8, 'c:midgrey', up='shutter', north='shutter'), el(0, 8, 0, 1, 26, 16, 'c:grey'), el(15, 8, 0, 16, 26, 16, 'c:grey'), el(-.5, 25, 0, 1.5, 27, 16, 'c:ink'), el(14.5, 25, 0, 16.5, 27, 16, 'c:ink')]); prop('till', 'Till', [el(3, 0, 5, 13, 3, 13, 'c:dark'), el(4, 3, 9, 12, 10, 11, 'c:ink', south='tvface'), el(6, 3, 6, 10, 6, 7, 'c:grey')], box=(3, 0, 5, 13, 10, 13)); prop('trays', 'Trays', [el(1, i * 1.3, 2, 15, i * 1.3 + 1, 13, 'c:brown' if i % 2 else 'c:wood') for i in range(6)], box=(1, 0, 2, 15, 8, 13)); prop('hood', 'Cooker Hood', [el(0, 0, 3, 16, 6, 16, 'c:grey'), el(3, 6, 6, 13, 16, 16, 'metal_grey')], box=(0, 0, 3, 16, 16, 16))
+RISE = dict(box=(0, 0, 0, 16, 16, 8), more=((0, 0, 8, 16, 8, 16),))
+for k, l, r in (('escalator', 1, 0), ('escalator_r', 0, 1)): # (two abreast, a glass side and a black handrail to each)
+    prop(k, 'Escalator' + (', Right' if r else ''), [e for z, y in ((8, 8), (0, 16)) for e in (el(0, 0, z, 16, y, z + 8, 'c:midgrey', up='shutter', north='shutter', south='shutter'), el(0, y - .6, z + 7.4, 16, y + .1, z + 8.1, 'c:yellow'))] + [q for x, on in ((-.4, l), (14.6, r)) if on for q in (dict(el(x, 2, -3.4, x + 1.8, 13, 19.4, 'c:grey'), r=(45, (8, 7.5, 8))), dict(el(x + .5, 13, -3.4, x + 1.3, 23, 19.4, None, east='clear', west='clear'), r=(45, (8, 18, 8))), dict(el(x - .2, 23, -3.4, x + 2, 25, 19.4, 'c:ink'), r=(45, (8, 24, 8))))], **RISE)
+prop('till', 'Till', [el(3, 0, 5, 13, 3, 13, 'c:dark'), el(4, 3, 9, 12, 10, 11, 'c:ink', south='tvface'), el(6, 3, 6, 10, 6, 7, 'c:grey')], box=(3, 0, 5, 13, 10, 13)); prop('trays', 'Trays', [el(1, i * 1.3, 2, 15, i * 1.3 + 1, 13, 'c:brown' if i % 2 else 'c:wood') for i in range(6)], box=(1, 0, 2, 15, 8, 13)); prop('hood', 'Cooker Hood', [el(0, 0, 3, 16, 6, 16, 'c:grey'), el(3, 6, 6, 13, 16, 16, 'metal_grey')], box=(0, 0, 3, 16, 16, 16))
 for k, q in dict(ramen=[(3, 'c:cream', 'c:orange'), (10, 'c:deepred', 'c:yellow')], tako=[(3, 'c:wood', 'c:brown'), (10, 'c:wood', 'c:brown')], curry=[(3, 'c:white', 'c:wood'), (10, 'c:white', 'c:clay')], burger=[(3, 'c:deepred', 'c:wood'), (10, 'c:white', 'c:yellow')], crepe=[(3, 'c:cream', 'c:pink'), (10, 'c:pink', 'c:cream')]).items(): prop('food_' + k, 'Plates of Food', [e for x, dish, top in q for e in (el(x, 0, 4, x + 5, 2.4, 9, dish), el(x + .6, 2.4, 4.6, x + 4.4, 3.6, 8.4, top), el(x + 1.4, 3.6, 5.6, x + 3, 4.2, 7, 'c:leaf'))] + [el(0, 8, 2, 16, 9, 12, None, up='clear', down='clear'), el(0, 0, 2, .6, 9, 12, 'c:chrome'), el(15.4, 0, 2, 16, 9, 12, 'c:chrome')], box=(0, 0, 2, 16, 9, 12))
 # ---- the works'
 sheet_c = rgb('c9c8c0'); im, d = tex('metal_white', bg=sheet_c); [(d.line((x, 0, x, 31), lite(sheet_c, .4)), d.line((x + 3, 0, x + 3, 31), dark(sheet_c, .25))) for x in range(0, 32, 8)]; d.line((0, 31, 31, 31), rgb('8f8a80')); [d.line((x, 20 + int(8 * H(x, 3)), x, 31), rgb('a5704c')) for x in (5, 13, 22)]; cube('metal_white', 'Tank Plate')
@@ -416,8 +435,14 @@ prop('chain_hoist', 'Hoist Chain', [el(7.2, y, 7.2 + (y // 2 % 2) * .4, 8.8, y +
 # ---- alleys: what's kept there, and what you climb
 prop('skip', 'Dumpster', [el(0, 1.5, 1, 16, 13, 15, 'metal_blue'), el(-.6, 13, .4, 16.6, 15.4, 15.6, 'c:dark'), el(1, 0, 3, 3, 1.5, 5, 'c:ink'), el(13, 0, 11, 15, 1.5, 13, 'c:ink')], box=(0, 0, 1, 16, 16, 15)); prop('ledge', 'Steel Ledge', [el(0, 13, 0, 16, 16, 16, 'girder'), el(1, 6, 13, 3, 13, 16, 'c:midgrey'), el(13, 6, 13, 15, 13, 16, 'c:midgrey')], box=(0, 13, 0, 16, 16, 16)); prop('unit', 'Outdoor Unit on Brackets', [el(.5, 2, 3, 15.5, 16, 15, 'c:white', north='acfan'), el(1, 0, 2, 3, 2, 16, 'c:dark'), el(13, 0, 2, 15, 2, 16, 'c:dark')], box=(0, 2, 3, 16, 16, 16)); prop('duct_run', 'Duct Run', [el(0, 5, 3, 16, 16, 16, 'metal_grey'), el(7, 4.4, 2.4, 9, 16, 16, 'c:grey')], box=(0, 5, 3, 16, 16, 16))
 prop('grate', 'Steel Grating', [el(0, 13, 0, 16, 16, 16, 'c:midgrey', up='gridface', down='gridface')], box=(0, 13, 0, 16, 16, 16)); im, d = tex('gridface', bg=rgb('4c515c')); [(d.line((x, 0, x, 31), rgb('9aa0ab')), d.line((0, x, 31, x), rgb('858b96'))) for x in range(0, 32, 4)]
-prop('timber_steel', 'Steel Post', [el(6.5, 0, 6.5, 9.5, 16, 9.5, 'c:midgrey')], box=(6, 0, 6, 10, 16, 10)); prop('walllamp', 'Wall Lamp', [el(6, 6, 12, 10, 10, 16, 'c:dark'), el(4, 8, 4, 12, 10, 13, 'c:dark', down='c:glow')], 11, (4, 6, 4, 12, 10, 16))
-prop('grate_step', 'Steel Steps', [el(0, 5, 8, 16, 8, 16, 'c:midgrey', up='gridface'), el(0, 13, 0, 16, 16, 8, 'c:midgrey', up='gridface'), el(0, 0, 3, 1, 14, 13, 'c:dark'), el(15, 0, 3, 16, 14, 13, 'c:dark')]); prop('rail_steel', 'Steel Rail', [el(0, 14, 13.6, 16, 15.4, 15, 'c:midgrey'), el(0, 7, 13.8, 16, 8, 14.8, 'c:midgrey'), el(0, 0, 13.6, 1.2, 14, 15, 'c:midgrey')], box=(0, 0, 13, 16, 16, 16)); prop('trash', 'Rubbish Bags', [el(1, 0, 4, 9, 7, 12, 'c:cream'), el(8, 0, 2, 15, 6, 9, 'c:grey'), el(6, 0, 9, 14, 8, 15, 'c:cream'), el(4, 7, 7, 6, 9, 9, 'c:cream'), el(9.4, 8, 11.4, 11, 10, 13, 'c:cream')], box=(1, 0, 2, 15, 8, 15))
+prop('timber_steel', 'Steel Post', [el(6.5, 0, 6.5, 9.5, 16, 9.5, 'c:midgrey')], box=(6, 0, 6, 10, 16, 10)); prop('walllamp', 'Wall Lamp', [el(6, 6, 12, 10, 10, 16, 'c:dark'), el(4, 8, 4, 12, 10, 13, 'c:dark', down='c:glow')], 14, (4, 6, 4, 12, 10, 16))
+stairway = lambda tread, side, rail, l=True, r=True: [e for z, y in ((8, 8), (0, 16)) for e in (el(0, y - 1.6, z - 1, 16, y, z + 8, tread, up='gridface', down='gridface'), el(0, y - 1.7, z - 1.2, 16, y + .1, z - .2, 'c:yellow'))] + [q for x, on in ((-.3, l), (15.1, r)) if on for q in (
+    dict(el(x, 3.4, -3.4, x + 1.2, 8.6, 19.4, side), r=(45, (8, 6, 8))), dict(el(x, 21.6, -3.4, x + 1.2, 23.2, 19.4, rail), r=(45, (8, 22.4, 8))), dict(el(x + .2, 14, -3.4, x + 1, 14.9, 19.4, rail), r=(45, (8, 14.4, 8))), el(x + .1, 7, 11.5, x + 1.1, 19, 12.5, rail), el(x + .1, 15, 3.5, x + 1.1, 27, 4.5, rail))]
+prop('grate_step', 'Steel Steps', stairway('c:midgrey', 'c:dark', 'c:midgrey'), **RISE) # (a stringer and a handrail each side, running on unbroken from step to step)
+side_rail = [el(0, 13.4, 14.2, 16, 15, 15.6, 'c:midgrey'), el(0, 6.4, 14.5, 16, 7.3, 15.3, 'c:midgrey'), el(0, 0, 14, 16, 1.6, 15.8, 'c:dark')] + [el(x, 0, 14.4, x + 1, 14, 15.4, 'c:midgrey') for x in (0, 7.5, 15)]
+turn_e = lambda es: [el(e['a'][2], e['a'][1], e['a'][0], e['b'][2], e['b'][1], e['b'][0], e['t']) for e in es]
+prop('rail_steel', 'Steel Rail', side_rail, box=(0, 0, 14, 16, 16, 16), edge=True); prop('rail_steel_corner', 'Steel Rail, Corner', side_rail + turn_e(side_rail), box=(0, 0, 14, 16, 16, 16), more=((14, 0, 0, 16, 16, 16),), edge=True)
+prop('post_steel', 'Steel Post, against a Landing', [el(6, 0, 0, 10, 16, 3, 'c:dark')], box=(6, 0, 0, 10, 16, 3)); prop('trash', 'Rubbish Bags', [el(1, 0, 4, 9, 7, 12, 'c:cream'), el(8, 0, 2, 15, 6, 9, 'c:grey'), el(6, 0, 9, 14, 8, 15, 'c:cream'), el(4, 7, 7, 6, 9, 9, 'c:cream'), el(9.4, 8, 11.4, 11, 10, 13, 'c:cream')], box=(1, 0, 2, 15, 8, 15))
 # ---- the mall
 im, d = tex('mall_all', 384, 64, rgb('efe9dc')); d.rectangle((0, 58, 383, 63), rgb('b86a4b')); d.ellipse((12, 8, 56, 52), rgb('c9824f')); d.ellipse((24, 14, 56, 46), rgb('efe9dc')); words(d, 'ヒナタモール', (70, 6, 290, 54), rgb('4a3a34')); words(d, 'HINATA', (300, 18, 376, 42), rgb('8a6a55'))
 for i in range(3): TEX[f'mall_{i}'] = im.crop((i * 128, 0, i * 128 + 128, 64)); prop(f'mall_{i}', 'Mall Name', [el(-8, 0, 12, 24, 16, 15, 'c:white', north=f'mall_{2 - i}')], 11, (0, 0, 12, 16, 16, 15))
@@ -454,7 +479,18 @@ def grade(name, im, seed):
     l = lum(c); sat = .82 if printed else .74 if name == 'palette' else .8 if name.startswith(NATURE) else .72
     c = l + (c - l) * sat; c = c * (1.0, .985, .955); c = np.where(c > 200, 200 + (c - 200) * .62, c) if not printed else c # (no pure white but what's lit)
     return Image.fromarray(np.concatenate([np.clip(c, 0, 255), al], -1).astype(np.uint8), 'RGBA')
-for i, n in enumerate(list(TEX)): TEX[n] = grade(n, TEX[n], i * 7)
+# ---- strung and stood: `line` hangs or is strung (it gives, and can be swung on, climbed, walked along), `bar` is stiff. Drawn upright; set in a plan with 'x', 'y' or 'z' for the way it runs
+def strung(name, title, els, stiff=False, light=0): BLOCKS[name] = dict(kind='bar' if stiff else 'line', title=title, light=light, els=els)
+_OWN = set(TEX)
+# ---- more of it, a file to a place (kits/NAME.py: everything above is there to be used; its names begin with its own). One that's broken is left out, and said
+for _f in sorted((pathlib.Path(__file__).resolve().parent / 'kits').glob('*.py')):
+    _g = dict(globals()); _had = set(BLOCKS), set(TEX)
+    try: exec(compile(_f.read_text(encoding='utf8'), str(_f), 'exec'), _g)
+    except Exception as _e:
+        import traceback; print(f'KIT {_f.name} IS BROKEN and left out:', ''.join(traceback.format_exception_only(type(_e), _e)).strip(), 'line', next((q.lineno for q in reversed(traceback.extract_tb(_e.__traceback__)) if q.filename == str(_f)), '?'))
+        for _k in set(BLOCKS) - _had[0]: del BLOCKS[_k]
+        for _k in set(TEX) - _had[1]: del TEX[_k]
+for i, n in enumerate(list(TEX)): TEX[n] = grade(n, TEX[n], i * 7 if n in _OWN else int(9999 * H(*map(ord, n))))
 # (a wall or a lawn isn't one tile over and over: three tones of each, taken at random)
 TONES = [k for k, b in BLOCKS.items() if b['kind'] == 'cube' and not b['light']]
 def toned(n, i): return n if i == 0 else f'{n}__{i}'
@@ -472,6 +508,7 @@ def uv(e, f, n, at):
     r = {'north': (16 - x1, 16 - y1, 16 - x0, 16 - y0), 'south': (x0, 16 - y1, x1, 16 - y0), 'west': (z0, 16 - y1, z1, 16 - y0), 'east': (16 - z1, 16 - y1, 16 - z0, 16 - y0), 'up': (x0, z0, x1, z1), 'down': (x0, 16 - z1, x1, 16 - z0)}[f]
     return [max(0, min(16, v)) for v in r]
 MOVES = ('part', 'slide', 'auto', 'swing', 'garage')
+LAMPS = ('c:glow', 'lamp_paper', 'akachochin', 'lamp_stone')
 def model(b, part='els'):
     """Its elements as the game wants them."""
     used, out = {}, []
@@ -482,7 +519,8 @@ def model(b, part='els'):
             t = e['f'].get(f, e['t'])
             if not t: continue
             n, at = refs(t); used[n] = f'kata:block/{n}'; fs[f] = dict(texture='#' + n, uv=uv(e, f, n, at))
-        out.append({'from': list(e['a']), 'to': list(e['b']), 'faces': fs} | ({'rotation': dict(angle=e['r'][0], axis='x', origin=list(e['r'][1]))} if e.get('r') else {}))
+        lit = any(v['uv'] and (e['f'].get(f, e['t']) or '') in LAMPS for f, v in fs.items())
+        out.append(({'shade': False} if lit else {}) | {'from': list(e['a']), 'to': list(e['b']), 'faces': fs} | ({'rotation': dict(angle=e['r'][0], axis='x', origin=list(e['r'][1]))} if e.get('r') else {}))
     return dict(parent='minecraft:block/block', textures=dict(used, particle=next(iter(used.values()), 'kata:block/palette')), elements=out)
 def write():
     for p in ('textures/block', 'models/block', 'models/item', 'blockstates'):
@@ -492,9 +530,9 @@ def write():
     lang = {k: v for k, v in json.loads((ASSETS / 'lang/en_us.json').read_text(encoding='utf8')).items() if not k.startswith('block.kata.')}; rows = []
     turn = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
     for n, b in BLOCKS.items():
-        lang['block.kata.' + n] = b['title']; k = b['kind']; M = 'kata:block/' + n; rows.append(' '.join(map(str, [n, k, b['light'], *(max(0, min(16, q)) for q in b.get('box', ()))])))
+        lang['block.kata.' + n] = b['title']; k = b['kind']; M = 'kata:block/' + n; rows.append(' '.join(map(str, [n, k, b['light'], *(max(0, min(16, q)) for x in (b.get('box', ()), *b.get('more', ())) for q in x)])))
         if k in MOVES: j('models/block/' + n, model(b, 'frame')); j(f'models/block/{n}_leaf', model(b, 'leaf')); 'stile' in b and j(f'models/block/{n}_stile', model(b, 'stile'))
-        elif k in ('prop', 'walk', 'upper'): j('models/block/' + n, model(b))
+        elif k in ('prop', 'walk', 'upper', 'line', 'bar'): j('models/block/' + n, model(b))
         else:
             t = dict(zip(('top', 'bottom', 'side'), ('kata:block/' + x for x in b['tex']))); j('models/block/' + n, dict(parent='minecraft:block/cube_bottom_top', textures=t))
         j('models/item/' + n, dict(parent=M + '_leaf' if k in MOVES else M))
@@ -502,6 +540,8 @@ def write():
             for i in (1, 2): j(f'models/block/{n}__{i}', dict(parent='minecraft:block/cube_bottom_top', textures={q: v + f'__{i}' for q, v in t.items()}))
             spin = (0, 90, 180, 270) if n in ('turf', 'soil', 'gravel', 'rock') else (0,)
             j('blockstates/' + n, dict(variants={'': [dict(model=toned(M, i), y=y) for i in range(3) for y in spin]}))
+        elif k == 'line': j('blockstates/' + n, dict(variants={'axis=y': dict(model=M), 'axis=z': dict(model=M, x=90), 'axis=x': dict(model=M, x=90, y=90)}))
+        elif k == 'bar': j('blockstates/' + n, dict(variants={'facing=up': dict(model=M), 'facing=down': dict(model=M, x=180), 'facing=north': dict(model=M, x=90), 'facing=south': dict(model=M, x=90, y=180), 'facing=east': dict(model=M, x=90, y=90), 'facing=west': dict(model=M, x=90, y=270)}))
         else: j('blockstates/' + n, dict(variants={f'facing={f}': dict(model=M, y=y) for f, y in turn.items()} if k in ('prop', 'walk', 'turn', *MOVES) else {'': dict(model=M)}))
         if b.get('shapes'):
             rows += [f'{n}_slab slab {n}', f'{n}_stairs stairs {n}']; lang[f'block.kata.{n}_slab'] = b['title'] + ' Slab'; lang[f'block.kata.{n}_stairs'] = b['title'] + ' Stairs'
@@ -518,5 +558,7 @@ def write():
                         v[f'facing={f},half={h},shape={s}'] = o
             j(f'blockstates/{n}_stairs', dict(variants=v))
     (ASSETS / 'lang/en_us.json').write_text(json.dumps(lang, ensure_ascii=False, indent=2) + '\n', encoding='utf8'); (RES / 'kata_city.txt').write_text('\n'.join(rows) + '\n', encoding='utf8')
+    import plan; (RES / 'kata_seats.txt').write_text('\n'.join(f'{n} {h}' for n, (_, h) in sorted(plan.SEATS.items())) + '\ntoilet 0.52\n', encoding='utf8')
+    (RES / 'city/index.txt').write_text('\n'.join(sorted(f.stem for f in (RES / 'city').glob('*.txt') if f.stem != 'index')) + '\n', encoding='utf8')
     print(len(rows), 'blocks,', len(TEX), 'textures')
 if __name__ == '__main__': write()

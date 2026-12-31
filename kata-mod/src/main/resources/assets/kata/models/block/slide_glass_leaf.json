@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"slideglass":"kata:block/slideglass","particle":"kata:block/slideglass"},"elements":[{"from":[0,0,7.6],"to":[16,31,8.4],"faces":{"north":{"texture":"#slideglass","uv":[0,0,16,16]},"south":{"texture":"#slideglass","uv":[0,0,16,16]}}}]}
