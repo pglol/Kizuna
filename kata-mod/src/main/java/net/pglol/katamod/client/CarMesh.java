@@ -705,7 +705,7 @@ public final class CarMesh {
             box(CHROME, 0, band, s.l - .043, .03, .03, .012, .008, 1.05);
             patch(BLACK, 0, s.sill + h * .2, .42, .035, .005, 0, false);
         }
-        plate(PLATE, true, 0, s.sill + h * (s.wild ? .34 : .34), .165, .083, 8 / 256.0, 0, 72 / 256.0, 32 / 256.0);
+        plate(PLATE, true, 0, s.sill + h * (s.wild ? .34 : .34), .165, .083, 72 / 256.0, 0, 8 / 256.0, 32 / 256.0);
         // The bumpers' step, all round each end.
         // The tail.
         double tb = s.deck(s.back) , th = tb - s.sill;
@@ -715,7 +715,7 @@ public final class CarMesh {
             patch(TAIL, k, y, tall ? .055 : .15, tall ? .12 : .06, .014, .012, true);
             patch(AMBER, tall ? k : k + .21, tall ? y - .17 : y, tall ? .055 : .05, tall ? .045 : .056, .013, .01, true);
             patch(WHITE, tall ? k : k + .305, tall ? y - .245 : y, tall ? .05 : .035, tall ? .025 : .05, .012, .008, true);
-            plate(PLATE, false, 0, s.sill + th * (tall ? .56 : .66), .165, .083, 8 / 256.0, 0, 72 / 256.0, 32 / 256.0);
+            plate(PLATE, false, 0, s.sill + th * (tall ? .56 : .66), .165, .083, 72 / 256.0, 0, 8 / 256.0, 32 / 256.0);
             box(CHROME, 0, s.sill + th * (tall ? .56 : .66) + .105, s.back + .03, .12, .012, .02, .004, .95);
             patch(BLACK, around, s.sill + th * .25, .3, .03, .005, 0, true);
             bar(STEEL, new double[] {.42, s.sill + .02, s.back + .3}, new double[] {.42, s.sill, s.back - .02}, .028, .032, 8);
@@ -782,7 +782,7 @@ public final class CarMesh {
             box(SIGN, 0, y, z, .19, .055, .055, .02, 1);
             for (int f = -1; f <= 1; f += 2) {
                 double zz = z + f * .0565;
-                quad(SIGN, v(f * .16, y + .04, zz).facing(0, 0, f).uv(8 / 256.0, 40 / 256.0), v(-f * .16, y + .04, zz).facing(0, 0, f).uv(72 / 256.0, 40 / 256.0), v(-f * .16, y - .04, zz).facing(0, 0, f).uv(72 / 256.0, 56 / 256.0), v(f * .16, y - .04, zz).facing(0, 0, f).uv(8 / 256.0, 56 / 256.0));
+                quad(SIGN, v(f * .16, y + .04, zz).facing(0, 0, f).uv(72 / 256.0, 40 / 256.0), v(-f * .16, y + .04, zz).facing(0, 0, f).uv(8 / 256.0, 40 / 256.0), v(-f * .16, y - .04, zz).facing(0, 0, f).uv(8 / 256.0, 56 / 256.0), v(f * .16, y - .04, zz).facing(0, 0, f).uv(72 / 256.0, 56 / 256.0));
             }
         }
     }
@@ -824,7 +824,7 @@ public final class CarMesh {
             box(AMBER, f * (w - .25), .46, z0 + .025, .04, .042, .012, .008, 1);
             box(WHITE, f * (w - .325), .46, z0 + .025, .025, .042, .012, .008, 1);
         }
-        V a = v(-.165, .5, z0 - .012).facing(0, 0, -1).uv(8 / 256.0, 0), b = v(.165, .5, z0 - .012).facing(0, 0, -1).uv(72 / 256.0, 0), c = v(.165, .335, z0 - .012).facing(0, 0, -1).uv(72 / 256.0, 32 / 256.0), d = v(-.165, .335, z0 - .012).facing(0, 0, -1).uv(8 / 256.0, 32 / 256.0);
+        V a = v(-.165, .5, z0 - .012).facing(0, 0, -1).uv(72 / 256.0, 0), b = v(.165, .5, z0 - .012).facing(0, 0, -1).uv(8 / 256.0, 0), c = v(.165, .335, z0 - .012).facing(0, 0, -1).uv(8 / 256.0, 32 / 256.0), d = v(-.165, .335, z0 - .012).facing(0, 0, -1).uv(72 / 256.0, 32 / 256.0);
         box(BLACK, 0, .418, z0, .177, .095, .008, 0, 1);
         quad(PLATE, a, b, c, d);
     }
@@ -895,7 +895,7 @@ public final class CarMesh {
             now = SCREEN;
             V p = null, q = null;
             for (int i = -8; i <= 8; i++) {
-                double x = i / 8.0 * s.foot * .9, u = (8 - i) / 16.0;
+                double x = i / 8.0 * s.foot * .9, u = (i + 8) / 16.0;
                 double[] a = screen(x, .86, -.012), b = screen(x, .66, -.012);
                 V c = v(a[0], a[1], a[2]).facing(0, .6, .8).uv((8 + 120 * u) / 256, 64 / 256.0), d = v(b[0], b[1], b[2]).facing(0, .6, .8).uv((8 + 120 * u) / 256, 80 / 256.0);
                 if (p != null) quad(SIGN, p, c, d, q);
