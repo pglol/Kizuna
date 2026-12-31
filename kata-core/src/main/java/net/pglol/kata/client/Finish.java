@@ -160,15 +160,18 @@ final class Finish {
         float t = s.s(), len = FinishForm.length(s.which), w = smooth(t / enter(s)) * (on ? 1 : 1 - smooth((t - len + 0.1f) / 0.1f));
         FinishForm.pose(out, s.which, on, t, w);
         float[] at = FinishForm.place(s.which, on, t);
+        Hold grip = FinishForm.held(s.which) ? hold(s, t) : null;
         Finisher.Kind k = Finisher.KINDS[s.which];
         double along = on ? k.gap() + at[0] : at[0];
         Vec3d right = new Vec3d(-s.way.z, 0, s.way.x), want = s.at.add(s.way.multiply(along)).add(right.multiply(at[1])).add(0, at[2], 0), is = e.getLerpedPos(td);
+        if (grip != null) want = want.add(on ? grip.themBy : grip.byBy);
         float yaw = MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw);
         var a = Animator.toModel(want, is, yaw);
         var b = Animator.toModel(is, is, yaw);
         out.offset[0] += (a.x - b.x) * w;
         out.offset[1] += (a.y - b.y) * w;
         out.offset[2] += (a.z - b.z) * w;
+        if (grip != null) hands(grip, on, t, w, is, yaw, out);
         if (on) return;
         // The blow lights up as any does: building into it, white at the touch, gone.
         int[] h = k.hits();
@@ -181,6 +184,53 @@ final class Finish {
             }
         }
         StrikeGlow.clear(e.getId());
+    }
+
+    /** A hand on a head, worked out from the two bodies as they're drawn (so it's on it, whatever shape they're in): where it takes hold and
+     *  the striker's wrist there, and how far each is brought in for the arm to reach. */
+    private record Hold(Vec3d at, Vec3d wrist, Vec3d byBy, Vec3d themBy, float grip) { }
+
+    private static final float ARM = 0.575f, HEAD = 0.235f;
+
+    private static Vec3d stood(Scene s, boolean on, float t) {
+        float[] p = FinishForm.place(s.which, on, t);
+        return s.at.add(s.way.multiply(p[0] + (on ? Finisher.KINDS[s.which].gap() : 0))).add(new Vec3d(-s.way.z, 0, s.way.x).multiply(p[1])).add(0, p[2], 0);
+    }
+
+    private static Hold hold(Scene s, float t) {
+        float g = FinishForm.grip(s.which, t), slam = FinishForm.slam(s.which);
+        if (g <= 0) return new Hold(Vec3d.ZERO, Vec3d.ZERO, Vec3d.ZERO, Vec3d.ZERO, 0);
+        Pose a = new Pose(), b = new Pose();
+        FinishForm.pose(a, s.which, false, t, 1);
+        FinishForm.pose(b, s.which, true, t, 1);
+        Vec3d shoulder = Ragdoll.toWorld(Animator.armFrame(a).transformPosition(new org.joml.Vector3f(-5, 2, 0)), stood(s, false, t), s.yaw);
+        Vec3d head = Ragdoll.toWorld(Animator.armFrame(b).rotateX(b.rad(Bone.HEAD, Pose.PITCH)).transformPosition(new org.joml.Vector3f(0, -4, 0)), stood(s, true, t), s.yaw + 180);
+        // Too far for the arm: before it goes they're pulled in to it; from when it lands the one doing it goes in after them.
+        Vec3d to = head.subtract(shoulder);
+        double most = ARM + HEAD, flat = Math.hypot(to.x, to.z), down = MathHelper.clamp(Math.abs(to.y) - most * 0.96, 0, 0.5) * Math.signum(to.y), dy = to.y - down;
+        double over = flat - Math.sqrt(Math.max(0, most * most - dy * dy));
+        Vec3d in = over > 0 && flat > 1e-4 ? new Vec3d(to.x / flat * over, down, to.z / flat * over) : new Vec3d(0, down, 0);
+        float theirs = 1 - FinishForm.ease((t - slam + 0.16f) / 0.15f);
+        Vec3d byBy = in.multiply(g * (1 - theirs)), themBy = in.multiply(-g * theirs);
+        head = head.add(themBy);
+        shoulder = shoulder.add(byBy);
+        Vec3d back = shoulder.subtract(head).normalize(), at = head.add(back.multiply(HEAD));
+        return new Hold(at, at.add(back.multiply(0.2)), byBy, themBy, g);
+    }
+
+    /** The hand onto it; and theirs up at the wrist of it, till they're in no state to. */
+    private static void hands(Hold h, boolean on, float t, float w, Vec3d is, float yaw, Pose out) {
+        if (h.grip <= 0) return;
+        var inv = Animator.armFrame(out).invert();
+        if (!on) {
+            Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, new org.joml.Vector3f(-5, 2, 0), Animator.toModel(h.at, is, yaw), inv, h.grip * w, new org.joml.Vector3f(-0.8f, 0.8f, 0.3f));
+            return;
+        }
+        float c = w * FinishForm.ease((t - 0.36f) / 0.14f) * (1 - FinishForm.ease((t - 0.98f) / 0.2f));
+        if (c <= 0) return;
+        var to = Animator.toModel(h.wrist, is, yaw);
+        Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, new org.joml.Vector3f(-5, 2, 0), to, inv, c, new org.joml.Vector3f(-0.8f, 0.8f, 0.2f));
+        Animator.reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, new org.joml.Vector3f(5, 2, 0), to, inv, c, new org.joml.Vector3f(0.8f, 0.8f, 0.2f));
     }
 
     /** One blow from the end: the knees going, the head hanging, the whole of them swaying after their balance. */

@@ -53,8 +53,8 @@ public final class Finisher {
         new Kind("heavens_gate", "HEAVEN'S GATE", "tenkyaku", false, 28, new int[] {4, 9, 21}, 1.3, 0, 0, 0.55, -0.85, 0.4, false),
         new Kind("flash_kick", "FLASH KICK", "tenkyaku", true, 17, new int[] {6}, 1.2, 0, 0, 0.25, 0, 0.9, false),
         // Anybody's, whatever they were taught: with what's around them.
-        new Kind("wall", "HEAD FIRST", "wall", false, 40, new int[] {15}, 1.0, 0, 0, -0.16, 0, 0.02, false, 44, 0.05),
-        new Kind("faceplant", "GROUNDED", "any", false, 36, new int[] {15}, 1.05, 0, 0, 0.04, 0, 0.16, true, 16, 0.1),
+        new Kind("wall", "HEAD FIRST", "wall", false, 54, new int[] {6, 26}, 1.0, 0, 0, -0.16, 0, 0.02, false, 50, 0.05),
+        new Kind("faceplant", "GROUNDED", "any", false, 54, new int[] {6, 26}, 1.05, 0, 0, 0.04, 0, 0.16, true, 30, 0.1),
         new Kind("lariat", "CLOTHESLINE", "any", true, 34, new int[] {12}, 1.35, 9, 1.05, -0.06, 0, 0.1, false, 24, -0.85),
     };
     private static final int WALL = 9;

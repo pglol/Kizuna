@@ -94,6 +94,10 @@ final class FinishForm {
         shape("heave", "f-.02 c-8,34,-4 h-4,-28 a-84,20,10,64 l-60,-14,-8,70 r10,0,8,26 k-24,0,-8,34");         // drawn back to go
         shape("ram", "f.52 c36,-30,2 h-14,22 a-98,-8,0,2 l-70,-6,-10,40 r52,0,6,44 k-54,0,-6,30");          // and through, all of it behind the one arm
         shape("press", "f.5 c30,-26,2 h-8,18 a-92,-8,0,6 l-20,0,-18,46 r46,0,6,42 k-48,0,-6,30");
+        shape("wring", "f-.24 c-16,58,-8 h0,-48 a-96,34,14,76 l-40,-10,-20,70 r-6,0,10,40 k-34,0,-10,42");      // right round and back, the weight on the back leg, everything about to go
+        shape("grind", "f.58 c44,-34,4 h-18,26 a-104,-10,0,0 l-86,10,-8,30 r60,0,8,52 k-62,0,-8,22");           // leant on, the other hand flat on the wall
+        shape("hoist", "f.2 u.1 c-18,-6,0 h-26,10 a-158,-4,0,8 l24,0,-34,50 r20,0,8,24 k-30,0,-8,44");         // up at the end of the arm, clear of the floor
+        shape("over", "f.7 c40,-10,0 h14,6 a-20,0,14,30 l6,0,-20,30 r-40,0,10,64 k-10,0,-8,50");              // coming up off them, still looking down
         shape("dust", "f.1 c4,-10,0 h14,10 a-56,-30,0,70 l-50,34,0,76 r10,0,6,12 k-14,0,-6,14");               // stood back off it, a hand brushed against the other
         shape("palmface", "f.2 c10,-34,0 h0,26 a-104,-10,0,6 l-30,0,-16,80 r34,0,6,28 k-40,0,-6,40");          // the whole hand over their face
         shape("lift", "f.34 u.12 c-10,-30,0 h-14,24 a-140,-8,0,10 l10,0,-26,60 r24,0,6,20 k-30,0,-6,40");       // up off their heels by it
@@ -174,13 +178,20 @@ final class FinishForm {
         SCENES.put("flash_kick", new At[][] {
             {at(0, "guard"), at(.14, "dip"), at(.20, "dip"), at(.30, "flashUp"), at(.48, "flashOver"), at(.68, "flashLand"), at(.76, "flashLand"), at(.86, "flashEnd")},
             {at(0, "out"), at(.27, "out"), at(.33, "chin"), at(.85, "tossed")}});
+        // (Both: a hand on them and they know it; a fight for it; right back, and held there a beat; gone in a flash; dead still as it
+        // lands; leant on; and only then let go of.)
         SCENES.put("wall", new At[][] {
-            {at(0, "guard"), at(.16, "scruff"), at(.30, "heave"), at(.50, "heave", "f-.08 c-10,42,-4"), at(.75, "ram"), at(.95, "ram", "f.54"), at(1.15, "press"), at(1.50, "dust", "f-.2"), at(1.95, "guard", "f0")},
-            {at(0, "out"), at(.16, "held"), at(.32, "hauled"), at(.52, "hauled", "y170 f-.12"), at(.68, "driven"), at(.75, "in"), at(.80, "in", "r-10,0,14,10 k-4,0,-14,14"), at(.94, "in", "r-52,0,8,30 k-44,0,-8,40"), at(1.2, "in"),
-                at(1.7, "in", "r-46,0,6,30 k-24,0,-8,30"), at(2.2, "in", "r-40,0,8,24 k-30,0,-8,36"), at(3.1, "in", "u.38")}});
+            {at(0, "guard"), at(.16, "cockR", "f-.04"), at(.30, "scruff"), at(.36, "scruff", "f.1 c14,-22,0 a-88,-6,0,34"), at(.56, "scruff", "f.06 c2,-8,0 a-90,0,4,48"), at(.84, "heave", "f-.12 c-10,40,-6"), at(1.02, "wring"), at(1.15, "wring", "f-.28 c-18,64,-8 h-2,-54"),
+                at(1.23, "ram", "f.22 c12,0,0"), at(1.30, "ram"), at(1.44, "ram", "f.53"), at(1.60, "grind"), at(1.86, "grind", "f.6 c48,-34,4"), at(2.06, "press", "f.46"), at(2.34, "dust", "f-.1"), at(2.52, "dust", "f-.16 h20,18"), at(2.7, "guard", "f0")},
+            {at(0, "out"), at(.25, "out"), at(.33, "held", "c14,0,0 h30,0"), at(.46, "gripped", "u0 c4,12,4 h-8,10"), at(.60, "gripped", "u0 c10,-14,-6 h6,-12 r20,0,8,36"), at(.84, "hauled", "f.02 z.16 y96 c30,0,10"), at(1.02, "hauled", "f.0 z.16 y168 c-6,0,0 h-20,0 a-50,0,50,30 l-60,0,-50,30"),
+                at(1.15, "hauled", "f-.04 z.12 y176 c-16,0,0 h-34,0 a-70,0,60,20 l-80,0,-60,20"), at(1.23, "driven", "f.12 u.26 t-60"), at(1.30, "in"), at(1.33, "in", "r-74,0,12,40 k-62,0,-12,52"), at(1.44, "in", "r-78,0,14,46 k-66,0,-14,58"), at(1.62, "in", "r6,0,8,14 k-6,0,-8,20"),
+                at(1.84, "in", "r-52,0,8,30 k-40,0,-8,36"), at(2.08, "in", "r-22,0,8,20 k-32,0,-8,30"), at(2.36, "in", "r-40,0,8,24 k-28,0,-8,30"), at(2.75, "in", "r-34,0,8,24 k-30,0,-8,34"), at(3.05, "in", "r-34,0,8,24 k-54,0,-8,60"), at(3.2, "in", "r-34,0,8,24 k-28,0,-8,32"), at(3.8, "in", "u.38")}});
         SCENES.put("faceplant", new At[][] {
-            {at(0, "guard"), at(.16, "palmface"), at(.28, "palmface", "f.26"), at(.48, "lift"), at(.58, "lift", "u.16"), at(.75, "plant"), at(1.05, "plant", "c78,-26,0"), at(1.4, "rest", "f.45"), at(1.75, "guard", "f0")},
-            {at(0, "out"), at(.16, "gripped"), at(.30, "gripped"), at(.50, "offheels"), at(.59, "offheels", "u.4"), at(.75, "planted"), at(.81, "planted", "r-96,0,10,14 k-84,0,-10,10"), at(1.0, "planted", "r-40,0,10,50 k-20,0,-12,20"), at(1.75, "planted")}});
+            {at(0, "guard"), at(.16, "cockR", "f-.02"), at(.30, "palmface"), at(.36, "palmface", "f.26 c16,-38,0"), at(.50, "palmface", "f.2 c4,-26,0 a-100,-6,0,30"), at(.86, "hoist"), at(1.02, "hoist", "f.1 u.12 c-14,20,0 a-140,4,0,6"), at(1.12, "hoist", "f.12 u.2 c-18,26,0 a-146,6,0,4 r-30,0,6,60"),
+                at(1.22, "plant", "f.7 u.2 c40,-20,0 a-96,-6,0,2"), at(1.30, "plant"), at(1.46, "plant"), at(1.62, "plant", "f.98 c82,-30,0 h-30,24"), at(1.92, "plant", "f.92 c70,-22,0 h-10,10"), at(2.24, "over"), at(2.46, "rest", "f.4 h34,0"), at(2.7, "guard", "f0")},
+            {at(0, "out"), at(.25, "out"), at(.33, "gripped", "f.08 u0 c-16,0,0 h-34,0"), at(.50, "gripped", "u0"), at(.66, "offheels", "f.1 u.14 r-40,0,10,50 k6,0,-10,20"), at(.80, "offheels", "f.12 u.3 r4,0,10,20 k-44,0,-10,56"), at(.94, "offheels", "f.14 u.4 r-46,0,10,54 k2,0,-10,20"), at(1.04, "offheels", "f.14 u.5 t-10 r-6,0,10,24 k-36,0,-10,40"),
+                at(1.12, "offheels", "f.12 u.58 t-4 r14,0,10,40 k6,0,-10,50"), at(1.22, "offheels", "f.1 u.24 t-52 r-20,0,14,10 k-10,0,-14,10"), at(1.30, "planted"), at(1.35, "planted", "r-104,0,12,10 k-92,0,-12,8"), at(1.46, "planted", "r-110,0,12,14 k-98,0,-12,12"), at(1.66, "planted", "r-8,0,12,16 k-4,0,-14,10"),
+                at(1.78, "planted", "r-26,0,12,34 k-18,0,-14,26"), at(1.94, "planted", "r-10,0,12,18 k-6,0,-14,14"), at(2.3, "planted", "r-12,0,12,20 k-8,0,-14,16"), at(2.44, "planted", "r-34,0,12,52 k-8,0,-14,16"), at(2.6, "planted", "r-12,0,12,20 k-8,0,-14,16"), at(2.9, "planted", "r-12,0,12,20 k-8,0,-14,16")}});
         SCENES.put("lariat", new At[][] {
             {at(0, "guard"), at(.15, "reach"), at(.24, "reach", "f.18"), at(.42, "yank"), at(.60, "bar"), at(.78, "barred"), at(1.1, "barred", "a10,0,60,10"), at(1.42, "rest", "f1.05 z-.3"), at(1.65, "guard", "f1.05 z0")},
             {at(0, "out"), at(.20, "out"), at(.40, "pulled", "f-.25"), at(.58, "pulled"), at(.63, "caught"), at(.76, "upended"), at(.92, "sat", "u-.52 c-6,0,0 h-10,0"), at(1.02, "sat", "u-.5 c26,0,0 r-86,0,16,4 k-92,0,-14,6"), at(1.22, "sat"), at(1.34, "sat", "c26,6,4 h34,0"), at(1.52, "planted", "f-.85 t-90 h6,10"), at(1.8, "planted", "f-.85 t-90 h2,14 r-10,0,8,24 k-6,0,-12,10")}});
@@ -206,7 +217,42 @@ final class FinishForm {
 
     /** Every channel of one of the two, s seconds in. */
     private static float[] value(int which, boolean on, float s) {
-        return value(SCENES.get(Finisher.KINDS[which].id())[on ? 1 : 0], s);
+        At[] run = SCENES.get(Finisher.KINDS[which].id())[on ? 1 : 0];
+        if (!held(which)) return value(run, s);
+        // A body isn't one piece: the legs go first and the rest follows up through it (whoever's being thrown about: the limbs last of
+        // all), and nothing starts or stops dead. But what lands, lands: all of that's drawn in to nothing as it does.
+        float off = Math.abs(s - slam(which) - 0.02f), ease = MathHelper.clamp((off - 0.05f) / 0.3f, 0, 1), wide = 0.012f + 0.05f * ease;
+        float[] o = new float[N];
+        for (int i = -2; i <= 2; i++) {
+            float at = s + i * wide / 2, k = i == 0 ? 0.36f : i == 1 || i == -1 ? 0.22f : 0.1f;
+            float[] body = value(run, at), legs = value(run, at + (on ? -0.05f : 0.035f) * ease), arms = value(run, at - (on ? 0.045f : 0.02f) * ease), head = value(run, at - 0.03f * ease);
+            for (int c = 0; c < N; c++) o[c] += k * (c >= R ? legs : c >= A ? arms : c >= H ? head : body)[c];
+        }
+        // The strain of it, till it goes.
+        float strain = MathHelper.clamp((s - 0.35f) / 0.3f, 0, 1) * MathHelper.clamp((slam(which) - 0.08f - s) / 0.15f, 0, 1);
+        o[C] += strain * 1.3f * MathHelper.sin(s * 31 + (on ? 2 : 0));
+        o[C + 2] += strain * 0.9f * MathHelper.sin(s * 23);
+        return o;
+    }
+
+    /** One where a hand's on their head from the grab to well after it's gone in. */
+    static boolean held(int which) {
+        return Finisher.KINDS[which].stays() > 0 && Finisher.KINDS[which].hits().length == 2;
+    }
+
+    static float slam(int which) {
+        return Finisher.KINDS[which].hits()[1] / 20f;
+    }
+
+    /** How much the hand's on it: closing as it gets there, let go of when they come up off it. */
+    static float grip(int which, float s) {
+        float in = Finisher.KINDS[which].hits()[0] / 20f, out = slam(which) + (Finisher.KINDS[which].crater() ? 0.72f : 0.78f);
+        return ease((s - in + 0.13f) / 0.12f) * (1 - ease((s - out) / 0.2f));
+    }
+
+    static float ease(float x) {
+        x = MathHelper.clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
     }
 
     static float[] value(At[] run, float s) {
