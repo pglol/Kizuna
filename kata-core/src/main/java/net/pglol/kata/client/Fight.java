@@ -1301,6 +1301,7 @@ public final class Fight {
         lungeTick(p);
         pushOnTick(p);
         separate(p);
+        notThrough(p);
         // Held in a hit-stop: you don't drift on through it.
         if (frozen(p) && p.isOnGround()) {
             Vec3d v = p.getVelocity();
@@ -2549,6 +2550,24 @@ public final class Fight {
             push = push.add(away.multiply((room - d) * 0.35));
         }
         if (push.lengthSquared() > 1e-6) p.addVelocity(push.x, 0, push.z);
+    }
+
+    /**
+     * Never through whoever the blow's for: through a strike and a moment after it lands, whatever carries you at them (the lunge, the
+     * run, a leap's own flight) carries you as far as in front of them and no further. What's left of it across them stays.
+     */
+    private static void notThrough(ClientPlayerEntity p) {
+        boolean after = lastStruck >= 0 && secs(lastStruckAt) < 0.5f;
+        int id = cur != null && lungeAt >= 0 ? lungeAt : after ? lastStruck : -1;
+        if (id < 0 || cur == null && !after || p.getWorld() == null || Grip.involved() || Finish.local() || Pummels.local() || Parkour.view(p).mode() != Parkour.Mode.NONE) return;
+        if (!(p.getWorld().getEntityById(id) instanceof LivingEntity l) || !l.isAlive() || Math.abs(l.getY() - p.getY()) > 1.5) return;
+        if (l instanceof net.pglol.kata.Dummy d && d.down() > 0 || Ragdoll.of(l) != null && !Ragdoll.of(l).finished()) return; // (on the floor, or flung: over them's fine)
+        Vec3d to = l.getPos().subtract(p.getPos()).multiply(1, 0, 1), v = p.getVelocity();
+        double far = to.length();
+        if (far < 1e-3) return;
+        to = to.multiply(1 / far);
+        double at = v.dotProduct(to), most = Math.max(0, far - 0.8);
+        if (at > most) p.setVelocity(v.subtract(to.multiply(at - most)));
     }
 
     // ---- pressing: a blow that lands on the ground takes ground: you step in after them as they give it ----
