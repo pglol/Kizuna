@@ -548,6 +548,7 @@ floor_mall cube 0
 upper upper 0 0 0 0 16 16 16
 chain_hoist line 0
 hook line 0
+leaf_pine_bough prop 0 0 0 0 16 16 16
 bath_floor cube 0
 bath_floor_slab slab bath_floor
 bath_floor_stairs stairs bath_floor
@@ -1035,7 +1036,7 @@ borders_kakashi_b prop 0 3 0 4 13 16 12
 borders_kakashi_c prop 0 3 0 4 13 16 12
 borders_kakashi_leg prop 0 6 0 6 10 16 10
 borders_sluice prop 0 0 0 6 16 16 10
-borders_poleladder prop 0 3 0 12 13 16 15
+borders_poleladder hold 0 3 0 12 13 16 15
 borders_cannon prop 0 4 0 0 16 12 14
 borders_tiller prop 0 0 0 1 16 13 15
 borders_sacks prop 0 0 0 2 16 15 15
@@ -2744,7 +2745,7 @@ neon_balls prop 0 2 0 3 14 10 13
 neon_pod prop 9 0 0 0 16 16 16
 neon_pod_up prop 9 0 0 0 16 16 16
 neon_pod_shut prop 0 0 0 0 16 16 16
-neon_podladder prop 0 5 0 12 11 16 16
+neon_podladder hold 0 5 0 12 11 16 16
 neon_lockers prop 0 0 0 5 16 16 16
 neon_lockers_up prop 0 0 0 5 16 15 16
 neon_keys prop 0 0 2 14 16 16 16
@@ -4417,7 +4418,7 @@ station_oil_low prop 0 0 0 0 16 16 13
 station_oil_walk prop 0 0 0 1 16 2 15
 station_oil_dome prop 0 2 0 2 14 8 14
 station_oil_name walk 0 0 0 15 16 16 16
-station_ladder prop 0 3 0 13 13 16 16
+station_ladder hold 0 3 0 13 13 16 16
 station_loco_side cube 0
 station_loco_grille cube 0
 station_loco_nose cube 0
@@ -4529,6 +4530,38 @@ station_note_bikes prop 0 0 3 14 16 13 16
 station_note_platforms prop 0 0 3 14 16 13 16
 station_flat_lead cube 0
 station_bedroll prop 0 1 0 2 15 8 14
+building_ladder_wall hold 0 3.4 0 11.4 12.6 16 13.4
+building_ladder_by hold 0 3.4 0 8 12.6 16 10
+festival_ladder_wall hold 0 1.4 0 11.4 14.6 16 13.4
+festival_ladder_by hold 0 1.4 0 8 14.6 16 10
+forestarena_ropeladder_wall hold 0 2 0 11.4 14 16 13.4
+forestarena_ropeladder_by hold 0 2 0 8 14 16 10
+forestarena_centipede_wall hold 0 1.6 0 11.4 14.4 16 13.4
+forestarena_centipede_by hold 0 1.6 0 8 14.4 16 10
+harbour_ladder_wall hold 0 3 0 11.4 13 16 13.4
+harbour_ladder_by hold 0 3 0 8 13 16 10
+harbour_ladder_z_wall hold 0 3 0 11.4 13 16 13.4
+harbour_ladder_z_by hold 0 3 0 8 13 16 10
+home_ladder_wall hold 0 2.4 0 11.4 13.6 16 13.4
+home_ladder_by hold 0 2.4 0 8 13.6 16 10
+neon_ladder_wall hold 0 2 0 11.4 14 16 13.4
+neon_ladder_by hold 0 2 0 8 14 16 10
+office_ladder_wall hold 0 2.6 0 11.4 13.4 16 13.4
+office_ladder_by hold 0 2.6 0 8 13.4 16 10
+office_ladder_x_wall hold 0 2.6 0 11.4 13.4 16 13.4
+office_ladder_x_by hold 0 2.6 0 8 13.4 16 10
+old_ladder_wall hold 0 1.6 0 11.4 14.4 16 13.4
+old_ladder_by hold 0 1.6 0 8 14.4 16 10
+old_ladder_z_wall hold 0 1.6 0 11.4 14.4 16 13.4
+old_ladder_z_by hold 0 1.6 0 8 14.4 16 10
+old_fire_ladder_wall hold 0 1.6 0 11.4 14.4 16 13.4
+old_fire_ladder_by hold 0 1.6 0 8 14.4 16 10
+schoolwing_ladder_wall hold 0 3 0 11.4 13 16 13.4
+schoolwing_ladder_by hold 0 3 0 8 13 16 10
+schoolwing_ladder_e_wall hold 0 3 0 11.4 13 16 13.4
+schoolwing_ladder_e_by hold 0 3 0 8 13 16 10
+schoolwing_ladder_w_wall hold 0 3 0 11.4 13 16 13.4
+schoolwing_ladder_w_by hold 0 3 0 8 13 16 10
 bar_steel_n bar 0
 bar_steel_e bar 0
 bar_steel_ne bar 0
@@ -5090,8 +5123,8 @@ neon_plush_me2d67 walk 0 0 0 0 16 12 16
 neon_plush_me3325 walk 0 0 0 0 16 12.0 13.0
 neon_plush_me466c walk 0 0 0 0 13.0 12.0 16
 neon_plush_me80a7 walk 0 4.0 0 0 16 12.0 16
-neon_podladder_m0ed13 prop 0 5.0 0 13.0 11.0 16 16
-neon_podladder_m15e34 prop 0 5.0 0 12.0 11.0 14.0 16
+neon_podladder_m0ed13 hold 0 5.0 0 13.0 11.0 16 16
+neon_podladder_m15e34 hold 0 5.0 0 12.0 11.0 14.0 16
 neon_ramune_0_m9b415 prop 11 0 0 5 16 16 9
 neon_ramune_1_m36671 prop 11 0 0 5 16 16 9
 neon_sheet_m5e852 walk 0 0 0 7 16 16 9
@@ -5218,8 +5251,8 @@ bar_steel_m03900 bar 0
 bar_steel_m2df3a bar 0
 bar_steel_m342cf bar 0
 bar_steel_m90a18 bar 0
+bar_steel_maf93a bar 0
 bar_steel_mcd324 bar 0
-building_plank_m39524 prop 0 0 13 0 16 16 16
 building_plank_mb78d4 prop 0 0 13 0 16 16 16
 building_plank_me493a prop 0 0 13 0 16 16 16
 festival_rail_red_m96467 prop 0 0 0 0 16 14 4
@@ -5227,11 +5260,9 @@ festival_rail_red_m9b8a5 prop 0 0 0 0 16 14 4
 festival_rail_wood_m76925 prop 0 0 0 0 16 14 4
 festival_rail_wood_me71f0 prop 0 0 0 0 16 14 4
 harbour_crane_rail_m4bc5c prop 0 0 0 5 16 2 11
-line_cable_m2d036 line 0
-line_cable_m33554 line 0
-line_cable_mde884 line 0
-line_rope_m46ef9 line 0
-line_rope_mf44b0 line 0
+line_cable_m4efcf line 0
+line_cable_me0f78 line 0
+line_rope_m97b49 line 0
 pole_m31787 hold 0 5 0 5 11 16 11
 pole_mdeb67 hold 0 5 0 5 11 16 11
 pole_mdef4e hold 0 5 0 5 11 16 11

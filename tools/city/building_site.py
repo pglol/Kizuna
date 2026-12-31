@@ -34,7 +34,7 @@ def flight(p, x0, x1, y, z):
     m = (x0 + x1) // 2
     for x in range(x0, m): p.set(x, y, z, 'building_cast_stairs', 'south', 'bottom'); p.set(x, y, z + 1, 'building_cast'); p.set(x, y + 1, z + 1, 'building_cast_stairs', 'south', 'bottom')
     p.box(x0, y + 1, z + 2, x1, y + 1, z + 3, 'building_cast')
-    for x in range(m + 1, x1 + 1): p.set(x, y + 2, z + 1, 'building_cast_stairs', 'north', 'bottom'); p.set(x, y + 3, z, 'building_cast_stairs', 'north', 'bottom'); p.set(x, y + 1, z + 1, 'building_cast_slab', half='top'); p.set(x, y + 2, z, 'building_cast_slab', half='top')
+    for x in range(m + 1, x1 + 1): p.set(x, y + 2, z + 1, 'building_cast_stairs', 'north', 'bottom'); p.set(x, y + 3, z, 'building_cast_stairs', 'north', 'bottom'); p.set(x, y + 2, z, 'building_cast_slab', half='top')
     p.box(m, y, z, m, y + 3, z + 1, 'building_cast')
 
 def ground(p):

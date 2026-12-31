@@ -295,9 +295,34 @@ class Plan:
             for s in (1, -1):
                 q = self.at.get((x, y, z + s) if f in ('north', 'south') else (x + s, y, z))
                 if q and q[0].startswith(('roof_lo_', 'roof_eave_')): self.at[x, y, z] = (n.replace('ridge_end_', 'ridge_end_hi_') if 'end' in n else n.replace('ridge_', 'ridge_hi_'), f, h); break
+    def crowns(self):
+        """What of a crown is seen has sprays standing out of it; what's inside is plain. (The hills round the town, half a million leaves, get a lighter one, and only at the ends of their boughs.)"""
+        hid = lambda c: (b := self.at.get(c)) is not None and (b[0].startswith('leaf_') or kind(b[0]) in ('cube', 'turn'))
+        for c, (n, f, h) in list(self.at.items()):
+            if not n.startswith('leaf_') or n.split('_')[1] not in ('green', 'deep', 'sakura', 'maple', 'pine'): continue
+            if self.name.startswith('town_') and n not in ('leaf_pine', 'leaf_pine_bough'): continue
+            n0 = '_'.join(n.split('_')[:2]); bare = sum(not hid((c[0] + a, c[1] + b, c[2] + d)) for a, b, d in OUT.values())
+            if self.name.startswith('town_'): self.at[c] = ('leaf_pine_bough', SIDES[int(4 * kit.H(*c, 3))], None) if bare >= 3 and kit.H(*c, 6) < .62 else ('leaf_pine', 'north', None)
+            elif n in (n0, n0 + '_out'): self.at[c] = (n0 + '_out', SIDES[int(4 * kit.H(*c, 3))], None) if bare >= (3 if n0 == 'leaf_pine' and n == n0 else 1) else (n0, 'north', None)
+    def ladders(self):
+        """A ladder stands flat against the wall it goes up: turned to it and fixed to it, whichever way its place was set down."""
+        at = self.at; done = set()
+        for c in sorted(at):
+            if c in done or at[c][0] not in kit.LADDERS: continue
+            run = [c]
+            while (q := (c[0], run[-1][1] + 1, c[2])) in at and at[q][0] in kit.LADDERS: run.append(q)
+            done.update(run); n = len(run); best = None
+            for s, (dx, dz) in STEP.items():
+                by = [at.get((x + dx, y, z + dz)) for x, y, z in run]; off = [at.get((x - dx, y, z - dz)) for x, y, z in run]
+                wall = sum(b is not None and (kind(b[0]) in ('cube', 'turn') and not b[0].startswith('leaf_')) for b in by) / n; near = sum(b is not None and self.tall((x + dx, y, z + dz)) >= .9 for b, (x, y, z) in zip(by, run)) / n; shut = sum(self.tall((x - dx, y, z - dz)) > .3 for x, y, z in run) / n
+                k = (wall, near) if wall >= .5 else (0, near); v = k[0] * 2 + k[1] - shut
+                if (wall >= .5 or near >= .6) and (best is None or v > best[0]): best = (v, s, wall >= .5)
+            if best is None: continue
+            f = SIDES[(TURN[best[1]] + 2) % 4]
+            for q in run: at[q] = (kit.LADDERS[at[q][0]][0 if best[2] else 1], f, None)
     def save(self):
         """Names, then runs along x: `y z x n i` for n of name i from x."""
-        self.crest(); self.seal(); names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
+        self.crest(); self.seal(); self.crowns(); self.ladders(); names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
         for (y, z, x), c in sorted(((y, z, x), key(c)) for (x, y, z), c in self.at.items()):
             if c not in names: names.append(c)
             i = names.index(c)
@@ -345,6 +370,7 @@ def quads(n, f, h):
             tn, at = kit.refs(t) if t != 'water' else ('water', None); u = [0, 0, 16, 16] if t == 'water' else kit.uv(e, fc, tn, at) if not (whole) else [0, 0, 16, 16]
             p = np.array([[e['a'][i] + (e['b'][i] - e['a'][i]) * c[i] for i in range(3)] for c in cs], float) / 16
             if e.get('r'): w = np.radians(e['r'][0]); o = np.array(e['r'][1]) / 16; q = p - o; p = np.stack([q[:, 0], q[:, 1] * np.cos(w) - q[:, 2] * np.sin(w), q[:, 1] * np.sin(w) + q[:, 2] * np.cos(w)], 1) + o
+            if e.get('ry'): w = np.radians(e['ry']); q = p - .5; p = np.stack([q[:, 0] * np.cos(w) + q[:, 2] * np.sin(w), q[:, 1], q[:, 2] * np.cos(w) - q[:, 0] * np.sin(w)], 1) + .5
             if f in ALONG: p = p if f == 'y' else p[:, [0, 2, 1]] if f == 'z' else p[:, [1, 0, 2]]
             for _ in range(0 if f in ALONG else TURN[f] if kd not in ('cube', 'glass', 'clear', 'water') else 0): p = np.stack([1 - p[:, 2], p[:, 1], p[:, 0]], 1)
             uv = np.array([[u[0], u[1]], [u[2], u[1]], [u[2], u[3]], [u[0], u[3]]]) / 16

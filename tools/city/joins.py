@@ -148,7 +148,7 @@ def mend(p, ground=lambda c: False, passes=4):
                 at[c] = (variant(at[c][0], ['add', *[round(float(x) * 4) / 4 for x in (*np.maximum(lo, -16), *np.minimum(hi, 32))], m]), f, h)
     return left
 def keep(n, p):
-    use = {b[0] for b in p.at.values()} & set(kit.MENDS); FILES.mkdir(exist_ok=True); (FILES / f'{n}.json').write_text(json.dumps({k: kit.MENDS[k] for k in sorted(use)}, indent=0), encoding='utf8', newline='\n')
+    use = {re.sub(r'_(wall|by)$', '', b[0]) if b[0] not in kit.MENDS else b[0] for b in p.at.values()} & set(kit.MENDS); FILES.mkdir(exist_ok=True); (FILES / f'{n}.json').write_text(json.dumps({k: kit.MENDS[k] for k in sorted(use)}, indent=0), encoding='utf8', newline='\n')
 def told(at, L): return collections.Counter(' '.join(f'{k}*{m}' if m > 1 else k for k, m in collections.Counter(at[c][0] for c in v).most_common(3)) for v in L)
 if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if a != 'mend'] or [f.stem for f in sorted((kit.RES / 'city').glob('*.txt')) if f.stem not in ('index', 'town_ground', 'town_roofs')]

@@ -1514,7 +1514,6 @@ station_yard browse 162 5 -47 north 0 162 5 -47
 home_lanes browse 192 5 192 south 0 192 5 192
 bath_park browse 39 1 77 north 0 39 1 77
 office_block browse 152 37 22 north 0 152 37 22
-harbour stand 384 9 105 east 0 384 9 105
 school_main browse 120 10 323 east 0 120 10 323
 neon_gate browse 150 1 96 north 0 150 1 96
 school_main browse 122 5 322 west 0 122 5 322
@@ -1656,7 +1655,6 @@ harbour stand 417 -3 131 east 0 417 -3 131
 building_site browse 215 1 -4 north 0 215 1 -4
 harbour browse 385 1 108 south 0 385 1 108
 school_main browse 142 5 317 north 0 142 5 317
-harbour stand 393 9 107 west 0 393 9 107
 school_grounds browse 153 5 232 north 0 153 5 232
 school_grounds stand 173 5 261 south 0 173 5 261
 festival stand 303 4 104 south 0 303 4 104
@@ -1908,7 +1906,7 @@ office_block stand 115 1 -1 north 0 115 1 -1
 canal_side stand 178 5 176 east 0 178 5 176
 old_slope browse 48 8 47 south 0 48 8 47
 building_site browse 222 5 15 north 0 222 5 15
-neon_gate browse 115 1 85 north 0 115 1 85
+neon_gate stand 115 1 85 east 0 115 1 85
 old_slope browse 60 5 13 south 0 60 5 13
 festival browse 281 1 42 west 0 281 1 42
 canal_side browse 104 9 181 east 0 104 9 181
@@ -1928,7 +1926,7 @@ dojo_lake browse 327 7 145 north 0 327 7 145
 forest_road stand 247 5 299 west 0 247 5 299
 works_higashi browse 215 1 69 east 0 215 1 69
 old_slope stand 36 11 45 north 0 36 11 45
-old_slope stand 44 1 7 south 0 44 1 7
+old_slope browse 44 1 7 east 0 44 1 7
 harbour stand 398 1 99 south 0 398 1 99
 office_block browse 122 5 33 east 0 122 5 33
 forest_arena browse 318 9 400 south 0 318 9 400
@@ -2207,7 +2205,6 @@ office_block stand 102 57 24 west 0 102 57 24
 bath_park browse 49 1 113 east 0 49 1 113
 school_grounds stand 152 5 295 west 0 152 5 295
 school_grounds stand 103 5 248 east 0 103 5 248
-school_grounds browse 178 9 259 north 0 178 9 259
 school_wing stand 202 5 325 west 0 202 5 325
 festival browse 294 2 103 west 0 294 2 103
 forest_road stand 247 4 292 east 0 247 4 292
@@ -2272,7 +2269,6 @@ neon_gate browse 136 5 93 east 0 136 5 93
 works_higashi stand 242 1 101 north 0 242 1 101
 forest_road browse 262 11 339 east 0 262 11 339
 dojo_lake stand 352 5 138 south 0 352 5 138
-school_grounds browse 175 12 257 north 0 175 12 257
 forest_road stand 247 5 308 west 0 247 5 308
 old_slope browse 58 5 6 west 0 58 5 6
 harbour stand 382 1 65 west 0 382 1 65
@@ -3062,6 +3058,7 @@ town walk 237 5 291 north 0 237 5 291
 town walk 72 2 -3 north 0 72 2 -3
 town walk 191 7 -45 north 0 191 7 -45
 town walk 249 5 267 north 0 249 5 267
+town walk 58 2 132 north 0 58 2 132
 town walk 344 1 43 north 0 344 1 43
 town walk 123 1 54 north 0 123 1 54
 town walk 129 9 -46 north 0 129 9 -46
@@ -3199,7 +3196,6 @@ town walk 71 5 230 north 0 71 5 230
 town walk 282 4 176 north 0 282 4 176
 town walk 332 5 461 north 0 332 5 461
 town walk 355 1 51 north 0 355 1 51
-town walk 62 3 133 north 0 62 3 133
 town walk 159 1 -36 north 0 159 1 -36
 town walk 235 5 232 north 0 235 5 232
 town walk 315 6 112 north 0 315 6 112
@@ -3256,11 +3252,11 @@ town walk 345 4 126 north 0 345 4 126
 town walk 314 1 38 north 0 314 1 38
 town walk 273 5 287 north 0 273 5 287
 town walk 206 6 -44 north 0 206 6 -44
-town walk 194 6 -53 north 0 194 6 -53
 town walk 331 5 452 north 0 331 5 452
 town walk 145 1 -51 north 0 145 1 -51
 town walk 202 5 427 north 0 202 5 427
 town walk 344 6 102 north 0 344 6 102
+town walk 194 6 -51 north 0 194 6 -51
 town walk 357 1 18 north 0 357 1 18
 town walk 362 1 109 north 0 362 1 109
 town walk 256 9 354 north 0 256 9 354
@@ -3286,6 +3282,7 @@ town walk 189 2 146 north 0 189 2 146
 town walk 287 6 155 north 0 287 6 155
 town walk 59 2 -17 north 0 59 2 -17
 town walk 265 28 306 north 0 265 28 306
+town walk 214 6 -53 north 0 214 6 -53
 town walk 200 5 248 north 0 200 5 248
 town walk 119 5 466 north 0 119 5 466
 town walk 418 1 29 north 0 418 1 29
@@ -3314,7 +3311,6 @@ town walk 249 1 132 north 0 249 1 132
 town walk 42 8 0 north 0 42 8 0
 town walk 287 3 129 north 0 287 3 129
 town walk 344 6 95 north 0 344 6 95
-town walk 213 6 -52 north 0 213 6 -52
 town walk 333 5 119 north 0 333 5 119
 town walk 180 5 165 north 0 180 5 165
 town walk 245 5 244 north 0 245 5 244
@@ -3341,7 +3337,6 @@ town walk 173 1 -44 north 0 173 1 -44
 town walk 102 5 321 north 0 102 5 321
 town walk 265 12 281 north 0 265 12 281
 town walk 41 9 50 north 0 41 9 50
-town walk 184 6 -53 north 0 184 6 -53
 town walk 276 27 311 north 0 276 27 311
 town walk 222 5 289 north 0 222 5 289
 town walk 271 6 253 north 0 271 6 253
@@ -3381,7 +3376,6 @@ town walk 276 27 320 north 0 276 27 320
 town walk 208 5 303 north 0 208 5 303
 town walk 313 5 508 north 0 313 5 508
 town walk 249 5 281 north 0 249 5 281
-town walk 157 1 -30 north 0 157 1 -30
 town walk 53 5 255 north 0 53 5 255
 town walk 287 5 144 north 0 287 5 144
 town walk 51 5 328 north 0 51 5 328
@@ -3439,6 +3433,7 @@ town alley 218 1 63 north 0 218 1 63
 town alley 386 1 157 south 0 386 1 157
 town alley 396 1 72 west 0 396 1 72
 town alley 117 3 192 west 0 117 3 192
+town alley 405 1 93 west 0 405 1 93
 town alley 124 5 338 south 0 124 5 338
 town alley 42 5 177 west 0 42 5 177
 town alley 143 1 58 north 0 143 1 58
@@ -3450,7 +3445,6 @@ town alley 31 2 -60 north 0 31 2 -60
 town alley 202 6 -30 south 0 202 6 -30
 town alley 183 2 -34 east 0 183 2 -34
 town alley 190 5 161 west 0 190 5 161
-town alley 405 1 87 west 0 405 1 87
 town alley 110 5 168 west 0 110 5 168
 town alley 110 5 325 west 0 110 5 325
 town alley 197 2 -47 east 0 197 2 -47
@@ -3467,9 +3461,9 @@ town alley 60 5 181 south 0 60 5 181
 town alley 413 1 156 east 0 413 1 156
 town alley 104 1 151 south 0 104 1 151
 town alley 221 2 -57 north 0 221 2 -57
-town alley 417 -3 96 east 0 417 -3 96
 town alley 51 8 37 north 0 51 8 37
 town alley 70 2 27 north 0 70 2 27
+town alley 386 1 88 west 0 386 1 88
 town alley 181 1 40 east 0 181 1 40
 town alley 8 1 47 west 0 8 1 47
 town alley 323 2 -60 north 0 323 2 -60
@@ -3477,7 +3471,6 @@ town alley 77 2 -60 north 0 77 2 -60
 town alley 180 1 -55 south 0 180 1 -55
 town alley 166 5 182 north 0 166 5 182
 town alley 418 1 75 west 0 418 1 75
-town alley 387 1 84 west 0 387 1 84
 town alley 151 5 201 west 0 151 5 201
 town alley 246 5 198 south 0 246 5 198
 town alley 102 2 184 east 0 102 2 184
