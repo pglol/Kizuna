@@ -201,6 +201,42 @@ public final class KataNet {
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Server -> everyone near: glass gone (or only chipped): which blocks, what they were, where it was hit and which way (blocks a second). */
+    public record Shatter(java.util.List<net.minecraft.util.math.BlockPos> at, int[] was, net.minecraft.util.math.Vec3d hit, net.minecraft.util.math.Vec3d way, boolean chip) implements CustomPayload {
+        public static final Id<Shatter> ID = new Id<>(Identifier.of(KataCore.ID, "shatter"));
+        public static final PacketCodec<RegistryByteBuf, Shatter> CODEC = PacketCodec.of((v, b) -> {
+            b.writeVarInt(v.at.size());
+            for (int i = 0; i < v.was.length; i++) {
+                b.writeBlockPos(v.at.get(i));
+                b.writeVarInt(v.was[i]);
+            }
+            b.writeVec3d(v.hit);
+            b.writeVec3d(v.way);
+            b.writeBoolean(v.chip);
+        }, b -> {
+            int n = Math.min(256, b.readVarInt());
+            java.util.List<net.minecraft.util.math.BlockPos> at = new java.util.ArrayList<>(n);
+            int[] was = new int[n];
+            for (int i = 0; i < n; i++) {
+                at.add(b.readBlockPos());
+                was[i] = b.readVarInt();
+            }
+            return new Shatter(at, was, b.readVec3d(), b.readVec3d(), b.readBoolean());
+        });
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
+    /** Client -> server: a body whose fall is worked out there has gone through the glass here, going so (blocks a second). */
+    public record Through(int body, net.minecraft.util.math.BlockPos pos, net.minecraft.util.math.Vec3d way) implements CustomPayload {
+        public static final Id<Through> ID = new Id<>(Identifier.of(KataCore.ID, "through"));
+        public static final PacketCodec<RegistryByteBuf, Through> CODEC = PacketCodec.of((v, b) -> {
+            b.writeVarInt(v.body);
+            b.writeBlockPos(v.pos);
+            b.writeVec3d(v.way);
+        }, b -> new Through(b.readVarInt(), b.readBlockPos(), b.readVec3d()));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Server -> everyone near: a surface struck hard enough to mark (see Dents): where, which face, how big, and whether a block came out of it. */
     public record Dent(double x, double y, double z, int face, float size, int seed, boolean hole) implements CustomPayload {
         public static final Id<Dent> ID = new Id<>(Identifier.of(KataCore.ID, "dent"));
@@ -389,6 +425,9 @@ public final class KataNet {
         PayloadTypeRegistry.playS2C().register(FinishOf.ID, FinishOf.CODEC);
         PayloadTypeRegistry.playS2C().register(PummelOf.ID, PummelOf.CODEC);
         PayloadTypeRegistry.playS2C().register(Dent.ID, Dent.CODEC);
+        PayloadTypeRegistry.playS2C().register(Shatter.ID, Shatter.CODEC);
+        PayloadTypeRegistry.playC2S().register(Through.ID, Through.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Through.ID, (payload, ctx) -> Glass.through(ctx.player(), payload));
         PayloadTypeRegistry.playS2C().register(Sensed.ID, Sensed.CODEC);
         PayloadTypeRegistry.playC2S().register(Rag.ID, Rag.CODEC);
         PayloadTypeRegistry.playS2C().register(RagOf.ID, RagOf.CODEC);

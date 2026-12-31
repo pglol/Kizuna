@@ -21,10 +21,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Afterimages: glowing, translucent copies of a body left where it just was, in the pose it had, fading
- * out. A parry bursts a bright one out of the parrier (swelling as it fades) and throws a red one off
- * whoever was parried; an evade leaves a trail of them along where the strike went through; a dodge
- * leaves a faint one behind. Drawn through the same rig as the body, so every bend is there.
+ * Afterimages: translucent copies of a body left where it just was, in the pose it had, fading out. Only ever
+ * where the body isn't: what somebody's doing is never hidden behind one. A parry sends a thin line out from round the
+ * parrier and throws a red one off whoever was parried; slipping a strike leaves them where it went through (and nothing
+ * else does: seen, it means something was dodged). Drawn through the same rig as the body, so every bend is there.
  */
 public final class Afterimages {
     private Afterimages() {}
@@ -67,19 +67,17 @@ public final class Afterimages {
 
     /** A parry: a bright burst out of the parrier, swelling as it fades, and two quick echoes. */
     public static void parry(int id) {
-        add(id, 0, 0.45f, 0xBFF4FF, 0.75f, 0.18f, Vec3d.ZERO);
-        add(id, 0.05f, 0.3f, 0x7FD8FF, 0.45f, 0.08f, Vec3d.ZERO);
-        add(id, 0.1f, 0.25f, 0x7FD8FF, 0.3f, 0.04f, Vec3d.ZERO);
+        add(id, 0, 0.26f, 0x9FE4FF, 0.45f, 0.22f, Vec3d.ZERO);
     }
 
     /** Parried: a red ghost thrown back off the attacker. */
     public static void parried(int id, Vec3d back) {
-        add(id, 0, 0.4f, 0xFF4A3A, 0.55f, 0.05f, back.multiply(0.9));
+        add(id, 0, 0.35f, 0xFF4A3A, 0.5f, 0.03f, back.multiply(0.9));
     }
 
     /** An evade: a trail of pale ghosts where the body was as the strike went through. */
     public static void evade(int id) {
-        for (int i = 0; i < 4; i++) add(id, 0.03f + i * 0.04f, 0.5f - i * 0.06f, 0xCFE6FF, 0.55f - i * 0.1f, 0, Vec3d.ZERO);
+        for (int i = 0; i < 2; i++) add(id, 0.05f + i * 0.07f, 0.42f - i * 0.08f, 0xA9CDEB, 0.5f - i * 0.15f, 0, Vec3d.ZERO);
     }
 
     /** None left of theirs. */
@@ -97,11 +95,6 @@ public final class Afterimages {
         return out;
     }
 
-    /** A dodge: one faint ghost left behind. */
-    public static void dodge(int id) {
-        add(id, 0.02f, 0.3f, 0xCFE6FF, 0.3f, 0, Vec3d.ZERO);
-    }
-
     /** Stunned: grey ghosts pulse out of the body three times over a second. */
     public static void stun(int id) {
         long now = Clock.now();
@@ -116,9 +109,17 @@ public final class Afterimages {
             long[] l = it.next();
             if (now < l[1]) continue;
             it.remove();
-            add((int) l[0], 0, 0.4f, 0x9A9A9A, 0.5f, 0.14f, Vec3d.ZERO);
+            add((int) l[0], 0, 0.3f, 0x9A9A9A, 0.35f, 0.14f, Vec3d.ZERO);
         }
         if (LATER.size() > 64) LATER.clear();
+    }
+
+    /** How far (blocks) somebody's chest is by now from where it was then. */
+    private static float apart(int id, Snap then, Vec3d there) {
+        Snap now = back(id, 0);
+        if (now == null) return 1;
+        Vec3d a = Ragdoll.toWorld(Ragdoll.joints(then.pose)[Ragdoll.NECK], there, then.bodyYaw), b = Ragdoll.toWorld(Ragdoll.joints(now.pose)[Ragdoll.NECK], now.pos, now.bodyYaw);
+        return (float) a.distanceTo(b);
     }
 
     /** Draw them all (after the world's entities). */
@@ -148,7 +149,10 @@ public final class Afterimages {
             float a = g.alpha * (1 - u) * (1 - u);
             float scale = 1 + g.grow * u;
             Snap s = g.snap;
-            Vec3d at = s.pos.add(g.drift.multiply(u)).subtract(cam);
+            Vec3d there = s.pos.add(g.drift.multiply(u)), at = there.subtract(cam);
+            // Clear of the body itself: nothing of it over them, more the further off it is (theirs now: standing somewhere else, or bent
+            // out of the way on the same spot).
+            float off = net.minecraft.util.math.MathHelper.clamp((apart(g.entity, s, there) - 0.18f) / 0.4f, 0, 1);
             ms.push();
             ms.translate(at.x, at.y, at.z);
             ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180 - s.bodyYaw));
@@ -167,10 +171,11 @@ public final class Afterimages {
                 m.riding = false;
                 m.child = false;
                 m.setAngles((LivingEntity) e, 0, 0, e.age, s.headYaw, s.pitch);
-                // A flat shape of its colour, themselves faintly in it, and the same line round it a strike has.
-                m.render(ms, vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(tex)), 0xF000F0, OverlayTexture.DEFAULT_UV, ((int) (a * 150) << 24) | g.rgb);
-                m.render(ms, vcp.getBuffer(RenderLayer.getEntityTranslucentEmissive(Dissolve.white())), 0xF000F0, OverlayTexture.DEFAULT_UV, ((int) (a * 105) << 24) | g.rgb);
-                Edge.round(vcp, 0.022f * (1 - u), ((int) (Math.min(1, a * 1.8f) * 255) << 24) | g.rgb, 0, null, v -> m.render(ms, v, 0xF000F0, OverlayTexture.DEFAULT_UV, -1));
+                // Themselves, faintly, in its colour, and a thin line round it. (Lit as the world is, not by itself: with shaders
+                // anything that glows this big burns the picture out.)
+                int lit = net.minecraft.client.render.WorldRenderer.getLightmapCoordinates(mc.world, net.minecraft.util.math.BlockPos.ofFloored(there.add(0, 1, 0)));
+                if (off > 0.05f) m.render(ms, vcp.getBuffer(RenderLayer.getEntityTranslucent(tex)), lit, OverlayTexture.DEFAULT_UV, ((int) (a * off * 170) << 24) | g.rgb);
+                if (off > 0.05f || g.grow > 0) Edge.round(vcp, 0.012f * (1 - u), ((int) (Math.min(1, a * 1.3f * (g.grow > 0 ? 1 : off)) * 255) << 24) | g.rgb, 0, null, v -> m.render(ms, v, 0xF000F0, OverlayTexture.DEFAULT_UV, -1));
             } finally {
                 Rig.current = null;
                 ms.pop();

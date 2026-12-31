@@ -59,7 +59,8 @@ public final class Walls {
 
     private record Key(RegistryKey<World> dim, BlockPos pos) { }
 
-    private record Broken(RegistryKey<World> dim, BlockPos pos, BlockState state, int at) { }
+    /** (glass: it's back only when there's nobody by to see it come.) */
+    private record Broken(RegistryKey<World> dim, BlockPos pos, BlockState state, int at, boolean glass) { }
 
     private static final Map<Key, Crack> CRACKS = new HashMap<>();
     private static final List<Broken> BROKEN = new ArrayList<>();
@@ -67,6 +68,7 @@ public final class Walls {
 
     static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Walls::tick);
+        Glass.register();
         ServerLifecycleEvents.SERVER_STARTED.register(s -> {
             server = s;
             recover(s);
@@ -142,6 +144,8 @@ public final class Walls {
 
     /** Marked there, on that face, on every screen near. */
     static void dent(ServerWorld w, Vec3d at, Direction out, float size, boolean hole) {
+        BlockState on = w.getBlockState(BlockPos.ofFloored(at.subtract(Vec3d.of(out.getVector()).multiply(0.05))));
+        if (!hole && (Glass.is(on) || on.isIn(Glass.CHIPS))) return; // (it doesn't dent, it goes)
         KataNet.Dent d = new KataNet.Dent(at.x, at.y, at.z, out.getId(), size, w.random.nextInt(1 << 20), hole);
         for (ServerPlayerEntity p : net.fabricmc.fabric.api.networking.v1.PlayerLookup.around(w, at, 64))
             if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, KataNet.Dent.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, d);
@@ -159,12 +163,38 @@ public final class Walls {
 
     private static final String DEBRIS = "kata_debris";
 
+    /** Glass out, all of it at once, to come back later. */
+    static void out(ServerWorld w, List<BlockPos> all) {
+        int now = w.getServer().getTicks();
+        for (BlockPos p : all) {
+            BlockState s = w.getBlockState(p);
+            CRACKS.remove(new Key(w.getRegistryKey(), p));
+            w.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.SKIP_DROPS | Block.FORCE_STATE);
+            BROKEN.add(new Broken(w.getRegistryKey(), p.toImmutable(), s, now, true));
+        }
+        save();
+    }
+
     /** A blow of `amount` (1 is through) on the block at pos, felt at `at`. */
     public static void crack(ServerWorld w, BlockPos pos, float amount, Vec3d at, Entity by) {
         BlockState s = w.getBlockState(pos);
         if (s.isAir() || s.getCollisionShape(w, pos).isEmpty()) return;
         float hard = s.getHardness(w, pos);
         if (hard < 0) return; // bedrock and the like: not a mark on it
+        // Glass doesn't dent: a blow that means it puts it out, a light one takes a few.
+        if (Glass.is(s) || s.isIn(Glass.CHIPS)) {
+            boolean paint = !Glass.is(s);
+            Crack g = CRACKS.computeIfAbsent(new Key(w.getRegistryKey(), pos.toImmutable()), x -> new Crack());
+            g.last = w.getServer().getTicks();
+            Vec3d way = Vec3d.ofCenter(pos).subtract(by == null ? at : by.getEyePos()).multiply(1, 0.3, 1);
+            way = way.lengthSquared() < 1e-6 ? new Vec3d(0, 0, 0) : way.normalize().multiply(5 + 7 * Math.min(1, amount));
+            if ((g.dmg += amount) < 0.3f) w.playSound(null, pos, s.getSoundGroup().getHitSound(), SoundCategory.BLOCKS, 0.9f, 1.1f);
+            else if (paint) {
+                Glass.chip(w, pos, at, way.multiply(-0.6));
+                g.dmg = 0;
+            } else if (breaking && (!(by instanceof ServerPlayerEntity sp) || sp.canModifyAt(w, pos))) Glass.shatter(w, pos, at, way);
+            return;
+        }
         // Harder stuff takes more (stone about as given, deepslate and bricks a little more).
         amount /= Math.max(0.6f, Math.min(3f, hard / 1.5f + 0.2f));
         int now = w.getServer().getTicks();
@@ -182,7 +212,7 @@ public final class Walls {
             dent(w, Vec3d.ofCenter(pos).add(Vec3d.of(face.getVector()).multiply(0.5)), face, 1, true);
             // Out, with nothing dropped and nothing next to it knocked off.
             w.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.SKIP_DROPS | Block.FORCE_STATE);
-            BROKEN.add(new Broken(w.getRegistryKey(), pos.toImmutable(), s, now));
+            BROKEN.add(new Broken(w.getRegistryKey(), pos.toImmutable(), s, now, false));
             save();
             return;
         }
@@ -218,7 +248,7 @@ public final class Walls {
         boolean changed = false;
         for (Iterator<Broken> it = BROKEN.iterator(); it.hasNext(); ) {
             Broken b = it.next();
-            if (now - b.at < REGROW) continue;
+            if (now - b.at < (b.glass ? 600 : REGROW)) continue;
             ServerWorld w = s.getWorld(b.dim);
             if (w == null) {
                 it.remove();
@@ -227,9 +257,10 @@ public final class Walls {
             }
             // Not into anyone standing in the gap: it waits for them.
             if (!w.getEntitiesByClass(LivingEntity.class, new Box(b.pos), e -> e.isAlive()).isEmpty()) continue;
+            if (b.glass && now - b.at < 2400 && w.isPlayerInRange(b.pos.getX(), b.pos.getY(), b.pos.getZ(), 20)) continue;
             if (w.getBlockState(b.pos).isAir()) {
                 w.setBlockState(b.pos, b.state, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
-                w.playSound(null, b.pos, b.state.getSoundGroup().getPlaceSound(), SoundCategory.BLOCKS, 0.6f, 0.8f);
+                if (!b.glass) w.playSound(null, b.pos, b.state.getSoundGroup().getPlaceSound(), SoundCategory.BLOCKS, 0.6f, 0.8f);
             }
             it.remove();
             changed = true;

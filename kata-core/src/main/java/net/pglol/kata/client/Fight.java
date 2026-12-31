@@ -411,8 +411,6 @@ public final class Fight {
         mc.world.playSound(mid.x, mid.y, mid.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.6f, false);
         freeze(aId, 0.12f);
         freeze(bId, 0.12f);
-        Afterimages.parry(aId);
-        Afterimages.parry(bId);
         HITS.remove(aId);
         HITS.remove(bId);
         if (mc.player != null && (aId == mc.player.getId() || bId == mc.player.getId())) {
@@ -598,7 +596,6 @@ public final class Fight {
                 default -> Vec3d.ZERO;
             };
             dodgeSpeed = dir == 0 ? 1 : 0.4f; // a step back; the slips barely move
-            Afterimages.dodge(p.getId());
             dodgeTick = 0;
             if (dir == 4) p.setVelocity(p.getVelocity().x * 0.5, 0.34, p.getVelocity().z * 0.5);
         }
@@ -1078,7 +1075,6 @@ public final class Fight {
         dodgeTick = 99;
         int code = DashForm.CODE + dashWay;
         air(p, code);
-        Afterimages.dodge(p.getId());
         DODGES.put(p.getId(), new React(code, dashAt));
         send(KataNet.DODGE, code, 0);
         p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.25f, 1.5f, false);
@@ -3728,7 +3724,7 @@ public final class Fight {
             clashSeen(mc, entity, a);
             return;
         }
-        // Seen by everyone: afterimages for parries, evasions and dodges.
+        // Seen by everyone: afterimages for parries and for strikes slipped (a step on its own leaves none).
         if (mc.world != null) {
             if (kind == KataNet.EVADED) {
                 React slip = DODGES.get(entity);
@@ -3754,7 +3750,7 @@ public final class Fight {
                 Entity pe = mc.world.getEntityById(entity);
                 Vec3d back = pe == null ? Vec3d.ZERO : Vec3d.fromPolar(0, pe.getYaw()).multiply(-0.8);
                 Afterimages.parried(entity, back);
-            } else if (kind == KataNet.DODGE && a < 16) Afterimages.dodge(entity);
+            }
         }
         if (kind == KataNet.SWEPT) {
             Ragdoll.sweep(entity);

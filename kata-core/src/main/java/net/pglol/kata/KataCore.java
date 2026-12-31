@@ -133,8 +133,10 @@ public final class KataCore implements ModInitializer {
                 .then(CommandManager.argument("across", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0, 3)).then(CommandManager.argument("up", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0, 3)).executes(c -> {
                     int n = 0;
                     float a = com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "across"), u = com.mojang.brigadier.arguments.FloatArgumentType.getFloat(c, "up");
-                    for (net.minecraft.entity.Entity e : net.minecraft.command.argument.EntityArgumentType.getEntities(c, "who")) if (e instanceof Dummy dm) {
-                        dm.knockdown(net.minecraft.util.math.Vec3d.fromPolar(0, c.getSource().getRotation().y).multiply(a).add(0, u, 0));
+                    for (net.minecraft.entity.Entity e : net.minecraft.command.argument.EntityArgumentType.getEntities(c, "who")) if (e instanceof Dummy || e instanceof ServerPlayerEntity) {
+                        net.minecraft.util.math.Vec3d v = net.minecraft.util.math.Vec3d.fromPolar(0, c.getSource().getRotation().y).multiply(a).add(0, u, 0);
+                        if (e instanceof Dummy dm) dm.knockdown(v);
+                        else Fighting.knockdown(e, v, 3, 3);
                         n++;
                     }
                     return n;

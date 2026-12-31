@@ -26,6 +26,9 @@ The rules every fighter (player or NPC) is held to. Code: `kata-core/.../Fightin
 - Hit-stop on contact; a landed light flows into the next pressed one through its recovery (hit-confirm).
 - **A perfect dodge** (timed so the blow meets nothing, or steps you clear of it) leaves them open for 0.6 s: no strike, guard
   or dodge, and your answer can't be clashed with. An NPC that slips yours leaves you open for about half that.
+- An NPC only dodges a strike that's really coming: it goes in the last two or three ticks before it lands, aside from a straight
+  one, under one coming round, back from a kick. Seen too late, or called off (a feint), it doesn't dodge at all.
+- Afterimages mean one thing: a strike went through there. Never drawn over a body, and the bright line is only round the limb that's striking.
 - One dodge every 0.5 s, unless it slipped something: then the next is there at once.
 - A dodge can cut a strike's recovery short (a little breath); so can raising the guard after its last hit.
 - **Counter hit**: struck while winding up (or by a riposte, the strike right after a parry): ×1.3,
@@ -84,6 +87,11 @@ Players and NPCs alike, with two or more on them.
   `tools/lab/bodies.py` throws 40 and measures how they end up.
 - Whoever's in the way is walked round, standing, coming or lying there (`Room.java`; `tools/lab/passby.py`); with no way past they wait.
 - A body thrown at a wall slides down it and comes away from it to lie flat (`tools/lab/bywall.py`).
+- **Glass** (`Glass.java`, `client/Shards.java`): a limp body going into it at 3.5 m/s across (9 down on to a roof of it) goes through and
+  on, a little slower and 1.5 health down; strikes put it out too. What's glass is the block tag `kata_core:shatters` (any mod's windows
+  can be added); `kata_core:chips` is windows only painted on, which spray and hold. It takes the pane joined on within a block, leaves
+  teeth round the frame, and is back after 30 s once nobody's within 20 blocks (2 minutes at most). `tools/lab/glass.py` throws bodies at it,
+  and `glass.py fights` counts dodges against the strikes they were for.
 - Your own death: the view goes round your body, no red; what did it, and two words to choose from (Get back up, Leave).
 - The warning is on the attacker's nameplate: a bold `!` (`!!` for a heavy), the plate edged gold or red,
   flashing once it's in the counter's window. Out of view: large outlined chevrons at the screen's edge,

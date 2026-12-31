@@ -156,6 +156,7 @@ public final class KataClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Bow.hud(c); });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.PummelOf.ID, (payload, ctx) -> Pummels.heard(payload));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.FinishOf.ID, (payload, ctx) -> Finish.heard(payload));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Shatter.ID, (g, ctx) -> Shards.heard(g));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Dent.ID,
             (d, ctx) -> Dents.add(d.x(), d.y(), d.z(), d.face(), d.size(), d.seed(), d.hole()));
         ClientTickEvents.END_CLIENT_TICK.register(SlamCam::tick);
@@ -168,6 +169,7 @@ public final class KataClient implements ClientModInitializer {
             if (ctx.consumers() != null) {
                 Frames.eye(ctx.positionMatrix(), ctx.projectionMatrix());
                 Dents.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
+                Shards.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Afterimages.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());
                 Spirit.it.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos(), ctx.tickCounter().getTickDelta(false));
                 Trails.render(ctx.matrixStack(), ctx.consumers(), ctx.camera().getPos());

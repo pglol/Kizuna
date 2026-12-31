@@ -312,6 +312,7 @@ public final class Ragdoll {
             r.solid(r.mvx, r.mvy, r.mvz, v.z / go * w, spin * 2 / 240, -v.x / go * w, 0.9);
             r.loose = true;
         }
+        r.who = p.getId();
         ACTIVE.put(p.getId(), r);
         if (ACTIVE.size() > 64) ACTIVE.clear();
     }
@@ -1515,10 +1516,37 @@ public final class Ragdoll {
                     if (shape.isEmpty()) continue;
                     List<Box> boxes = shape.getBoundingBoxes();
                     hitState = st;
+                    if (net.pglol.kata.Glass.is(st) || st.isIn(net.pglol.kata.Glass.OVER)) {
+                        BlockPos glass = net.pglol.kata.Glass.at(w, bp);
+                        if (glass != null && through(w, i, glass, bp, boxes)) continue;
+                    }
                     for (Box b0 : boxes) push(i, b0.offset(bx, by, bz).expand(RADIUS));
                 }
             }
         }
+    }
+
+    /** Whose body it is. */
+    private int who;
+
+    /** Into glass, fast: through it, a little slower for it, the pane gone. (Only where this fall's worked out: everyone else is told.) */
+    private boolean through(World w, int i, BlockPos glass, BlockPos at, List<Box> boxes) {
+        if (trunk != null || pinHead != null || pinHips != null || pinned() || stuck > 0) return false;
+        double vx = (x[i] - px[i]) * 240, vy = (y[i] - py[i]) * 240, vz = (z[i] - pz[i]) * 240;
+        if (Math.hypot(vx, vz) < net.pglol.kata.Glass.THROUGH && Math.abs(vy) < net.pglol.kata.Glass.DOWN) return false;
+        boolean met = false;
+        for (Box b : boxes) met |= b.offset(at).expand(RADIUS).contains(x[i], y[i], z[i]);
+        if (!met) return true; // (not into it yet)
+        // The way all of it's going, not just that hand.
+        measure();
+        Vec3d way = new Vec3d(mvx, mvy, mvz).multiply(240);
+        if (way.horizontalLength() < net.pglol.kata.Glass.THROUGH * 0.6 && Math.abs(way.y) < net.pglol.kata.Glass.DOWN * 0.7 || !Shards.through(w, who, glass, way)) return false;
+        for (int k = 0; k < N; k++) {
+            px[k] += (x[k] - px[k]) * 0.14;
+            py[k] += (y[k] - py[k]) * 0.14;
+            pz[k] += (z[k] - pz[k]) * 0.14;
+        }
+        return true;
     }
 
     /** The hardest the body went into anything this frame (m/s), where, and what it hit. */

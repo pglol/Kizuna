@@ -75,6 +75,12 @@ public final class Corpses {
     private static final Set<Integer> HIDDEN = new HashSet<>();
     private static int nextId = -1_000_000;
 
+    /** Whose body that is, if its fall is worked out here (0: it isn't). */
+    static int mine(int id) {
+        Body b = BODIES.get(id);
+        return b != null && b.owner ? b.dead : 0;
+    }
+
     public static boolean is(int id) {
         return BODIES.containsKey(id);
     }

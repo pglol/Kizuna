@@ -7,7 +7,7 @@ The file, a line each (# a note):
   1.0 finisher wall Ren Goro          at that second: a finisher of that name, him on the other (skyline headcrack last_word thousand_palms eye_of_the_storm
                                       whirlwind moonfall heavens_gate flash_kick wall faceplant lariat)
   1.2 hit Ren straight Goro .9        a blow, landing at that second (any move there is, by its id; how much is behind a heavy one)
-  1.1 guard Goro Ren .4 1             up against him, for so long (0 low, 1 right, 2 left, 3 the knee)     1.1 dodge Goro Ren 2   (0 back, 2 left, 3 right)
+  1.1 guard Goro Ren .4 1             up against him, for so long (0 low, 1 right, 2 left, 3 the knee)     1.1 dodge Goro Ren 2   (0 back, 1 under it, 2 left, 3 right; about .14 before the blow it's for)
   2.0 go Ren 0 3 .1                   on his way there, at so many blocks a tick (.1 a stroll, from .2 a run)     2.0 leap Ren 0 3
   2.0 fling Goro 0 1.1 .35            sent flying: which way (as the scene faces), how fast, how much of it up
   2.0 throw Goro 0 -8 2.3 0 1.1 .3 .8   through the air from the start: from there (right, forward, up), which way, how fast, how much of it up; gone so many seconds on

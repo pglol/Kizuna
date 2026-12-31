@@ -883,7 +883,8 @@ public final class Parkour {
                 ClientPlayNetworking.send(new KataNet.Act(KataNet.BRACE, 0));
         }
         lastSneak = sneak;
-        if (!ground) airVel = p.getVelocity();
+        // (Just gone limp, and the body not made yet, at so few frames a second that a tick comes first: what it was sent off at is kept for it.)
+        if (!ground && !(mode == Mode.RAGDOLL && Ragdoll.of(p) == null)) airVel = p.getVelocity();
 
         boolean free = p.getAbilities().flying || p.isSpectator() || p.hasVehicle() || p.isTouchingWater() || p.isFallFlying() || p.isDead();
         // Water ends any move, except going limp: a limp body lands in it and floats (see Ragdoll).

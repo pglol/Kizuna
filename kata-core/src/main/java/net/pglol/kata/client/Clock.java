@@ -55,6 +55,7 @@ public final class Clock {
         DummyAnim.forget();
         Corpses.forget();
         Dissolve.forget();
+        Shards.forget();
     }
 
     /** At the start of every tick and every frame. */

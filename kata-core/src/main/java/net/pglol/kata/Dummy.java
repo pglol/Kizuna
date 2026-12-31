@@ -597,6 +597,8 @@ public class Dummy extends PathAwareEntity {
     private int calmAt, guardAt = -999, guardUntil, raiseAt = -1, cooldown = 40, contactAt = -1;
     private Fighting.Move swing;
     private int stuck, string, airCooldown, dodgeAt = -1, dodgeDir;
+    /** Whose strike it means to get out of the way of. */
+    private LivingEntity dodgeOf;
     /** The lunge behind its strike: how far it still carries it in, over how many ticks. */
     private double lungeLeft;
     private int retreatUntil, circle = 1, reelUntil;
@@ -934,7 +936,7 @@ public class Dummy extends PathAwareEntity {
         guardUntil = age + ticks;
     }
 
-    /** Out of the way: 0 back, 2 left, 3 right. */
+    /** Out of the way: 0 back, 1 under it, 2 left, 3 right. */
     void actDodge(LivingEntity by, int way) {
         rise();
         goTo = null;
@@ -1238,7 +1240,8 @@ public class Dummy extends PathAwareEntity {
             dodgeAt = -1;
             // (Not while still reeling from a blow: the push it took would hold it where it stands, out of
             // reach of nothing yet untouchable.)
-            if (!busy && swing == null && age >= reelUntil) dodgeNow();
+            // And only out of the way of something: a strike that's still coming, near enough to reach it.
+            if (!busy && swing == null && age >= reelUntil && dodgeOf != null && Fighting.windingUp(dodgeOf) && distanceTo(dodgeOf) < 4) dodgeNow();
         }
         if (meetAt >= 0 && age >= meetAt) {
             if (meetAt == age && !busy && swing == null && foe != null && isOnGround() && age >= reelUntil && distanceTo(foe) < 3.2) begin(foe, meet, distanceTo(foe), 1);
@@ -1794,7 +1797,7 @@ public class Dummy extends PathAwareEntity {
                     return;
                 }
                 // Out of it: walked back at an angle, or now and then a dash clear, straight back or round to a side.
-                if (inPhase() == 1 && random.nextFloat() < 0.12f + 0.07f * skill) {
+                if (inPhase() == 1 && random.nextFloat() < 0.05f + 0.03f * skill) {
                     int way = random.nextInt(3); // back, or either side of it
                     if (dash(way == 0 ? in.negate() : in.negate().add(new Vec3d(in.z, 0, -in.x).multiply(way == 1 ? 1 : -1)).normalize(), way == 0 ? 4 : way == 1 ? 3 : 5)) return;
                 }
@@ -2286,9 +2289,16 @@ public class Dummy extends PathAwareEntity {
         // their reach or aside, never a jump.
         float dodge = (m.leg() ? (Fighting.hop(m) > 0 ? 0.55f : 0.4f) : 0.28f) * (0.8f + 0.15f * skill) + (spam ? 0.25f : 0);
         if (roll < dodge && isOnGround() && down() <= 0 && age - steppedAt >= Fighting.DODGE_REST) { // (it has to get its feet back too)
-            dodgeAt = age + Math.max(1, 3 - skill) + random.nextInt(Math.max(1, 5 - skill));
+            // Out of the way as it arrives, never before: it goes as the fist or foot's on its last stretch, so the strike goes
+            // through where it was. Seen too late for that, it's caught.
+            int seen = Math.max(1, 3 - skill) + random.nextInt(Math.max(1, 5 - skill));
+            if (seen > contactTicks - 1) return;
+            dodgeAt = age + Math.max(seen, contactTicks - (m.heavy() || m.leg() ? 3 : 2));
+            dodgeOf = by;
             boolean straight = m.path() == Fighting.Path.STRAIGHT || m.path() == Fighting.Path.PALM || m.path() == Fighting.Path.FRONT_KICK || m.path() == Fighting.Path.SIDE_KICK;
-            dodgeDir = straight && random.nextBoolean() ? (random.nextBoolean() ? 2 : 3) : 0;
+            boolean round = !m.leg() && (m.path() == Fighting.Path.HOOK || m.path() == Fighting.Path.BACKFIST || m.path() == Fighting.Path.OVERHAND);
+            // Aside from a straight one, under one coming round, or back from anything.
+            dodgeDir = straight && random.nextFloat() < 0.6f ? (random.nextBoolean() ? 2 : 3) : round && random.nextFloat() < 0.6f ? 1 : 0;
             return;
         }
         raiseAt = age + Math.max(1, 3 - skill) + random.nextInt(Math.max(2, 8 - 2 * skill));
@@ -2324,6 +2334,7 @@ public class Dummy extends PathAwareEntity {
         fwd = fwd.lengthSquared() > 1e-4 ? fwd.normalize() : Vec3d.ZERO;
         Vec3d left = new Vec3d(fwd.z, 0, -fwd.x);
         Vec3d push = switch (dodgeDir) {
+            case 1 -> Vec3d.ZERO;
             case 2 -> left.multiply(0.42);
             case 3 -> left.multiply(-0.42);
             default -> fwd.multiply(-0.5);
