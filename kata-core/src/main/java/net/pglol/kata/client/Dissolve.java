@@ -444,6 +444,10 @@ public final class Dissolve {
             if (en instanceof net.pglol.kata.Dummy qd && qd.quiet()) continue; // (someone passing through town just walks in)
             LivingEntity p = (LivingEntity) en;
             seen.add(p.getId());
+            if (!p.isAlive()) { // (they've a body lying there: getting up elsewhere isn't leaving from here)
+                LAST_AT.remove(p.getId());
+                continue;
+            }
             Vec3d at = p.getPos(), was = LAST_AT.put(p.getId(), at);
             if (!p.isAlive() || p.isSpectator() || p == mc.player && was == null) continue;
             if (was == null) {

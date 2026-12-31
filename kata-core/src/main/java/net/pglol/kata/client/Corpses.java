@@ -29,7 +29,9 @@ public final class Corpses {
     private Corpses() {}
 
     /** How long a body lies (s), and how long its fade takes at the end. */
-    static final float LIE = 10, FADE = 3;
+    static final float LIE = 14, FADE = 3;
+    /** A player's lies there for as long as they've not got up (nobody knows when, out of sight: so long at most), and this long after. */
+    private static final float WAITING = 120, UP = 5;
 
     private static final class Body {
         final Entity e;
@@ -44,6 +46,9 @@ public final class Corpses {
         long heardAt;
         Vec3d heardAnchor;
         int sendTicks;
+        /** How long it's to lie, all told (s). */
+        float lie = LIE;
+        boolean player;
         Body(Entity e) {
             this.e = e;
         }
@@ -112,15 +117,19 @@ public final class Corpses {
             Body b = it.next().getValue();
             float age = (now - b.born) / 1e9f;
             Ragdoll r = b.e instanceof LivingEntity le ? Ragdoll.of(le) : null;
+            if (b.player && w.getEntityById(b.dead) instanceof LivingEntity back && back.isAlive()) { // (they're up again, somewhere)
+                b.player = false;
+                b.lie = Math.min(b.lie, Math.max(LIE, age + UP));
+            }
             // Its time: it comes apart, pixel by pixel, into embers and ash (see Dissolve), and is gone.
-            if (age > LIE && r != null && !b.e.isRemoved() && b.e instanceof LivingEntity le) {
+            if (age > b.lie && r != null && !b.e.isRemoved() && b.e instanceof LivingEntity le) {
                 Dissolve.depart(le, 1, 1.9f);
                 Ragdoll.stop(le);
                 w.removeEntity(b.e.getId(), Entity.RemovalReason.DISCARDED);
                 it.remove();
                 continue;
             }
-            if (age > LIE + FADE || r == null || b.e.isRemoved()) {
+            if (age > b.lie + FADE || r == null || b.e.isRemoved()) {
                 if (r != null) Ragdoll.stop((LivingEntity) b.e);
                 if (!b.e.isRemoved()) w.removeEntity(b.e.getId(), Entity.RemovalReason.DISCARDED);
                 it.remove();
@@ -139,8 +148,8 @@ public final class Corpses {
             Vec3d pel = r.pelvis();
             b.e.setPosition(pel.x, pel.y - 0.7, pel.z);
             // The fade: it settles down into the ground, a drift of ash and dust lifting off it.
-            if (age > LIE) {
-                float f = (age - LIE) / FADE;
+            if (age > b.lie) {
+                float f = (age - b.lie) / FADE;
                 if (w.random.nextFloat() < 0.6f) {
                     Vec3d at = pel.add((w.random.nextDouble() - 0.5) * 0.9, (w.random.nextDouble() - 0.3) * 0.3, (w.random.nextDouble() - 0.5) * 0.9);
                     w.addParticle(w.random.nextBoolean() ? net.pglol.kata.KataFx.FLAKE : net.pglol.kata.KataFx.FLAKE, at.x, at.y, at.z, 0, 0.02 + 0.03 * f, 0);
@@ -195,6 +204,10 @@ public final class Corpses {
         w.addEntity(body);
         Body nb = new Body(body);
         nb.dead = dead.getId();
+        if (dead instanceof AbstractClientPlayerEntity) {
+            nb.player = true;
+            nb.lie = WAITING;
+        }
         nb.anchor = dead.getPos();
         MinecraftClient mc = MinecraftClient.getInstance();
         nb.owner = dead == mc.player || (dead instanceof Dummy f && f.fallOf() != 0 ? mc.player != null && f.fallOf() == mc.player.getId() : Fight.killedByMe(dead.getId()));
@@ -211,6 +224,14 @@ public final class Corpses {
         Vec3d fling = new Vec3d(v.x, Math.max(v.y, 0) + 0.05, v.z).multiply(20 * 1.15);
         Vec3d sent = Finish.fling(dead.getId()); // (finished: the way that blow sends them, whenever the word of it gets here)
         if (sent != null) fling = sent.multiply(20);
+        else {
+            // Already flying or tumbling when it died: it goes on just as it was going, and the blow on top of that.
+            Ragdoll was = Ragdoll.of(dead);
+            if (was != null && !was.finished()) {
+                Vec3d going = was.speed();
+                if (going.lengthSquared() > fling.lengthSquared()) fling = going;
+            }
+        }
         Ragdoll.nextCombat = true;
         Ragdoll.start(body, last == null ? new Pose() : last, by, fling);
         Ragdoll r = Ragdoll.of(body);
@@ -219,6 +240,59 @@ public final class Corpses {
             r.layOut();
         }
         Ragdoll.stop(dead);
+    }
+
+    // ---- the one who died, looking on
+
+    private static Vec3d eye;
+    private static float round, drift;
+    private static double lens;
+    private static long watched;
+
+    private static double open(MinecraftClient mc, Vec3d out, double want) {
+        var hit = mc.world.raycast(new net.minecraft.world.RaycastContext(eye, eye.add(out.multiply(want + 0.3)), net.minecraft.world.RaycastContext.ShapeType.VISUAL, net.minecraft.world.RaycastContext.FluidHandling.NONE, mc.player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS ? want : Math.max(0.6, hit.getPos().distanceTo(eye) - 0.3);
+    }
+
+    /** Dead: the view goes with your body, from outside and slowly round it, till you're up again. */
+    static KataCam.Cam camera(KataCam.Cam was, float dt) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Body mine = null;
+        if (mc.player != null && !mc.player.isAlive()) for (Body b : BODIES.values()) if (b.dead == mc.player.getId()) mine = b;
+        Ragdoll r = mine != null && mine.e instanceof LivingEntity l ? Ragdoll.of(l) : null;
+        if (r == null) {
+            eye = null;
+            return was;
+        }
+        Vec3d at = r.pelvis().add(0, 0.25, 0);
+        if (eye == null) {
+            eye = at;
+            var c = mc.gameRenderer.getCamera();
+            Vec3d from = c.getPos().subtract(at);
+            round = from.horizontalLengthSquared() < 0.3 ? mc.player.getYaw() + 180 : (float) Math.toDegrees(MathHelper.atan2(-from.x, from.z));
+            lens = Math.max(1.2, Math.min(4, from.length()));
+            watched = Clock.now();
+            drift = 0;
+        }
+        eye = eye.lerp(at, 1 - Math.exp(-dt * 5));
+        float t = MathHelper.clamp((Clock.now() - watched) / 2.2e9f, 0, 1), k = t * t * (3 - 2 * t);
+        Vec3d out = Vec3d.fromPolar(-MathHelper.lerp(k, 12, 27), round);
+        double want = MathHelper.lerp(k, 3.2, 4.6);
+        double ok = open(mc, out, want);
+        // Something in the way: round to whichever side there's room on. Otherwise a slow drift, on the way it was going.
+        if (ok < want - 0.4) {
+            float pitch = -MathHelper.lerp(k, 12, 27);
+            double left = 0, right = 0;
+            for (int a = 25; a <= 100; a += 25) {
+                left += open(mc, Vec3d.fromPolar(pitch, round - a), want);
+                right += open(mc, Vec3d.fromPolar(pitch, round + a), want);
+            }
+            drift += ((right >= left ? 48 : -48) - drift) * (1 - (float) Math.exp(-dt * 4));
+        } else drift += ((drift < 0 ? -5 : 5) - drift) * (1 - (float) Math.exp(-dt * 3));
+        round += dt * drift;
+        lens = ok < lens ? ok : lens + (ok - lens) * (1 - Math.exp(-dt * 2.5));
+        Vec3d p = eye.add(out.multiply(lens));
+        return new KataCam.Cam(p.x, p.y, p.z, MathHelper.wrapDegrees(round + 180), MathHelper.lerp(k, 12, 27));
     }
 
     /** The body's pose this frame: its ragdoll, stepped, sinking into the ground at the end. */
@@ -230,16 +304,19 @@ public final class Corpses {
         float dt = MathHelper.clamp((now - b.last) / 1e9f, 0, 0.1f);
         b.last = now;
         float age = (now - b.born) / 1e9f;
-        if (age < LIE) {
+        if (age < b.lie) {
             r.step(e.getWorld(), dt);
             // Told by the body's own game: drawn towards where it has it; once it stops telling (at rest), put
             // exactly there and left (every screen the same).
             if (!b.owner && b.heard != null) {
-                if (Clock.now() - b.heardAt < 600_000_000L) r.match(b.heard, b.heardAnchor, 0.35f);
+                if (Clock.now() - b.heardAt < 600_000_000L) r.match(b.heard, b.heardAnchor, 1 - (float) Math.exp(-dt * 7)); // (eased: what it's told is already a moment old)
                 else if (!r.frozen()) r.settleAs(b.heard, b.heardAnchor);
             }
-            // Down on the ground it stays where it fell: no slow slide across it.
-            if (age > 0.25f && r.supported(e.getWorld())) r.damp((float) Math.pow(0.02, dt));
+            // It rolls and slides itself out; only what's left at the end of that is taken off it (no slow slide on and on).
+            if (age > 0.6f && r.supported(e.getWorld())) {
+                double going = r.speed().horizontalLength();
+                r.damp((float) Math.pow(going > 2.2 ? 0.55 : MathHelper.lerp(going / 2.2, 0.03, 0.55), dt));
+            }
         }
         else r.sink(dt * 0.22);
         return r.pose(e, e.getLerpedPos(td), e.bodyYaw, td);
