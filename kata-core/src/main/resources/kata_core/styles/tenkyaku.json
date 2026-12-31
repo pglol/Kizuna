@@ -334,6 +334,35 @@
       "flip": "corkscrew",
       "spin": true,
       "role": "link"
+    },
+    {
+      "id": "heel_hook",
+      "name": "Heel hook",
+      "path": "low_kick",
+      "hand": "rear",
+      "kind": "light",
+      "from": "front",
+      "contact": 0.26,
+      "length": 0.68,
+      "damage": 1.8,
+      "push": 0.1,
+      "role": "finisher",
+      "takedown": "hook",
+      "late": true
+    },
+    {
+      "id": "scissor_takedown",
+      "name": "Scissor takedown",
+      "path": "low_kick",
+      "hand": "lead",
+      "kind": "heavy",
+      "from": "front",
+      "contact": 0.4,
+      "length": 1.05,
+      "damage": 4.4,
+      "push": 0.3,
+      "takedown": "scissor",
+      "late": true
     }
   ],
   "starter": {

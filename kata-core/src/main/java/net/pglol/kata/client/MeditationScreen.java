@@ -895,7 +895,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
                 var ms = Fighting.styleOf(m);
                 c.fill(dx, ry, dx + 2, ry + ch - 2, Ui.alpha(0xFF000000 | ms.color(), a));
                 Ui.text(c, textRenderer, m.name(), dx + 7 + 3 * hv, ry + 3, 0.7f, Ui.alpha(PAPER, a));
-                String info = ms.name() + "  ·  " + (m.hits() > 1 ? m.hits() + " hits  ·  " : "") + String.format("%.1f", m.damage()) + " dmg";
+                String info = ms.name() + "  ·  " + (m.hits() > 1 ? m.hits() + " hits  ·  " : "") + String.format("%.1f", m.damage()) + " dmg" + (Fighting.takedown(m) != null ? "  ·  takedown" : "");
                 Ui.text(c, textRenderer, info, dx + 7 + 3 * hv, ry + 11, 0.45f, Ui.alpha(SOFT, a));
             } else Ui.text(c, textRenderer, "Empty", dx + 7 + 3 * hv, ry + 5, 0.7f, Ui.alpha(FAINT, a));
             final int id = m != null ? Fighting.id(m) : -1;

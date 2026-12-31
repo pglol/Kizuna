@@ -32,11 +32,13 @@ public final class Grapple {
     private Grapple() {}
 
     public static final int CHOKE = 1, DRAG = 2;
+    /** Seen in a hold besides the phases (see CLINCH_HIT): the held one's elbow back, the held one pulling at it, the holder's knee. */
+    public static final int ELBOW = 4, TUG = 5, KNEE = 6;
     public static final float SUBMIT = 0.4f;
 
     static final class Hold {
         final LivingEntity by, held;
-        int phase = CHOKE, since, slams, lastHit, lastStruggle, slamAt = -1, lastSlip = -99, lastElbow = -99;
+        int phase = CHOKE, since, slams, lastHit, lastStruggle, slamAt = -1, turnAt = -99, lastSlip = -99, lastElbow = -99, lastTug = -99;
         /** The last tick they were worn down enough to drag (their grip under SUBMIT). */
         int wornAt = -999;
         float grip, drag = 1;
@@ -120,7 +122,7 @@ public final class Grapple {
             if (h.phase == CHOKE && (h.grip < SUBMIT || now - h.wornAt <= 30)) {
                 h.phase = DRAG;
                 h.drag = 1;
-                h.since = now;
+                h.since = h.turnAt = now;
                 // Limp: a real ragdoll, held up by the head (each game pins it to the holder's hand).
                 Fighting.knockdown(h.held, new Vec3d(0, 0.05, 0));
                 sound(h.held, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.7f);
@@ -198,10 +200,12 @@ public final class Grapple {
         if (h.phase == CHOKE) {
             h.grip = Math.max(0, h.grip - 0.13f);
             if (h.grip < SUBMIT) h.wornAt = now;
-            h.held.timeUntilRegen = 0;
-            h.held.damage(p instanceof ServerPlayerEntity sp ? p.getDamageSources().playerAttack(sp) : p.getDamageSources().mobAttack(p), part == 1 ? 0.25f : 0.3f); // a short dig to loosen them, not a beating
+            // (Felt as the fist or the knee gets there, not as it sets off.)
+            Fighting.afterStop(h.held, 2, () -> {
+            hurt(h.held, p instanceof ServerPlayerEntity sp ? p.getDamageSources().playerAttack(sp) : p.getDamageSources().mobAttack(p), part == 1 ? 0.25f : 0.3f); // a short dig to loosen them, not a beating
             Fighting.relayAround(h.held, KataNet.HIT, (part == 1 ? Fighting.Part.LEG : Fighting.Part.TORSO).ordinal() | Fighting.Path.HOOK.ordinal() << 2);
             sound(h.held, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 1.1f);
+            });
         } else {
             if (h.slams >= 2) return;
             // Lifted overhead and brought down: it lands (the damage, the dust) as the arm comes down.
@@ -209,7 +213,7 @@ public final class Grapple {
             h.slamAt = now;
             sound(h.held, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 0.6f);
         }
-        Fighting.relayAround(p, KataNet.CLINCH_HIT, h.phase);
+        Fighting.relayAround(p, KataNet.CLINCH_HIT, h.phase == CHOKE && part == 1 ? KNEE : h.phase);
         send(h);
     }
 
@@ -292,13 +296,33 @@ public final class Grapple {
         sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f);
     }
 
+    /** Hurt in a hold: stood where they are, neither of them knocked off the floor by it. */
+    private static void hurt(LivingEntity t, net.minecraft.entity.damage.DamageSource by, float much) {
+        net.minecraft.util.math.Vec3d v = t.getVelocity();
+        t.timeUntilRegen = 0;
+        t.damage(by, much);
+        t.setVelocity(v);
+        t.velocityModified = true;
+    }
+
+    /** The held one's elbow back into the ribs behind them: seen setting off, felt as it gets there. */
+    private static void elbow(Hold h, LivingEntity from) {
+        Fighting.relayAround(from, KataNet.CLINCH_HIT, ELBOW);
+        LivingEntity by = h.by;
+        Fighting.afterStop(by, 3, () -> {
+            hurt(by, from instanceof ServerPlayerEntity sp ? from.getDamageSources().playerAttack(sp) : from.getDamageSources().mobAttack(from), 0.8f);
+            Fighting.relayAround(by, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.ELBOW.ordinal() << 2);
+            sound(by, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.9f);
+        });
+    }
+
     /** The held one, clicking: fighting the grip. */
     /**
      * The held one's ways out (kind): 0 a click (fighting the grip a little each time); 1 a slip (the
      * dodge key: worked half loose, out in one go; too tight, it only loosens it a little); 2 an elbow
      * back into them (the guard key: loosens it a lot and hurts them, once a second).
      */
-    static void struggle(ServerPlayerEntity p, int kind) {
+    static void struggle(LivingEntity p, int kind) {
         Hold h = heldIn(p);
         if (h == null || h.phase != CHOKE) return;
         int now = p.getServer().getTicks();
@@ -317,10 +341,7 @@ public final class Grapple {
             if (now - h.lastElbow < 24) return;
             h.lastElbow = now;
             h.grip = Math.min(1, h.grip + 0.17f);
-            h.by.timeUntilRegen = 0;
-            h.by.damage(p.getDamageSources().playerAttack(p), 0.8f);
-            Fighting.relayAround(h.by, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.ELBOW.ordinal() << 2);
-            sound(h.by, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.9f);
+            elbow(h, p);
             send(h);
             if (h.grip >= 1) breakOut(h);
             return;
@@ -328,12 +349,13 @@ public final class Grapple {
         struggle(p);
     }
 
-    static void struggle(ServerPlayerEntity p) {
+    static void struggle(LivingEntity p) {
         Hold h = heldIn(p);
         int now = p.getServer().getTicks();
         if (h == null || h.phase != CHOKE || now - h.lastStruggle < 2) return;
         h.lastStruggle = now;
         h.grip = Math.min(1, h.grip + (Fighting.dazed(p) ? 0.028f : 0.042f));
+        tug(h, p, now);
         send(h);
         if (h.grip >= 1) breakOut(h);
     }
@@ -344,18 +366,25 @@ public final class Grapple {
         return 0.3f + ((b >>> 11) & 0x3FF) / 1023f;
     }
 
+    /** Pulling at the arm round their neck, for everyone to see (not every click of it: a pull takes a moment). */
+    private static void tug(Hold h, LivingEntity e, int now) {
+        if (now - h.lastTug < 5) return;
+        h.lastTug = now;
+        Fighting.relayAround(e, KataNet.CLINCH_HIT, TUG);
+    }
+
     private static void fightBack(Hold h, Dummy d, int now) {
         if (now - h.since < 8 + (h.since & 15)) return; // (a breath of shock first)
         float k = grit(d) * (Fighting.dazed(d) ? 0.55f : 1);
         var r = d.getRandom();
-        if (r.nextFloat() < 0.12f * k) h.grip = Math.min(1, h.grip + 0.03f); // struggling
+        if (r.nextFloat() < 0.12f * k) { // struggling
+            h.grip = Math.min(1, h.grip + 0.03f);
+            tug(h, d, now);
+        }
         if (now - h.lastElbow >= 24 && r.nextFloat() < 0.012f * k) {      // an elbow back into them
             h.lastElbow = now;
             h.grip = Math.min(1, h.grip + 0.17f);
-            h.by.timeUntilRegen = 0;
-            h.by.damage(d.getDamageSources().mobAttack(d), 0.8f);
-            Fighting.relayAround(h.by, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.ELBOW.ordinal() << 2);
-            sound(h.by, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.9f);
+            elbow(h, d);
             send(h);
         }
         if (h.grip >= 0.78f && now - h.lastSlip >= 20 && r.nextFloat() < 0.05f * k) { // worked loose: out
@@ -540,6 +569,12 @@ public final class Grapple {
             Vec3d fwd = Vec3d.fromPolar(0, by.getYaw()), right = new Vec3d(-fwd.z, 0, fwd.x);
             // Choked: right up against the chest. Dragged: at your side and trailing, out of your way.
             Vec3d spot = h.phase == CHOKE ? by.getPos().add(fwd.multiply(1.15)) : by.getPos().add(fwd.multiply(-0.8)).add(right.multiply(0.7));
+            if (h.phase == DRAG && now - h.turnAt < 8) {
+                // From one to the other: walked round the side of you, not through you.
+                float k = (now - h.turnAt) / 8f;
+                double a = Math.toRadians(139 * k * k * (3 - 2 * k)), r = MathHelper.lerp(k, 1.15, 1.06);
+                spot = by.getPos().add(fwd.multiply(Math.cos(a) * r)).add(right.multiply(Math.sin(a) * r));
+            }
             if (h.slamAt >= 0) {
                 // The slam: the body goes up over the holder and down in front.
                 spot = by.getPos().add(fwd.multiply(now - h.slamAt < 8 ? 0 : 1.1));
@@ -571,7 +606,7 @@ public final class Grapple {
                 h.grip -= 0.0028f;
                 // A fighter fights it the way a player does (struggling, elbows back, a slip once it's loose),
                 // each with its own fight in it: some barely resist, some tear out of it.
-                if (t instanceof Dummy d) fightBack(h, d, now);
+                if (t instanceof Dummy d && !d.acting()) fightBack(h, d, now);
                 if (!HOLDS.containsKey(by.getId())) continue;
                 if (now % 40 == 0) {
                     t.timeUntilRegen = 0;

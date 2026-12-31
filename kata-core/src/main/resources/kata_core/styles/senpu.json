@@ -119,7 +119,8 @@
       "length": 0.56,
       "damage": 3.6,
       "push": 0.25,
-      "role": "finisher"
+      "role": "finisher",
+      "takedown": "sweep"
     },
     {
       "id": "tempest_palm",
@@ -295,6 +296,20 @@
       "length": 0.6,
       "damage": 6.4,
       "push": 0.1
+    },
+    {
+      "id": "whirling_sweep",
+      "name": "Whirling sweep",
+      "path": "low_kick",
+      "hand": "rear",
+      "kind": "heavy",
+      "from": "front",
+      "contact": 0.44,
+      "length": 1.0,
+      "damage": 4.0,
+      "push": 0.3,
+      "takedown": "whirl",
+      "late": true
     }
   ],
   "starter": {

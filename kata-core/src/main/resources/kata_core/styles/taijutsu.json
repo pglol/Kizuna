@@ -1,5 +1,5 @@
 {
-  "_doc": "A fighting style: its moves (the move tree) and the deck a new fighter starts with. path: straight | hook | upper | overhand | palm | backfist | elbow | superman | front_kick | roundhouse | side_kick | back_kick | low_kick | knee | dropkick. hand: lead | rear (the limb: hand or foot). kind: light (a quick click, a chain slot) | heavy (hold to charge, the heavy slot). from: front (top stances) | back (back stances) | air (jumping). spin: turns you round as it's thrown. contact/length/interval: seconds. damage: half-hearts per hit. push: knockback; lift: upward launch. hits: strikes in the move (alternate: switching limbs). knockdown: puts them down (heavies near full charge). role (lights): opener (the fastest; slot 1, or 2) | link (slot 2 or 3) | finisher (slower, harder; slot 3). base: the style's foundation (1 ordinary): speed, power (strikes), sturdiness (taking hits), stamina (breath back), agility (cheaper dodges).",
+  "_doc": "A fighting style: its moves (the move tree) and the deck a new fighter starts with. path: straight | hook | upper | overhand | palm | backfist | elbow | superman | front_kick | roundhouse | side_kick | back_kick | low_kick | knee | dropkick. hand: lead | rear (the limb: hand or foot). kind: light (a quick click, a chain slot) | heavy (hold to charge, the heavy slot). from: front (top stances) | back (back stances) | air (jumping). spin: turns you round as it's thrown. contact/length/interval: seconds. damage: half-hearts per hit. push: knockback; lift: upward launch. hits: strikes in the move (alternate: switching limbs). knockdown: puts them down (heavies near full charge). takedown: takes the legs from under them, on to their back at your feet (which way it's done: ankle | hook | sweep | whirl | reap | scissor); known with the style, never in a starter deck. late: added since, so numbered after everything else (old replays keep their numbers). role (lights): opener (the fastest; slot 1, or 2) | link (slot 2 or 3) | finisher (slower, harder; slot 3). base: the style's foundation (1 ordinary): speed, power (strikes), sturdiness (taking hits), stamina (breath back), agility (cheaper dodges).",
   "id": "taijutsu",
   "name": "Kenka",
   "blurb": "Back-alley delinquent brawling: fast hands, a hard head, never backing down.",
@@ -373,6 +373,35 @@
       "length": 0.54,
       "damage": 6.0,
       "push": 0.1
+    },
+    {
+      "id": "ankle_sweep",
+      "name": "Ankle sweep",
+      "path": "low_kick",
+      "hand": "lead",
+      "kind": "light",
+      "from": "front",
+      "contact": 0.25,
+      "length": 0.66,
+      "damage": 1.8,
+      "push": 0.1,
+      "role": "finisher",
+      "takedown": "ankle",
+      "late": true
+    },
+    {
+      "id": "leg_reap",
+      "name": "Leg reap",
+      "path": "low_kick",
+      "hand": "rear",
+      "kind": "heavy",
+      "from": "front",
+      "contact": 0.36,
+      "length": 0.92,
+      "damage": 4.0,
+      "push": 0.3,
+      "takedown": "reap",
+      "late": true
     }
   ],
   "starter": {

@@ -46,6 +46,23 @@ The rules every fighter (player or NPC) is held to. Code: `kata-core/.../Fightin
   On hit: popped up hard, then held light in the air, helpless, for you to jump up and string. In a fight,
   space waits 0.2 s for a click before it jumps.
 
+## Takedowns
+- Each style has two, moves like any other: known with the style, and yours to put in the deck (marked "takedown"
+  there; never in a starter deck, and NPCs, who fight with those, don't use them). The light one goes in the
+  finisher's slot, the heavy one in the heavy's.
+  Taijutsu: ankle sweep, leg reap. Senpu: reaping sweep, whirling sweep. Tenkyaku: heel hook, scissor takedown.
+- Landed, it takes the legs from under them: over backwards, on to their back at your feet (a moment longer for a
+  heavy). Little damage; it needs no charge. Going through a string doesn't save them from it.
+- Beaten by a guard, a dodge, or being off the ground. Nobody goes down again within 3.5 s of the last time.
+- In a style's JSON: `"takedown"` says how it's done; `"late"` numbers a move added since after all the others
+  (replays hold only the number).
+
+## The hold
+- Fist: drawn back, into the ribs, held there a beat. Knee (looking down at them): into the back of the thigh. The
+  held one's elbow back: into yours, and your grip gives. Each is felt as it gets there, folds whoever takes it,
+  and moves nobody off their spot. The hands are on the arm, the neck, the ribs where they really are.
+- Into it, out of it, and from the choke to the drag (round your side, not through you) the body goes over, never jumps.
+
 ## Recovery
 - Knocked down: space with a direction rolls out that way; space alone gets up where you lie.
 

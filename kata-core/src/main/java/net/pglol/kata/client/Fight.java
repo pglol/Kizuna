@@ -2076,7 +2076,7 @@ public final class Fight {
         boolean leap = m.path() == Path.DROPKICK && Fighting.hop(m) > 0;
         if (leap) max = 2.6;
         lungeTurn = Math.min(1.4f, Fighting.lungeScale(m));
-        double stop = m.path() == Path.DROPKICK ? 0.8 : m.path() == Path.KNEE || m.path() == Path.ELBOW ? 0.85 : m.leg() ? Fighting.flip(m) != 0 || m.turns() && m.heavy() ? 0.95 : 1.2 : m.path() == Path.UPPER ? 0.9 : 1.05; // centre to centre where the limb lands at full extension
+        double stop = m.path() == Path.DROPKICK ? 0.8 : m.path() == Path.KNEE || m.path() == Path.ELBOW ? 0.85 : Fighting.takedown(m) != null ? KickForm.close(m) : m.leg() ? Fighting.flip(m) != 0 || m.turns() && m.heavy() ? 0.95 : 1.2 : m.path() == Path.UPPER ? 0.9 : 1.05; // centre to centre where the limb lands at full extension
         if (tg != null) {
             Vec3d to = tg.getPos().subtract(p.getPos()).multiply(1, 0, 1);
             double d = to.length();
@@ -3753,7 +3753,7 @@ public final class Fight {
             }
         }
         if (kind == KataNet.SWEPT) {
-            Ragdoll.sweep(entity);
+            Ragdoll.sweep(entity, a);
             return;
         }
         if (kind == KataNet.HIT) {
@@ -5290,7 +5290,7 @@ public final class Fight {
             DefenceForm.past(out, secs(open.at), open.packed == 2, since != null && since.at > open.at ? secs(since.at) : -1);
         }
         React r = HITS.get(e.getId());
-        if (r == null) return;
+        if (r == null || Grip.choke(e.getId())) return;
         if (!holding) skid(e, out, r);
         boolean heavy = (r.packed & 1 << 8) != 0;
         float s = secs(r.at);

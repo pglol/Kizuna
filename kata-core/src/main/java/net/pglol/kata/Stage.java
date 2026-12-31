@@ -125,6 +125,18 @@ public final class Stage {
                     who(c).discard();
                     return 1;
                 }))
+                .then(CommandManager.literal("grab").then(CommandManager.argument("on", EntityArgumentType.entity()).executes(c -> {
+                    if (EntityArgumentType.getEntity(c, "who") instanceof Dummy one && EntityArgumentType.getEntity(c, "on") instanceof net.minecraft.entity.LivingEntity other) Grapple.clinch(one, other);
+                    return 1;
+                })))
+                // In a hold: 0 a fist to the ribs, 1 a knee (or either, dragging, a slam), 2 the held one's elbow back, 3 them pulling at it.
+                .then(CommandManager.literal("hold").then(CommandManager.argument("what", IntegerArgumentType.integer(0, 3)).executes(c -> {
+                    int k = IntegerArgumentType.getInteger(c, "what");
+                    if (!(EntityArgumentType.getEntity(c, "who") instanceof net.minecraft.entity.LivingEntity one)) return 0;
+                    if (k < 2) Grapple.hit(one, k);
+                    else Grapple.struggle(one, k == 2 ? 2 : 0);
+                    return 1;
+                })))
                 .then(CommandManager.literal("calm").executes(c -> {
                     who(c).calm();
                     return 1;

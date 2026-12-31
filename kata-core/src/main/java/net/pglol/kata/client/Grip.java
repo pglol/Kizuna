@@ -40,6 +40,8 @@ public final class Grip {
     /** When each holder last struck, slammed or threw (for the swing), and which (1 strike, 2 slam, 3 throw). */
     private static final Map<Integer, Long> HITS = new HashMap<>();
     private static final Map<Integer, Integer> HIT_KIND = new HashMap<>();
+    /** The held one's last pull at the arm round their neck: when, and to which side (each the other way from the last). */
+    private static final Map<Integer, long[]> TUGS = new HashMap<>();
     /** Whose last throw was out of a drag. */
     private static final Map<Integer, Boolean> THREW = new HashMap<>();
     /** Holders winding up a throw (since when). */
@@ -63,7 +65,11 @@ public final class Grip {
                 HOLDS.remove(holder);
                 AIMS.remove(holder);
                 FACING.remove(holder);
-            } else HOLDS.put(holder, new Hold(a & 0x0FFFFFFF, a >>> 28));
+                TURNS.remove(holder);
+            } else {
+                Hold was = HOLDS.put(holder, new Hold(a & 0x0FFFFFFF, a >>> 28));
+                if (was != null && was.phase == Grapple.CHOKE && a >>> 28 == Grapple.DRAG) TURNS.put(holder, Clock.now());
+            }
             if (HOLDS.size() > 128) HOLDS.clear();
         } else if (kind == KataNet.GRIP) {
             float g = (a & 0xFF) / 100f;
@@ -77,6 +83,10 @@ public final class Grip {
         } else if (kind == KataNet.THROW_AIM) {
             if (a == 1) AIMS.put(holder, Clock.now());
             else AIMS.remove(holder);
+        } else if (kind == KataNet.CLINCH_HIT && a == Grapple.TUG) {
+            if (TUGS.size() > 128) TUGS.clear();
+            long[] was = TUGS.get(holder);
+            TUGS.put(holder, new long[] {Clock.now(), was == null ? 1 : -was[1]});
         } else if (kind == KataNet.CLINCH_HIT) {
             HITS.put(holder, Clock.now());
             HIT_KIND.put(holder, a);
@@ -115,6 +125,16 @@ public final class Grip {
         MinecraftClient mc = MinecraftClient.getInstance();
         Hold h = mc.player == null ? null : HOLDS.get(mc.player.getId());
         return h != null && h.phase == Grapple.DRAG;
+    }
+
+    /** Choking someone, or choked: what lands on them there is shown by the hold itself (see shape), not by the flinch of somebody stood free. */
+    public static boolean choke(int id) {
+        Hold h = HOLDS.get(id);
+        if (h == null) {
+            int by = heldBy(id);
+            h = by < 0 ? null : HOLDS.get(by);
+        }
+        return h != null && h.phase == Grapple.CHOKE;
     }
 
     /** The local player is held. */
@@ -333,10 +353,21 @@ public final class Grip {
 
     private static final Map<Integer, Slam> SLAMS = new HashMap<>();
 
+    /** When each holder went from choking theirs to dragging them, and how long that takes: swung round the side, not there at once. */
+    private static final Map<Integer, Long> TURNS = new HashMap<>();
+    private static final float ROUND = 0.4f;
+
     /** Where the holder's dragging hand is (world): low at the side and behind; overhead and down in a slam; back and up winding a throw. */
     private static Vec3d hand(LivingEntity holder, float td) {
         Vec3d rest = by(holder, td, 0.62, 0.8, -0.32);
         int id = holder.getId();
+        float turn = since(TURNS, id) / ROUND;
+        if (turn < 1) {
+            // From the throat, out round the right of them, down to the side.
+            Vec3d throat = by(holder, td, 0.05, 1.45, 0.75), out = by(holder, td, 1.0, 1.15, 0.45);
+            float k = smooth(turn);
+            rest = mix(mix(throat, out, k), mix(out, rest, k), k);
+        }
         float s = HIT_KIND.getOrDefault(id, 0) == 2 ? since(HITS, id) : 99;
         if (s < SLAM_END) {
             Vec3d top = by(holder, td, 0.15, 2.45, -0.1), ground = by(holder, td, 0.15, 0.22, 1.25);
@@ -426,14 +457,97 @@ public final class Grip {
 
     private static final Vector3f R_SHOULDER = new Vector3f(-5, 2, 0), L_SHOULDER = new Vector3f(5, 2, 0);
 
-    private static void handTo(Pose out, boolean right, Vector3f target, Vector3f pole) {
+    static void handTo(Pose out, boolean right, Vector3f target, Vector3f pole) {
         org.joml.Matrix4f inv = Animator.armFrame(out).invert();
         if (right) Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, R_SHOULDER, target, inv, 1, pole);
         else Animator.reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, L_SHOULDER, target, inv, 1, pole);
     }
 
-    /** Holding someone, held, or reaching for a grab: the pose over whatever the body was doing. */
+    /** Going from one shape to the next (into a hold, out of it, from a choke to a drag): what from, facing where, and since when. */
+    private static final class Mix {
+        int shape;
+        long at;
+        Pose from, last;
+        float yaw;
+    }
+
+    private static final Map<Integer, Mix> MIXES = new HashMap<>();
+    /** How long that takes (seconds): taken hold of, there's a turn in it. */
+    private static final float SHIFT = 0.2f, TURNED = 0.3f;
+
+    /** Holding someone, held, or reaching for a grab: the pose over whatever the body was doing, and never a jump from one to the next. */
     static void pose(LivingEntity e, Pose out) {
+        int id = e.getId();
+        if (choke(id)) {
+            // (Being hurt sets anyone's legs striding on the spot, the game's own doing: only as fast as they're really going.)
+            float going = (float) Math.min(1, Math.hypot(e.getX() - e.prevX, e.getZ() - e.prevZ) * 4);
+            if (e.limbAnimator.getSpeed() > going + 0.1f) e.limbAnimator.setSpeed(going);
+        }
+        Mix x = MIXES.get(id);
+        Pose free = out.copy();
+        int shape = shape(e, out);
+        if (shape < 0) { // (limp: the body's own)
+            MIXES.remove(id);
+            return;
+        }
+        if (x == null) {
+            if (shape == 0) return;
+            if (MIXES.size() > 128) MIXES.clear();
+            MIXES.put(id, x = new Mix());
+            x.last = free;
+            x.yaw = e.bodyYaw;
+        }
+        if (shape != x.shape) {
+            x.from = x.last;
+            x.at = Clock.now();
+            x.shape = shape;
+        }
+        float k = smooth((Clock.now() - x.at) / 1e9f / (shape == 3 ? TURNED : SHIFT));
+        if (k < 1) {
+            // (What they were facing then, whichever way the hold has them stood since.)
+            float td = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false), yaw = MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw);
+            Pose from = x.from.copy();
+            from.set(Bone.ROOT, Pose.YAW, from.get(Bone.ROOT, Pose.YAW) + MathHelper.wrapDegrees(x.yaw - yaw));
+            out.keep(from, k);
+            x.last = out.copy();
+            x.last.set(Bone.ROOT, Pose.YAW, x.last.get(Bone.ROOT, Pose.YAW) + MathHelper.wrapDegrees(yaw - x.yaw));
+        } else {
+            if (shape == 0) {
+                MIXES.remove(id);
+                return;
+            }
+            x.last = out.copy();
+            x.yaw = e.bodyYaw;
+        }
+    }
+
+    /** A blow in a hold, s seconds in: drawn back (-1), in to the hilt (1) by `at`, held there a moment, and out. */
+    private static float dig(float s, float at) {
+        float load = at * 0.5f;
+        if (s < 0 || s > at + 0.3f) return 0;
+        if (s < load) return -smooth(s / load);
+        if (s < at) return -1 + 2 * smooth((s - load) / (at - load));
+        return 1 - smooth((s - at - 0.06f) / 0.24f);
+    }
+
+    /** What a blow does to whoever it lands in, s seconds after it lands: there at once, gone slower. */
+    private static float felt(float s) {
+        return s < 0 || s > 0.45f ? 0 : s < 0.05f ? s / 0.05f : 1 - smooth((s - 0.05f) / 0.4f);
+    }
+
+    /** When a fist or a knee gets there, and an elbow (seconds). */
+    private static final float FIST = 0.11f, ELBOW = 0.16f;
+
+    /** A point between two of somebody's joints where they were last drawn, moved so far (to a side's right, up, forward, as `as` faces); or null. */
+    private static Vec3d between(int id, int a, int b, double k, LivingEntity as, float td, double right, double up, double fwd) {
+        Vec3d p = Contact.joint(id, a), q = Contact.joint(id, b);
+        if (p == null || q == null) return null;
+        Vec3d f = Vec3d.fromPolar(0, face(as, td));
+        return p.lerp(q, k).add(-f.z * right, up, f.x * right).add(f.multiply(fwd));
+    }
+
+    /** The shape itself. Which: 0 none of them, 1 choking, 2 dragging, 3 choked, 4 reaching; -1 limp in somebody's hand. */
+    private static int shape(LivingEntity e, Pose out) {
         int id = e.getId();
         Hold mine = HOLDS.get(id);
         int byId = heldBy(id);
@@ -445,11 +559,11 @@ public final class Grip {
         if (mine == null && byId < 0 && (last == 2 && since(HITS, id) < SLAM_END || last == 3 && THREW.getOrDefault(id, false) && since(HITS, id) < 0.5f)) mine = new Hold(-1, Grapple.DRAG);
         if (mine == null && byId < 0) {
             Long tr = TRIES.get(id);
-            if (tr == null) return;
+            if (tr == null) return 0;
             float u = (Clock.now() - tr) / 1e9f / TRY_LEN;
             if (u >= 1) {
                 TRIES.remove(id);
-                return;
+                return 0;
             }
             // Both hands shoot out low and wide to take hold, and come back.
             float k = MathHelper.sin(MathHelper.PI * Math.min(1, u * 1.3f));
@@ -459,7 +573,7 @@ public final class Grip {
             out.set(Bone.LEFT_FOREARM, Pose.PITCH, MathHelper.lerp(k, out.get(Bone.LEFT_FOREARM, Pose.PITCH), 18));
             out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 14 * k);
             out.offset[2] -= 2.5f * k;
-            return;
+            return 4;
         }
         if (mine != null) {
             // Everything in a hold is placed off the way this body faces as drawn.
@@ -474,13 +588,35 @@ public final class Grip {
                 out.set(Bone.RIGHT_ARM, -95, 30, 0).set(Bone.RIGHT_FOREARM, 90, 0, 0);
                 out.set(Bone.LEFT_ARM, -40, 0, -20).set(Bone.LEFT_FOREARM, 90, 0, 0);
                 // (They're leaned back against you, their neck just in front of your shoulder.)
-                handTo(out, true, model(e, td, byPx(e, td, 3.2f, 0.6f, -10.2f)), new Vector3f(-1, 0.1f, -0.9f));
-                float s = kind != 3 && hs < 0.32f ? MathHelper.sin(MathHelper.PI * hs / 0.32f) : 0;
-                float idle = MathHelper.sin(t * 2.2f) * 0.4f;
-                Vector3f cocked = model(e, td, byPx(e, td, 7.6f, 7.5f + idle, -1.5f)), in = model(e, td, byPx(e, td, 4.6f, 7.0f, -11.0f));
-                handTo(out, false, new Vector3f(cocked).lerp(in, s), new Vector3f(1, 0.3f, 0.7f));
-                out.set(Bone.CHEST, Pose.YAW, -10 * s);
-                out.set(Bone.HEAD, Pose.PITCH, 14);
+                float fist = kind == Grapple.CHOKE ? dig(hs, FIST) : 0, knee = kind == Grapple.KNEE ? dig(hs, FIST) : 0;
+                // Their elbow in your ribs: folded over it, the hips knocked back, the free hand down to it.
+                float ow = HIT_KIND.getOrDefault(mine.held, 0) == Grapple.ELBOW ? felt(since(HITS, mine.held) - ELBOW) : 0;
+                long[] tug = TUGS.get(mine.held);
+                float pulled = tug == null ? 0 : felt((Clock.now() - tug[0]) / 1e9f) * tug[1];
+                float idle = MathHelper.sin(t * 2.2f);
+                // The whole of the body's behind the arm: turned away as it's drawn back, round and down into it as it goes.
+                out.set(Bone.CHEST, 14 + idle * 0.8f + 7 * Math.max(0, fist) + 20 * ow - 8 * Math.max(0, knee), (fist < 0 ? 16 : 24) * -fist + 5 * pulled, 4 * pulled - 7 * Math.max(0, fist) - 9 * ow);
+                out.set(Bone.HEAD, 14 + 12 * ow - 6 * Math.max(0, fist), 0, -4 * pulled);
+                out.offset[1] += 0.9f * Math.max(0, fist) + 1.4f * ow;
+                out.offset[2] += 2.2f * ow;
+                if (fist != 0) Fluid.striking(id, Bone.LEFT_ARM, Bone.LEFT_FOREARM, hs, FIST);
+                if (knee != 0) {
+                    Fluid.striking(id, Bone.LEFT_LEG, Bone.LEFT_SHIN, hs, FIST);
+                    // The knee: back, and up into the back of their thigh.
+                    float in = Math.max(0, knee), back = Math.max(0, -knee), w = Math.min(1, Math.abs(knee) * 1.4f);
+                    out.set(Bone.LEFT_LEG, MathHelper.lerp(w, out.get(Bone.LEFT_LEG, Pose.PITCH), 26 * back - 74 * in), 0, -4);
+                    out.set(Bone.LEFT_SHIN, Pose.PITCH, MathHelper.lerp(w, out.get(Bone.LEFT_SHIN, Pose.PITCH), 40 * back + 82 * in));
+                }
+                Vec3d neck = between(mine.held, Ragdoll.NECK, Ragdoll.HEAD, 0.12, e, td, -0.17, 0, 0.17);
+                handTo(out, true, model(e, td, neck != null ? neck : byPx(e, td, 3.2f, 0.6f, -10.2f)), new Vector3f(-1, 0.1f, -0.9f));
+                // The fist: cocked by the hip, and into the ribs where they are.
+                Vec3d ribs = between(mine.held, Ragdoll.PELVIS, Ragdoll.NECK, 0.52, e, td, -0.24, 0, -0.08);
+                Vector3f rest = model(e, td, byPx(e, td, 7.2f, 7.5f + idle * 0.4f, -3.5f)), cocked = model(e, td, byPx(e, td, 8.4f, 9.5f, 3.5f)), in = model(e, td, ribs != null ? ribs : byPx(e, td, 4.6f, 7.0f, -11.0f));
+                Vector3f to = fist <= 0 ? new Vector3f(rest).lerp(cocked, -fist) : new Vector3f(hs < FIST ? cocked : rest).lerp(in, fist);
+                if (fist < 0 && hs > FIST * 0.5f) to = new Vector3f(cocked).lerp(in, (fist + 1) / 2);
+                else if (fist > 0 && hs < FIST) to = new Vector3f(cocked).lerp(in, (fist + 1) / 2);
+                if (ow > 0) to.lerp(model(e, td, byPx(e, td, 3.4f, 9.5f, -3.2f)), ow);
+                handTo(out, false, to, new Vector3f(1, 0.3f, 0.7f));
             } else {
                 // Their head in your right hand. A slam: up on the toes lifting them overhead, then the
                 // whole body brought down after them, knees bending into it. A throw wound up: turned
@@ -516,15 +652,15 @@ public final class Grip {
                     if (lift + down > 0.05f) handTo(out, false, new Vector3f(grip).add(3.5f, 1, 0), new Vector3f(1, 0.4f, 0.5f));
                 }
             }
-            return;
+            return mine.phase == Grapple.CHOKE ? 1 : 2;
         }
         Hold h = HOLDS.get(byId);
-        if (h == null || h.phase != Grapple.CHOKE) return; // a drag: the ragdoll does it
+        if (h == null || h.phase != Grapple.CHOKE) return -1; // a drag: the ragdoll does it
         // Choked: hauled back against the holder's chest by the neck, leaning back off their own feet, both
         // hands clawing at the arm round the throat; the heels drag out in front along the ground, and the
         // legs flop about as they're pulled along.
         Entity holder = mc.world == null ? null : mc.world.getEntityById(byId);
-        if (!(holder instanceof LivingEntity hl)) return;
+        if (!(holder instanceof LivingEntity hl)) return 0;
         float vy = MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw);
         // Their head clear in front of the holder's, their throat in the holder's arm.
         final float LEAN = 22;
@@ -533,8 +669,17 @@ public final class Grip {
         out.offset[0] = a.x - b.x;
         out.offset[1] = a.y - b.y;
         out.offset[2] = a.z - b.z;
-        out.set(Bone.ROOT, -LEAN, MathHelper.wrapDegrees(face(hl, td) - vy), 0);
-        out.set(Bone.CHEST, -4, 0, 0).set(Bone.HEAD, 12, 0, 0);
+        // What's done to them, and what they do about it.
+        int theirs = HIT_KIND.getOrDefault(byId, 0);
+        float ribs = theirs == Grapple.CHOKE ? felt(since(HITS, byId) - FIST) : 0, thigh = theirs == Grapple.KNEE ? felt(since(HITS, byId) - FIST) : 0;
+        float es = since(HITS, id), elbow = HIT_KIND.getOrDefault(id, 0) == Grapple.ELBOW ? dig(es, ELBOW) : 0;
+        long[] tug = TUGS.get(id);
+        float pull = tug == null ? 0 : felt((Clock.now() - tug[0]) / 1e9f) * tug[1], pulling = Math.abs(pull);
+        out.offset[1] += 1.6f * thigh + 0.6f * ribs;
+        out.set(Bone.ROOT, -LEAN + 7 * ribs + 5 * pulling, MathHelper.wrapDegrees(face(hl, td) - vy) + 7 * pull, 5 * pull);
+        // (A fist in the ribs folds them over that side; an elbow back is the whole of the shoulders turned with it.)
+        out.set(Bone.CHEST, -4 + 17 * ribs + 9 * pulling, (elbow < 0 ? 15 : 27) * -elbow + 10 * ribs + 11 * pull, -11 * ribs + 6 * pull);
+        out.set(Bone.HEAD, 12 + 10 * ribs - 14 * thigh + 6 * pulling, 0, 8 * ribs - 7 * pull);
         // Pulled along: the faster, the more the legs flop (knees buckling, feet scuffing side to side).
         double sp = Math.min(1, new Vec3d(hl.getX() - hl.prevX, 0, hl.getZ() - hl.prevZ).length() * 5);
         float f = (float) sp;
@@ -547,10 +692,27 @@ public final class Grip {
         out.set(Bone.LEFT_ARM, -120, 15, -10).set(Bone.LEFT_FOREARM, 90, 0, 0);
         // Their forearm across the throat, where these hands claw at it.
         float claw = MathHelper.sin(t * 9) * 0.8f;
-        handTo(out, true, model(e, td, byPx(hl, td, -1.5f + claw, 1.2f, -11.0f)), new Vector3f(-1, 0.6f, 0));
-        handTo(out, false, model(e, td, byPx(hl, td, 1.8f - claw, 0.8f, -11.0f)), new Vector3f(1, 0.6f, 0));
+        // On the arm itself, wherever it is, hauling it down when they pull.
+        double haul = -0.07 * pulling + claw * 0.012;
+        Vec3d r = between(byId, Ragdoll.RE, Ragdoll.RH, 0.35, hl, td, 0, haul, 0.12), l = between(byId, Ragdoll.RE, Ragdoll.RH, 0.8, hl, td, 0, haul, 0.12);
+        Vector3f onR = model(e, td, r != null ? r : byPx(hl, td, -1.5f, 1.2f, -11.0f)), onL = model(e, td, l != null ? l : byPx(hl, td, 1.8f, 0.8f, -11.0f));
+        handTo(out, true, onR, new Vector3f(-1, 0.6f, 0));
+        handTo(out, false, onL, new Vector3f(1, 0.6f, 0));
+        if (elbow != 0) {
+            Fluid.striking(id, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, es, ELBOW);
+            // The right arm comes off it: out in front, then the elbow driven straight back past the hip into them.
+            float k = es < ELBOW * 0.5f ? smooth(es / (ELBOW * 0.5f)) : es < ELBOW + 0.06f ? 1 : 1 - smooth((es - ELBOW - 0.06f) / 0.24f), back = es < ELBOW ? (elbow + 1) / 2 : 1;
+            if (es < ELBOW * 0.5f) back = 0;
+            Fluid.toward(out, Bone.RIGHT_ARM, k, MathHelper.lerp(back, -72, 62), 0, MathHelper.lerp(back, 4, 14));
+            Fluid.toward(out, Bone.RIGHT_FOREARM, k, MathHelper.lerp(back, 30, 112), 0, 0);
+        }
+        if (thigh > 0) { // that leg gone from under them
+            out.set(Bone.LEFT_LEG, Pose.PITCH, out.get(Bone.LEFT_LEG, Pose.PITCH) - 34 * thigh);
+            out.set(Bone.LEFT_SHIN, Pose.PITCH, out.get(Bone.LEFT_SHIN, Pose.PITCH) + 58 * thigh);
+        }
         out.headFollow = 0;
         out.gait = false;
+        return 3;
     }
 
     // ---- the bar ----

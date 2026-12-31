@@ -8,6 +8,7 @@ The file, a line each (# a note):
                                       whirlwind moonfall heavens_gate flash_kick wall faceplant lariat)
   1.2 hit Ren straight Goro .9        a blow, landing at that second (any move there is, by its id; how much is behind a heavy one)
   1.1 guard Goro Ren .4 1             up against him, for so long (0 low, 1 right, 2 left, 3 the knee)     1.1 dodge Goro Ren 2   (0 back, 1 under it, 2 left, 3 right; about .14 before the blow it's for)
+  1.0 grab Ren Goro                   takes him in a hold (once more: into a drag, or let go)     1.5 hold Ren 0   in it: 0 a fist to the ribs, 1 a knee, 2 the held one's elbow back, 3 them pulling at it
   2.0 go Ren 0 3 .1                   on his way there, at so many blocks a tick (.1 a stroll, from .2 a run)     2.0 leap Ren 0 3
   2.0 fling Goro 0 1.1 .35            sent flying: which way (as the scene faces), how fast, how much of it up
   2.0 throw Goro 0 -8 2.3 0 1.1 .3 .8   through the air from the start: from there (right, forward, up), which way, how fast, how much of it up; gone so many seconds on
@@ -89,6 +90,8 @@ def run(f):
             elif w == 'hit': t -= contact(d[2]); c = f'kata act {who(d[1])} strike {d[2]} {who(d[3])} {d[4] if len(d) > 4 else 1}'
             elif w == 'guard': c = f'kata act {who(d[1])} guard {who(d[2])} {round(float(d[3]) * 20)} {d[4] if len(d) > 4 else 1}'
             elif w == 'dodge': c = f'kata act {who(d[1])} dodge {who(d[2])} {d[3]}'
+            elif w == 'grab': c = f'kata act {who(d[1])} grab {who(d[2])}'
+            elif w == 'hold': c = f'kata act {who(d[1])} hold {d[2]}'
             elif w == 'go': c = at_spot(d[2:], f'kata act {who(d[1])} go', f' {d[4]}')
             elif w == 'leap': c = at_spot(d[2:], f'kata act {who(d[1])} leap')
             elif w == 'fling': c = f'execute rotated {s["yaw"] + float(d[2])} 0 run kata knock {who(d[1])} {d[3]} {d[4]}'

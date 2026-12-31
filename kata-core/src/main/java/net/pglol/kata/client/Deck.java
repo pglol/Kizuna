@@ -52,6 +52,11 @@ public final class Deck {
         return o;
     }
 
+    /** A style's takedowns come with it: known, and up to you to put in the deck. */
+    private static void takedowns(Style st) {
+        for (Move m : st.pool()) if (Fighting.takedown(m) != null) LEARNED.add(m.id());
+    }
+
     static void load() {
         if (loaded) return;
         loaded = true;
@@ -61,6 +66,7 @@ public final class Deck {
             if (!net.pglol.kata.api.KataApi.styleFromStart(st.id())) continue;
             KNOWN.add(st.id());
             for (int[] row : starter(st)) for (int id : row) if (id >= 0) LEARNED.add(Fighting.MOVES[id].id());
+            takedowns(st);
         }
         try {
             Path f = file();
@@ -136,6 +142,7 @@ public final class Deck {
         Style st = Fighting.STYLES[index];
         KNOWN.add(st.id());
         for (int[] row : starter(st)) for (int id : row) if (id >= 0) LEARNED.add(Fighting.MOVES[id].id());
+        takedowns(st);
         save();
     }
 

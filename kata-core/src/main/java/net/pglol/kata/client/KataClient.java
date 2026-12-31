@@ -246,8 +246,11 @@ public final class KataClient implements ClientModInitializer {
         SkillsClient.tick(mc);
         KataCam.tick(mc);
         if (mc.player != null) Ragdoll.syncOut(mc.player);
-        // Kata is played in third person, always (the body is the point).
-        if (mc.player != null && !Clock.replaying() && mc.options.getPerspective() != Perspective.THIRD_PERSON_BACK) mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+        // Kata is played in third person, always (the body is the point). Spectating there's no body, only a head in the middle of the view: first.
+        if (mc.player != null && !Clock.replaying()) {
+            Perspective view = mc.player.isSpectator() ? Perspective.FIRST_PERSON : Perspective.THIRD_PERSON_BACK;
+            if (mc.options.getPerspective() != view) mc.options.setPerspective(view);
+        }
         while (editorKey.wasPressed()) if (mc.currentScreen == null) openEditor = true;
         while (deckKey.wasPressed()) if (mc.currentScreen == null && mc.player != null) mc.setScreen(new MeditationScreen(MeditationScreen.DECK)); // the deck lives in the menu (one place for it)
         if (openEditor && mc.player != null) {

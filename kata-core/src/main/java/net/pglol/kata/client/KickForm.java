@@ -31,8 +31,30 @@ final class KickForm {
      */
     private record Shape(float tip, float back, float hips, float shoulders, float drive, float low, float high) { }
 
+    /** How far down over the standing leg a takedown goes (pixels). */
+    private static float crouch(String t) {
+        return t == null ? 0 : switch (t) { case "ankle" -> 3.5f; case "hook" -> 4.5f; case "reap" -> 2.5f; case "scissor" -> 7; case "whirl" -> 8; default -> 7; };
+    }
+
+    /** How close a takedown wants to be in (blocks). */
+    static double close(Move m) {
+        return switch (Fighting.takedown(m)) { case "reap" -> 0.85; case "ankle", "hook" -> 1.0; default -> 1.1; };
+    }
+
+    private static Shape takedown(String t) {
+        return switch (t) {
+            case "ankle" -> new Shape(14, 6, 48, 16, 3, -38, -30); // the sole along the floor into their ankle, still nearly upright
+            case "hook" -> new Shape(26, 14, 104, 60, 3.5f, -34, -26); // turned past side on, the heel round behind theirs
+            case "reap" -> new Shape(-12, -14, 14, -10, 5.5f, -46, -36); // chest to chest, the leg through behind their knee, and they're pushed over it
+            case "scissor" -> new Shape(58, 10, 88, 74, 5, -16, -6); // laid right out on a hand, the legs either side of theirs
+            case "whirl" -> new Shape(30, 8, 72, 40, 3, -24, -16);
+            default -> new Shape(26, 10, 66, 30, 3, -26, -18);
+        };
+    }
+
     private static Shape shape(Move m) {
         boolean h = m.heavy();
+        if (Fighting.takedown(m) != null) return takedown(Fighting.takedown(m));
         if (Fight.whirlwind(m) && !m.turns()) switch (m.path()) { // Senpu's crescents: a straight leg swept up round over the head, the back laid right away from it
             case ROUNDHOUSE -> { return h ? new Shape(38, 30, 62, 20, 4, 40, 52) : new Shape(30, 26, 56, 16, 3, 36, 48); }
             case FRONT_KICK -> { return new Shape(32, 22, 26, 6, 3.5f, 48, 60); }
@@ -106,6 +128,9 @@ final class KickForm {
         boolean fly = Fighting.hop(m) > 0; // thrown off the floor: nothing to stand on
         if (fly) at.y -= 2 * w;
         else if (drop > 0) at.y += drop * Math.min(1, Math.max(w, on) * 2);
+        String down = Fighting.takedown(m);
+        float sunk = down == null ? 0 : smooth(Math.min(1, Math.max(on * 1.5f, kk * 1.3f)));
+        if (down != null) at.y = Math.min(20.5f, Math.max(at.y, pelvis.y) + crouch(down) * sunk);
         Vector3f lift = root.transform(new Vector3f(0, 12 - Rig.FEET_Y, 0));
         out.offset[0] = at.x - lift.x;
         out.offset[1] = at.y - Rig.FEET_Y - lift.y;
@@ -147,7 +172,12 @@ final class KickForm {
             default -> new Vector3f(side * 0.15f, 0, -1);
         };
         Animator.kickLeg(out, leg, shin, hip, at2, inv, 1, knee);
-        if (fly) {
+        if ("scissor".equals(down)) {
+            // The under leg goes in too, along the floor, the other side of their ankles.
+            Vector3f base = frame.transformPosition(new Vector3f(sHip)), under = new Vector3f(base).add(new Vector3f(flat).mul(LEG)).add(new Vector3f(wide).mul(-3));
+            under.y = 23;
+            Animator.kickLeg(out, sLeg, sShin, sHip, new Vector3f(foot).lerp(under, smooth(MathHelper.clamp((kk - 0.3f) / 0.5f, 0, 1))), inv, 1, new Vector3f(0, -1, -0.4f));
+        } else if (fly) {
             Fluid.toward(out, sLeg, w, -78, 0, -side * 6); // the other knee drawn up tight under it
             Fluid.toward(out, sShin, w, 116, 0, 0);
         } else Animator.kickLeg(out, sLeg, sShin, sHip, foot, inv, Math.min(1, Math.max(w, on) * 3), new Vector3f(-side * 0.2f, 0, -1));
@@ -156,6 +186,25 @@ final class KickForm {
         Bone arm = right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, fore = right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM;
         Fluid.toward(out, arm, w, 40, 0, -side * 34);
         Fluid.toward(out, fore, w, 22, 0, 0);
+        if (down != null) {
+            if (down.equals("reap")) {
+                // Both hands into their chest as the leg goes: they've nothing to step back on.
+                Vector3f c = new Vector3f(at).add(new Vector3f(flat).mul(15.5f)).add(0, -9.5f, 0);
+                for (boolean r : new boolean[] {true, false}) {
+                    Vector3f now = Ragdoll.joints(out)[r ? Ragdoll.RH : Ragdoll.LH], to = new Vector3f(c).add(new Vector3f(wide).mul((r == right ? 1 : -1) * 2.4f));
+                    Grip.handTo(out, r, now.lerp(to, smooth(kk)), new Vector3f(r ? -1 : 1, 0.7f, 0.3f));
+                }
+            } else if (!down.equals("ankle")) {
+                // Down on the far hand, the weight on it; the near one thrown back against the leg.
+                Vector3f floor = new Vector3f(at).add(new Vector3f(flat).mul(down.equals("hook") ? -7 : -10)).add(new Vector3f(wide).mul(-3.5f));
+                floor.y = 23.4f;
+                Vector3f now = Ragdoll.joints(out)[right ? Ragdoll.LH : Ragdoll.RH];
+                Grip.handTo(out, !right, now.lerp(floor, down.equals("hook") ? 0.5f * sunk : sunk), new Vector3f(right ? 1 : -1, 0.2f, 0.8f));
+            }
+            // The whirl: once right round on the way in, low, the leg coming out of the turn into them.
+            if (down.equals("whirl") && on > 0 && on < 1) Fight.tipAboutWaist(out, new Vector3f(0, 1, 0), side * 360 * smooth(on));
+            return;
+        }
         if (Fight.whirlwind(m)) { // Senpu: both arms flung out wide, like wings
             Fluid.toward(out, Bone.RIGHT_ARM, w, -14, 0, 74);
             Fluid.toward(out, Bone.LEFT_ARM, w, -14, 0, -74);

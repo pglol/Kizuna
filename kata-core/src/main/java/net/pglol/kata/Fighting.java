@@ -153,6 +153,16 @@ public final class Fighting {
         return m == null ? null : ANIM.get(m.id());
     }
 
+    /** Moves that take the legs from under somebody, and how (see client KickForm), by move id. */
+    private static final Map<String, String> TAKEDOWN = new HashMap<>();
+    /** Moves added since the first ones: numbered after all of those. */
+    private static final java.util.Set<String> LATE = new java.util.HashSet<>();
+
+    /** How this move takes someone down (null: it doesn't). */
+    public static String takedown(Move m) {
+        return m == null ? null : TAKEDOWN.get(m.id());
+    }
+
     /** Moves the whole body turns over through: 1 a backflip, 2 a front flip, 3 a corkscrew. */
     private static final Map<String, Integer> FLIP = new HashMap<>();
 
@@ -253,7 +263,7 @@ public final class Fighting {
 
     /** Every style, loaded from the mod's kata_core/styles/ files (see index.json there). */
     public static final Style[] STYLES;
-    /** Every move of every style, numbered in style order (the same on both sides, for the network). */
+    /** Every move of every style, numbered in style order, then the late ones (the same on both sides, for the network; and a replay has only the number). */
     public static final Move[] MOVES;
 
     static {
@@ -285,9 +295,10 @@ public final class Fighting {
         }
         STYLES = styles.toArray(new Style[0]);
         java.util.List<Move> all = new java.util.ArrayList<>();
-        for (Style st : STYLES) all.addAll(java.util.List.of(st.pool()));
+        for (Style st : STYLES) for (Move m : st.pool()) if (!LATE.contains(m.id())) all.add(m);
         all.add(RUN_THRUST);
         all.add(RUN_HAYMAKER);
+        for (Style st : STYLES) for (Move m : st.pool()) if (LATE.contains(m.id())) all.add(m);
         MOVES = all.toArray(new Move[0]);
     }
 
@@ -312,6 +323,8 @@ public final class Fighting {
             // out of before it lands. (Air kicks keep theirs: the air string's float is timed to them.)
             if (!airM && Path.valueOf(m.get("path").getAsString().toUpperCase(java.util.Locale.ROOT)).leg()) tempo *= 0.8f;
             if (m.has("anim")) ANIM.put(sid + ":" + m.get("id").getAsString(), m.get("anim").getAsString());
+            if (m.has("takedown")) TAKEDOWN.put(sid + ":" + m.get("id").getAsString(), m.get("takedown").getAsString());
+            if (m.has("late")) LATE.add(sid + ":" + m.get("id").getAsString());
             if (m.has("hop")) HOP.put(sid + ":" + m.get("id").getAsString(), m.get("hop").getAsFloat());
             if (m.has("flip")) FLIP.put(sid + ":" + m.get("id").getAsString(), switch (m.get("flip").getAsString()) { case "front" -> 2; case "corkscrew" -> 3; default -> 1; });
             pool.add(new Move(sid + ":" + m.get("id").getAsString(), m.get("name").getAsString(),
@@ -1882,7 +1895,7 @@ public final class Fighting {
         final int roll = Flow.count(by);
         dmg *= 1 + 0.07f * roll;
         // A light into someone throwing a heavy: they take it (a little less) and keep going.
-        boolean tanked = !m.heavy() && armoured(t);
+        boolean tanked = !m.heavy() && armoured(t) && takedown(m) == null; // (nobody's planted with their legs gone)
         if (tanked) dmg *= 0.75f;
         t.timeUntilRegen = 0; // strings land: no invulnerability gap between hits
         breaking = m.heavy() && power >= 0.98f;
@@ -1963,13 +1976,17 @@ public final class Fighting {
         double rush = flatLook.lengthSquared() < 1e-6 ? 0 : Math.max(0, by.getPos().subtract(by.prevX, by.prevY, by.prevZ).dotProduct(flatLook.normalize()));
         final double charge = by instanceof Dummy ? Math.min(rush, 0.25) : rush; // (they come in at a dead run all the time: that's no reason for a kick to send anyone down the street)
         boolean downing = m.heavy() ? power >= 0.75f || (charge > 0.2 && power >= 0.35f) : m.knockdown() || (charge > 0.3 && m.push() > 0);
+        if (takedown(m) != null) downing = false; // (its own way down, below)
         // Just put down and getting up: not put straight back down (no keeping someone on the floor).
         boolean downs = !tanked && m.from() != From.AIR && downing && !justDowned(t, 70);
         // Caught stumbling out of a punch they put everything into: nothing under them, over they go.
         Tempo.swing(by, t, m.heavy() ? 0.22f : 0.11f);
         final boolean swept = !tanked && (caught(t) || slipping && m.heavy() && m.from() != From.AIR);
+        // Taken down: the legs from under them, on to their back at your feet. Only somebody standing on them (jump it), and not
+        // someone only just up (no keeping anybody on the floor with it).
+        final boolean taken = !tanked && !swept && takedown(m) != null && t.isOnGround() && !launching && !justDowned(t, 70);
         if (slipping) UNSETTLED.remove(t.getUuid());
-        downs |= swept || m == RUN_HAYMAKER && !tanked;
+        downs |= swept || taken || m == RUN_HAYMAKER && !tanked;
         for (Landed l : LANDED) l.landed(by, t, m, part, power, downs);
         // The breaker, or a held blow well into a roll: off their feet, whatever.
         final boolean wrecked = (Flow.landed(by, t, m, power, counter, look) || roll >= 4 && m.heavy() && power >= 0.35f && m.from() != From.AIR) && !tanked;
@@ -2014,6 +2031,15 @@ public final class Fighting {
         // one it hits on with it.
         Vec3d mom = momentum(by);
         double momH = Math.hypot(mom.x, mom.z);
+        if (taken) {
+            Vec3d go = new Vec3d(-from.x, 0, -from.z); // (straight away from you, not off to the side the leg came round)
+            go = go.lengthSquared() < 1e-6 ? Vec3d.fromPolar(0, by.getYaw()) : go.normalize();
+            final Vec3d kv = go.multiply(takedown(m).equals("reap") ? 0.15 : 0.09).add(0, m.heavy() ? 0.27 : 0.23, 0);
+            relayAround(t, KataNet.SWEPT, (m.heavy() ? 2 : 1) | Math.round(MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-go.x, go.z))) + 180) << 2); // (flat out a moment, the longer for a heavy: time to do something about it)
+            afterStop(t, Math.min(stop, 2), () -> knockdown(t, kv, 0.3, 0.3));
+            t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 1f, 0.8f);
+            return true;
+        }
         if (swept) {
             // The way it hit them: the top of them goes with it, their feet the other way.
             Vec3d go = new Vec3d(look.x, 0, look.z);
@@ -2141,7 +2167,7 @@ public final class Fighting {
     }
 
     /** Push the struck one after the hit-stop: held still through it, then the blow carries them. */
-    private static void afterStop(LivingEntity t, int ticks, Runnable r) {
+    static void afterStop(LivingEntity t, int ticks, Runnable r) {
         var server = t.getServer();
         if (server == null || ticks <= 0) {
             r.run();

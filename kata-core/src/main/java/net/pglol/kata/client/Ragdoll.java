@@ -244,9 +244,12 @@ public final class Ragdoll {
     static double nextTopple = 0.5;
 
     private static final java.util.Map<Integer, Long> SWEPT = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Integer> TAKEN = new java.util.HashMap<>();
 
-    /** Their feet are going out from under them: the fall about to start turns them right over. */
-    static void sweep(int id) {
+    /** Their feet are going out from under them: the fall about to start turns them right over. (How: 0 slipped, 1 a takedown, 2 a heavy one; and for those, above it, which way (degrees, + 180).) */
+    static void sweep(int id, int how) {
+        if (TAKEN.size() > 64) TAKEN.clear();
+        TAKEN.put(id, how);
         if (SWEPT.size() > 64) SWEPT.clear();
         SWEPT.put(id, Clock.now());
     }
@@ -259,6 +262,17 @@ public final class Ragdoll {
         } finally {
             Animator.size = before;
         }
+    }
+
+    /** Once over everything that holds the body together: limbs their length, nothing folded into anything else, joints the right way. */
+    private void joints() {
+        for (int k = 0; k < LINKS.length; k++) keep(LINKS[k][0], LINKS[k][1], rest[k], false);
+        for (int k = 0; k < SPANS.length; k++) keep(SPANS[k][0], SPANS[k][1], span[k], true);
+        for (int a = 0; a < N; a++)
+            for (int b = a + 1; b < N; b++) if (!JOINED[a][b]) keep(a, b, 0.2, true);
+        for (double[] c : CLEAR) keep((int) c[0], (int) c[1], c[2], true);
+        volume();
+        hinges();
     }
 
     private static void begin(LivingEntity p, Pose from, float bodyYaw, Vec3d v) {
@@ -275,6 +289,11 @@ public final class Ragdoll {
             r.y[i] = w.y;
             r.z[i] = w.z;
         }
+        for (int k = 0; k < LINKS.length; k++) r.rest[k] = r.dist(LINKS[k][0], LINKS[k][1]);
+        for (int k = 0; k < SPANS.length; k++) r.span[k] = r.full(SPANS[k]) * 0.62;
+        // Arms folded in a guard are tighter than a limp body's go: eased apart here, before it's given any speed. (Left to the first
+        // step of the fall, that shove alone threw anyone knocked down out of a stance over forwards, whichever way they were hit.)
+        for (int i = 0; i < 12; i++) r.joints();
         // Keep everything just above whatever it's standing on.
         r.settleOut(p.getWorld());
         double h = 1 / 240.0; // one physics step: the body starts exactly as fast as you were falling
@@ -291,8 +310,6 @@ public final class Ragdoll {
             r.py[i] = r.y[i] - v.y * h;
             r.pz[i] = r.z[i] - vz * h;
         }
-        for (int k = 0; k < LINKS.length; k++) r.rest[k] = r.dist(LINKS[k][0], LINKS[k][1]);
-        for (int k = 0; k < SPANS.length; k++) r.span[k] = r.full(SPANS[k]) * 0.62;
         r.combat = nextCombat;
         nextCombat = false;
         r.flung = r.combat && v.length() > 12;
@@ -300,7 +317,17 @@ public final class Ragdoll {
         // watching), it doesn't sail off standing; and the guard it had falls open.
         double go = Math.hypot(v.x, v.z);
         Long sw = SWEPT.remove(p.getId());
-        if (sw != null && Clock.now() - sw < 1_000_000_000L && go > 0.5) {
+        int how = sw == null || Clock.now() - sw >= 1_000_000_000L ? 0 : TAKEN.getOrDefault(p.getId(), 0);
+        if (how > 0) {
+            // Taken down: over backwards, away from whoever did it, whichever way they happened to be stepping.
+            Vec3d d = Vec3d.fromPolar(0, (how >> 2) - 180);
+            r.measure();
+            double w = 9.5 / 240, on = Math.max(1.6, v.dotProduct(d)) / 240;
+            r.solid(d.x * on, r.mvy, d.z * on, d.z * w, 0, -d.x * w, 1);
+            r.takenTo = d;
+            r.stayDown = (how & 3) == 2 ? 0.9f : 0.55f;
+            r.loose = true;
+        } else if (sw != null && Clock.now() - sw < 1_000_000_000L && go > 0.5) {
             // Slipped: the head goes the way the blow went, the feet up the other way, clean over in the air.
             r.measure();
             double w = 9.5 / 240;
@@ -429,6 +456,21 @@ public final class Ragdoll {
         }
     }
 
+    /** Taken down: the way they're going over backwards, till their back's level (or it's been long enough, or something's in the way); null: not. */
+    private Vec3d takenTo;
+
+    /** The turn of a takedown carried through: whatever a foot still on the floor takes out of it is put back, never more than it was given. */
+    private void carryOver() {
+        measure();
+        double ux = x[NECK] - x[PELVIS], uy = y[NECK] - y[PELVIS], uz = z[NECK] - z[PELVIS], ul = Math.sqrt(ux * ux + uy * uy + uz * uz) + 1e-6;
+        if (age > 0.32f || uy / ul < 0.25 && ux * takenTo.x + uz * takenTo.z > 0) {
+            takenTo = null;
+            return;
+        }
+        double spin = (wx * takenTo.z - wz * takenTo.x) * 240, lacks = 8 - spin;
+        if (lacks > 0) solid(mvx, mvy, mvz, wx + takenTo.z * lacks / 240, wy, wz - takenTo.x * lacks / 240, 0.15);
+    }
+
     void step(World w, float dt) {
         age += dt;
         if (frozen) return; // a dead body that's come to rest: it lies exactly as it lies, for good
@@ -480,6 +522,7 @@ public final class Ragdoll {
             // Dead: one body, one weight (until it's lying still, when the parts settle where they lie).
             // Living, there's still some hold in it: it flies as one body, limbs trailing, not each on its own.
             body(still < 0.25f && pinHead == null && pinR == null && trunk == null ? dead ? MathHelper.lerp(slump, 0.12, 0.012) : 0.022 : 0);
+            if (takenTo != null) carryOver();
             touched = 0;
             tx = ty = tz = tnx = tny = tnz = 0;
             for (int i = 0; i < N; i++) {
@@ -499,15 +542,7 @@ public final class Ragdoll {
                 moved += Math.abs(vx) + Math.abs(vy) + Math.abs(vz);
             }
             for (int i = 0; i < N; i++) water(w, i, h);
-            for (int it = 0; it < 4; it++) {
-                for (int k = 0; k < LINKS.length; k++) keep(LINKS[k][0], LINKS[k][1], rest[k], false);
-                for (int k = 0; k < SPANS.length; k++) keep(SPANS[k][0], SPANS[k][1], span[k], true);
-                for (int a = 0; a < N; a++)
-                    for (int b = a + 1; b < N; b++) if (!JOINED[a][b]) keep(a, b, 0.2, true);
-                for (double[] c : CLEAR) keep((int) c[0], (int) c[1], c[2], true);
-                volume();
-                hinges();
-            }
+            for (int it = 0; it < 4; it++) joints();
             for (int i = 0; i < N; i++) collide(w, i);
             if (near != null) for (int i = 0; i < N; i++) meet(i);
             if (trunk != null) for (int k = 0; k < TRUNK.length; k++) hold(TRUNK[k], trunk[k]);

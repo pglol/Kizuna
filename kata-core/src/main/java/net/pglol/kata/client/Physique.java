@@ -121,6 +121,7 @@ public final class Physique {
      * side: +1 if it came in on their right, -1 their left.
      */
     public static void struck(int id, Fighting.Part part, Path path, float side, boolean heavy, float power) {
+        if (Grip.choke(id)) return;
         Body s = of(id);
         float f = force(heavy, power);
         switch (part) {

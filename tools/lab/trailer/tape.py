@@ -69,7 +69,7 @@ class Tape:
 def moves():
     out = []
     for n in json.loads((CORE / 'index.json').read_text(encoding='utf8'))['styles']: out += [(n, m) for m in json.loads((CORE / (n + '.json')).read_text(encoding='utf8'))['moves']]
-    return out
+    return [q for q in out if not q[1].get('late')] + [('run', {'id': 'run_thrust', 'contact': .2}), ('run', {'id': 'run_haymaker', 'contact': .2})] + [q for q in out if q[1].get('late')] # (as they're numbered)
 def light(src, dst, hour):
     """A copy of it at another time of day (0 sunrise, 6000 noon, 12500 sunset, 18000 midnight), held there."""
     out = bytearray()
