@@ -352,6 +352,8 @@ public final class Ragdoll {
     /** Where the trunk is held while it's stuck, and for how long it has been. */
     private Vec3d[] trunk;
     private float stuckFor;
+    /** The way into the wall it's stuck to. */
+    private Vec3d into = Vec3d.ZERO;
 
     /** Stuck as it is, driven a little way into what it hit (push: how far, which way). */
     void stick(float secs, Vec3d push) {
@@ -359,6 +361,7 @@ public final class Ragdoll {
         stuckFor = 0;
         // Flat against it, along the way it went in: whatever's not there yet carries on to it.
         Vec3d n = push.lengthSquared() < 1e-6 ? null : push.normalize();
+        into = n == null ? Vec3d.ZERO : n;
         double deep = -1e9;
         if (n != null) for (int i : TRUNK) deep = Math.max(deep, x[i] * n.x + y[i] * n.y + z[i] * n.z);
         trunk = new Vec3d[TRUNK.length];
@@ -441,10 +444,10 @@ public final class Ragdoll {
             stuckFor += dt;
             double slide = (0.12 + 0.7 * stuckFor * stuckFor) * dt;
             for (int i : TRUNK) {
-                net.minecraft.util.math.BlockPos b = net.minecraft.util.math.BlockPos.ofFloored(x[i], y[i] - slide - RADIUS, z[i]);
+                net.minecraft.util.math.BlockPos b = net.minecraft.util.math.BlockPos.ofFloored(x[i] - into.x * 0.8, y[i] - slide - RADIUS, z[i] - into.z * 0.8); // (the floor in front of the wall: it's a little way into that)
                 if (y[i] < y[PELVIS] + 0.05 && !w.getBlockState(b).getCollisionShape(w, b).isEmpty() && w.getBlockState(b.up()).getCollisionShape(w, b.up()).isEmpty()) slide = 0;
             }
-            if (trunk != null) for (int k = 0; k < TRUNK.length; k++) trunk[k] = trunk[k].add(0, -slide, 0);
+            if (trunk != null) for (int k = 0; k < TRUNK.length; k++) trunk[k] = trunk[k].add(into.multiply(stuck < 0.35f ? -0.7 * dt : 0)).add(0, -slide, 0); // (and it peels off it at the end)
             if (stuck <= 0) {
                 stuck = 0;
                 trunk = null;
@@ -517,6 +520,7 @@ public final class Ragdoll {
             }
         }
         whole();
+        if (trunk == null && pinHead == null && pinHips == null && pinR == null) free(w, dt);
         crash(w);
         flex(dt);
         // (on something that's going, how fast it is over that)
@@ -610,6 +614,24 @@ public final class Ragdoll {
 
     boolean frozen() {
         return frozen;
+    }
+
+    /** Exactly as another of them lies and moves right now (the one who's just died was limp already). */
+    void from(Ragdoll o) {
+        if (o.getUp >= 0) return;
+        for (int i = 0; i < N; i++) {
+            x[i] = o.x[i];
+            y[i] = o.y[i];
+            z[i] = o.z[i];
+            px[i] = o.px[i];
+            py[i] = o.py[i];
+            pz[i] = o.pz[i];
+        }
+        System.arraycopy(o.rest, 0, rest, 0, rest.length);
+        System.arraycopy(o.span, 0, span, 0, span.length);
+        sinceTouch = o.sinceTouch;
+        loose = o.loose;
+        flung = o.flung;
     }
 
     void layOut() {
@@ -911,6 +933,9 @@ public final class Ragdoll {
     private float slump;
     /** How long it's been down on its side (s): held there by what it's lying against, it's let be in the end. */
     private float edge;
+    /** Which way it's going over, and whether that was into a wall (or a kerb, or somebody) and it's going the other. */
+    private double over;
+    private boolean back;
 
     /** Down on its side, slow: nobody lies balanced on a shoulder and a hip. It goes over onto its front or its back, whichever it's nearer. */
     private boolean onEdge(double h) {
@@ -919,14 +944,23 @@ public final class Ragdoll {
         double rx = x[RS] - x[LS] + x[RHIP] - x[LHIP], ry = y[RS] - y[LS] + y[RHIP] - y[LHIP], rz = z[RS] - z[LS] + z[RHIP] - z[LHIP], t = rx * ux + ry * uy + rz * uz;
         rx -= ux * t; ry -= uy * t; rz -= uz * t;
         double rl = Math.sqrt(rx * rx + ry * ry + rz * rz), fy = (uz * rx - ux * rz) / (rl + 1e-6); // (the way the chest looks: how far up)
-        if (Math.abs(uy) > 0.6 || rl < 1e-4 || Math.abs(fy) > 0.88 || edge > 1.6f) {
-            if (Math.abs(fy) > 0.88) edge = 0;
+        if (Math.abs(uy) > 0.6 || rl < 1e-4 || Math.abs(fy) > 0.88 || edge > 3.2f) {
+            if (Math.abs(fy) > 0.88) {
+                edge = 0;
+                back = false;
+            }
             return false;
         }
         edge += h;
         still = 0;
         double spin = wx * ux + wy * uy + wz * uz, way = Math.abs(fy) > 0.12 ? -Math.signum(fy * ry) : spin != 0 ? Math.signum(spin) : 1;
-        double turn = way * Math.min(4.5, 1.5 + edge * 9) * h;
+        if (edge < 0.1f && !back) over = way;
+        else if (!back && edge > 0.7f) { // (no way over there: it slides down off that and goes over on this side of it)
+            back = true;
+            over = -over;
+        }
+        if (back) way = over;
+        double turn = way * Math.min(back ? 6.5 : 4.5, 1.5 + edge * 9) * h;
         // Turned about its own length, its weight left to come down with it, and hardly going anywhere.
         double ox = ux * turn, oy = uy * turn, oz = uz * turn;
         for (int i = 0; i < N; i++) {
@@ -1069,6 +1103,7 @@ public final class Ragdoll {
     /** A new flight: its bounces and its lying there start over. */
     private void fresh() {
         still = lain = edge = 0;
+        back = false;
         bounces = 0;
         sinceTouch = sinceBounce = 9;
         age = Math.min(age, 0.3f);
@@ -1420,6 +1455,54 @@ public final class Ragdoll {
 
     /** Push a point out of any block it's in, the shortest way; it loses most of its speed along that
      *  surface (friction) and all of it into it. */
+    private static boolean in(World w, double px, double py, double pz) {
+        BlockPos p = BlockPos.ofFloored(px, py, pz);
+        BlockState st = w.getBlockState(p);
+        if (st.isAir()) return false;
+        for (Box b : st.getCollisionShape(w, p).getBoundingBoxes()) if (b.offset(p).contains(px, py, pz)) return true;
+        return false;
+    }
+
+    /** Left inside something (it was driven into a wall and has come loose, or died there): out of it the short way, all of it together, then it can fall. */
+    private void free(World w, float dt) {
+        if (!in(w, x[PELVIS], y[PELVIS], z[PELVIS]) && !in(w, x[NECK], y[NECK], z[NECK])) {
+            // (The trunk's out: an arm or a leg still in there is drawn out after it, or it hangs by that.)
+            for (int i = 0; i < N; i++) {
+                if (i == PELVIS || i == NECK || !in(w, x[i], y[i], z[i])) continue;
+                int to = i == RF || i == LF || i == RK || i == LK || i == RHIP || i == LHIP ? PELVIS : NECK;
+                double k = Math.min(1, 4 * dt / Math.max(0.05, dist(i, to)));
+                px[i] = x[i] += (x[to] - x[i]) * k;
+                py[i] = y[i] += (y[to] - y[i]) * k;
+                pz[i] = z[i] += (z[to] - z[i]) * k;
+                still = 0;
+            }
+            return;
+        }
+        double best = 1.6;
+        Vec3d way = null;
+        for (net.minecraft.util.math.Direction d : net.minecraft.util.math.Direction.values()) {
+            if (d == net.minecraft.util.math.Direction.DOWN) continue;
+            for (double s = 0.05; s < best; s += 0.05) {
+                double ox = d.getOffsetX() * s, oy = d.getOffsetY() * s, oz = d.getOffsetZ() * s;
+                if (in(w, x[PELVIS] + ox, y[PELVIS] + oy, z[PELVIS] + oz) || in(w, x[NECK] + ox, y[NECK] + oy, z[NECK] + oz)) continue;
+                best = s;
+                way = new Vec3d(d.getOffsetX(), d.getOffsetY(), d.getOffsetZ());
+                break;
+            }
+        }
+        still = 0;
+        if (way == null) return;
+        Vec3d go = way.multiply(Math.min(best + RADIUS, 4 * dt));
+        for (int i = 0; i < N; i++) {
+            x[i] += go.x;
+            y[i] += go.y;
+            z[i] += go.z;
+            px[i] += go.x;
+            py[i] += go.y;
+            pz[i] += go.z;
+        }
+    }
+
     private void collide(World w, int i) {
         BlockPos.Mutable bp = new BlockPos.Mutable();
         for (int bx = MathHelper.floor(x[i] - RADIUS); bx <= MathHelper.floor(x[i] + RADIUS); bx++) {

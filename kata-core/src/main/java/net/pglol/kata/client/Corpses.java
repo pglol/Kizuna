@@ -226,12 +226,14 @@ public final class Corpses {
         // Limp from the last pose, carried on by the blow (its speed, a little more: a body that dies falls hard).
         Vec3d v = dead.getVelocity();
         Vec3d fling = new Vec3d(v.x, Math.max(v.y, 0) + 0.05, v.z).multiply(20 * 1.15);
+        Ragdoll limp = null;
         Vec3d sent = Finish.fling(dead.getId()); // (finished: the way that blow sends them, whenever the word of it gets here)
         if (sent != null) fling = sent.multiply(20);
         else {
             // Already flying or tumbling when it died: it goes on just as it was going, and the blow on top of that.
             Ragdoll was = Ragdoll.of(dead);
             if (was != null && !was.finished()) {
+                limp = was;
                 Vec3d going = was.speed();
                 if (going.lengthSquared() > fling.lengthSquared()) fling = going;
             }
@@ -240,6 +242,7 @@ public final class Corpses {
         Ragdoll.start(body, last == null ? new Pose() : last, by, fling);
         Ragdoll r = Ragdoll.of(body);
         if (r != null) {
+            if (limp != null) r.from(limp);
             r.followsOwner = true; // never gets up: only its own physics, until it fades
             r.layOut();
         }
@@ -249,7 +252,7 @@ public final class Corpses {
     // ---- the one who died, looking on
 
     private static Vec3d eye;
-    private static float round, drift;
+    private static float round, drift, tilt;
     private static double lens;
     private static long watched;
 
@@ -277,15 +280,22 @@ public final class Corpses {
             lens = Math.max(1.2, Math.min(4, from.length()));
             watched = Clock.now();
             drift = 0;
+            tilt = 12;
         }
         eye = eye.lerp(at, 1 - Math.exp(-dt * 5));
+        if (eye.squaredDistanceTo(at) > 1.44) eye = at.add(eye.subtract(at).normalize().multiply(1.2)); // (falling fast, it's still kept up with)
         float t = MathHelper.clamp((Clock.now() - watched) / 2.2e9f, 0, 1), k = t * t * (3 - 2 * t);
-        Vec3d out = Vec3d.fromPolar(-MathHelper.lerp(k, 12, 27), round);
+        // No room behind it (a corner, an alley): up over it instead, as far as it takes.
+        float low = MathHelper.lerp(k, 12, 27), to = low;
+        while (to < 78 && open(mc, Vec3d.fromPolar(-to, round), 3) < 2.4) to += 12;
+        if (to >= 78 && open(mc, Vec3d.fromPolar(-78, round), 3) < open(mc, Vec3d.fromPolar(-low, round), 3)) to = low;
+        tilt += (Math.min(78, to) - tilt) * (1 - (float) Math.exp(-dt * 4));
+        Vec3d out = Vec3d.fromPolar(-tilt, round);
         double want = MathHelper.lerp(k, 3.2, 4.6);
         double ok = open(mc, out, want);
         // Something in the way: round to whichever side there's room on. Otherwise a slow drift, on the way it was going.
         if (ok < want - 0.4) {
-            float pitch = -MathHelper.lerp(k, 12, 27);
+            float pitch = -tilt;
             double left = 0, right = 0;
             for (int a = 25; a <= 100; a += 25) {
                 left += open(mc, Vec3d.fromPolar(pitch, round - a), want);
@@ -296,7 +306,7 @@ public final class Corpses {
         round += dt * drift;
         lens = ok < lens ? ok : lens + (ok - lens) * (1 - Math.exp(-dt * 2.5));
         Vec3d p = eye.add(out.multiply(lens));
-        return new KataCam.Cam(p.x, p.y, p.z, MathHelper.wrapDegrees(round + 180), MathHelper.lerp(k, 12, 27));
+        return new KataCam.Cam(p.x, p.y, p.z, MathHelper.wrapDegrees(round + 180), tilt);
     }
 
     /** The body's pose this frame: its ragdoll, stepped, sinking into the ground at the end. */
