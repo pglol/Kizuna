@@ -52,7 +52,7 @@ class Tape:
         """Whoever went by that name then."""
         best = None
         for e, ds in s.told.items():
-            if s.track[e] and s.track[e][0][0] - 500 <= t <= s.track[e][-1][0] + 9000 and any(name.encode() in d for d in ds): best = e
+            if s.track[e] and s.track[e][0][0] - 500 <= t <= s.track[e][-1][0] + 9000 and any(struct.pack('>H', len(name)) + name.encode() in d for d in ds): best = e
         if best is None: raise SystemExit(f'nobody called {name} at {t / 1000:.2f}')
         return best
     def at(s, e, t):

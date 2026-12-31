@@ -4,6 +4,12 @@ actor Kai 0 0 0 hoodie cream spiky black
 actor Goro 1.15 -5 0 tracksuit green shaved
 actor Shin 6.5 10.6 90 open_gakuran blue undercut brown
 actor Daku 1.1 24 180 bomber red swept brown
+actor Aya -1.3 -7 0 sailor blue bob black
+actor Ken -0.2 -12 0 gakuran short brown
+0 empty
+0 do Ken phone
+0 go Aya -1.3 20 .1
+0 go Ken -0.2 14 .1
 0 do Kai pockets
 0 go Kai 0 24 .1
 2.4 fling Goro 0 .85 .36
@@ -18,7 +24,7 @@ actor Shin 1.8 4.6 200 open_gakuran blue undercut brown
 actor Daku -1.2 6 160 bomber red swept brown
 actor Ryu 0.4 9 180 suit slate long grey
 0 do Kai pockets
-0 say execute at LabA as @e[type=kata_core:dummy,tag=!staged,distance=..34] run kata act @s gone
+0 empty
 1.2 hit Goro straight Kai
 1.05 dodge Kai Goro 2
 1.6 hit Kai lead_hook Goro
@@ -37,7 +43,7 @@ actor Ryu 0.4 9 180 suit slate long grey
 5.0 dodge Kai Daku 3
 5.6 hit Kai back_kick Daku
 6.0 hit Kai straight Daku
-6.4 hit Kai side_kick Daku 1
+6.6 hit Kai side_kick Daku 1
 6.4 go Ryu 0 1.8 .24
 7.2 guard Kai Ryu 1.0 1
 7.6 hit Ryu jab Kai
