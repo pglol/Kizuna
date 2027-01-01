@@ -198,6 +198,8 @@ public final class Dream {
         /** Clean hits of the player's on each of them; the friends are out and those left feel it; the last one's run at them; caught at it. */
         final Map<Dummy, Integer> hits = new HashMap<>();
         boolean alone, caught;
+        /** How far into the fight they were on their own against the last one (-1 not yet). */
+        int lastAt = -1;
         Dummy rush;
         int rushAt;
 
@@ -1011,7 +1013,7 @@ public final class Dream {
     private static final int ENOUGH = 4, ENOUGH_BIG = 5;
     private static final float LEAST = 0.25f;
     /** Ticks into the fight: the friends are hurried out of it; whoever's hit next is the last; whoever's nearest comes running, and is caught. */
-    private static final int HURRY = 560, READY_BY = 700, RUSHES = 880;
+    private static final int HURRY = 560, READY_BY = 700, RUSHES = 880, LINGERS = 200;
     /** The player can be beaten in it. (Off: it's their first. On, it ends out of their own eyes instead.) */
     private static final boolean CAN_LOSE = false;
 
@@ -1091,7 +1093,8 @@ public final class Dream {
             else down(r, p, d, p);
             break;
         }
-        if (t < RUSHES) return false;
+        if (last && r.lastAt < 0) r.lastAt = t;
+        if (t < RUSHES && (r.lastAt < 0 || t < r.lastAt + LINGERS)) return false; // (the last one doesn't hang about)
         if (r.rush == null || r.rush.out()) {
             if (r.blow != null) over(r, now, p);
             r.rush = nearest(r, p);

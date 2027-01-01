@@ -648,12 +648,15 @@ abstract class CharacterUi extends Screen {
         var all = MinecraftClient.getInstance().getEntityRenderDispatcher();
         all.setRenderShadows(false);
         net.pglol.kata.api.client.KataClientApi.mirror = true;
+        boolean hidden = p.isInvisible();
+        p.setInvisible(false);
         try {
             float td = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true);
             all.render(p, 0, 0, 0, 0, td, ms, c.getVertexConsumers(), 0xF000F0);
             c.draw();
         } finally {
             net.pglol.kata.api.client.KataClientApi.mirror = false;
+            p.setInvisible(hidden);
             all.setRenderShadows(true);
             ms.pop();
             DiffuseLighting.enableGuiDepthLighting();

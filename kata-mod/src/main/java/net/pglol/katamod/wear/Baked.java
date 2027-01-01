@@ -63,9 +63,10 @@ public final class Baked {
         return sy + h <= TALLEST;
     }
 
+    /** Straight out of the box (its corners go round as they're seen from outside, with y down). */
     private static float[] normal(float[][] q) {
         float ax = q[2][0] - q[0][0], ay = q[2][1] - q[0][1], az = q[2][2] - q[0][2], bx = q[3][0] - q[1][0], by = q[3][1] - q[1][1], bz = q[3][2] - q[1][2];
-        float x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = (float) Math.sqrt(x * x + y * y + z * z);
+        float x = az * by - ay * bz, y = ax * bz - az * bx, z = ay * bx - ax * by, l = (float) Math.sqrt(x * x + y * y + z * z);
         return l < 1e-6 ? new float[] {0, -1, 0} : new float[] {x / l, y / l, z / l};
     }
 }

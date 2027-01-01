@@ -38,9 +38,9 @@ final class PummelForm {
         RUNS.put("collar", new FinishForm.At[] {
             at(0, "pKneel"), at(.18, "pHoldUp", "a-52,8,8,84 c24,0,0"), at(.41, "pHoldUp"), at(.50, "pHoldR"), at(.58, "pHoldR"), at(.81, "pHoldUp"), at(.90, "pHoldR"), at(.99, "pHoldR"),
             at(1.30, "pHoldFar"), at(1.50, "pHoldFar", "c-4,64,6"), at(1.60, "pDownR", "c60,-40,-4"), at(1.80, "pDownR", "c58,-38,-4"), at(1.98, "pStand"), at(2.15, "pStand")});
-        // (Both hands up over the head, and down, and the same again with more in it. A dream's: seen from under it.)
+        // (Both hands up over the head, and down, and the same again with more in it. A dream's: seen from under it, so the fists stay over the head and never go out of sight behind it.)
         RUNS.put("slams", new FinishForm.At[] {
-            at(0, "pKneel"), at(.14, "pKneel"), at(.56, "pUpB"), at(.72, "pUpB", "c-31,0,0"), at(.85, "pDownB"), at(1.0, "pDownB"), at(1.48, "pUpB", "c-29,0,0"), at(1.72, "pUpB", "c-36,0,0"), at(1.85, "pDownB"), at(2.1, "pDownB"), at(2.4, "pStand"), at(2.6, "pStand")});
+            at(0, "pKneel"), at(.14, "pKneel"), at(.56, "pUpB", "c-10,0,0 a-156,14,0,18 l-156,-14,0,18"), at(.72, "pUpB", "c-15,0,0 a-156,14,0,18 l-156,-14,0,18"), at(.85, "pDownB"), at(1.0, "pDownB"), at(1.48, "pUpB", "c-13,0,0 a-156,14,0,18 l-156,-14,0,18"), at(1.72, "pUpB", "c-20,0,0 a-156,14,0,18 l-156,-14,0,18"), at(1.85, "pDownB"), at(2.1, "pDownB"), at(2.4, "pStand"), at(2.6, "pStand")});
         RUNS.put("one_two", new FinishForm.At[] {
             at(0, "pKneel"), at(.09, "pKneel"), at(.30, "pUpR"), at(.37, "pUpR", "c-14,42,4"), at(.45, "pDownR"), at(.54, "pDownR"), at(.82, "pUpB"), at(.95, "pUpB", "c-32,0,0"), at(1.05, "pDownB"), at(1.22, "pDownB"), at(1.42, "pStand"), at(1.6, "pStand")});
     }

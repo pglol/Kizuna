@@ -18,4 +18,10 @@ public abstract class SkinMixin {
         SkinTextures s = cir.getReturnValue();
         cir.setReturnValue(new SkinTextures(d.skin(), null, s.capeTexture(), s.elytraTexture(), SkinTextures.Model.SLIM, s.secure()));
     }
+
+    /** In a mirror even a spectator's all there. */
+    @Inject(method = "isSpectator", at = @At("HEAD"), cancellable = true)
+    private void kata$mirrored(CallbackInfoReturnable<Boolean> cir) {
+        if (net.pglol.kata.api.client.KataClientApi.mirror) cir.setReturnValue(false);
+    }
 }
