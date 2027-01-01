@@ -42,10 +42,12 @@ final class Wardrobe {
         IN.put(p.getUuid(), new Visit(what, p.getWorld().getRegistryKey(), p.getPos()));
     }
 
-    /** Whether that screen is what they have open, where they opened it. */
+    /** Whether that screen is what they have open; and clothes only where they opened it. */
     static boolean in(ServerPlayerEntity p, String what) {
         Visit v = IN.get(p.getUuid());
-        return v != null && v.what.equals(what) && p.isAlive() && v.world == p.getWorld().getRegistryKey() && p.getPos().squaredDistanceTo(v.at) < NEAR * NEAR;
+        if (v == null || !v.what.equals(what)) return false;
+        if (what.equals("creator") || what.equals("edit")) return true; // (wherever they've been carried to since: it's a while's work)
+        return p.isAlive() && v.world == p.getWorld().getRegistryKey() && p.getPos().squaredDistanceTo(v.at) < NEAR * NEAR;
     }
 
     static void left(ServerPlayerEntity p) {

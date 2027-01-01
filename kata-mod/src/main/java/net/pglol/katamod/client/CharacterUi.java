@@ -615,7 +615,8 @@ abstract class CharacterUi extends Screen {
         float want = aimY * (aimY > 1.3f ? size : 1), up = MathHelper.clamp((near - 1) / 1.4f, 0, 1);
         if (aimZoom < 0.5f) want += (1.35f * size - want) * up;
         focusY = to(focusY, want, 6);
-        zoom = zoom == 0 ? aimZoom : to(zoom, aimZoom, 6);
+        float room = Math.min(aimZoom, panelX * 1.05f / H); // (a narrow window: no closer than they'll fit)
+        zoom = zoom == 0 ? room : to(zoom, room, 6);
         float block = zoom * near * H * grown, cx = panelX / 2f + 6, cy = H * 0.5f, feet = cy + focusY * block;
         MatrixStack ms = c.getMatrices();
         ms.push();
