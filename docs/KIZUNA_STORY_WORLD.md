@@ -38,6 +38,16 @@ Each part gives you a goal and leaves the way to you:
 
 All three end in the same place, so nobody misses the story by the way they took. What changes is who respects you and what gets said afterwards.
 
+## How it opens (built)
+
+**The dream.** The first thing a new character knows is a fight: a school yard, sound coming back, two friends either side of them and three across from them. The smallest of the three, **Nishi Yuto**, started it. He was in the group the player used to be in, and looked up to them; the player decided they'd do better without that lot, and left. He thinks that's lame, and it broke the picture he had of them. He's talked two upperclassmen into it, and they're looking forward to it: one cracks his knuckles, the other stretches, and then they come. The fight is where the moves are taught, in slow motion, one at a time. The two friends may put somebody down, and then they're beaten, and sit it out holding their heads. The last one standing is taken down and hit until it all goes black.
+
+**Yuto is the one who's against the player all through the story.** Hurt first and nasty second: he starts things, lets bigger ones finish them, and beaten he's angry, never frightened. He's always the same boy to look at (`story/Rival`).
+
+**Waking up.** In the drive of the new house, on their feet by the van. Mum calls them by their name, the dog runs out and round them, everyone goes in, and there's one box left to carry to the living room. What comes next is still to be decided.
+
+In the code: `Story` and `Quest` (what there is to do, big and small, kept with each character), `Dream`, `Waking`, and their views in `client/story`. To try them: `/kata story dream`, `waking`, `stop`, `reset`.
+
 ## The first chapter
 
 | | What happens | Where | Is it there yet? |

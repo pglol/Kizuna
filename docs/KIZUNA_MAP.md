@@ -132,6 +132,17 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
 - Runners (`Walks.on`) keep going past where the world stands still round the players: they carry a small chunk ticket with them.
 - **Money** (`Money`): yen, 1,000 to start with, `/cash`. Whoever's beaten drops what they had; walk over it.
 
+## Characters, hair and clothes
+
+A player can have up to four characters, each with its own look, clothes and story (`Characters`; saved with the world in `kata_characters/`). Until the opening's agreed on, only commands open them: `/kata character new`, `edit`, `wardrobe`, `shop`, `play n`, `remove n`, and `clear` to go back to your own skin.
+
+- **Bodies**: four builds, all a little slimmer than Minecraft's slim one, and a height from a little under a player's own to the tallest of the townspeople.
+- **How it's made** (`katamod/wear`, no Minecraft in it): hair and clothes are solid boxes over a skin of twice the usual detail, baked to one small texture each. Square and stepped, never smooth. `tools/wear/BRIEF.md` is how to make more; `tools/wear/look.sh` draws any outfit without starting the game.
+- **What there is**: `Hairs` and `Coils` (a hundred cuts, with two-tone dyes in `Dye`), `School`, `Street`, `Town` (work clothes), `Extras` (shoes, bags, hats, glasses). Every main kind comes in more than one cut. Bags sit low or to the side, clear of a weapon on the back.
+- **Eyes** are all in the same place and of one size, so a blink or anything drawn over them fits everybody.
+- **Where**: new clothes are bought at the racks or the till of Sora Threads in the mall, and changed at any wardrobe.
+- **The townspeople** wear the same clothes (`Folk`): for the work they're at, for the evening at home, for the stalls, for the rain. Far off, the small pieces aren't drawn.
+
 ## Homes
 - A home has a front door that's walked through standing (nothing stepped up on in front of it, two clear blocks over it), the best bed in a room of its own with a door, the other beds in another, and the fridge against a wall in the kitchen, out of the way.
 - **One home, one family**, by name, on the plate by the door. `tools/city/people.py` has the families (FAMILIES) and writes `city/homes.txt`; `/kata home` lists them, `/kata home hayashi` says who lives there and where the door is. In code: `Residents.family(name)`.
