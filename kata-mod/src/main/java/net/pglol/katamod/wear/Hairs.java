@@ -297,16 +297,6 @@ final class Hairs {
         p.strands(p.box(Limb.HEAD, x - r * 0.8, y - r * 0.1, z - r * 0.8, r * 1.6, r * 0.5, r * 1.6), t, y - r, y + r * 0.6, 6);
     }
 
-    /** A plait: two rows of blocks, each turned in over the one before, from the first point to the second. links: how many, w: how wide. */
-    private static void plait(Paint p, Tone t, double hang, double x0, double y0, double z0, double x1, double y1, double z1, int links, double w) {
-        for (int i = 0; i < links * 2; i++) {
-            double k = i / (links * 2.0), s = i % 2 == 0 ? -1 : 1, g = w * (1 - 0.3 * k), h = (y1 - y0) / links * 0.95, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, z = z0 + (z1 - z0) * k;
-            Box b = p.box(Limb.HEAD, x + s * g * 0.27 - g * 0.3, y, z - g * 0.45, g * 0.6, h, g * 0.9);
-            p.strands(b, t, y - 0.6, y + h + 1.5, i);
-            b.turn(0, 0, (float) (s * 24)).hang((float) hang);
-        }
-    }
-
     /** One column that bends from side to side on its way down, block by block: a wave, or a ringlet if it's narrow. */
     private static void ripple(Paint p, Tone t, int face, double out, double u, double w, double step, double amp, double hang, double top, double end) {
         int n = (int) Math.max(2, Math.round((end - top) / step)), at = (int) Math.round(u * 2);
@@ -443,24 +433,6 @@ final class Hairs {
         p.top(t, 0.6, row(0.6, 0.9, 1, 0.6), row(1.4, 1.5, 1.4, 0.9), row(1.9, 2, 1.8, 1.1), row(2, 2.2, 1.9, 1.1), row(1.3, 1.9, 1.7, 1), row(0.5, 0.8, 0.9, 0.5));
     }
 
-    /** Curls piled all over and tumbling onto the brow. */
-    private static void curlyMop(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 9, 13, 5);
-        for (int r = 0; r < 4; r++) for (int i = 0; i < 5; i++) {
-            double u = -4.05 + i * 1.9 + (r % 2) * 0.5, y = -7.6 + r * 1.75, o = 4.9 + (r == 1 ? 0.6 : r == 2 ? 0.4 : 0) + ((i * 7 + r * 3) % 3) * 0.3, w = 2.1 + ((i + r) % 3) * 0.3;
-            if (r < 3 || i % 2 == 0) curl(p, t, u, y + (i % 2) * 0.5, o, w, 0, 0, 1);
-            if (r == 3 && u < 1.5 || r == 2 && u < -2.5) continue;
-            for (int s = -1; s <= 1; s += 2) curl(p, t, s * o, y + ((i + (s > 0 ? 1 : 0)) % 2) * 0.5, u, w, s, 0, 0);
-        }
-        for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) {
-            double x = -3.9 + i * 1.95, z = -4 + j * 2, far = Math.max(Math.abs(x), Math.abs(z));
-            curl(p, t, x + (j % 2) * 0.4 - 0.2, -8.7 - (far < 1 ? 1.5 : far < 3 ? 1.1 : 0.1) - ((i * 5 + j * 3) % 3) * 0.3, z, 2.3, far < 3 ? 0 : Math.abs(x) > 3 ? Math.signum(x) : 0, far < 3 ? -1 : -0.5, far < 3 || Math.abs(x) > 3 ? 0 : Math.signum(z));
-        }
-        double[][] brow = {{-4.3, -5.6, 2.2}, {-2.6, -6.3, 2.2}, {-0.9, -5.9, 2}, {0.9, -6.5, 2.2}, {2.6, -6, 2.1}, {4.3, -5.3, 2.2}, {-3.4, -7.9, 2.4}, {-1.2, -8, 2.4}, {1.2, -8.1, 2.4}, {3.5, -7.8, 2.4}, {-4.7, -3.7, 1.5}, {4.7, -3.3, 1.5}};
-        for (double[] q : brow) curl(p, t, q[0], q[1], -4.9, q[2], 0, 0, -1);
-    }
-
     /** Clipped sides; the top long, pushed up off the brow and back. */
     private static void undercut(Paint p, int root, int tip) {
         Tone t = Tone.of(root, tip);
@@ -534,27 +506,6 @@ final class Hairs {
         for (int i = 0; i < 7; i++) spikes(p, t, new double[] {-3.3 + (i % 4) * 2.1 + (i > 3 ? 1 : 0), -8.9, i > 3 ? 0.4 : -2.4, 1.5, 1.7, 48, (i % 3 - 1) * 14}); // (tipped forward)
     }
 
-    /** A neat low parting, the long side combed over in a smooth step. */
-    private static void sidePart(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 7, 12, 2);
-        bare(p);
-        blunt(p, t, BACK, 0.5, -7.5, 0, 1, 0, -2.5, -2, -2, -1.5, -1.5, -2, -2, -2.5);
-        blunt(p, t, BACK, 0.9, -8, 0, 2, 0, -5, -4, -4, -5);
-        pair(p, t, 0.5, -7.5, 0.2, 1.5, 1, 0, 0, -3, -4.5, -4.5, -3, -2.5);
-        // the long side: bars laid across from the parting, over the edge and down
-        for (int j = 0; j < 6; j++) {
-            double z = -5 + j * 1.6, k = j < 2 ? 0.5 : j < 4 ? 0.2 : -0.3, o = (j % 2) * 0.2;
-            double[][] q = {{0.9, -9.7 - k * 0.6, 1.9, 1.9}, {-1.6, -10.5 - k - o, 2.7, 2.7}, {-3.9, -10 - k - o, 2.5, 2.3}, {-5.1, -9 - k * 0.5, 1.6, 2.9}, {-5.3, -6.9, 1.3, 1.4 - j * 0.1}};
-            for (double[] b : q) p.strands(p.box(Limb.HEAD, b[0], b[1], z, b[2], b[3], 1.65), t, -10.4, -5, j * 3 + (int) (b[0] + 6));
-        }
-        for (int j = 0; j < 5; j++) { // the short side
-            p.strands(p.box(Limb.HEAD, 3.1, -8.8 + (j % 2) * 0.15, -4.4 + j * 1.8, 1.5, 1.4, 1.8), t, -8.8, -5, j);
-            p.strands(p.box(Limb.HEAD, 4, -8.2, -4.2 + j * 1.75, 0.95, 2.6 - (j % 2) * 0.4, 1.75), t, -8.4, -4, j + 3);
-        }
-        comb(p, t, FRONT, 0.9, -8.8, -0.7, 1.2, -1, 2, 0, -5.8, -6.8, -7);
-    }
-
     /** Short and spiky on top, close at the sides, long and flicked out behind. */
     private static void mullet(Paint p, int root, int tip) {
         Tone t = Tone.of(root, tip);
@@ -623,65 +574,6 @@ final class Hairs {
         }
     }
 
-    /** Long and dead straight: a fringe cut level, locks cut level at the jaw, the rest level at the small of the back. */
-    private static void hime(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 12, 16, 4);
-        blunt(p, t, BACK, 0.4, -5, -0.5, 1, 0.25, 9, 9, 9, 9, 9, 9, 9, 9, 9);
-        blunt(p, t, BACK, 0.9, -8, 0, 1.333, 0.15, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5);
-        for (int s = 0; s < 2; s++) {
-            int f = s == 0 ? LEFT : RIGHT;
-            blunt(p, t, f, 0.5, -8, 0, 1, 0, -1, -1, -1, -1, -1, -1, -1, -1);
-            blunt(p, t, f, 1, -8, s == 0 ? -0.6 : 5.6, 1, 0, 0, 0, 0);
-            blunt(p, t, f, 0.9, -8, s == 0 ? 2.5 : 0, 1.1, 0, -2.5, -2.5, -2.5, -2.5, -2.5);
-            blunt(p, t, FRONT, 0.8, -8, s == 0 ? 7.4 : -0.4, 1, 0, 0);
-        }
-        blunt(p, t, FRONT, 0.6, -8, 0.5, 1, 0, -4.9, -4.9, -4.9, -4.9, -4.9, -4.9, -4.9);
-        blunt(p, t, FRONT, 1, -8.3, 0.2, 1.52, 0, -6.1, -6.1, -6.1, -6.1, -6.1);
-        p.top(t, 0.5, row(0.6, 0.7, 0.7, 0.6), row(0.9, 1.1, 1.1, 0.9), row(0.9, 1.3, 1.3, 1), row(0.9, 1.3, 1.3, 1), row(0.9, 1.1, 1.1, 0.9), row(0.6, 0.7, 0.7, 0.6));
-    }
-
-    /** Parted to one side and falling in big loose waves, before the shoulders and down the back. */
-    private static void longWaves(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 12, 16, 2);
-        double[] a = {6, 7.5, 7, 8.5, 7, 6.5}, b = {2.5, 4.5, 3.5, 4.5, 2.5};
-        for (int i = 0; i < 6; i++) ripple(p, t, BACK, 0.5, -0.9 + i * 1.6, 1.75, 2, 0.4, 0.25, -5, a[i]);
-        for (int i = 0; i < 5; i++) ripple(p, t, BACK, 1.1, -0.5 + i * 1.8, 2, 2, 0.45, 0.15, -7.9, b[i]);
-        for (int s = 0; s < 2; s++) {
-            int f = s == 0 ? LEFT : RIGHT;
-            for (int i = 0; i < 4; i++) ripple(p, t, f, 0.9, s == 0 ? -0.4 + i * 2.1 : 6.3 - i * 2.1, 2.2, 2, 0.35, 0, -8, i == 0 ? -0.5 : -0.9);
-            for (int i = 0; i < 3; i++) ripple(p, t, f, 1.5, s == 0 ? 0.4 + i * 2.3 : 5.3 - i * 2.3, 2.3, 2, 0.35, 0, -7.6, -3 + (i % 2) * 0.8);
-            ripple(p, t, FRONT, 0.8, s == 0 ? 7.2 : -1.2, 2, 2, 0.4, 0.2, -8, s == 0 ? 6 : 5.2);
-            ripple(p, t, FRONT, 1.2, s == 0 ? 7.2 : -0.9, 1.7, 2, 0.4, 0.15, -8.2, s == 0 ? 2.8 : 3.6);
-        }
-        comb(p, t, FRONT, 0.9, -8.4, 0, 1.5, -1, 2, 0, -3.5, -5, -6.5);
-        comb(p, t, FRONT, 0.9, -8.4, 5, 1.2, 1, 2, 0, -6.5, -5);
-        p.top(t, 0.8, row(0.6, 0.9, 1, 0.6), row(1.5, 1.7, 1.6, 1.1), row(2, 2.2, 2, 1.3), row(1.8, 2, 2, 1.3), row(0.5, 0.8, 1.9, 1.3), row(1.5, 1.7, 1.6, 1.1), row(0.6, 0.9, 1, 0.6));
-    }
-
-    /** A great soft cloud of ringlets down to the shoulder blades. */
-    private static void longCurls(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 12, 16, 4);
-        double[] a = {3.5, 5, 4.2, 5.6, 4.6, 5.2, 3.6}, b = {1, 2.4, 1.4, 2.8, 1.6, 1};
-        for (int i = 0; i < 7; i++) ripple(p, t, BACK, 0.7, -1.2 + i * 1.5, 1.3, 1.2, 0.3, 0.2, -5, a[i]);
-        for (int i = 0; i < 6; i++) ripple(p, t, BACK, 1.6, -0.9 + i * 1.65, 1.4, 1.2, 0.3, 0.1, -7.2, b[i]);
-        for (int s = 0; s < 2; s++) {
-            int f = s == 0 ? LEFT : RIGHT;
-            for (int i = 0; i < 5; i++) ripple(p, t, f, 1.2 + (i % 2) * 0.5, s == 0 ? -0.6 + i * 1.8 : 7.2 - i * 1.8, 1.4, 1.2, 0.3, 0, -7.6, -0.4 - (i % 2) * 0.9);
-            for (int i = 0; i < 3; i++) ripple(p, t, f, 2.2, s == 0 ? 0.6 + i * 2.2 : 6 - i * 2.2, 1.5, 1.2, 0.3, 0, -6.6, -1.6 - (i % 2));
-            ripple(p, t, FRONT, 0.9, s == 0 ? 7.4 : -0.8, 1.4, 1.2, 0.3, 0.2, -7.4, 3.2);
-            ripple(p, t, FRONT, 1.5, s == 0 ? 8.4 : -1.8, 1.4, 1.2, 0.3, 0.1, -7, 1.4);
-        }
-        for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) {
-            double x = -4 + i * 2, z = -3.6 + j * 2.5, far = Math.max(Math.abs(x), Math.abs(z) - 0.6);
-            curl(p, t, x + (j % 2) * 0.5 - 0.25, -8 - (far < 1 ? 1.9 : far < 2.9 ? 1.3 : 0) - ((i * 5 + j * 3) % 3) * 0.3, z * 1.05, 2.4 + (i + j) % 2 * 0.2, far < 2.9 ? 0 : Math.abs(x) > 3 ? Math.signum(x) : 0, far < 2.9 ? -1 : -0.4, far < 2.9 || Math.abs(x) > 3 ? 0 : Math.signum(z));
-        }
-        double[][] brow = {{-3.6, -6.4}, {-1.9, -7}, {0, -6.6}, {1.9, -7}, {3.6, -6.3}};
-        for (double[] q : brow) curl(p, t, q[0], q[1], -4.8, 2, 0, 0, -1);
-    }
-
     /** Swept up smooth and tied high, a long full tail; a light fringe and a strand each side. */
     private static void ponytail(Paint p, int root, int tip) {
         Tone t = Tone.of(root, tip);
@@ -734,24 +626,6 @@ final class Hairs {
         comb(p, t, FRONT, 0.7, -8, 7.6, 1, 0, 0, 0.1, 0.5);
         comb(p, t, FRONT, 0.6, -8, 0.5, 1, 0, 0, 0, -4, -4.5, -5, -4, -5, -4.5, -4);
         comb(p, t, FRONT, 1, -8.3, 0.2, 1.5, 0, 1, 0, -6, -5.6, -6.2, -5.6, -6);
-    }
-
-    /** Rounded and full, to the jaw, its edge level and turned in; a soft full fringe. */
-    private static void bob(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 12, 15, 4);
-        for (int f : new int[] {BACK, LEFT, RIGHT}) {
-            blunt(p, t, f, 0.6, -6, -0.3, 1.08, 0, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2);
-            blunt(p, t, f, 1.2, -7.8, -0.6, 1.53, 0, -0.9, -0.6, -0.9, -0.6, -0.9, -0.6);
-            blunt(p, t, f, 1.7, -7.2, 0, 1.6, 0, -2, -1.6, -2, -1.6, -2);
-        }
-        for (int s = 0; s < 2; s++) {
-            blunt(p, t, FRONT, 0.9, -8, s == 0 ? 7.2 : -1, 1.8, 0, -0.4);
-            blunt(p, t, FRONT, 1.3, -7.8, s == 0 ? 7.8 : -1.2, 1.4, 0, -1.8);
-        }
-        comb(p, t, FRONT, 0.6, -8, 0.5, 1, 0, 0, 0, -4.5, -5, -4.5, -5, -4.5, -5, -4.5);
-        blunt(p, t, FRONT, 1.1, -8.3, 0.4, 1.44, 0, -5.8, -6, -5.8, -6, -5.8);
-        p.top(t, 0.9, row(0.5, 0.7, 0.7, 0.5), row(1.1, 1.4, 1.4, 1), row(1.4, 1.9, 1.8, 1.2), row(1.4, 1.9, 1.8, 1.2), row(1.1, 1.4, 1.4, 1), row(0.5, 0.7, 0.7, 0.5));
     }
 
     /** Off the brow under a band, full over the crown, and flicked up all round at the neck. */
@@ -827,49 +701,6 @@ final class Hairs {
         comb(p, t, FRONT, 0.6, -8, 1.4, 1, -1, 0, 0, -4.5, -5.5, -6.3);
         comb(p, t, FRONT, 0.6, -8, 3.7, 1, 1, 0, 0, -6.3, -5.5, -4.5);
         comb(p, t, BACK, 0.45, -2, 1, 1, 0, 2, 0.1, 1, 99, 0.5, 99, 99, 1);
-    }
-
-    /** Swept across from a side parting into one thick plait over the shoulder. */
-    private static void sideBraid(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 11, 15, 2);
-        blunt(p, t, BACK, 0.6, -7.8, -0.3, 1.08, 0, 0.6, 0.4, 0.1, -0.2, -0.5, -0.8, -1.1, -1.5);
-        for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) // swept round behind, stepping down towards the plait
-            p.strands(p.on(BACK, 6.3 - j * 2.3, -7.2 + i * 1.3 + (j - 3) * 0.5 + 0.6, 2.4, 1.3, 0.4, 1.1 + (i + j) % 2 * 0.25), t, -7.6, 0, i * 2 + j);
-        pair(p, t, 0.6, -8, 0, 1, 1, 0, 0, -2, -3, -3.5, -3, -2, -1.5, -1, -1);
-        pair(p, t, 1.1, -8, -0.3, 1.5, 1, 1, 0, -4, -4.5, -4, -3.5, -3, -3);
-        p.strands(p.box(Limb.HEAD, 3.6, -3, -1.5, 2.3, 2.6, 4), t, -4, 0, 3);
-        p.strands(p.box(Limb.HEAD, 3.8, -1.9, -4, 2.2, 2.2, 3), t, -4, 1, 5);
-        int since = p.boxes.size();
-        plait(p, t, 0.3, 4.6, -0.6, -4.5, 3.9, 8.2, -4.7, 7, 2.8);
-        tie(p, 3.9, 8.9, -4.6, 1.6, 0.9, 1.6, 0xC4A468);
-        double[][] ends = {{3.2, 1.6}, {3.9, 2.3}, {4.1, 1.2}};
-        for (int i = 0; i < 3; i++) p.strands(p.box(Limb.HEAD, ends[i][0], 9.2, -5.2 + i % 2 * 0.5, 0.8, ends[i][1], 1), t, 7, 12, i);
-        for (Box b : p.boxes.subList(since, p.boxes.size())) b.hang(0); // (it lies on the shoulder)
-        comb(p, t, FRONT, 0.6, -8, 2.5, 1, 1, 0, 0, -6.5, -5.5, -5, -4, -3, -1.5);
-        comb(p, t, FRONT, 1.1, -8.4, 2.5, 1.5, 1, 2, 0, -6.5, -5.5, -5, -3.5);
-        comb(p, t, FRONT, 0.7, -8, -0.6, 1, -1, 0, 0.1, 0.5, -4, -6);
-        p.top(t, 0.6, row(0.6, 0.8, 0.9, 0.6), row(1, 1.3, 1.3, 1), row(0.4, 0.6, 1.5, 1.1), row(1.8, 2, 1.8, 1.2), row(1.6, 1.9, 1.7, 1.1), row(0.8, 1, 1, 0.6));
-    }
-
-    /** A thick plait laid round the head like a crown, wisps at the temples and nape. */
-    private static void crownBraid(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 8, 14, 2);
-        bare(p);
-        slick(p, t, 0.2, -0.9);
-        p.top(t, 0.1, row(0.7, 1, 1, 0.7), row(1.2, 1.8, 1.8, 1.2), row(1, 1.4, 2, 1.4), row(1.2, 1.8, 1.8, 1.2), row(0.7, 1, 1, 0.7));
-        for (int side = 0; side < 4; side++) for (int k = 0; k < 2; k++) for (int i = 0; i < 5; i++) { // two rows of it, in and out by turns
-            double u = -4.9 + i * 1.96 + k * 0.5, out = (i + k) % 2 == 0 ? 1.3 : 0.85, y = -8.3 + k * 1.05 + (i + k) % 2 * 0.25;
-            Box b = p.strands(p.on(side == 0 ? FRONT : side == 1 ? LEFT : side == 2 ? BACK : RIGHT, u + 4, y, 1.7, 1.3, 0, out + side * 0.02), t, -12, 0, i);
-            int c = mix(t.root(), (i + k) % 2 == 0 ? t.sheen() : t.deep(), 0.3f);
-            for (int f = 0; f < 6; f++) b.rect(f, 0, 0, b.across(f) - 1, b.down(f) - 1, f == BOTTOM ? t.deep() : f == TOP ? mix(c, t.sheen(), 0.15f) : c);
-        }
-        comb(p, t, FRONT, 0.5, -6.8, -0.5, 1, -1, 0, 0.1, 0.5);
-        comb(p, t, FRONT, 0.5, -6.8, 7.5, 1, 1, 0, 0.1, 0);
-        comb(p, t, FRONT, 0.4, -7, 1, 1, -1, 0, 0, -4.5);
-        comb(p, t, FRONT, 0.4, -7, 6, 1, 1, 0, 0, -5);
-        comb(p, t, BACK, 0.45, -2, 1.5, 1, 0, 2, 0.1, 1.2, 99, 99, 0.6, 1.4);
     }
 
     /** Long and loose, the top half drawn back and tied with a broad ribbon. */
@@ -1041,26 +872,6 @@ final class Hairs {
         for (int i = 0; i < 4; i++) spikes(p, t, new double[] {-2.7 + i * 1.8, -8.3, -2, 2, 2.9, 10, (i - 1.5) * 9, -20, 0});
     }
 
-    /** Spikes that lie back and fall, one over another, down past the neck. */
-    private static void longSpikes(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 11, 16, 4);
-        comb(p, t, BACK, 0.5, -6, 0, 1, 0, 0, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0);
-        mound(p, t, 1.3);
-        int since = p.boxes.size();
-        for (int i = 0; i < 4; i++) spikes(p, t, new double[] {-3.3 + i * 2.2, -1.4, 4, 2.5, 7.6 - Math.abs(i - 1.5) * 0.9 + (i % 2), -160, (i - 1.5) * -5, -16, 0});
-        for (int i = 0; i < 3; i++) spikes(p, t, new double[] {-2.8 + i * 2.8, -4.2, 4.6, 3, 6, -148, (i - 1) * -9, -24, 0});
-        for (Box b : p.boxes.subList(since, p.boxes.size())) b.hang(0);
-        for (int i = 0; i < 3; i++) spikes(p, t, new double[] {-3 + i * 3, -7.4, 4, 3, 5, -128, (i - 1) * -14, -14, 0});
-        pair(p, t, 0.6, -8, 0, 1, 1, 0, 0, -2, -3, -4, -3.5, -2.5, -1.5, -1, 0);
-        for (int s = -1; s <= 1; s += 2) spikes(p, t, new double[] {s * 4.3, -7.4, -2, 2.5, 4.6, -24, s * 142, 0, 14 * s}, new double[] {s * 4.4, -7, 0.8, 3, 5.4, -36, s * 140, 0, 14 * s}, new double[] {s * 4, -6, 3.2, 3, 6, -44, s * 146, 0, 14 * s},
-            new double[] {s * 4.3, -5, -3.4, 2, 5, 6, s * 168, 0, 0}, new double[] {s * 3, -8.8, 1, 2.5, 3.6, -44, s * 62, 0, 16 * s});
-        spikes(p, t, new double[] {0, -9.2, 1.6, 3, 4, -62, 0, -20, 0}, new double[] {0.8, -9.3, -1, 2.5, 2.8, -28, 24, -20, 0}, new double[] {-1.4, -9.2, -0.6, 2.5, 2.8, -28, -24, -20, 0});
-        comb(p, t, FRONT, 0.6, -8, 0, 1, -1, 0, 0, -2, -3.5, -4.5, -5.5);
-        comb(p, t, FRONT, 0.6, -8, 4, 1, 1, 0, 0, -6, -4.5, -3.5, -2);
-        comb(p, t, FRONT, 1.1, -8.3, 0.5, 1.5, 0, 3, 0, -5, -6, -6.5, -6, -5);
-    }
-
     /** One tall row of spikes from the brow to the nape, the sides clipped to nothing much. */
     private static void mohawk(Paint p, int root, int tip) {
         Tone t = Tone.of(root, tip);
@@ -1098,40 +909,6 @@ final class Hairs {
         comb(p, t, FRONT, 1.2, -8.3, 0.3, 1.5, 0, 4, 0, -5.5, -6.5, -5.5, -6.5, -5.5);
     }
 
-    /** Tied high each side, and every tail a burst of spikes. */
-    private static void spikyTails(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 9, 14, 4);
-        bare(p);
-        parted(p, t, 1.5);
-        slick(p, t, 0.4, -1);
-        for (int s = -1; s <= 1; s += 2) {
-            p.strands(p.box(Limb.HEAD, s < 0 ? -5.4 : 3.4, -8.8, 0.2, 2, 2.8, 2.8), t, -9.4, -5, 2);
-            tie(p, s * 5.7, -7.4, 1.6, 1, 2.6, 2.6, 0x2F7377);
-            spikes(p, t, new double[] {s * 6, -7.9, 1.6, 2.5, 4.4, -4, s * 42, 0, 20 * s}, new double[] {s * 6, -7.4, 1.6, 2.5, 5, 0, s * 82, 0, 16 * s}, new double[] {s * 6, -7, 1.6, 2.5, 4.4, 0, s * 108, 0, 14 * s},
-                new double[] {s * 6, -7.2, 0.9, 2, 3.8, 42, s * 84, 0, 20 * s}, new double[] {s * 6, -7.2, 2.3, 2, 3.8, -46, s * 84, 0, 20 * s}, new double[] {s * 6, -6.8, 1.6, 2, 3.4, -14, s * 128, 0, 10 * s});
-        }
-        comb(p, t, FRONT, 0.7, -8, -0.6, 1, -1, 0, 0.1, 0);
-        comb(p, t, FRONT, 0.7, -8, 7.6, 1, 1, 0, 0.1, 0);
-        comb(p, t, FRONT, 0.6, -8, 0.5, 1, 0, 0, 0, -3.5, -5, -4.5, -6, -4.5, -5, -3.5);
-        comb(p, t, FRONT, 1.1, -8.3, 0.3, 1.5, 0, 4, 0, -5.5, -6.5, -5.5, -6.5, -5.5);
-    }
-
-    /** Swept up from the sides and behind to one leaning peak, like a flame. */
-    private static void flame(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 7, 12, 2);
-        slick(p, t, 0.6, -2);
-        mound(p, t, 1.8);
-        spikes(p, t, new double[] {0, -9, 0, 4.5, 7.6, -4, -6, -16, 34}, new double[] {-1.8, -9, -1.6, 3.5, 5.6, 6, -12, -10, 34}, new double[] {1.9, -9, -1.4, 3.5, 5.8, 6, 12, -10, -18}, new double[] {0.2, -9, 2.4, 3.5, 5.8, -22, 2, 14, 24});
-        for (int s = -1; s <= 1; s += 2) spikes(p, t, new double[] {s * 4, -6.6, -2.4, 2.5, 4.6, 4, s * 40, 0, -36 * s}, new double[] {s * 4.2, -5.4, 0.4, 2.5, 5, -4, s * 42, 0, -38 * s}, new double[] {s * 3.8, -6, 3.2, 2.5, 5, -24, s * 32, 20, -30 * s});
-        for (int i = 0; i < 3; i++) spikes(p, t, new double[] {-2.4 + i * 2.4, -5.6 - (i % 2), 4.2, 2.5, 4.8, -40, (i - 1) * 8, 36, 0});
-        for (int i = 0; i < 4; i++) spikes(p, t, new double[] {-2.9 + i * 1.95, -7.8, -4, 2, 3.4 + (i % 2) * 0.9, 22, (i - 1.5) * 8, -30, 10});
-        comb(p, t, FRONT, 0.8, -8, 1.5, 1, -1, 1, 0, -5);
-        comb(p, t, FRONT, 0.6, -7.6, -0.5, 1, 0, 0, 0, -3.5);
-        comb(p, t, FRONT, 0.6, -7.6, 7.5, 1, 0, 0, 0, -3.5);
-    }
-
     // ---- the same ideas another way ----
 
     /** The two-block grown out: the curtains down to the cheekbones, tucked back over the clipped sides. */
@@ -1162,20 +939,6 @@ final class Hairs {
         p.top(t, 0.6, row(1, 1.2, 1.1, 0.8), row(1.9, 2, 1.7, 1.2), row(2.4, 2.5, 2.1, 1.4), row(2.1, 2.4, 2, 1.3), row(1.2, 1.7, 1.5, 1), row(0.5, 0.7, 0.7, 0.5));
     }
 
-    /** Combed straight back and flat, longer at the nape. */
-    private static void slickBack(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 8, 14, 2);
-        bare(p);
-        slick(p, t, -0.25, 0.4);
-        for (int i = 0; i < 7; i++) for (int j = 0; j < 4; j++) {
-            double x = -4.64 + i * 1.326, side = Math.abs(i - 3) == 3 ? 0.5 : 0, h = new double[] {1.1, 1.5, 1.4, 1}[j] - side + (i + j) % 2 * 0.2;
-            p.strands(p.box(Limb.HEAD, x, -8 - h, -4.75 + j * 2.36, 1.326, h + 0.5, 2.4), t, -10.4, -5, i);
-        }
-        blunt(p, t, BACK, 1, -8.2, 0.4, 1.2, 0, -2, -1.5, -1, -1, -1.5, -2);
-        for (int i = 0; i < 4; i++) p.strands(p.on(BACK, 1 + i * 1.5, -0.8 + (i % 2) * 0.4, 1.4, 1.6, 0.2, 1.5), t, -1.6, 2, i); // (it turns up at the nape)
-    }
-
     /** Close sides, the front brushed up and a little over, lower and looser than a pompadour. */
     private static void quiff(Paint p, int root, int tip) {
         Tone t = Tone.of(root, tip);
@@ -1197,19 +960,6 @@ final class Hairs {
         for (double[] q : dome) clip(p, p.box(Limb.HEAD, q[0], q[1], q[2], q[3], q[4], q[5]));
     }
 
-    /** Clipped sides under a heap of curls that comes forward over the brow. */
-    private static void curlyFade(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        clipped(p, -7.2);
-        scalpTop(p, t);
-        for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) {
-            double x = -3.7 + i * 1.85, z = -4.2 + j * 1.95, far = Math.max(Math.abs(x), Math.abs(z));
-            curl(p, t, x + (j % 2) * 0.4 - 0.2, -8.3 - (far < 1 ? 1.5 : far < 3 ? 1.1 : 0.1) - (i * 5 + j * 3) % 3 * 0.35, z, 2.3, far < 3 ? 0 : Math.abs(x) > 3 ? Math.signum(x) : 0, far < 3 ? -1 : -0.5, far < 3 || Math.abs(x) > 3 ? 0 : Math.signum(z));
-        }
-        double[][] brow = {{-3.4, -6.9, 2}, {-1.6, -6.3, 2.1}, {0.3, -6.9, 2}, {2.1, -6.4, 2}, {3.7, -7, 1.9}};
-        for (double[] q : brow) curl(p, t, q[0], q[1], -4.8, q[2], 0, 0, -1);
-    }
-
     /** Rough layers on top and a stub of a tail at the nape. */
     private static void wolfTailShort(Paint p, int root, int tip) {
         Tone t = Tone.of(root, tip);
@@ -1226,43 +976,6 @@ final class Hairs {
         comb(p, t, FRONT, 1.2, -8.2, 0, 1.5, 1, 2, 0, -6.5, -6, -5.5, -5, -4);
         p.top(t, 0.6, row(0.5, 0.9, 1, 0.6), row(1.1, 1.7, 1.5, 1), row(1.3, 2, 1.8, 1.2), row(1.3, 2, 1.8, 1.2), row(1.1, 1.6, 1.5, 1), row(0.5, 0.9, 0.9, 0.5));
         spikes(p, t, new double[] {0.8, -8.8, 2, 2.5, 3.4, -56, 14});
-    }
-
-    /** Parted in the middle and straight all the way down, before the shoulders and behind; the brow bare. */
-    private static void longStraight(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 12, 16, 2);
-        blunt(p, t, BACK, 0.4, -5, -0.5, 1, 0.25, 9, 10, 10, 10.5, 10.5, 10.5, 10, 10, 9);
-        blunt(p, t, BACK, 0.9, -8, -0.2, 1.4, 0.15, 7, 8, 8.5, 8.5, 8, 7);
-        for (int s = 0; s < 2; s++) {
-            int f = s == 0 ? LEFT : RIGHT;
-            blunt(p, t, f, 0.6, -8, -0.2, 1.05, 0, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5);
-            blunt(p, t, f, 1, -8, s == 0 ? 0.2 : 3.3, 1.5, 0, -2, -2.5, -2);
-            blunt(p, t, FRONT, 0.8, -8, s == 0 ? 6.9 : -0.9, 1, 0.2, s == 0 ? new double[] {6, 7} : new double[] {7, 6});
-            blunt(p, t, FRONT, 1.2, -8.2, s == 0 ? 7 : -0.6, 1.6, 0.1, 3.5);
-            comb(p, t, FRONT, 0.6, -8, s == 0 ? 4 : 1, 1, s == 0 ? 1 : -1, 0, 0, s == 0 ? new double[] {-6.5, -5.5, -4} : new double[] {-4, -5.5, -6.5});
-            comb(p, t, FRONT, 1.1, -8.2, s == 0 ? 4.4 : 0.6, 1.5, s == 0 ? 1 : -1, 0, 0, s == 0 ? new double[] {-6.5, -5} : new double[] {-5, -6.5});
-        }
-        parted(p, t, 1.6);
-    }
-
-    /** The hime cut cropped level at the collar. */
-    private static void himeShort(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 12, 16, 4);
-        blunt(p, t, BACK, 0.5, -7, -0.5, 1, 0.05, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5);
-        blunt(p, t, BACK, 1, -8, 0, 1.333, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
-        for (int s = 0; s < 2; s++) {
-            int f = s == 0 ? LEFT : RIGHT;
-            blunt(p, t, f, 0.5, -8, 0, 1, 0, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5);
-            blunt(p, t, f, 1.1, -8, s == 0 ? -0.8 : 5.6, 1.06, 0, -2, -2, -2);
-            blunt(p, t, f, 0.9, -8, s == 0 ? 2.5 : 0, 1.1, 0, -4, -4, -4, -4, -4);
-            blunt(p, t, FRONT, 0.9, -8, s == 0 ? 7.3 : -0.9, 1.6, 0, -2);
-        }
-        blunt(p, t, FRONT, 0.6, -8, 0.5, 1, 0, -4.9, -4.9, -4.9, -4.9, -4.9, -4.9, -4.9);
-        blunt(p, t, FRONT, 1, -8.3, 0.2, 1.52, 0, -6.1, -6.1, -6.1, -6.1, -6.1);
-        p.top(t, 0.6, row(0.6, 0.7, 0.7, 0.6), row(1, 1.2, 1.2, 1), row(1, 1.5, 1.5, 1.1), row(1, 1.5, 1.5, 1.1), row(1, 1.2, 1.2, 1), row(0.6, 0.7, 0.7, 0.6));
-        slide(p, 5.3, -6.9, -2.6, 0xD8D2C4); // (a slide over the ear)
     }
 
     /** A hair slide on the left side: two bars. Not hair. */
@@ -1287,26 +1000,6 @@ final class Hairs {
         parted(p, t, 1.8);
     }
 
-    /** Swept up tight and tied high, the tail one long plait down the back. */
-    private static void braidedTail(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 8, 14, 2);
-        bare(p);
-        slick(p, t, 0.6, -0.9);
-        p.top(t, 0.35, row(0.5, 0.7, 0.9, 1, 0.9), row(0.8, 1, 1.3, 1.6, 1.6), row(0.9, 1.2, 1.6, 2, 2), row(0.8, 1, 1.3, 1.6, 1.6), row(0.5, 0.7, 0.9, 1, 0.9));
-        p.strands(p.box(Limb.HEAD, -1.5, -10.3, 3.6, 3, 2.6, 2), t, -11, -7, 1);
-        tie(p, 0, -9.3, 5.7, 3.3, 2.9, 1, 0xC4A468);
-        p.strands(p.box(Limb.HEAD, -1.4, -10.4, 6, 2.8, 2.8, 1.8), t, -11, -6, 2);
-        int since = p.boxes.size();
-        plait(p, t, 0, 0, -8.4, 6.5, 0, 9.4, 5, 10, 3.2);
-        tie(p, 0, 9.9, 5, 1.9, 0.9, 1.9, 0xC4A468);
-        p.strands(p.box(Limb.HEAD, -0.8, 10.2, 4.3, 0.9, 1.6, 1.3), t, 9, 13, 1);
-        p.strands(p.box(Limb.HEAD, 0, 10.2, 4.4, 0.8, 2.3, 1.2), t, 9, 13, 2);
-        for (Box b : p.boxes.subList(since, p.boxes.size())) b.hang(0);
-        comb(p, t, FRONT, 0.6, -7.8, -0.6, 1, -1, 0, 0.1, 0);
-        comb(p, t, FRONT, 0.6, -7.8, 7.6, 1, 1, 0, 0.1, 0);
-    }
-
     /** Two short bunches behind the ears that flick out, a full fringe. */
     private static void shortTwins(Paint p, int root, int tip) {
         Tone t = Tone.of(root, tip);
@@ -1324,49 +1017,6 @@ final class Hairs {
         comb(p, t, FRONT, 1, -8.3, 0.2, 1.5, 0, 1, 0, -6, -5.6, -6.2, -5.6, -6);
     }
 
-    /** Parted behind, two plaits brought forward over the shoulders. */
-    private static void twinBraids(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 11, 14, 2);
-        parted(p, t, 1.4);
-        blunt(p, t, BACK, 0.5, -7.9, 0, 1, 0, -1.5, -1, -0.8, -2.2, -2.2, -0.8, -1, -1.5);
-        pair(p, t, 0.6, -8, 0, 1, 1, 0, 0, -2.5, -2.5, -3, -2, -2, -1.5, -1.5, -1.5);
-        for (int s = -1; s <= 1; s += 2) {
-            p.strands(p.box(Limb.HEAD, s < 0 ? -6 : 3.8, -3.2, -1.6, 2.2, 2.6, 3.6), t, -4, 0, 3);
-            p.strands(p.box(Limb.HEAD, s < 0 ? -5.9 : 3.7, -2.2, -4.4, 2.2, 2.2, 3), t, -4, 1, 5);
-            int since = p.boxes.size();
-            plait(p, t, 0, s * 4.8, -0.8, -4.5, s * 4.3, 7, -4.7, 6, 2.5);
-            tie(p, s * 4.3, 7.6, -4.6, 1.6, 0.9, 1.6, 0x8C3B3B);
-            p.strands(p.box(Limb.HEAD, s * 4.3 - 0.7, 7.9, -5.2, 0.8, 1.5, 1.1), t, 7, 10, 1);
-            p.strands(p.box(Limb.HEAD, s * 4.3, 7.9, -5.1, 0.7, 2.1, 1), t, 7, 10, 2);
-            for (Box b : p.boxes.subList(since, p.boxes.size())) b.hang(0);
-        }
-        for (int s = 0; s < 2; s++) comb(p, t, FRONT, 0.6, -8, s == 0 ? 4 : 0, 1, s == 0 ? 1 : -1, 0, 0, s == 0 ? new double[] {-7, -6, -5, -3.5} : new double[] {-3.5, -5, -6, -7});
-    }
-
-    /** A sleek bob off a centre parting, no fringe, its edge level with the jaw and a little longer in front. */
-    private static void partedBob(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 12, 14, 2);
-        blunt(p, t, BACK, 0.6, -7.8, -0.3, 1.08, 0, -1.5, -1.5, -1.5, -1.5, -1.5, -1.5, -1.5, -1.5);
-        blunt(p, t, BACK, 1.1, -8, 0, 1.6, 0, -3, -2.6, -2.6, -2.6, -3);
-        for (int s = 0; s < 2; s++) {
-            double[] in = {0.6, 0.3, 0, -0.3, -0.6, -0.9, -1.2, -1.5}, o = {-0.8, -1.2, -1.6, -2, -2.4};
-            if (s == 1) for (double[] q : new double[][] {in, o}) for (int i = 0; i < q.length / 2; i++) {
-                double v = q[i];
-                q[i] = q[q.length - 1 - i];
-                q[q.length - 1 - i] = v;
-            }
-            blunt(p, t, s == 0 ? LEFT : RIGHT, 0.6, -7.8, -0.1, 1.02, 0, in);
-            blunt(p, t, s == 0 ? LEFT : RIGHT, 1.1, -8, 0, 1.6, 0, o);
-            blunt(p, t, FRONT, 0.8, -8, s == 0 ? 6.9 : -0.9, 1, 0, s == 0 ? new double[] {0.6, 1} : new double[] {1, 0.6});
-            blunt(p, t, FRONT, 1.2, -8.1, s == 0 ? 7.2 : -1, 1.8, 0, -0.6);
-            blunt(p, t, FRONT, 0.6, -8, s == 0 ? 4 : 1, 1, 0, s == 0 ? new double[] {-7, -6, -4.5} : new double[] {-4.5, -6, -7});
-            blunt(p, t, FRONT, 1, -8.2, s == 0 ? 4.3 : 0.9, 1.4, 0, s == 0 ? new double[] {-7, -5.5} : new double[] {-5.5, -7});
-        }
-        parted(p, t, 1.5);
-    }
-
     /** Long and loose, the top of it wound into a small bun on the crown. */
     private static void halfUpBun(Paint p, int root, int tip) {
         Tone t = Tone.of(root, tip);
@@ -1382,33 +1032,6 @@ final class Hairs {
             comb(p, t, FRONT, 0.8, -8, s == 0 ? 7 : -1, 1, s == 0 ? 1 : -1, 0, 0.15, s == 0 ? new double[] {0, 3} : new double[] {3, 0});
             comb(p, t, FRONT, 0.6, -8, s == 0 ? 4.5 : 0.5, 1, s == 0 ? 1 : -1, 0, 0, s == 0 ? new double[] {-6, -5, -3.5} : new double[] {-3.5, -5, -6});
         }
-    }
-
-    /** Ringlets to the jaw, parted to one side. */
-    private static void curlyBob(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        cap(p, t, 12, 15, 4);
-        for (int f : new int[] {BACK, LEFT, RIGHT}) {
-            for (int i = 0; i < 6; i++) ripple(p, t, f, 0.9 + (i % 2) * 0.4, -0.9 + i * 1.65, 1.5, 1.3, 0.3, 0, -7.6, -0.2 + (i % 2) * 0.7);
-            for (int i = 0; i < 4; i++) ripple(p, t, f, 2, -0.3 + i * 2.2, 1.6, 1.3, 0.3, 0, -6.6, -1.4 - (i % 2) * 0.7);
-        }
-        for (int s = 0; s < 2; s++) ripple(p, t, FRONT, 1, s == 0 ? 7.5 : -1, 1.5, 1.3, 0.25, 0, -7.6, 0);
-        for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) {
-            double x = -4 + i * 2, z = -3.6 + j * 2.5, far = Math.max(Math.abs(x), Math.abs(z) - 0.6);
-            curl(p, t, x + (j % 2) * 0.5 - 0.25, -8 - (far < 1 ? 1.6 : far < 2.9 ? 1.1 : 0) - (i * 5 + j * 3) % 3 * 0.3, z * 1.05, 2.4 + (i + j) % 2 * 0.2, far < 2.9 ? 0 : Math.abs(x) > 3 ? Math.signum(x) : 0, far < 2.9 ? -1 : -0.4, far < 2.9 || Math.abs(x) > 3 ? 0 : Math.signum(z));
-        }
-        double[][] brow = {{-3.9, -5.2, 2}, {-2.3, -6, 2.1}, {-0.6, -6.6, 2}, {3.3, -6.4, 2}};
-        for (double[] q : brow) curl(p, t, q[0], q[1], -4.8, q[2], 0, 0, -1);
-    }
-
-    /** The star of big spikes, and a mane of them down the back as well. */
-    private static void wildLong(Paint p, int root, int tip) {
-        Tone t = Tone.of(root, tip);
-        wild(p, root, tip);
-        for (int i = 0; i < 3; i++) spikes(p, t, new double[] {-2.8 + i * 2.8, -1.4, 4, 3, 8 + (i % 2) * 1.5, -162, (i - 1) * -7, -14, 0});
-        for (int i = 0; i < 2; i++) spikes(p, t, new double[] {-1.6 + i * 3.2, -3, 4.6, 3, 6.4, -150, (i * 2 - 1) * -5, -24, 0});
-        comb(p, t, FRONT, 0.8, -8, -1, 1, 0, 1, 0.1, 2, -1);
-        comb(p, t, FRONT, 0.8, -8, 7, 1, 0, 1, 0.1, -1, 2);
     }
 
     /** A low mohawk anyone could wear to school: short sides, the middle brushed up in a ridge. */
@@ -1434,5 +1057,430 @@ final class Hairs {
         p.top(t, 0.2, row(0.6, 0.7, 0.7, 0.6), row(0.9, 1, 1, 0.9), row(0.9, 1, 1, 0.9), row(0.6, 0.7, 0.7, 0.6));
         for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) spikes(p, t, new double[] {-3.3 + i * 2.2, -8.7, -3.3 + j * 2.2, 2, 2, 20 - j * 13, -12 + i * 8});
         for (int i = 0; i < 4; i++) spikes(p, t, new double[] {-3 + i * 2, -7.9, -4, 2, 2.3, 58, (i - 1.5) * 8, -36, 0});
+    }
+
+    // ---- close and sleek ----
+
+    /** Hair that falls close: square columns hardly off the head, no two beside each other at the same depth, each cut to its own length (99: a gap). */
+    private static void fall(Paint p, Tone t, int face, double out, double top, double u, double w, double hang, double... ends) {
+        double[] deep = {0, 0.2, 0.08, 0.26, 0.04, 0.16};
+        out += 0.04 + face * 0.01;
+        double end = clear(u + w * ends.length);
+        u = clear(u);
+        w = (end - u) / ends.length;
+        for (int i = 0; i < ends.length; i++) if (ends[i] < 90) {
+            double o = out + deep[i % 6];
+            if (Math.abs(o - 0.5) < 0.03) o = 0.54; // (not level with the layer off the head: they'd flicker)
+            p.strands(p.on(face, u + i * w, top, w, ends[i] - top, 0, o), t, top, Math.max(ends[i], top + 3), i * 3 + face * 11)
+                .about(face == RIGHT ? -3.5f : face == LEFT ? 3.5f : 0, (float) top, face == FRONT ? -3.5f : face == BACK ? 3.5f : 0).hang((float) hang);
+        }
+    }
+
+    /** The same down both sides of the head, its ends from the face back. */
+    private static void falls(Paint p, Tone t, double out, double top, double u, double w, double... ends) {
+        double[] other = new double[ends.length];
+        for (int i = 0; i < ends.length; i++) other[i] = ends[ends.length - 1 - i];
+        fall(p, t, LEFT, out, top, u, w, 0, ends);
+        fall(p, t, RIGHT, out, top, 8 - u - w * ends.length, w, 0, other);
+    }
+
+    /** A low crown that follows the head, parted in the middle (side 0) or over the left eye (1). */
+    private static void lowCrown(Paint p, Tone t, int side) {
+        double[] edge = {0.45, 0.6, 0.55, 0.45}, in = {0.65, 0.85, 0.8, 0.6}, top = {0.8, 1, 0.95, 0.7}, gap = {0.22, 0.22, 0.25, 0.6};
+        if (side == 0) p.top(t, 0.28, edge, in, top, gap, top, in, edge);
+        else p.top(t, 0.28, edge, in, top, top, in, gap, edge);
+    }
+
+    /** A braid, no thicker than a finger or two: a thin core, and links that step to one side and the other in two close tones, narrower towards the end. */
+    private static void braid(Paint p, Tone t, double x0, double y0, double z0, double x1, double y1, double z1, double w) {
+        int n = (int) Math.round((y1 - y0) / 0.95);
+        double h = (y1 - y0) / n;
+        for (int i = 0; i < n; i++) {
+            double k = (i + 0.5) / n, g = w * (1 - 0.35 * k), s = i % 2 == 0 ? -1 : 1, x = x0 + (x1 - x0) * k, y = y0 + i * h, z = z0 + (z1 - z0) * k;
+            Box a = p.box(Limb.HEAD, x - g / 2, y, z - g * 0.36, g, h, g * 0.72), b = p.box(Limb.HEAD, x + s * g * 0.17 - g * 0.36, y - 0.15, z - g / 2, g * 0.72, h - 0.1, g);
+            link(a, mix(t.root(), t.deep(), 0.3f), t);
+            link(b, mix(t.root(), i % 2 == 0 ? t.sheen() : t.deep(), 0.12f), t);
+        }
+    }
+
+    private static void link(Box b, int rgb, Tone t) {
+        for (int f = 0; f < 6; f++) b.rect(f, 0, 0, b.across(f) - 1, b.down(f) - 1, f == BOTTOM ? mix(rgb, t.deep(), 0.5f) : rgb);
+        b.hair = true;
+    }
+
+    /** What's left below the tie at the end of a braid. */
+    private static void brush(Paint p, Tone t, double x, double y, double z) {
+        p.strands(p.box(Limb.HEAD, x - 0.45, y, z - 0.4, 0.5, 1.3, 0.8), t, y - 2, y + 2, 1);
+        p.strands(p.box(Limb.HEAD, x, y, z - 0.35, 0.5, 1.8, 0.7), t, y - 2, y + 2, 2);
+    }
+
+    /** Small curls over one side of the head (or its top: u across, y from front to back): little blocks of uneven size, some standing further out than others. */
+    private static void curls(Paint p, Tone t, int face, double out, double u0, double u1, double y0, double y1) {
+        int rows = (int) Math.round((y1 - y0) / 1.25), cols = (int) Math.round((u1 - u0) / 1.25);
+        for (int j = 0; j < rows; j++) for (int i = 0; i < cols; i++) {
+            int h = ((i + 3) * 0x45D9F3B ^ (j + 5) * 0x119DE1F3 ^ (face + 2) * 0x2F1B3D57) >>> 7;
+            double w = 1.25 + (h & 3) * 0.13, u = u0 + i * (u1 - u0) / cols + (j % 2) * 0.35 + (h >> 2 & 1) * 0.2 - w * 0.1, y = y0 + (j + 0.5 * (i % 2)) * (y1 - y0) / rows + (h >> 3 & 1) * 0.2;
+            double o = out + (h >> 4 & 3) * 0.27 + (i * 5 + j * 3) % 16 * 0.013;
+            if (face != TOP && Math.abs(o - 0.5) < 0.03) o = 0.54;
+            if (face != TOP && j == rows - 1 && (h >> 6 & 1) == 0) continue; // (the hem goes in and out)
+            Box b;
+            if (face == TOP) {
+                double far = Math.max(Math.abs(u + w / 2), Math.abs(y + w / 2));
+                o -= far > 3.6 ? 0.7 : far > 2.4 ? 0.2 : 0;
+                b = p.box(Limb.HEAD, u, -8 - o, y, w, o + 0.2, w);
+            } else b = p.on(face, u, y, w, w + 0.1, 0, o);
+            float lit = (h >> 10 & 3) * 0.1f;
+            for (int f = 0; f < 6; f++) for (int r = 0; r < b.down(f); r++) for (int c = 0; c < b.across(f); c++)
+                b.px(f, c, r, f == BOTTOM ? mix(t.root(), t.deep(), 0.5f) : r < 2 || f == TOP ? mix(t.root(), t.sheen(), 0.04f + lit) : mix(t.root(), t.deep(), 0.34f - lit));
+            b.hair = true;
+        }
+    }
+
+    /** One ringlet: small blocks stepping from side to side on the way down, thin at the end. */
+    private static void ringlet(Paint p, Tone t, int face, double out, double u, double top, double end, double hang) {
+        int n = (int) Math.round((end - top) / 1.05);
+        for (int i = 0; i < n; i++) {
+            double way = i % 2 == 0 ? 0.18 : -0.18, w = i == n - 1 ? 0.8 : 1.15;
+            Box b = p.on(face, u - w / 2 + way, top + i * (end - top) / n, w, (end - top) / n + 0.05, Math.max(-0.2, out - 0.9), out + (i % 2) * 0.22);
+            link(b, mix(t.root(), i % 2 == 0 ? t.deep() : t.sheen(), 0.16f), t);
+            b.about(0, (float) top, face == BACK ? 3.5f : face == FRONT ? -3.5f : 0).hang((float) hang);
+        }
+    }
+
+    /** Spikes as the others, but each nearly one tone from its root to its point: big clean wedges. */
+    private static void wedges(Paint p, Tone t, double[]... all) {
+        for (int i = 0; i < all.length; i++) {
+            int c = mix(t.root(), i % 2 == 0 ? t.sheen() : t.deep(), 0.12f); // (so that two side by side are told apart)
+            spikes(p, new Tone(c, mix(c, t.tip(), 0.5f), mix(c, t.sheen(), 0.3f), mix(c, t.deep(), 0.6f)), all[i]);
+        }
+    }
+
+    /** Long and dead straight, close to the head: a fringe cut level, a lock cut at the jaw each side, the rest down to the small of the back. */
+    private static void hime(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 12, 16, 3);
+        fall(p, t, BACK, 0.35, -7.9, -0.5, 1, 0.2, 7.5, 8.5, 9, 8.5, 9, 9, 8.5, 9, 7.5);
+        fall(p, t, BACK, 0.62, -7.6, 1.2, 1, 0.2, 4, 99, 6, 99, 99, 5);
+        falls(p, t, 0.38, -7.9, 0, 1, 0, 0, -0.5, 99, -1.2, -0.8, -1.2, -0.8);
+        for (int s = 0; s < 2; s++) fall(p, t, FRONT, 0.45, -7.9, s == 0 ? 7.5 : -0.5, 1, 0, 0);
+        fall(p, t, FRONT, 0.32, -7.9, 0.5, 1, 0, -5, -4.9, -5, -5.4, -5, -4.9, -5);
+        lowCrown(p, t, 0);
+    }
+
+    /** The hime cut cropped at the collar. */
+    private static void himeShort(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 12, 16, 3);
+        fall(p, t, BACK, 0.35, -7.9, -0.5, 1, 0.05, 1, 1.5, 1.2, 1.5, 1.5, 1.2, 1.5, 1.5, 1);
+        fall(p, t, BACK, 0.62, -7.6, 1.5, 1, 0, -1, 99, 99, -0.5);
+        falls(p, t, 0.38, -7.9, 0, 1, -1.6, -1.8, 99, 0, -0.3, 0, 0.3, 0.3);
+        for (int s = 0; s < 2; s++) fall(p, t, FRONT, 0.45, -7.9, s == 0 ? 7.5 : -0.5, 1, 0, -1.6);
+        fall(p, t, FRONT, 0.32, -7.9, 0.5, 1, 0, -4.9, -5, -4.9, -5, -5.4, -5, -4.9);
+        lowCrown(p, t, 1);
+        slide(p, 4.6, -6.9, -2.6, 0xD8D2C4); // (over the ear)
+    }
+
+    /** To the jaw, close, the hem stepped and a little fuller than the rest; a light fringe swept from a side parting. */
+    private static void bob(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 12, 15, 3);
+        fall(p, t, BACK, 0.38, -7.9, -0.5, 1, 0, -0.6, -0.2, -0.4, 0, -0.3, -0.1, -0.4, 0, -0.6);
+        fall(p, t, BACK, 0.64, -7.4, 0.6, 1, 0, -1.6, 99, -1, 99, 99, -1.4);
+        falls(p, t, 0.38, -7.9, 0, 1, 0.3, 0, 0.2, -0.3, 0, -0.4, -0.2, -0.5);
+        falls(p, t, 0.64, -7.4, 1.4, 1, -1, 99, 99, -1.6);
+        for (int s = 0; s < 2; s++) fall(p, t, FRONT, 0.45, -7.9, s == 0 ? 7.4 : -0.5, 1.1, 0, s == 0 ? 0.3 : 0);
+        fall(p, t, FRONT, 0.35, -7.9, 0.6, 1, 0, -3.9, -4.7, -5, -5.4, -5.9, -5.9, -5);
+        lowCrown(p, t, 1);
+    }
+
+    /** Close and straight off a centre parting, the brow bare, longer in front than behind. */
+    private static void partedBob(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 12, 14, 2);
+        fall(p, t, BACK, 0.38, -7.9, -0.5, 1, 0, -1.4, -1.6, -1.8, -1.6, -2, -1.7, -1.8, -1.6, -1.4);
+        fall(p, t, BACK, 0.64, -7.4, 1.4, 1, 0, -3, 99, -2.6, 99, -3);
+        falls(p, t, 0.38, -7.9, 0, 1, 1, 0.5, 0.1, 99, -0.4, -0.8, -1, -1.3);
+        falls(p, t, 0.64, -7.4, 1.4, 1, -1, 99, 99, -2);
+        for (int s = 0; s < 2; s++) {
+            fall(p, t, FRONT, 0.45, -7.9, s == 0 ? 7.4 : -0.5, 1.1, 0, 1.2);
+            fall(p, t, FRONT, 0.36, -7.9, s == 0 ? 5.4 : 0.6, 1, 0, s == 0 ? new double[] {-6.6, -5.2} : new double[] {-5.2, -6.6});
+        }
+        lowCrown(p, t, 0);
+    }
+
+    /** Parted in the middle and straight all the way down, before the shoulders and behind; the brow bare. */
+    private static void longStraight(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 12, 16, 2);
+        fall(p, t, BACK, 0.35, -7.9, -0.5, 1, 0.2, 8, 9.5, 10, 9.5, 10.5, 10, 9.5, 10, 8.5);
+        fall(p, t, BACK, 0.62, -7.5, 0.8, 1, 0.2, 5, 99, 99, 7.5, 99, 6);
+        falls(p, t, 0.38, -7.9, 0, 1, 0.5, 0, -0.5, 99, -0.8, -0.4, 0, 0);
+        for (int s = 0; s < 2; s++) {
+            fall(p, t, FRONT, 0.42, -7.9, s == 0 ? 7.1 : -0.6, 0.75, 0.15, s == 0 ? new double[] {4.5, 6.5} : new double[] {6, 5});
+            fall(p, t, FRONT, 0.34, -7.9, s == 0 ? 5.1 : 0.9, 1, 0, s == 0 ? new double[] {-6.8, -5.4} : new double[] {-5.4, -6.8});
+        }
+        lowCrown(p, t, 0);
+    }
+
+    /** Parted to one side, straight to the cheek and then in loose waves, before the shoulders and down the back. */
+    private static void longWaves(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 12, 16, 2);
+        fall(p, t, BACK, 0.35, -7.9, -0.3, 1.08, 0, -3.5, -4, -3.2, -3.8, -3.4, -4, -3.2, -3.8);
+        double[] a = {5, 7.5, 6, 8, 6.5, 5.5};
+        for (int i = 0; i < 6; i++) ripple(p, t, BACK, 0.4, -0.7 + i * 1.56, 1.7, 1.5, 0.2, 0.2, -4.2, a[i]);
+        for (int i = 0; i < 2; i++) ripple(p, t, BACK, 0.75, 1.2 + i * 4, 1.3, 1.5, 0.35, 0.2, -5, 3.5 + i);
+        falls(p, t, 0.38, -7.9, 0, 1, -3.5, -4, -3.2, -3.8, -3, -3.6, -3.2, -3.8);
+        for (int f : new int[] {LEFT, RIGHT}) for (int i = 0; i < 4; i++) ripple(p, t, f, 0.42, 0.1 + i * 2, 1.7, 1.5, 0.25, 0, -4.2, -0.2 - (i % 2) * 0.8);
+        ripple(p, t, FRONT, 0.45, 7, 1.3, 1.5, 0.3, 0.15, -7.9, 5.5);
+        ripple(p, t, FRONT, 0.45, -0.6, 1.3, 1.5, 0.3, 0.15, -7.9, 4.5);
+        fall(p, t, FRONT, 0.36, -7.9, 0.7, 1, 0, -4.2, -5.3, -6, -6.6, 99, -6.4);
+        lowCrown(p, t, 1);
+    }
+
+    /** Neat: cut close behind and at the sides, combed across from the parting and a little up off the brow. */
+    private static void sidePart(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 7, 12, 2);
+        bare(p);
+        fall(p, t, BACK, 0.32, -7.9, 0, 1, 0, -2.6, -2, -2.3, -1.8, -2.1, -1.8, -2.4, -2.6);
+        fall(p, t, BACK, 0.55, -7.6, 1, 1.5, 0, -4.5, 99, -4, -4.8);
+        falls(p, t, 0.32, -7.9, 0, 1, -3, -4.4, -4.9, -4.6, -4.9, -3.6, -3, -2.6);
+        fall(p, t, RIGHT, 0.55, -7.9, 1, 1.5, 0, -5, -5.6, 99, -5.5);
+        // combed across: three steps down from the parting to the other side, row behind row
+        double[] up = {1.3, 1.05, 0.95, 0.9, 0.7};
+        for (int j = 0; j < 5; j++) {
+            double z = -4.5 + j * 1.78, o = (j % 2) * 0.12;
+            double[][] q = {{-0.5, 2.3, up[j] + 0.15}, {-2.6, 2.1, up[j]}, {-4.4 - o, 1.8, up[j] * 0.65}};
+            for (double[] b : q) p.strands(p.box(Limb.HEAD, b[0], -8 - b[2] - o, z, b[1], b[2] + o + 0.3, 1.8), t, -9.2, -5, j * 3 + (int) (b[0] + 6));
+            p.strands(p.box(Limb.HEAD, 2.2, -8.5 - o, z, 2.2, 0.8, 1.8), t, -9, -5, j + 2);
+        }
+        fall(p, t, FRONT, 0.5, -8.9, -0.4, 1.2, 0, -5.9, -6.7, -7, -7.2, -7.3);
+        fall(p, t, FRONT, 0.3, -8.3, 6.2, 1, 0, -7.1, -6.8);
+    }
+
+    /** Combed straight back and flat, close all round, its ends just over the collar. */
+    private static void slickBack(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 8, 14, 2);
+        bare(p);
+        for (int s = 0; s < 2; s++) for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) { // bars back along the sides, above the ear and behind it
+            double from = i < 3 ? -0.3 : 4.8, w = (8.3 - from) / 3, u = from + j * w, y = -7.9 + i * 1.3 + j * 0.2;
+            p.strands(p.on(s == 0 ? LEFT : RIGHT, s == 0 ? u : 8 - u - w, y, w, 1.4, -0.2, 0.34 + (i + j) % 2 * 0.14), t, -7.4, -2, i + j * 2);
+        }
+        for (int i = 0; i < 6; i++) for (int j = 0; j < 3; j++) { // and over the crown, with the comb's lines left in it
+            double side = i == 0 || i == 5 ? 0.3 : 0, h = new double[] {0.95, 0.85, 0.65}[j] - side + (i % 2) * 0.2;
+            p.strands(p.box(Limb.HEAD, -4.38 + i * 1.46, -8 - h, -4.4 + j * 3, 1.46, h + 0.3, 3.01), t, -9, -5, i);
+        }
+        fall(p, t, BACK, 0.38, -7.9, -0.3, 1.075, 0, -0.5, 0, 0.4, 0.1, 0.5, 0.1, 0.4, -0.3);
+        fall(p, t, BACK, 0.62, -7.4, 1.2, 1, 0, -2.5, 99, 99, -1.8, 99, -2.8);
+    }
+
+    /** Clipped sides, and small curls on top that stay inside the line of the head, a few let down on the brow. */
+    private static void curlyFade(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        clipped(p, -7.8);
+        scalpTop(p, t);
+        curls(p, t, TOP, 1.15, -4, 3.7, -4.1, 3.7);
+        curls(p, t, FRONT, 0.45, 0.2, 7.4, -8.1, -6);
+    }
+
+    /** A soft mop of small curls, wider than it's high, over the brow and the ears. */
+    private static void curlyMop(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 10, 13, 5);
+        curls(p, t, BACK, 0.75, -0.6, 8, -8.2, -1.2);
+        curls(p, t, LEFT, 0.75, -0.3, 7.6, -8.2, -2.6);
+        curls(p, t, RIGHT, 0.75, 0, 7.9, -8.2, -2.6);
+        curls(p, t, FRONT, 0.6, -0.6, 8, -8.2, -5);
+        curls(p, t, TOP, 1.6, -4.4, 4.1, -4.3, 4.1);
+    }
+
+    /** Small curls to the jaw, parted to one side, its edge uneven. */
+    private static void curlyBob(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 12, 15, 3);
+        for (int f : new int[] {BACK, LEFT, RIGHT}) {
+            curls(p, t, f, 0.5, -0.2, 7.9, -8.1, -4.2);
+            for (int i = 0; i < 7; i++) ringlet(p, t, f, 0.75 + (i % 2) * 0.3, 0.1 + i * 1.3, -4.4, 0.2 - (i * 5 % 3) * 0.6, 0);
+        }
+        for (int s = 0; s < 2; s++) ringlet(p, t, FRONT, 0.55, s == 0 ? 7.8 : 0.2, -7.4, s == 0 ? -0.4 : 0.2, 0);
+        curls(p, t, FRONT, 0.5, 0.4, 4.2, -8.1, -5.5);
+        curls(p, t, FRONT, 0.5, 5, 7.6, -8.1, -6.8);
+        curls(p, t, TOP, 1.2, -4.2, 3.9, -4.2, 3.9);
+    }
+
+    /** Ringlets down past the shoulder blades, every one its own length, small curls over the crown. */
+    private static void longCurls(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 12, 16, 3);
+        double[] a = {2.5, 5, 3.6, 6, 4.4, 5.4, 2.8};
+        for (int i = 0; i < 7; i++) ringlet(p, t, BACK, 0.6 + (i % 2) * 0.35, 0.1 + i * 1.3, -5, a[i], 0.2);
+        for (int i = 0; i < 3; i++) ringlet(p, t, BACK, 1.25, 1.6 + i * 2.5, -4.2, 1 + (i % 2) * 1.5, 0.15);
+        curls(p, t, BACK, 0.5, -0.2, 7.9, -8.1, -4.6);
+        for (int f : new int[] {LEFT, RIGHT}) {
+            curls(p, t, f, 0.5, -0.2, 7.9, -8.1, -5.4);
+            for (int i = 0; i < 6; i++) ringlet(p, t, f, 0.7 + (i % 2) * 0.35, 0.3 + i * 1.5, -5.6, -0.2 - (i * 5 % 3) * 0.7, 0);
+        }
+        for (int s = 0; s < 2; s++) {
+            ringlet(p, t, FRONT, 0.55, s == 0 ? 7.9 : 0.1, -7.4, s == 0 ? 3.4 : 2.4, 0.15);
+            ringlet(p, t, FRONT, 0.9, s == 0 ? 8.7 : -0.7, -5.6, s == 0 ? 1 : 2, 0.1);
+        }
+        curls(p, t, FRONT, 0.5, 0.5, 7.5, -8.1, -6.2);
+        curls(p, t, TOP, 1.3, -4.2, 3.9, -4.2, 3.9);
+    }
+
+    /** Swept from a side parting into one slim braid over the shoulder. */
+    private static void sideBraid(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 11, 14, 2);
+        fall(p, t, BACK, 0.38, -7.9, -0.4, 1.1, 0, -0.5, -0.7, -0.9, -1.2, -1.4, -1.7, -2, -2.3);
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) // drawn round behind, stepping down towards the braid
+            p.strands(p.on(BACK, 5.6 - j * 2.7, -5.6 + i * 1.4 + j * 0.5, 2.7, 1, 0.3, 0.72 + (i + j) % 2 * 0.14), t, -7.6, 0, i * 2 + j);
+        fall(p, t, RIGHT, 0.36, -7.9, 0, 1, 0, -2, -2.3, -3, -3.6, -4, -3.4, -2.6, -2);
+        fall(p, t, LEFT, 0.36, -7.9, 0, 1, 0, -2.4, -2, -1.8, -1.6, -1.4, -1.2, -1, -0.8);
+        for (int i = 0; i < 3; i++) p.strands(p.box(Limb.HEAD, 4, -2.2 + i * 0.35, 1.4 - i * 2, 1 + i * 0.1, 1.3, 2.1), t, -4, 1, i);
+        p.strands(p.box(Limb.HEAD, 3.9, -1.3, -4.3, 1.3, 1.4, 1.9), t, -4, 1, 4);
+        int since = p.boxes.size();
+        braid(p, t, 4.4, 0, -4.1, 3.9, 7.5, -4.3, 1.45);
+        tie(p, 3.9, 7.8, -4.3, 1, 0.7, 1, 0xC4A468);
+        brush(p, t, 3.9, 8.1, -4.3);
+        for (Box b : p.boxes.subList(since, p.boxes.size())) b.hang(0); // (it lies on the shoulder)
+        fall(p, t, FRONT, 0.36, -7.9, 2.5, 1, 0, 99, -6.7, -6.2, -5.4, -4.4);
+        fall(p, t, FRONT, 0.45, -7.9, -0.5, 1, 0.1, -0.5, -5.2);
+        fall(p, t, FRONT, 0.45, -7.9, 7.5, 1, 0, -1.5);
+        p.top(t, 0.28, row(0.45, 0.6, 0.55, 0.45), row(0.65, 0.8, 0.8, 0.6), row(0.22, 0.25, 0.9, 0.7), row(0.9, 1, 0.95, 0.7), row(0.8, 0.95, 0.9, 0.65), row(0.45, 0.6, 0.6, 0.45));
+    }
+
+    /** One slim braid laid round the head like a band, the hair close under it, a few wisps let go. */
+    private static void crownBraid(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 8, 14, 2);
+        bare(p);
+        fall(p, t, BACK, 0.3, -7.9, 0, 1, 0, -1.6, -1.2, -1.4, -1, -1.2, -1, -1.4, -1.6);
+        falls(p, t, 0.3, -7.9, 0, 1, -4.6, -4.9, -4.9, -4.9, -4.4, -2.6, -2, -1.6);
+        fall(p, t, FRONT, 0.25, -7.9, 0, 1, 0, -6.2, -6.5, -6.7, -6.9, -6.9, -6.7, -6.5, -6.2);
+        p.top(t, 0.1, row(0.5, 0.65, 0.65, 0.5), row(0.7, 0.9, 0.9, 0.7), row(0.7, 0.95, 1, 0.75), row(0.7, 0.9, 0.9, 0.7), row(0.5, 0.65, 0.65, 0.5));
+        for (int f : ROUND) for (int i = 0; i < 8; i++) {
+            double way = i % 2 == 0 ? 0.16 : -0.16;
+            link(p.on(f, -0.4 + i * 1.1, -8.05 + way, 1.1, 1.1, 0, 0.8 + way + f * 0.01), mix(t.root(), i % 2 == 0 ? t.sheen() : t.deep(), 0.16f), t);
+        }
+        fall(p, t, FRONT, 0.34, -6.9, -0.4, 0.9, 0.1, 0);
+        fall(p, t, FRONT, 0.34, -6.9, 7.5, 0.9, 0.1, -0.8);
+        fall(p, t, FRONT, 0.34, -6.9, 1.2, 0.8, 0, -4.9);
+        fall(p, t, BACK, 0.34, -2, 2, 0.8, 0.1, 0.8, 99, 99, 0.3);
+    }
+
+    /** Swept up close and tied high, one slim braid down the middle of the back. */
+    private static void braidedTail(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 8, 14, 2);
+        bare(p);
+        for (int s = 0; s < 2; s++) for (int i = 0; i < 5; i++) for (int j = 0; j < 3; j++) {
+            double from = i < 3 ? -0.3 : 4.8, w = (8.3 - from) / 3, u = from + j * w, y = -7.7 + i * 1.3 - j * 0.3;
+            p.strands(p.on(s == 0 ? LEFT : RIGHT, s == 0 ? u : 8 - u - w, y, w, 1.45, -0.2, 0.34 + (i + j) % 2 * 0.14), t, -7.6, -1, i + j * 2);
+        }
+        fall(p, t, BACK, 0.34, -7.9, 0, 1, 0, -1.4, -1, -0.8, -1, -0.8, -1, -1, -1.4);
+        p.top(t, 0.2, row(0.45, 0.6, 0.7, 0.7), row(0.65, 0.85, 1, 1.1), row(0.75, 1, 1.25, 1.5), row(0.65, 0.85, 1, 1.1), row(0.45, 0.6, 0.7, 0.7));
+        p.strands(p.box(Limb.HEAD, -1, -9.6, 3.6, 2, 2, 1.5), t, -10, -7, 1);
+        tie(p, 0, -8.7, 5.3, 1.9, 1.9, 0.8, 0xC4A468);
+        p.strands(p.box(Limb.HEAD, -0.8, -9.5, 5.6, 1.6, 1.8, 1.1), t, -10, -6, 2);
+        int since = p.boxes.size();
+        braid(p, t, 0, -7.9, 6, 0, 8.5, 4.6, 1.5);
+        tie(p, 0, 8.8, 4.6, 1, 0.7, 1, 0xC4A468);
+        brush(p, t, 0, 9.1, 4.6);
+        for (Box b : p.boxes.subList(since, p.boxes.size())) b.about(0, -8, 5).hang(0.3f);
+        fall(p, t, FRONT, 0.34, -7.7, -0.4, 0.9, 0.1, -0.5);
+        fall(p, t, FRONT, 0.34, -7.7, 7.5, 0.9, 0.1, -0.5);
+        fall(p, t, FRONT, 0.3, -8.2, 0.5, 1, 0, -7.1, -7.3, -7.1, -7.3, -7.1, -7.3, -7.1);
+    }
+
+    /** Parted down the middle, a slim braid before each shoulder. */
+    private static void twinBraids(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 11, 14, 2);
+        fall(p, t, BACK, 0.34, -7.9, 0, 1, 0, -1.2, -1, -1.4, -2, -2, -1.4, -1, -1.2);
+        falls(p, t, 0.34, -7.9, 0, 1, -2.8, -2.6, -2.3, -2, -1.8, -1.6, -1.4, -1.2);
+        for (int s = -1; s <= 1; s += 2) {
+            for (int i = 0; i < 3; i++) p.strands(p.box(Limb.HEAD, s < 0 ? -5 : 4, -2.4 + i * 0.4, 1.4 - i * 2, 1, 1.2, 2.1), t, -4, 1, i);
+            p.strands(p.box(Limb.HEAD, s < 0 ? -5.1 : 3.9, -1.3, -4.3, 1.2, 1.4, 1.9), t, -4, 1, 4);
+            int since = p.boxes.size();
+            braid(p, t, s * 4.5, 0, -4.1, s * 4, 6.6, -4.3, 1.3);
+            tie(p, s * 4, 6.9, -4.3, 1, 0.7, 1, 0x8C3B3B);
+            brush(p, t, s * 4, 7.2, -4.3);
+            for (Box b : p.boxes.subList(since, p.boxes.size())) b.hang(0);
+            fall(p, t, FRONT, 0.4, -7.9, s < 0 ? -0.5 : 7.5, 1, 0, -1.6);
+            fall(p, t, FRONT, 0.34, -7.9, s < 0 ? 0.5 : 5.5, 1, 0, s < 0 ? new double[] {-5.2, -6.6} : new double[] {-6.6, -5.2});
+        }
+        lowCrown(p, t, 0);
+    }
+
+    // ---- spikes in big clean wedges ----
+
+    /** A star of a few big spikes, and a mane of three long ones down the back. */
+    private static void wildLong(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 11, 16, 4);
+        fall(p, t, BACK, 0.45, -7.9, -0.3, 1.08, 0, -0.5, 0, 0.3, 0, 0.3, 0, 0.3, -0.5);
+        falls(p, t, 0.45, -7.9, 0, 1, -2, -3.4, -4, -3.6, -3, -2, -1, -0.5);
+        mound(p, t, 1);
+        for (int s = -1; s <= 1; s += 2) wedges(p, t, new double[] {s * 2.6, -7.8, -1, 3.5, 6.4, 4, s * 42, 0, 10 * s}, new double[] {s * 2.8, -5.4, 1.4, 3.5, 6.6, -14, s * 88, 0, 10 * s});
+        wedges(p, t, new double[] {0, -8, -1.4, 3.5, 6.6, 12, -4, 0, 12}, new double[] {0, -7.8, 1.8, 4, 6.4, -42, 4, 0, 0});
+        int since = p.boxes.size();
+        wedges(p, t, new double[] {-2.6, -4.2, 3, 2.5, 9.5, -160, 8, -12, 0}, new double[] {0, -5, 3.4, 3, 12.5, -156, 0, -16, 0}, new double[] {2.6, -3.6, 3, 2.5, 9.5, -160, -8, -12, 0});
+        for (Box b : p.boxes.subList(since, p.boxes.size())) b.hang(0);
+        fall(p, t, FRONT, 0.45, -7.9, -0.5, 1, 0.1, 1.5, -3.2);
+        fall(p, t, FRONT, 0.45, -7.9, 6.5, 1, 0.1, -3.4, 2);
+        comb(p, t, FRONT, 0.5, -8, 1.5, 1.25, 0, 1, 0, -5.2, -4.6, -5.6, -5);
+    }
+
+    /** Tied high each side, every tail three big spikes. */
+    private static void spikyTails(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 9, 14, 4);
+        bare(p);
+        fall(p, t, BACK, 0.36, -7.9, 0, 1, 0, -1.4, -1, -1.2, -1.8, -1.8, -1.2, -1, -1.4);
+        falls(p, t, 0.36, -7.9, 0, 1, -4, -4.6, -4.8, -4.6, -3, -2, -1.6, -1.4);
+        lowCrown(p, t, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            p.strands(p.box(Limb.HEAD, s < 0 ? -5.2 : 3.6, -8.4, 0.4, 1.6, 2.4, 2.4), t, -9, -5, 2);
+            tie(p, s * 5.5, -7.2, 1.6, 0.8, 2.6, 2.6, 0x2F7377);
+            wedges(p, t, new double[] {s * 5.8, -7.6, 1.6, 2.5, 5.6, 0, s * 52, 0, 8 * s}, new double[] {s * 5.8, -7.2, 1.4, 2.5, 5.8, 8, s * 88, 0, 8 * s}, new double[] {s * 5.8, -6.8, 1.8, 2.5, 5, -8, s * 124, 0, 6 * s});
+        }
+        fall(p, t, FRONT, 0.42, -7.9, -0.5, 1, 0.1, 0);
+        fall(p, t, FRONT, 0.42, -7.9, 7.5, 1, 0.1, 0);
+        comb(p, t, FRONT, 0.45, -8, 0.5, 1, 0, 0, 0, -4, -5.2, -4.8, -6, -4.8, -5.2, -4);
+    }
+
+    /** Swept up from the brow, the sides and behind to one leaning peak, like a flame. */
+    private static void flame(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 7, 12, 2);
+        slick(p, t, 0.6, -2);
+        mound(p, t, 1.4);
+        wedges(p, t, new double[] {0, -8, 0.6, 5, 9, -6, -6, -12, 32}, new double[] {-1.8, -8, -1.8, 3.5, 6, 8, -10, -12, 30}, new double[] {1.9, -8, -1.6, 3.5, 6.2, 8, 12, -12, -14});
+        for (int s = -1; s <= 1; s += 2) wedges(p, t, new double[] {s * 2.9, -6.6, -1.6, 3, 6, 2, s * 42, 0, -38 * s}, new double[] {s * 2.9, -6, 1.8, 3.5, 6.6, -14, s * 38, 10, -34 * s});
+        wedges(p, t, new double[] {-1.7, -7, 2.8, 3, 6, -24, -8, 16, 0}, new double[] {1.6, -7, 2.8, 3, 5, -24, 10, 16, 0});
+        for (int i = 0; i < 3; i++) wedges(p, t, new double[] {-2.6 + i * 2.6, -7.6, -3.4, 2.5, 4 + (i % 2) * 0.9, 24, (i - 1) * 10, -30, 10});
+        comb(p, t, FRONT, 0.6, -8, 1.5, 1, -1, 1, 0, -5);
+        fall(p, t, FRONT, 0.4, -7.6, -0.4, 0.9, 0, -3.5);
+        fall(p, t, FRONT, 0.4, -7.6, 7.5, 0.9, 0, -3.5);
+    }
+
+    /** A few long spikes that lie back from the crown and fall down past the neck. */
+    private static void longSpikes(Paint p, int root, int tip) {
+        Tone t = Tone.of(root, tip);
+        cap(p, t, 11, 16, 4);
+        fall(p, t, BACK, 0.45, -7.9, -0.3, 1.08, 0, 0, 0.5, 0.3, 0.6, 0.3, 0.6, 0.3, 0);
+        falls(p, t, 0.45, -7.9, 0, 1, -2.4, -3.2, -3.8, -3.4, -2.4, -1.4, -0.8, 0);
+        mound(p, t, 1);
+        int since = p.boxes.size();
+        for (int i = 0; i < 4; i++) wedges(p, i % 2 == 0 ? t : new Tone(mix(t.root(), t.deep(), 0.25f), t.tip(), t.sheen(), t.deep()), new double[] {-3 + i * 2, -4.6 + (i % 2) * 1.5, 3 + (i % 2) * 0.3, 2.5, 11.5 - Math.abs(i - 1.5) - (i % 2), -160 + (i % 2) * 3, (i - 1.5) * -5, -12, 0});
+        for (int s = -1; s <= 1; s += 2) wedges(p, t, new double[] {s * 3, -6.4, 0.6, 3, 7.6, -40, s * 136, 0, 16 * s});
+        for (Box b : p.boxes.subList(since, p.boxes.size())) b.hang(0);
+        wedges(p, t, new double[] {0.4, -8, 1, 3.5, 5.6, -58, 6, -24, 0}, new double[] {-2.2, -8, -0.4, 3, 4.4, -44, -26, -24, 0}, new double[] {2.6, -7.8, 0, 3, 4.4, -44, 34, -24, 0});
+        fall(p, t, FRONT, 0.45, -7.9, -0.5, 1, 0.1, 0.5, -3.2);
+        fall(p, t, FRONT, 0.45, -7.9, 6.5, 1, 0.1, -3, 1.2);
+        comb(p, t, FRONT, 0.5, -8, 1.5, 1.25, 0, 1, 0, -4.8, -5.6, -5.8, -4.8);
     }
 }
