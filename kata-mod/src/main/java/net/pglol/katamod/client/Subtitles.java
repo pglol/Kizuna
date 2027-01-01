@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
@@ -16,7 +15,6 @@ import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.KataCore;
 import net.pglol.kata.client.Clock;
 import net.pglol.kata.client.Nametags;
-import net.pglol.kata.client.Ui;
 import net.pglol.katamod.Spoken;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -32,12 +30,13 @@ public final class Subtitles {
     private static final int PAPER = 0xF6F1E7, INK = 0x0B0C0E;
     /** Soft ones, all light enough to read by: gold, rose, sky, sage, lilac, peach, sea. */
     private static final int[] TINTS = {0xE8B765, 0xE79A9A, 0x93BCE0, 0xA9CC93, 0xC0A6DE, 0xEBAE84, 0x8CCDC2};
-    private static final int MOST = 3, WIDE = 260, WIDE_OVER = 170;
+    private static final int MOST = 2, WIDE = 250, WIDE_OVER = 165;
     /** Over their head from this near, and until this far (blocks). */
     private static final double NEAR = 13, FAR = 15;
     /** In and out (s), and how long one that had to wait its turn is still worth saying. */
     private static final float IN = 0.4f, OUT = 0.7f, STALE = 5;
     /** The words come this far apart (s), each easing in over this long. */
+    private static final float NAME = 0.84f; // (a name's smaller than what's said)
     private static final float APART = 0.07f, WORD = 0.32f;
 
     private static final class Sub {
@@ -88,10 +87,9 @@ public final class Subtitles {
         return MathHelper.clamp(words * APART + 1.3f + text.length() / 13f, 2.6f, 9) + OUT;
     }
 
-    /** A good size bigger than the rest of the screen's, and still whole pixels, so the letters stay crisp. */
+    /** How big it is, of the usual text: a little under it, to be read and not looked at. */
     public static float big() {
-        double gui = MinecraftClient.getInstance().getWindow().getScaleFactor();
-        return (float) (Math.round(gui * 1.35) / gui);
+        return 0.88f;
     }
 
     private static float secs(long at) {
@@ -143,7 +141,7 @@ public final class Subtitles {
             s.up = t < 0.05f ? lift : s.up + (lift - s.up) * moved;
             taken.add(new float[] {s.x - half, foot - tall, s.x + half, foot});
             float a = ease(t / IN) * (1 - ease((t - lasts(s.text) + OUT) / OUT)) * ease(Math.abs(s.over - 0.5f) * 2);
-            draw(c, s.who, s.text, t, a * (i == 0 ? 1 : 0.85f), s.x, s.y - s.up, up ? WIDE_OVER : WIDE, size);
+            draw(c, s.who, s.text, t, a * (i == 0 ? 0.94f : 0.6f), s.x, s.y - s.up, up ? WIDE_OVER : WIDE, size);
         }
     }
 
@@ -164,31 +162,31 @@ public final class Subtitles {
     }
 
     /** The words in rows no wider than that: first word, one past the last, how wide. */
-    private static List<int[]> rows(TextRenderer tr, String[] words, int wide) {
-        List<int[]> rows = new ArrayList<>();
-        int space = tr.getWidth(" "), from = 0, w = 0;
+    private static List<float[]> rows(String[] words, int wide) {
+        List<float[]> rows = new ArrayList<>();
+        float space = Letters.width(" "), w = 0;
+        int from = 0;
         for (int i = 0; i < words.length; i++) {
-            int ww = tr.getWidth(words[i]);
+            float ww = Letters.width(words[i]);
             if (i > from && w + space + ww > wide) {
-                rows.add(new int[] {from, i, w});
+                rows.add(new float[] {from, i, w});
                 from = i;
                 w = 0;
             }
             w += (i > from ? space : 0) + ww;
         }
-        rows.add(new int[] {from, words.length, w});
+        rows.add(new float[] {from, words.length, w});
         return rows;
     }
 
     private static float half(String who, String text, int wide) {
-        TextRenderer tr = MinecraftClient.getInstance().textRenderer;
-        int most = tr.getWidth(who);
-        for (int[] r : rows(tr, text.split(" "), wide)) most = Math.max(most, r[2]);
+        float most = Letters.width(who);
+        for (float[] r : rows(text.split(" "), wide)) most = Math.max(most, r[2]);
         return most / 2f;
     }
 
     private static int tall(String who, String text, int wide) {
-        return (who.isEmpty() ? 0 : 11) + rows(MinecraftClient.getInstance().textRenderer, text.split(" "), wide).size() * 10;
+        return (who.isEmpty() ? 0 : 11) + rows(text.split(" "), wide).size() * 10;
     }
 
     /** One speaker's own, always the same. */
@@ -209,37 +207,34 @@ public final class Subtitles {
     public static void draw(DrawContext c, String who, String text, float t, float a, float x, float foot, int wide, float scale) {
         if (a < 0.04f) return;
         MinecraftClient mc = MinecraftClient.getInstance();
-        TextRenderer tr = mc.textRenderer;
         String[] words = text.split(" ");
-        int space = tr.getWidth(" "), tint = tint(who);
+        float space = Letters.width(" ");
+        int tint = tint(who);
         double px = mc.getWindow().getScaleFactor();
         var m = c.getMatrices();
         m.push();
         m.translate(Math.round(x * px) / px, Math.round((foot - tall(who, text, wide) * scale + 4 * (1 - ease(t / IN))) * px) / px, 0);
         m.scale(scale, scale, 1);
-        int y = 0;
-        if (!who.isEmpty()) {
-            word(c, tr, who, -tr.getWidth(who) / 2, 0, tint, a);
-            y = 11;
-        }
-        for (int[] r : rows(tr, words, wide)) {
-            int wx = -r[2] / 2;
-            for (int i = r[0]; i < r[1]; i++) {
-                word(c, tr, words[i], wx, y, mix(PAPER, tint, 0.24f), ease((t - 0.12f - i * APART) / WORD) * a);
-                wx += tr.getWidth(words[i]) + space;
+        for (int over = 0; over < 2; over++) { // (the shadow of all of it, then all of it)
+            boolean shade = over == 0;
+            int y = 0;
+            if (!who.isEmpty()) {
+                m.push();
+                m.translate(-Letters.width(who) * NAME / 2, 1.2f, 0);
+                m.scale(NAME, NAME, 1);
+                Letters.draw(c, who, 0, 0, shade ? INK : tint, a * 0.85f, shade);
+                m.pop();
+                y = 11;
             }
-            y += 10;
+            for (float[] r : rows(words, wide)) {
+                float wx = -r[2] / 2;
+                for (int i = (int) r[0]; i < (int) r[1]; i++) {
+                    Letters.draw(c, words[i], wx, y, shade ? INK : mix(PAPER, tint, 0.1f), ease((t - 0.12f - i * APART) / WORD) * a, shade);
+                    wx += Letters.width(words[i]) + space;
+                }
+                y += 10;
+            }
         }
         m.pop();
-    }
-
-    /** With its shadow: a firm one down and right, and a soft one all round, so it reads on snow as on night. */
-    private static void word(DrawContext c, TextRenderer tr, String s, int x, int y, int col, float a) {
-        if (a < 0.04f) return;
-        int soft = Ui.alpha(INK, 0.3f * a * a);
-        if (0.3f * a * a > 0.03f) for (int dx = -1; dx <= 1; dx++)
-            for (int dy = -1; dy <= 1; dy++) if (dx != 0 || dy != 0) c.drawText(tr, s, x + dx, y + dy, soft, false);
-        if (a > 0.1f) c.drawText(tr, s, x + 1, y + 1, Ui.alpha(INK, 0.7f * a), false);
-        c.drawText(tr, s, x, y, Ui.alpha(col, a), false);
     }
 }
