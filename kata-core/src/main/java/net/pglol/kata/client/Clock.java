@@ -29,6 +29,14 @@ public final class Clock {
         return replaying ? time : paced(System.nanoTime());
     }
 
+    /**
+     * Seconds since something stamped with now(). Not Fight.secs: the fight's own clock (Fight.clock) falls further behind this one with every
+     * slow motion, for good, so a time taken with the one and measured with the other is seconds out before long.
+     */
+    static float since(long at) {
+        return (now() - at) / 1e9f;
+    }
+
     private static double pace = 1;
     private static long paceAt, paceFrom;
     private static boolean slowed;

@@ -245,7 +245,7 @@ public final class KitClient {
 
     /** An answer about one that's over: nothing to do with what's going on now. */
     static boolean late(int how) {
-        if (old > 0 && Fight.secs(oldAt) > 4) old = 0;
+        if (old > 0 && Clock.since(oldAt) > 4) old = 0;
         if (old == 0 || how == 2) return false;
         old--;
         return true;
@@ -308,7 +308,7 @@ public final class KitClient {
             oldAt = Clock.now();
             using = asked = false;
             again = 2;
-        } else if (asked && Fight.secs(askedAt) > 4) { // (it never heard, or it wouldn't)
+        } else if (asked && Clock.since(askedAt) > 4) { // (it never heard, or it wouldn't)
             Worn.wrapOff(p.getId());
             asked = false;
             spent = true;

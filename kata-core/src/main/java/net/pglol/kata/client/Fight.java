@@ -494,7 +494,8 @@ public final class Fight {
         return Clock.now() - lag;
     }
 
-    private static long lag, slowAt;
+    /** (kata.lag: start it this many ms behind, as a long evening of fights would; for testing.) */
+    private static long lag = Long.getLong("kata.lag", 0) * 1_000_000L, slowAt;
     private static long lastFrame;
 
     /** A dodged strike: half a second of slow motion, ramping back to full speed. */

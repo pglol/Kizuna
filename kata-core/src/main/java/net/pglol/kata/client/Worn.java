@@ -110,7 +110,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
 
     /** Nothing came of it. */
     private static void unguess(int id, Has h) {
-        if (h.guessed == 0 || Fight.secs(h.guessed) < 0.8f) return;
+        if (h.guessed == 0 || Clock.since(h.guessed) < 0.8f) return;
         h.guessed = 0;
         if (h.said != h.out) shown(new KataNet.ArmsOf(id, java.util.List.of(h.four), h.said));
     }
@@ -120,7 +120,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         if (h != null && h.guessed != 0) {
             // (What you asked for stands a moment: the server may still be telling of the one before. Then its last word goes.)
             h.said = m.out();
-            if (Fight.secs(h.guessed) < 0.8f && h.snatched == 0 && (h.out < 0 || h.out < m.four().size() && !m.four().get(h.out).isEmpty())) {
+            if (Clock.since(h.guessed) < 0.8f && h.snatched == 0 && (h.out < 0 || h.out < m.four().size() && !m.four().get(h.out).isEmpty())) {
                 for (int i = 0; i < 4 && i < m.four().size(); i++) h.four[i] = m.four().get(i);
                 return;
             }
@@ -142,17 +142,17 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             h.at = Clock.now();
             var e = MinecraftClient.getInstance().world == null ? null : MinecraftClient.getInstance().world.getEntityById(m.entity());
             Arms.Weapon w = Arms.of(h.out >= 0 ? m.four().get(h.out) : h.wasOf);
-            if (e != null && (h.snatched == 0 || Fight.secs(h.snatched) >= 1)) e.getWorld().playSound(e.getX(), e.getY() + 1, e.getZ(), net.minecraft.sound.SoundEvent.of(Identifier.of(w == null ? "minecraft:item.armor.equip_leather" : w.sound())),
+            if (e != null && (h.snatched == 0 || Clock.since(h.snatched) >= 1)) e.getWorld().playSound(e.getX(), e.getY() + 1, e.getZ(), net.minecraft.sound.SoundEvent.of(Identifier.of(w == null ? "minecraft:item.armor.equip_leather" : w.sound())),
                 net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, h.out >= 0 ? 1.15f : 0.9f, false);
         }
         for (int i = 0; i < 4 && i < m.four().size(); i++) h.four[i] = m.four().get(i);
         // (no longer theirs, dropped or lost: not seen being put away, and not left where it was worn)
-        if (h.was >= 0 && h.four[h.was].isEmpty() && (h.was == WEAPON || h.was == TOOL || h.out < 0 && Fight.secs(h.at) > 1)) {
+        if (h.was >= 0 && h.four[h.was].isEmpty() && (h.was == WEAPON || h.was == TOOL || h.out < 0 && Clock.since(h.at) > 1)) {
             h.was = -1;
             h.wasOf = ItemStack.EMPTY;
             if (h.out < 0) h.at = 0;
         }
-        if (h.snatched != 0 && Fight.secs(h.snatched) < 1) {
+        if (h.snatched != 0 && Clock.since(h.snatched) < 1) {
             h.at = h.snatched = 0;
             h.was = -1;
             h.wasOf = ItemStack.EMPTY;
@@ -171,7 +171,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         // (Still in hand till the last blow's been seen through and there's a breath after it: then it goes back, no hurry.)
         if (d.inFight() || Finish.on(d.getId()) || Duels.on(d.getId()) || Clashes.on(d.getId())) FOUGHT.put(d.getId(), Clock.now());
         Long at = FOUGHT.get(d.getId());
-        int out = !s.isEmpty() && at != null && Fight.secs(at) < 1.8f ? WEAPON : -1;
+        int out = !s.isEmpty() && at != null && Clock.since(at) < 1.8f ? WEAPON : -1;
         if (h == null || h.out != out || !ItemStack.areItemsEqual(h.four[WEAPON], s)) heard(new KataNet.ArmsOf(d.getId(), java.util.List.of(ItemStack.EMPTY, s.copy(), ItemStack.EMPTY, ItemStack.EMPTY), out));
     }
 
@@ -227,7 +227,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     static float wrapping(int id) {
         Has h = ALL.get(id);
         if (h == null || h.kind < 0 || h.wrapEnd != 0) return -1;
-        return MathHelper.clamp(Fight.secs(h.wrapAt) * 20 / Kit.USE_TICKS[h.kind], 0, 1);
+        return MathHelper.clamp(Clock.since(h.wrapAt) * 20 / Kit.USE_TICKS[h.kind], 0, 1);
     }
 
     static void struck(int id, boolean right, float k) {
@@ -262,7 +262,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     private static Now now(Has h) {
         ItemStack in = h.out < 0 ? ItemStack.EMPTY : h.four[h.out];
         if (h.at == 0) return new Now(h.out, in, 1, 0, -1, ItemStack.EMPTY);
-        float s = Fight.secs(h.at), put = h.was < 0 || h.wasOf.isEmpty() ? 0 : seconds(h.was, h.wasOf) * (h.out < 0 ? 0.95f : shows(worn(h.was, h.wasOf)) ? 0.68f : 0.4f); // (one for the other: seen back where it goes, then the next)
+        float s = Clock.since(h.at), put = h.was < 0 || h.wasOf.isEmpty() ? 0 : seconds(h.was, h.wasOf) * (h.out < 0 ? 0.95f : shows(worn(h.was, h.wasOf)) ? 0.68f : 0.4f); // (one for the other: seen back where it goes, then the next)
         if (s < put) {
             float u = s / put, let = h.out < 0 ? 0.72f : 0.86f, x = 1 - smooth(u / let);
             return new Now(u < let ? h.was : -1, u < let ? h.wasOf : ItemStack.EMPTY, x, u < let ? hold(x) : 1 - smooth((u - let) / (1 - let)), h.was, h.wasOf);
@@ -379,7 +379,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     /** It's drawn by this, not by Minecraft: anything carried, from the first of it coming out to the last of it going back. */
     static boolean draws(int id) {
         Has h = ALL.get(id);
-        return h != null && (h.out >= 0 || h.at != 0 && Fight.secs(h.at) < 2 && now(h).slot >= 0);
+        return h != null && (h.out >= 0 || h.at != 0 && Clock.since(h.at) < 2 && now(h).slot >= 0);
     }
 
     // ---- the body ----
@@ -437,7 +437,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             }
         }
         // A blow with it: cocked back over the wrist, then whipped through as the arm goes out.
-        float since = h.strikeAt == 0 ? 9 : Fight.secs(h.strikeAt);
+        float since = h.strikeAt == 0 ? 9 : Clock.since(h.strikeAt);
         float quick = 9;
         if (w != null && since < 0.22f && h.strikeRight && !w.stance().equals("fists")) {
             turn = h.strike < 0 ? -48 * Math.min(1, -h.strike * 2.5f) : MathHelper.lerp(smooth(h.strike * 1.15f), -48, w.stance().equals("staff") ? 84 : 66);
@@ -453,7 +453,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         MinecraftClient mc = MinecraftClient.getInstance();
         Now n = now(h);
         Arms.Weapon w = Arms.of(n.stack);
-        boolean striking = h.strikeAt != 0 && Fight.secs(h.strikeAt) < 0.1f;
+        boolean striking = h.strikeAt != 0 && Clock.since(h.strikeAt) < 0.1f;
         float want = w != null && !w.stance().equals("fists") && !striking && n.reach < 0.3f && (p instanceof PlayerEntity pl ? Fight.engagedOf(pl) : p instanceof Dummy d && d.inFight() && !d.guarding()) && handsFree(p) && h.wrapW < 0.1f && p.isOnGround() ? 1 : 0;
         float dt = Math.min(0.05f, mc.getRenderTickCounter().getLastFrameDuration() / 20f);
         h.guard += (want - h.guard) * (1 - (float) Math.exp(-dt * (striking ? 40 : 11)));
@@ -625,7 +625,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             h.wrapW = 0;
         }
         if (h.kind < 0) return;
-        float w = h.wrapW * h.free, s = Fight.secs(h.wrapAt), k = MathHelper.clamp(s * 20 / Kit.USE_TICKS[h.kind], 0, 1);
+        float w = h.wrapW * h.free, s = Clock.since(h.wrapAt), k = MathHelper.clamp(s * 20 / Kit.USE_TICKS[h.kind], 0, 1);
         if (h.kind > 0) { // to the mouth
             boolean drink = h.kind == 2;
             float bite = MathHelper.sin(s * 25) * (drink ? 0.15f : 0.7f);
@@ -788,7 +788,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         Matrix4f chest = body.peek().getPositionMatrix();
         Now n = now(h);
         for (int i = 0; i < 4; i++) {
-            ItemStack s = n.slot == i ? n.stack : i == h.was && h.at != 0 && Fight.secs(h.at) < 1.5f && h.out != i && n.slot != i && h.four[i].isEmpty() ? h.wasOf : h.four[i];
+            ItemStack s = n.slot == i ? n.stack : i == h.was && h.at != 0 && Clock.since(h.at) < 1.5f && h.out != i && n.slot != i && h.four[i].isEmpty() ? h.wasOf : h.four[i];
             if (i == WEAPON && !s.isEmpty() && Arms.of(s) instanceof Arms.Weapon w && w.sheath() != null && shows(w.worn()) && (n.slot != i || w.worn().on().equals("hip"))) // (its scabbard: at the hip it's there whether it's in it or not; over a spear's blade it's off while that's out)
                 part(ms, vcp, light, w.sheath(), new Matrix4f(chest).mul(wornAt(w.worn())).scale(w.worn().scale() * w.scale()));
             if (s.isEmpty() || n.slot == i || i == HEAL || i == EXTRA) continue;
