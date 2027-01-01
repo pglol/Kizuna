@@ -158,5 +158,6 @@
       ]
     }
   ],
-  "hostCodeHash": "b613056143061404a1ddcf65feede3e10607a9375d4d321d7f6fd3c4414b1124"
+  "hostCodeHash": "b613056143061404a1ddcf65feede3e10607a9375d4d321d7f6fd3c4414b1124",
+  "partyUrl": "wss://kizuna-party.keepsw01.workers.dev/ws"
 }
