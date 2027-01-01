@@ -18,8 +18,9 @@ public final class Persona {
     public static final int[] EYES = {0x3A2A20, 0x5B3A22, 0x8A5A2B, 0xB98A2E, 0x3E6B45, 0x3B6EA5, 0x5A6B7A, 0x7A3E8C, 0xB03A3A, 0x2A2A30};
 
     public String name = "";
-    /** face: which eyes (Looks2D.EYES); eyes: their colour. */
+    /** face: which eyes (Looks2D.EYES); eyes: their colour; mark: what else there is on it (Looks2D.MARKS). */
     public int build, skin = 1, face, eyes, brows, mouth;
+    public int mark;
     /** 0 the shortest .. 1 the tallest. */
     public float height = 0.3f;
     public String hair = "";
@@ -62,7 +63,7 @@ public final class Persona {
         int flesh = pick(SKINS, skin), dark = pick(HAIRS, hairColour), ends = tip < 0 ? dark : pick(HAIRS, tip);
         Paint p = new Paint(flesh, dark, 97L * hair.hashCode() + 31L * skin + 7L * hairColour + 5);
         for (Paint.Area a : Paint.Area.values()) p.wrap(a, Paint.UNDER, 0, 23, flesh);
-        Looks2D.face(p, face, pick(EYES, eyes), brows, mouth);
+        Looks2D.face(p, face, pick(EYES, eyes), brows, mouth, mark);
         Rail.Hair h = Rail.hairOf(hair);
         if (h != null) h.cut().cut(p, dark, ends);
         Looks2D.under(p);
