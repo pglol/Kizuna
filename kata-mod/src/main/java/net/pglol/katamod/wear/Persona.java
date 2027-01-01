@@ -24,8 +24,8 @@ public final class Persona {
     public float height = 0.3f;
     public String hair = "";
     public int hairColour;
-    /** The ends dyed this colour; -1 not. */
-    public int tip = -1;
+    /** A second colour in it (-1: none), and which parts have it (Dye.WAYS). */
+    public int tip = -1, dye;
     /** What's on: "id:which colour". */
     public final Map<Slot, String> wearing = new EnumMap<>(Slot.class);
 
@@ -59,12 +59,15 @@ public final class Persona {
 
     /** Drawn: the body, the face, the hair, and everything on, in order. */
     public Paint paint() {
-        int flesh = pick(SKINS, skin), dark = pick(HAIRS, hairColour), ends = tip < 0 ? dark : pick(HAIRS, tip);
+        int flesh = pick(SKINS, skin), dark = pick(HAIRS, hairColour);
         Paint p = new Paint(flesh, dark, 97L * hair.hashCode() + 31L * skin + 7L * hairColour + 5);
         for (Paint.Area a : Paint.Area.values()) p.wrap(a, Paint.UNDER, 0, 23, flesh);
         Looks2D.face(p, face, pick(EYES, eyes), brows, mouth);
         Rail.Hair h = Rail.hairOf(hair);
-        if (h != null) h.cut().cut(p, dark, ends);
+        if (h != null) {
+            h.cut().cut(p, dark, dark);
+            if (tip >= 0) Dye.dye(p, dye, dark, pick(HAIRS, tip));
+        }
         Looks2D.under(p);
         for (Slot s : Slot.values()) {
             Garment g = garment(s);
