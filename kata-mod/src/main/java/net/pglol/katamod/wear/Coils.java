@@ -13,8 +13,8 @@ final class Coils {
     static void hang() {
         Rail.hair("locs_short_fade", "Short locs, faded", "black boys locs coily short", Coils::locsShortFade);
         Rail.hair("locs_fringe", "Locs over the brow", "black boys locs coily short", Coils::locsFringe);
-        Rail.hair("locs_shoulder", "Shoulder-length locs", "black locs coily long", (p, h, t) -> locsShoulder(p, h, 1.5));
-        Rail.hair("locs_shoulder_thin", "Shoulder-length locs, thin", "black locs coily long", (p, h, t) -> locsShoulder(p, h, 1));
+        Rail.hair("locs_shoulder", "Shoulder-length locs", "black locs coily long", (p, h, t) -> locsShoulder(p, h, 0.95));
+        Rail.hair("locs_shoulder_thin", "Shoulder-length locs, thin", "black locs coily long", (p, h, t) -> locsShoulder(p, h, 0.7));
         Rail.hair("locs_tied", "Long locs, tied back", "black locs coily long", Coils::locsTied);
         Rail.hair("locs_half_bun", "Locs, half up in a bun", "black locs coily long", Coils::locsHalfBun);
         Rail.hair("locs_high_top", "High-top locs", "black boys locs coily short", Coils::locsHighTop);
@@ -32,8 +32,8 @@ final class Coils {
         Rail.hair("taper_curls", "Low taper, curls on top", "black boys curly coily short", Coils::taperCurls);
         Rail.hair("burst_mohawk", "Burst fade, curly mohawk", "black boys curly coily short", Coils::burstMohawk);
         Rail.hair("sponge_curls", "Sponge curls", "black boys coily short", Coils::spongeCurls);
-        Rail.hair("braids_long", "Long box braids", "black girls braids coily long", (p, h, t) -> braidsLong(p, h, 1));
-        Rail.hair("braids_jumbo", "Long box braids, chunky", "black girls braids coily long", (p, h, t) -> braidsLong(p, h, 1.5));
+        Rail.hair("braids_long", "Long box braids", "black girls braids coily long", (p, h, t) -> braidsLong(p, h, 0.6));
+        Rail.hair("braids_jumbo", "Long box braids, chunky", "black girls braids coily long", (p, h, t) -> braidsLong(p, h, 1));
         Rail.hair("braids_pony", "Box braids, high ponytail", "black girls braids coily long", Coils::braidsPony);
         Rail.hair("braids_buns", "Box braids, two buns", "black girls braids coily", Coils::braidsBuns);
         Rail.hair("braids_beads", "Knotless braids with beads", "black girls braids coily long", Coils::braidsBeads);
@@ -51,10 +51,10 @@ final class Coils {
 
     // ---- colour ----
 
-    /** The hair's colour in this much light: 0 deep shade, 0.5 its own, 1 the light on it. Only ever one of eight tones. */
+    /** The hair's colour in this much light: 0 deep shade, 0.5 its own, 1 the light on it. Only ever one of a dozen tones. */
     private static int tint(int c, double lit) {
         int l = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10;
-        float k = Math.round(Math.max(0, Math.min(1, lit)) * 8) / 8f;
+        float k = Math.round(Math.max(0, Math.min(1, lit)) * 12) / 12f;
         int own = l < 50 ? mix(c, 0x9A8FA8, 0.1f) : c; // (black hair isn't a hole: there's always some light on it)
         if (k < 0.5f) return mix(mix(mul(c, 0.5f), 0x120E18, 0.3f), own, k * 2);
         return mix(own, l < 70 ? mix(c, 0x9A8FA8, 0.58f) : mix(c, 0xFFE6C4, 0.5f), k * 2 - 1);
@@ -274,6 +274,145 @@ final class Coils {
         }
     }
 
+    /**
+     * One braid, loc, twist or cornrow, as it lies and falls: a thin square strand from its root along the scalp, over the edge and down.
+     * Straight pieces, joined without gaps, flat side to the head.
+     */
+    private static final class Strand {
+        final Paint p;
+        final Kind kind;
+        final int hair, seed;
+        double w, high, hang, shade, tip = 0.85, piece = 99;
+        double x, y, z;
+        double[] pivot;
+
+        Strand(Paint p, Kind kind, int hair, double w, int seed) {
+            this.p = p;
+            this.kind = kind;
+            this.hair = hair;
+            this.seed = seed;
+            this.w = high = w;
+            if (kind == Kind.LOC) piece = 2.6;
+        }
+
+        /** How far it stands off the scalp, if that's less than it's wide. */
+        Strand high(double k) { high = k; return this; }
+        Strand hang(double k) { hang = k; return this; }
+        Strand shade(double k) { shade = k; return this; }
+        /** How thick its end is against the rest. */
+        Strand tip(double k) { tip = k; return this; }
+
+        /** Through these places; the first `lie` of them lie still on the scalp, and it hangs from the one after. */
+        Strand go(int lie, double... q) {
+            java.util.List<double[]> at = new java.util.ArrayList<>();
+            int free = 0;
+            for (int i = 0; i * 3 < q.length; i++) {
+                double[] b = {q[i * 3], q[i * 3 + 1], q[i * 3 + 2]};
+                if (i > 0) {
+                    double[] a = at.get(at.size() - 1);
+                    int n = Math.max(1, (int) Math.round(dist(a, b) / piece));
+                    for (int j = 1; j < n; j++) at.add(new double[] {a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n, a[2] + (b[2] - a[2]) * j / n});
+                }
+                at.add(b);
+                if (i == lie) free = at.size() - 1;
+            }
+            int n = at.size() - 1;
+            double[][][] ring = new double[n + 1][4][];
+            for (int i = 0; i <= n; i++) {
+                double[] c = at.get(i), d1 = way(at.get(Math.max(0, i - 1)), at.get(Math.max(1, i))), d2 = way(at.get(Math.min(n - 1, i)), at.get(Math.min(n, i + 1)));
+                double[] t = unit(d1[0] + d2[0], d1[1] + d2[1], d1[2] + d2[2]), e = unit(d2[0] - d1[0], d2[1] - d1[1], d2[2] - d1[2]);
+                double half = Math.min(1.42, 1 / Math.max(0.1, t[0] * d1[0] + t[1] * d1[1] + t[2] * d1[2]));
+                // out from the side of the head it's on
+                double oy = Math.min(0, c[1] + 4), o = Math.pow(Math.abs(oy) / 4, 11), ox = Math.signum(c[0]) * Math.pow(Math.abs(c[0]) / 4, 11), oz = Math.signum(c[2]) * Math.pow(Math.abs(c[2]) / 4, 11), dot = ox * t[0] - o * t[1] + oz * t[2];
+                double[] m = unit(ox - dot * t[0], -o - dot * t[1], oz - dot * t[2]), s = unit(m[1] * t[2] - m[2] * t[1], m[2] * t[0] - m[0] * t[2], m[0] * t[1] - m[1] * t[0]);
+                double k = (i == 0 ? 0.8 : i == n ? tip : 1) * (kind == Kind.LOC ? of(seed * 3 + i, 1, 0.9, 1.04, 0.95) : 1);
+                double wide = w / 2 * k * (1 + (half - 1) * Math.pow(s[0] * e[0] + s[1] * e[1] + s[2] * e[2], 2)), deep = high / 2 * k * (1 + (half - 1) * Math.pow(m[0] * e[0] + m[1] * e[1] + m[2] * e[2], 2));
+                for (int v = 0; v < 4; v++) {
+                    double a = (v & 1) == 0 ? -wide : wide, b = (v & 2) == 0 ? deep : -deep;
+                    ring[i][v] = new double[] {c[0] + s[0] * a + m[0] * b, c[1] + s[1] * a + m[1] * b, c[2] + s[2] * a + m[2] * b};
+                }
+            }
+            double run = 0;
+            pivot = at.get(free);
+            for (int i = 0; i < n; i++) {
+                double[] a = at.get(i), b = at.get(i + 1);
+                double len = dist(a, b), from = run;
+                int rows = Math.max(1, (int) Math.round(len * 2));
+                Box x = p.box(Limb.HEAD, 0, 0, 0, 1, rows / 2.0, high < 0.45 ? 0.5 : 1);
+                x.hair = true;
+                x.free = new float[8][];
+                for (int v = 0; v < 4; v++) for (int l = 0; l < 2; l++) {
+                    double[] g = ring[i + l][v];
+                    x.free[(v & 1) + (v & 2) * 2 + l * 2] = new float[] {(float) g[0], (float) g[1], (float) g[2]};
+                }
+                for (int f = 0; f < 6; f++) {
+                    if (f == TOP && i > 0 || f == BOTTOM && i < n - 1) { x.open(f); continue; }
+                    for (int j = 0; j < x.down(f); j++) for (int u = 0; u < x.across(f); u++) {
+                        int r = (int) Math.round(from * 2) + (f == TOP ? 0 : f == BOTTOM ? rows : j);
+                        double y = a[1] + (b[1] - a[1]) * (j + 0.5) / x.down(f);
+                        x.px(f, u, j, tint(hair, light(f, r, u, y) - shade));
+                    }
+                }
+                x.about((float) pivot[0], (float) pivot[1], (float) pivot[2]).hang(i < free ? 0 : (float) hang);
+                run += len;
+            }
+            this.x = q[q.length - 3];
+            this.y = q[q.length - 2];
+            this.z = q[q.length - 1];
+            return this;
+        }
+
+        /** r half pixels along it, u across. Close tones: what tells one from the next is the gap between them. */
+        private double light(int f, int r, int u, double y) {
+            double l = 0.52 + (f == RIGHT || f == LEFT ? -0.1 : f == BACK ? -0.2 : 0) + (y < -6.4 ? 0.12 : y < -5 ? 0.06 : 0) - (r == 0 ? 0.14 : 0) + of(seed, 0, 0.05, -0.04);
+            return l + switch (kind) {
+                case BRAID -> Math.floorMod(r + u * 2, 4) == 0 ? -0.12 : Math.floorMod(r + u * 2, 4) == 1 ? 0.1 : 0.03; // lobes, left and right in turn
+                case TWIST -> of(r + u, 0.1, 0.02, -0.12);
+                case LOC -> (u == 0 ? 0.03 : -0.03) - (Math.floorMod(r + seed * 3, 11) == 8 ? 0.09 : 0);
+                default -> u == 0 ? 0.04 : -0.04;
+            };
+        }
+
+        /** Something threaded on it, this far up from its very end. */
+        Strand bead(double wide, double tall, double up, int rgb) {
+            thing(p, rgb, x, y - up - tall / 2, z, wide, tall, wide).about((float) pivot[0], (float) pivot[1], (float) pivot[2]).hang((float) hang);
+            return this;
+        }
+    }
+
+    private static double dist(double[] a, double[] b) {
+        return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
+    }
+
+    private static double[] way(double[] a, double[] b) {
+        return unit(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    }
+
+    private static double[] unit(double x, double y, double z) {
+        double l = Math.sqrt(x * x + y * y + z * z);
+        return l < 1e-6 ? new double[] {0, 0, 0} : new double[] {x / l, y / l, z / l};
+    }
+
+    private static Strand strand(Paint p, Kind kind, int hair, double w, int seed) {
+        return new Strand(p, kind, hair, w, seed);
+    }
+
+    /** A scalp parted into squares, a strand growing from each: clean lines of skin, the hair drawn flat between them. at: where the main parting is, pixels across the top. */
+    private static void squares(Paint p, int hair, int at, int nape) {
+        int patch = mix(scalp(p), tint(hair, 0.35), 0.86f), line = mix(scalp(p), tint(hair, 0.35), 0.08f);
+        for (int f = 0; f < 5; f++) for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if (grows(f, x, y, nape)) {
+            boolean main = (f == TOP && y > 3 || f == FRONT) && x == at;
+            int row = f == TOP ? y : y + 1, shift = row / 4 % 2 * 2;
+            p.px(Area.HEAD, UNDER, f, x, y, main || row % 4 == 0 && !(f == FRONT && y < 2) || Math.floorMod(x - at + (f == FRONT ? 0 : shift), 4) == 0 ? line : patch);
+        }
+    }
+
+    /** A head that's braided flat: the skin of it all over, a clean edge at the brow, nothing else. */
+    private static void clean(Paint p, int hair, boolean edges) {
+        for (int f = 0; f < 5; f++) for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if (grows(f, x, y, 13)) p.px(Area.HEAD, UNDER, f, x, y, mix(scalp(p), tint(hair, 0.35), f == FRONT ? 0.06f : 0.12f));
+        if (edges) edges(p, hair);
+    }
+
     private static Rope rope(Paint p, Kind kind, int hair, double w) {
         return new Rope(p, kind, hair, w);
     }
@@ -456,21 +595,25 @@ final class Coils {
 
     private static void locsShortFade(Paint p, int hair, int tip) {
         fade(p, hair, 2, 9, false);
-        pad(p, hair, 0.12, 0.3, -7);
-        // the ones round the edge come up, over, and down a little way; those in the middle lie across each other
-        for (int i = 0; i < 6; i++) {
-            double x = (i - 2.5) * 1.55, h = of(i, 0, 0.3, -0.2);
-            loc(p, hair, 1.5).go(x, -8.9, -2.6, x, -9 + h * 0.5, -4, x, -8.4, -4.85, x, of(i, -6.4, -5.7, -6.6, -6, -5.6, -6.5), -4.85);
-            loc(p, hair, 1.5).go(x, -8.9, 2.6, x, -9 + h * 0.5, 4, x, -8.4, 4.85, x, of(i, -6, -5.4, -6.2), 4.85);
+        squares(p, hair);
+        // from the crown each flops its own way: forward over the brow, out over the sides, back behind
+        for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) {
+            int n = i * 5 + j;
+            double x = (i - 2) * 1.6 + (j % 2 - 0.5) * 0.3, z = (j - 2) * 1.6 + of(n, 0.15, -0.1, 0);
+            boolean side = Math.abs(i - 2) == 2 && j > 0;
+            double dx = side ? Math.signum(x) : x * 0.12 + of(n, 0.2, -0.25, 0.1, -0.1), dz = side ? of(n, 0.3, -0.3, 0.1) : j > 2 ? 1 : -1;
+            double up = -8.35 - of(n * 2, 0.5, 0.9, 0.65, 1.1) * (side ? 0.6 : 1), reach = of(n, 1.1, 1.5, 1.25, 1.6);
+            double ex = side ? Math.signum(x) * 4.55 : x + dx * reach, ez = side ? z + dz : j == 0 ? -4.55 : j == 4 ? 4.55 : z + dz * reach;
+            boolean edge = side || j == 0 || j == 4;
+            strand(p, Kind.LOC, hair, of(n, 0.9, 0.8, 0.95), n).go(9, x, -8, z, x + (ex - x) * 0.2, up, z + (ez - z) * 0.2, x + (ex - x) * 0.75, up - 0.05, z + (ez - z) * 0.75, ex, up + 0.75, ez,
+                ex + (side ? 0 : dx * 0.3), edge ? of(n * 3, -6.6, -6.1, -7, -6.3, -5.7) : up + 1.2, ez + (edge ? 0 : dz * 0.2));
         }
-        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 5; i++) {
-            double z = (i - 2) * 1.55;
-            loc(p, hair, 1.5).go(s * 2.6, -8.95, z, s * 4, -9, z, s * 4.9, -8.4, z, s * 4.9, of(i + s, -6.1, -5.5, -6.5, -5.8), z);
-        }
-        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
-            double x = (i - 1.5) * 1.75, z = (j - 1.5) * 1.75, up = of(i * 2 + j, 1.5, 2, 1.7, 2.3);
-            loc(p, hair, 1.5).end(0.9).go(x, -8.6, z, x, -8.6 - up, z, x + Math.signum(x) * 1.2, -8.7 - up, z);
-        }
+    }
+
+    /** The same squares on the top only, over a fade. */
+    private static void squares(Paint p, int hair) {
+        int line = mix(scalp(p), tint(hair, 0.35), 0.35f);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if (y % 3 == 0 || (x + y / 3 % 2) % 3 == 0) p.px(Area.HEAD, UNDER, TOP, x, y, line);
     }
 
     private static void locsFringe(Paint p, int hair, int tip) {
@@ -498,9 +641,22 @@ final class Coils {
     }
 
     private static void locsShoulder(Paint p, int hair, double w) {
-        cap(p, hair, 16);
-        part(p, 0, 4);
-        fall(p, Kind.LOC, hair, w, 0.12, 0, 0.9, -0.2, 0.35, w > 1 ? 2.5 : 3, (r, i) -> { });
+        squares(p, hair, 8, 13);
+        double step = w > 0.8 ? 1.4 : 1.05;
+        int n = 0;
+        for (int s = -1; s <= 1; s += 2) {
+            // off the parting and over the side, each to its own length, resting on the shoulder
+            for (double z = -3.5; z <= 3.7; z += step, n++) {
+                double root = n % 2 == 0 ? 0.7 : 2.3, low = z < -3 ? of(n, -0.6, -1.1) : of(n, -0.5, -1, -0.3, -1.4, -0.8), lean = of(n, 0.15, -0.2, 0.05, 0.25);
+                strand(p, Kind.LOC, hair, w * of(n, 1, 0.92, 1.06), n).hang(0.35).go(3, s * root, -8.3, z * 0.93, s * 3.7, -8.35, z, s * 4.3, -7.9, z, s * 4.45, -6, z, s * (4.6 + n % 3 * 0.1), low, z + lean);
+            }
+        }
+        for (double x = -3.5; x <= 3.6; x += step, n++) {
+            double root = n % 2 == 0 ? 1.2 : 2.7, lean = of(n, 0.2, -0.15, 0.1, -0.25);
+            strand(p, Kind.LOC, hair, w * of(n, 1, 0.92, 1.06), n).hang(0.35).go(3, x, -8.3, root, x, -8.35, 3.7, x, -7.9, 4.3, x, -6, 4.45, x + lean, of(n, 0.9, 0.3, 1.2, 0, 0.7), 4.6);
+        }
+        for (double x = -3.5 + step / 2; x <= 3.2; x += step, n++) // the lower rows at the back, seen in the gaps
+            strand(p, Kind.LOC, hair, w * 0.9, n).hang(0.3).shade(0.16).go(1, x, -4.6, 4.05, x, -4.1, 4.3, x, of(n, 0.4, -0.2, 0.8), 4.4);
     }
 
     private static void fauxLocs(Paint p, int hair, int tip) {
@@ -697,37 +853,37 @@ final class Coils {
         return rope(p, Kind.BRAID, hair, w);
     }
 
-    /** Cornrows from the brow straight back over the head and down to low: seven over the top, two along each side. Where each of them ends. */
-    private static double[][] rows(Paint p, int hair, double low) {
-        double[][] ends = new double[11][];
-        for (int i = 0; i < 7; i++) {
-            double x = (i - 3) * 1.2, a = Math.abs(i - 3), in = x * 0.95;
-            braid(p, hair, 0.85).go(x, a == 3 ? -5.9 : -6.5, -4.3, x, -7.9, -4.3, x, -8.3, -3.5, x, -8.65, 2.9, x, -8.3, 4, x, -7.9, 4.35, in, low, 4.35);
-            ends[i] = new double[] {in, low, 4.35};
+    /** Cornrows lying on the scalp, a line of skin between each and the next: from the brow over the crown, and along the sides, all drawn in towards the nape. Where each of them ends. */
+    private static java.util.List<double[]> rows(Paint p, int hair, double w, int across) {
+        java.util.List<double[]> ends = new java.util.ArrayList<>();
+        double step = 7.1 / (across - 1);
+        for (int i = 0; i < across; i++) {
+            double x = -3.55 + i * step, end = x * 0.55;
+            strand(p, Kind.BRAID, hair, w, i).high(0.42).go(9, x * 0.92, Math.abs(x) > 3 ? -6.4 : -6.9, -4.12, x * 0.95, -8.12, -4.12, x, -8.14, -1.2, x * 1.01, -8.14, 1.5, x * 0.96, -8.12, 4.12, x * 0.84, -6, 4.14, x * 0.66, -3.8, 4.16, end, -2, 4.16);
+            ends.add(new double[] {end, -2});
         }
-        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 2; i++) {
-            double y = -6.9 + i * 1.3;
-            braid(p, hair, 0.85).go(s * 4.35, y, -3.8 + i * 0.3, s * 4.35, y, 3.7, s * 4.3, y + 0.3, 4.2, s * 4.3, low, 4.2 - i * 1.1);
-            ends[8 + s + i] = new double[] {s * 4.3, low, 4.2 - i * 1.1};
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) {
+            double y = -7.25 + i * 1.08, in = 3.5 - i * 0.55;
+            strand(p, Kind.BRAID, hair, w, i + 9).high(0.42).go(9, s * 4.12, y + 0.35, -3.75 + i * 0.25, s * 4.13, y, -1.6, s * 4.13, y + 0.1, 1.2, s * 4.13, y + 0.8, 2.9, s * 4.1, y + 1.7, 4.1, s * (3.5 - i * 0.1), Math.min(-2.6, y + 2.9), 4.14, s * (2.35 + i * 0.5), -1.9 - i * 0.15, 4.16);
+            ends.add(new double[] {s * (2.35 + i * 0.5), -1.9 - i * 0.15});
         }
         return ends;
     }
 
     private static void rowsBack(Paint p, int hair, int tip) {
-        bare(p, hair, false);
-        int i = 0;
-        for (double[] q : rows(p, hair, -2)) braid(p, hair, 0.75).end(0.7).go(q[0], q[1], q[2] + 0.1, q[0], q[1] + of(i++, 1.6, 1.3), q[2] + 0.1);
+        clean(p, hair, false);
+        int n = 0;
+        for (double[] q : rows(p, hair, 0.6, 8)) strand(p, Kind.BRAID, hair, 0.42, n).tip(0.6).hang(0.2).go(0, q[0], q[1] - 0.1, 4.25, q[0] * 0.97, q[1] + of(n++, 1.4, 1.9, 1.6), 4.35);
     }
 
     private static void rowsBraids(Paint p, int hair, int tip) {
-        bare(p, hair, false);
-        int i = 0;
-        for (double[] q : rows(p, hair, -2.6)) {
-            Rope r = braid(p, hair, 1).hang(0.45).go(q[0] * 1.06, q[1] - 0.3, q[2] + 0.5, q[0] * 1.06, i < 7 ? of(i, 2.6, 3.3, 2.9) : of(i, -0.5, -0.9), q[2] + 0.5);
-            if (i % 3 == 1) r.bead(1.25, 0.5, 0.7, GOLD);
-            i++;
+        clean(p, hair, false);
+        int n = 0;
+        for (double[] q : rows(p, hair, 0.6, 8)) {
+            Strand r = strand(p, Kind.BRAID, hair, 0.52, n).hang(0.45).go(1, q[0], q[1] - 0.1, 4.25, q[0] * 1.1, q[1] + 1.2, 4.5, q[0] * 1.25, of(n, 2.4, 3.1, 2.7, 3.4), 4.3);
+            if (n % 4 == 1) r.bead(0.75, 0.5, 0.6, GOLD);
+            n++;
         }
-        for (int s = -1; s <= 1; s += 2) braid(p, hair, 1).hang(0.35).go(s * 4.1, -7, -4.4, s * 4.6, -6.6, -4.75, s * 4.6, -1, -4.75).bead(1.25, 0.5, 0.6, GOLD);
     }
 
     private static void rowsLongBraid(Paint p, int hair, int tip) {
@@ -753,10 +909,42 @@ final class Coils {
     }
 
     private static void braidsLong(Paint p, int hair, double w) {
-        cap(p, hair, 16);
-        part(p, 0, 4);
+        squares(p, hair, 8, 10);
         edges(p, hair);
-        fall(p, Kind.BRAID, hair, w, 0.3, 0, w > 1 ? 8.4 : 9.4, w > 1 ? 6.4 : 7.8, 0.5, w > 1 ? 3 : 4, (r, i) -> { });
+        long0(p, hair, w, 8.2, 7, 0, (r, i) -> { });
+    }
+
+    /**
+     * Long braids let down from a parting: two at each side to frame the face, the next drawn back over the ear and tucked behind it,
+     * the rest down the back, in front of the shoulders or behind them as they'd really lie.
+     */
+    private static void long0(Paint p, int hair, double w, double low, double front, double px, java.util.function.BiConsumer<Strand, Integer> then) {
+        boolean big = w > 0.8;
+        int n = 0;
+        for (int s = -1; s <= 1; s += 2) {
+            for (int i = 0; i < 2; i++, n++) {
+                double z = -3.9 + i * (w + 0.3), x = s * 4.35;
+                then.accept(strand(p, Kind.BRAID, hair, w, n).hang(0.45).go(3, px + s * 0.55, -8.25, -3.3 + i * 1.2, s * 3.6, -8.28, -3.6 + i * 1.1, s * 4.25, -7.8, z, x, -5, z, s * (4.5 + i * 0.15), -0.8, z - 0.1, s * (4.1 + i * (w + 0.15)), front + of(n, 0, -0.5, 0.5), -3.5), n);
+            }
+            for (int i = 0; i < 3; i++, n++) { // tucked
+                double y = -7.4 + i * 1.1, z = 2.6 - i * 0.85;
+                then.accept(strand(p, Kind.BRAID, hair, w, n).hang(0.4).go(3, s * 4.2, y - 0.2, -3.2 + i * 0.5, s * 4.28, y, -1, s * 4.3, y + 0.5, z - 0.8, s * 4.35, y + 1.7, z, s * 4.5, -0.6, 3.5 - i * 0.7, s * (4.7 - i * 0.4), low - 0.6 + of(n, 0, -0.5, 0.5), 3.9 - i * 0.3), n);
+            }
+            for (int i = 0; i < 1; i++, n++) {
+                double z = 3.9;
+                then.accept(strand(p, Kind.BRAID, hair, w, n).hang(0.4).go(3, px * 0.5 + s * 1, -8.25, z - 0.6, s * 3.6, -8.28, z - 0.3, s * 4.25, -7.8, z, s * 4.35, -5, z, s * 4.5, -0.7, 3.9 + i * 0.2, s * (3.9 + i * 0.6), low + of(n, 0, 0.5, -0.5), 3.7), n);
+            }
+        }
+        double step = w + (big ? 0.5 : 0.42);
+        int across = (int) Math.floor(7.4 / step);
+        for (int i = 0; i < across; i++, n++) {
+            double x = (i - (across - 1) / 2.0) * step;
+            then.accept(strand(p, Kind.BRAID, hair, w, n).hang(0.45).go(3, x, -8.25, n % 2 == 0 ? 1.3 : 2.8, x, -8.28, 3.7, x, -7.8, 4.25, x, -5, 4.35, x * 1.02, 0.2, 4.35, x * 1.03 + of(n, 0.1, -0.1, 0), low + of(n * 3, 0, 0.5, -0.5, 1), 3.7), n);
+        }
+        for (int i = 0; i < across - 1; i++, n++) { // from the lower rows, seen in the gaps
+            double x = (i - (across - 2) / 2.0) * step;
+            then.accept(strand(p, Kind.BRAID, hair, w * 0.9, n).shade(0.16).hang(0.4).go(1, x, -4.8, 4.05, x, -4.3, 4.25, x, 0.2, 4, x, low - 0.8 + of(n, 0, 0.5, -0.5), 3.3), n);
+        }
     }
 
     private static void braidsBeads(Paint p, int hair, int tip) {
