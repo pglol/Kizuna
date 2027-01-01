@@ -91,7 +91,7 @@ public final class Characters {
         }
     }
 
-    /** Server -> you: open one of the screens. what: "creator" (a new one), "edit" (the one you are), "wardrobe", "shop"; with what you own and your money. */
+    /** Server -> you: open one of the screens. what: "creator" (a new one), "edit" (the one you are), "wardrobe", "shop", or "till" (the shop, if it's still open: how things are after paying); with what you own and your money. */
     public record Open(String what, String persona, List<String> owned, long money) implements CustomPayload {
         public static final Id<Open> ID = new Id<>(Identifier.of(KataMod.ID, "character_open"));
         public static final PacketCodec<RegistryByteBuf, Open> CODEC = PacketCodec.of((v, b) -> {
@@ -145,12 +145,20 @@ public final class Characters {
             p.wearing.clear();
             on.forEach((s, v) -> {
                 Garment g = v == null ? null : garment(v);
-                if (s != null && g != null && g.slot() == s) p.wearing.put(s, v);
+                if (s != null && g != null && g.slot() == s && colour(v) >= 0) p.wearing.put(s, v);
             });
             return p;
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** Which of its colours "id:colour" is, or -1: it doesn't come in that. */
+    static int colour(String v) {
+        Garment g = garment(v);
+        String n = v.substring(v.indexOf(':') + 1);
+        int c = g != null && v.indexOf(':') > 0 && n.matches("0|[1-9]\\d?") ? Integer.parseInt(n) : -1;
+        return g != null && c < g.colours().size() ? c : -1;
     }
 
     /** "id:colour" as a garment, or null. */
@@ -228,7 +236,17 @@ public final class Characters {
             p.sendMessage(Text.literal("You're not playing a character: /kata character new"), true);
             return;
         }
+        if (what.equals("creator") && book(p).sheets.size() >= MOST) {
+            full(p);
+            return;
+        }
+        if (!ServerPlayNetworking.canSend(p, Open.ID)) return;
+        if (!what.equals("till")) Wardrobe.opened(p, what);
         ServerPlayNetworking.send(p, new Open(what, s == null ? "" : json(s.persona), s == null ? List.of() : new ArrayList<>(s.owned), Money.of(p)));
+    }
+
+    private static void full(ServerPlayerEntity p) {
+        p.sendMessage(Text.literal("You have " + MOST + " characters already: /kata character remove <number>"), false);
     }
 
     // ---- asked for by a screen ----
@@ -239,11 +257,12 @@ public final class Characters {
             case "make" -> {
                 Persona q = read(arg);
                 Book b = book(p);
-                if (q == null || q.name.isEmpty()) return;
+                if (q == null || q.name.isEmpty() || !Wardrobe.in(p, "creator")) return;
                 if (b.sheets.size() >= MOST) {
-                    p.sendMessage(Text.literal("You have " + MOST + " characters already: /kata character remove <number>"), false);
+                    full(p);
                     return;
                 }
+                Wardrobe.left(p); // (one to a visit)
                 Sheet n = new Sheet();
                 // (only what a new one may start in: the rest is bought)
                 q.wearing.values().removeIf(v -> !starter(garment(v)));
@@ -256,14 +275,14 @@ public final class Characters {
             }
             case "edit" -> {
                 Persona q = read(arg);
-                if (q == null || s == null || q.name.isEmpty()) return;
+                if (q == null || s == null || q.name.isEmpty() || !Wardrobe.in(p, "edit")) return;
                 q.wearing.values().removeIf(v -> !s.owned.contains(v));
                 s.persona = q;
                 changed(p);
             }
             case "wear" -> {
                 int e = arg.indexOf('=');
-                if (s == null || e < 0) return;
+                if (s == null || e < 0 || !Wardrobe.in(p, "wardrobe") && !Wardrobe.in(p, "shop")) return;
                 Slot slot;
                 try {
                     slot = Slot.valueOf(arg.substring(0, e));
