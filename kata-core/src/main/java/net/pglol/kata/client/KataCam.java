@@ -102,7 +102,7 @@ public final class KataCam {
         float dt = lastFrame == 0 ? 0.016f : MathHelper.clamp((now - lastFrame) / 1000f, 0.001f, 0.1f);
         lastFrame = now;
         momentum(MinecraftClient.getInstance().player, dt);
-        return Corpses.camera(Meditate.camera(Duels.camera(Finish.camera(shoulder(td, dt), MinecraftClient.getInstance().player, td, dt), MinecraftClient.getInstance().player, td, dt), td, dt), dt);
+        return net.pglol.kata.api.client.KataClientApi.runCamera(td, Corpses.camera(Meditate.camera(Duels.camera(Finish.camera(shoulder(td, dt), MinecraftClient.getInstance().player, td, dt), MinecraftClient.getInstance().player, td, dt), td, dt), dt));
     }
 
     /** How far back the view eases for the move you're in (and, first person, how much wider it opens). */

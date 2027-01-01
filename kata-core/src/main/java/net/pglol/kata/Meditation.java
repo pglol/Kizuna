@@ -67,6 +67,7 @@ public final class Meditation {
 
     /** Settled, and out of combat: nothing touches them. */
     public static boolean untouchable(net.minecraft.entity.Entity e) {
+        if (e instanceof Dummy d) return d.out();
         if (!(e instanceof ServerPlayerEntity p)) return false;
         State s = ON.get(p.getUuid());
         return s != null && s.shown == 2;

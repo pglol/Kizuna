@@ -32,7 +32,7 @@ import java.util.List;
  * Money: what's in your pocket in town (not credits, which are the shop's). Everyone who fights in the street carries some.
  * Put them down and it's on the ground: walk over it and it's yours. It can be taken off you as well (see Muggers).
  */
-final class Money {
+public final class Money {
     private Money() {}
 
     /** What a street fighter has on them (see each one's Life). */
@@ -81,11 +81,11 @@ final class Money {
         return "¥" + String.format(java.util.Locale.ROOT, "%,d", n);
     }
 
-    static long of(ServerPlayerEntity p) {
+    public static long of(ServerPlayerEntity p) {
         return Shop.of(p.getUuid()).cash;
     }
 
-    static void add(ServerPlayerEntity p, long n) {
+    public static void add(ServerPlayerEntity p, long n) {
         Shop.Profile f = Shop.of(p.getUuid());
         f.cash = Math.max(0, f.cash + n);
         Shop.save();

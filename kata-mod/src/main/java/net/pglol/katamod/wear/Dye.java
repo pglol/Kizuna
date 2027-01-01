@@ -24,8 +24,13 @@ public final class Dye {
     /** Once the hair's been cut (and before anything goes over it). */
     static void dye(Paint p, int way, int was, int now) {
         if (way <= NONE || way >= WAYS.length) return;
-        double low = -8;
-        for (Box b : p.boxes) if (b.hair) low = Math.max(low, bottom(b));
+        double low = -8, high = -8;
+        for (Box b : p.boxes) if (b.hair) {
+            low = Math.max(low, bottom(b));
+            for (float[] q : b.corners()) high = Math.min(high, q[1]);
+        }
+        // (hair that stands up has its ends at the top)
+        double tall = high < -11.4 ? high + (-8 - high) * 0.4 : -99;
         for (Box b : p.boxes) {
             if (!b.hair) continue;
             float[][] c = b.corners();
@@ -44,7 +49,7 @@ public final class Dye {
                 if (v == 0) continue;
                 double y = f == TOP ? top : f == BOTTOM ? end : top + (end - top) * (j + 0.5) / b.down(f);
                 float much = switch (way) {
-                    case ENDS -> step((y + uneven - (low - Math.max(2.5, (low + 8) * 0.42))) / 1.5);
+                    case ENDS -> tall > -90 && (low < 0 || y < -8) ? step((tall - y - uneven * 0.5) / 1.2) : step((y + uneven - (low - Math.max(2.5, (low + 8) * 0.42))) / 1.5);
                     case SPLIT -> x > 0 || x > -0.3 && x == 0 ? 1 : 0;
                     case STREAKS -> (Math.floorMod((int) Math.floor((Math.abs(x) > Math.abs(z) ? z : x) * 0.9 + 40), 4) == 0) ? 1 : 0;
                     case FRONTS -> z < -2.6 && Math.abs(x) > 1.9 ? 1 : 0;
@@ -63,7 +68,7 @@ public final class Dye {
                 case SPLIT -> at >= 0;
                 case UNDER_LAYER -> f != TOP && f != FRONT && y > 8;
                 case ROOTS -> f == TOP || y < 3;
-                case ENDS -> low < -1 && f != TOP && y > 10;
+                case ENDS -> tall < -90 && low < -1 && f != TOP && y > 10;
                 default -> false;
             };
             if (on) p.px(Area.HEAD, over, f, x, y, as(v, was, now, 1) & 0xFFFFFF);

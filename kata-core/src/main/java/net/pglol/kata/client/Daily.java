@@ -13,7 +13,7 @@ final class Daily {
     /** Not on its feet (so the ground under its feet is no business of the pose). */
     static boolean off(Dummy d) {
         int w = d.doing();
-        return w == Dummy.SIT || w == Dummy.EAT || w == Dummy.FLOOR || w == Dummy.LIE;
+        return w == Dummy.SIT || w == Dummy.EAT || w == Dummy.FLOOR || w == Dummy.LIE || w == Dummy.DAZED;
     }
 
     /** `o`: at ease, or walking. */
@@ -29,6 +29,23 @@ final class Daily {
                 o = seated(o, 10, breath);
                 o.set(Bone.RIGHT_LEG, -80, 16, 34).set(Bone.LEFT_LEG, -80, -16, -34).set(Bone.RIGHT_SHIN, 130, 0, 0).set(Bone.LEFT_SHIN, 130, 0, 0);
                 eat(o, t * 0.6f);
+            }
+            // Sat where they ended up, a knee up, rubbing the back of the head: round and round, a rest, a wince, and again. Not quite steady.
+            case Dummy.DAZED -> {
+                o = seated(o, 10, breath);
+                boolean right = (d.getId() & 1) == 0;
+                int s = right ? 1 : -1;
+                float on = MathHelper.clamp(MathHelper.sin(t * 0.62f) * 3 + 1.9f, 0, 1), rub = MathHelper.sin(t * 9.5f) * on, round = MathHelper.cos(t * 9.5f) * on;
+                float wince = MathHelper.clamp(MathHelper.sin(t * 0.47f + 1) * 9 - 7.6f, 0, 1), sway = MathHelper.sin(t * 0.9f);
+                // (one leg out along the ground, the other knee up)
+                o.set(right ? Bone.RIGHT_LEG : Bone.LEFT_LEG, -84, 10 * s, 6 * s).set(right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, 10, 0, 0);
+                o.set(right ? Bone.LEFT_LEG : Bone.RIGHT_LEG, -112, -6 * s, -7 * s).set(right ? Bone.LEFT_SHIN : Bone.RIGHT_SHIN, 92, 0, 0);
+                o.set(Bone.ROOT, 0, 0, 2.5f * sway).set(Bone.CHEST, 13 + 1.5f * breath + 5 * wince, 3 * sway, 3 * MathHelper.sin(t * 0.9f - 0.5f));
+                o.set(Bone.HEAD, 9 + 2 * rub + 8 * wince, -4 * s, 5 * s + 3 * round + 2 * sway);
+                // (elbow up and out, the forearm folded back behind the head)
+                o.set(right ? Bone.RIGHT_ARM : Bone.LEFT_ARM, -158 + 5 * rub, 0, (24 + 4 * round) * s).set(right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, 116 + 9 * rub, 0, 0);
+                // (the other propping them up)
+                o.set(right ? Bone.LEFT_ARM : Bone.RIGHT_ARM, 24, 0, -16 * s).set(right ? Bone.LEFT_FOREARM : Bone.RIGHT_FOREARM, 8, 0, 0);
             }
             case Dummy.LIE -> {
                 o = new Pose();
