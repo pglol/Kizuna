@@ -109,13 +109,13 @@ Taguchi Toma; 3 2 0 0 3 0; 0.95; home_sora; Somebody on the roof waved at me yes
  mon-fri 8.2-15.5 class school_1b
  sat,sun 11-13.5 visit festival
  sat,sun 13.5-16 visit bath_park
-Yokota Shiori; 1 7 3 1 4 9; 1.05; home_matsu; It's a quiet street. We like it quiet.
+Yokota Shiori; 1 7 3 1 4 9; 1.05; out; It's a quiet street. We like it quiet.
  mon-fri 9-18 desk office_block
  tue,fri 18.5-20.0 visit old_slope
  tue,fri 20.0-21.5 visit neon_gate
  sun 11-13.0 visit festival
  sun 13.0-15 visit canal_side
-Yokota Mai; 1 7 0 1 6 10; 1.07; home_matsu; We've just got the washing in.
+Yokota Mai; 1 7 0 1 6 10; 1.07; out; We've just got the washing in.
  mon-sat 7-16 visit harbour
  tue,fri 18.5-20.0 visit canal_side
  tue,fri 20.0-21.5 visit old_slope

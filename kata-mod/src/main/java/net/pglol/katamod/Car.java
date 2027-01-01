@@ -52,7 +52,7 @@ public class Car extends Entity implements Solid {
     private static final TrackedData<Float> YAW = DataTracker.registerData(Car.class, TrackedDataHandlerRegistry.FLOAT), SPEED = DataTracker.registerData(Car.class, TrackedDataHandlerRegistry.FLOAT), STEER = DataTracker.registerData(Car.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Long> HAZARDS = DataTracker.registerData(Car.class, TrackedDataHandlerRegistry.LONG);
     private static final TrackedData<NbtCompound> HURT = DataTracker.registerData(Car.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
-    private static final int DRIVER = 1, BRAKING = 2, LEFT = 4, RIGHT = 8, WRECKED = 16;
+    private static final int DRIVER = 1, BRAKING = 2, LEFT = 4, RIGHT = 8, WRECKED = 16, BOOT = 32;
     /** What's broken: two bits to a pane (1 crazed, 2 gone: windscreen, rear, left, right, the doors'), then the lamps (front left, right, rear left, right), the mirrors, the bonnet up, the doors open. */
     public static final int LAMPS = 12, MIRRORS = 16, BONNET = 18, DOORS = 19;
     private static final int DENTS = 10, DENT = 8;
@@ -142,6 +142,14 @@ public class Car extends Entity implements Solid {
 
     /** Too knocked about to go on: the traffic leaves it where it stands, blinkers going. */
     public boolean wrecked() { return is(WRECKED); }
+
+    /** The boot, up or shut (only the van's opens). */
+    public void boot(boolean open) {
+        if (open != is(BOOT)) sound(open ? SoundEvents.BLOCK_BARREL_OPEN : SoundEvents.BLOCK_BARREL_CLOSE, .5f, .8f);
+        flag(BOOT, open);
+    }
+
+    public boolean bootOpen() { return is(BOOT); }
 
     private void sound(SoundEvent s, float volume, float pitch) {
         getWorld().playSound(null, getX(), getY() + .6, getZ(), s, SoundCategory.NEUTRAL, volume, pitch);

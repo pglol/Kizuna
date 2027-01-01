@@ -204,7 +204,20 @@ public final class CarMesh {
         slab(DARK, -w, y0, tail, w, y0 + .01, l, "y", .8);
         // the body
         now = BODY;
-        slab(PAINT, -w, y0, tail, w, d, l, "zZ", 1);
+        boolean lifts = s.name.equals("van"); // (the back of it, all one door, hung from the roof)
+        slab(PAINT, -w, y0, tail, w, d, l, lifts ? "Z" : "zZ", 1);
+        if (lifts) {
+            for (int f = -1; f <= 1; f += 2) flank(PAINT, f, w - .15, w, y0, tail, d, l, "z", 1);
+            slab(PAINT, -w + .15, y0, tail, w - .15, y0 + .05, l, "z", 1);
+            slab(DARK, -w + .02, y0, tail, w - .02, y0 + .04, d1, "Y", 1.3);
+            now = BOOT;
+            slab(PAINT, -w + .15, y0 + .05, tail, w - .15, d, l, "z", 1);
+            if (near) {
+                for (int f = -1; f <= 1; f += 2) flank(BLACK, f, w - .155, w - .147, y0 + .05, tail - .003, d, l, "z", 1);
+                slab(CHROME, -.14, y0 + .1, tail - .03, .14, y0 + .15, tail, "xXyYz", 1);
+            }
+            now = BODY;
+        }
         for (int f = -1; f <= 1; f += 2) {
             int door = f > 0 ? DOOR_L : DOOR_R, pane = f > 0 ? PANE_L : PANE_R;
             flank(PAINT, f, 0, w, y0, d0, d, l, "O", 1);
@@ -252,6 +265,7 @@ public final class CarMesh {
         for (int e = 0; e < 2; e++) {
             String out = e == 0 ? "Z" : "z";
             double z = e == 0 ? ws : rw, in = e == 0 ? z - .015 : z + .015;
+            if (e == 1 && lifts) now = BOOT;
             slab(PAINT, -c, d, z, c, lo, z, out, 1);
             slab(PAINT, -c, hi, z, c, roof, z, out, 1);
             slab(PAINT, -c, lo, z, -c + .09, hi, z, out, 1);
@@ -298,8 +312,10 @@ public final class CarMesh {
             double z = f * (l + .066), h = y0 + .03, u0 = 72 / 256.0, u1 = 8 / 256.0;
             if (e == 1 && !s.bed) { z = -l - .012; h = y + (s.taxi || s.name.equals("sedan") ? .02 : 0); }
             if (e == 1 && s.bed) h = y0 + .03;
-            quad(PLATE, v(f * .165, h + .083, z).facing(0, 0, f).uv(u0, 0), v(-f * .165, h + .083, z).facing(0, 0, f).uv(u1, 0), v(-f * .165, h - .083, z).facing(0, 0, f).uv(u1, 32 / 256.0), v(f * .165, h - .083, z).facing(0, 0, f).uv(u0, 32 / 256.0));
+            now = e == 1 && lifts ? BOOT : BODY;
+            quad(PLATE, v(f * .165, h + .083, z).facing(0, 0, f).uv(u0, 0), v(-f * .165, h + .083, z).facing(0, 0, f).uv(u1, 0), v(-f * .165, h - .083, z).facing(0, 0, f).uv(u1, 32 / 256.0), v(f * .165, h - .083, z).facing(0, 0, f).uv(u0, 32 / 256.0));            now = BODY;
         }
+        now = BODY;
         if (s.taxi) {
             double z = s.wsTop - .3;
             slab(SIGN, -.2, roof, z - .07, .2, roof + .14, z + .07, "xXYzZ", 1);
