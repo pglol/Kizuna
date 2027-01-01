@@ -62,7 +62,9 @@ final class CharacterPicture {
     static int[] draw(Model m, View view, float turn, int w, int h) {
         CharacterPicture p = new CharacterPicture(m, w, h);
         boolean flat = view.ordinal() >= View.EYES.ordinal();
-        p.look(flat ? 0 : turn, flat ? 0 : 7);
+        // (shoes are looked down on)
+        boolean low = view == View.GARMENT && !m.body.meshes.isEmpty() && m.body.meshes.stream().allMatch(q -> q.when() != 0 || q.limb() == Limb.SHIN_R || q.limb() == Limb.SHIN_L);
+        p.look(flat ? 0 : turn, flat ? 0 : low ? 24 : 7);
         p.frame(view);
         p.body();
         p.pieces();
@@ -86,7 +88,7 @@ final class CharacterPicture {
         float x0 = -4.6f, x1 = 4.6f, y0, y1;
         switch (view) {
             case WHOLE -> {
-                y0 = -10;
+                y0 = -10.5f;
                 y1 = 25;
             }
             case EYES -> {

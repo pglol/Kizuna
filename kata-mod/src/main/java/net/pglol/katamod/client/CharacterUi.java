@@ -18,6 +18,7 @@ import net.pglol.kata.client.Ui;
 import net.pglol.katamod.Characters;
 import net.pglol.katamod.wear.Garment;
 import net.pglol.katamod.wear.Persona;
+import net.pglol.katamod.wear.Slot;
 import org.joml.Quaternionf;
 import org.lwjgl.glfw.GLFW;
 
@@ -34,8 +35,10 @@ import java.util.function.Supplier;
  */
 abstract class CharacterUi extends Screen {
     static final int PAPER = 0xF2ECE0, SOFT = 0xB4AC9C, DIM = 0x7A7368, GOLD = 0xE0A64A, RED = 0xD9472B, INK = 0x0F1013;
-    /** Small type, and smaller. */
-    static final float TEXT = 0.75f, SMALL = 0.625f;
+    /** Small type, and smaller: as near to three quarters and five eighths as comes out in whole pixels of the screen (see measure). */
+    static float TEXT = 0.75f, SMALL = 0.625f;
+    /** The order clothes are shown in: from what's seen first. */
+    static final Slot[] RAIL = {Slot.TOP, Slot.OUTER, Slot.BOTTOM, Slot.SOCKS, Slot.SHOES, Slot.HEAD, Slot.EYES, Slot.EARS, Slot.NECK, Slot.HANDS, Slot.BAG};
 
     private static final class Hot {
         String id, scroll;
@@ -448,9 +451,9 @@ abstract class CharacterUi extends Screen {
         }
         boolean on = hot(id, x, y, w, h, run);
         float v = hover(id, on), sel = glide("k" + id, now ? 1 : 0, 14);
-        c.fillGradient(x, y, x + w, y + h, ink(0x34373F, 0.75f + 0.25f * v), ink(0x1E2026, 0.85f));
+        c.fillGradient(x, y, x + w, y + h, ink(0x4C515C, 0.8f + 0.2f * v), ink(0x2B2E36, 0.9f));
         if (sel > 0.02f) c.fillGradient(x, y, x + w, y + h, ink(RED, 0), ink(RED, 0.34f * sel));
-        int foot = label == null ? 0 : under == null ? 11 : 18, ph = h - foot;
+        int foot = label == null ? 0 : Math.round((under == null ? 8 : 17) * SMALL) + (under == null ? 5 : 7), ph = h - foot;
         boolean turns = view.ordinal() < CharacterPicture.View.EYES.ordinal();
         float spin = 0;
         if (turns) {
@@ -468,8 +471,8 @@ abstract class CharacterUi extends Screen {
         }
         if (label != null) {
             box(x, y + ph, w, foot, INK, 0.72f);
-            middle(fit(label, w - 4, SMALL), x + w / 2f, y + ph + 3.5f, SMALL, now || v > 0.5f ? PAPER : SOFT, 1);
-            if (under != null) middle(fit(under, w - 4, SMALL), x + w / 2f, y + ph + 10.5f, SMALL, underCol, 1);
+            middle(fit(label, w - 4, SMALL), x + w / 2f, y + ph + 3, SMALL, now || v > 0.5f ? PAPER : SOFT, 1);
+            if (under != null) middle(fit(under, w - 4, SMALL), x + w / 2f, y + ph + 4 + 9 * SMALL, SMALL, underCol, 1);
         }
         if (v > 0.01f || sel > 0.01f) edge(x, y, w, h, sel > 0.5f ? RED : PAPER, Math.max(sel, 0.45f * v));
         if (sel > 0.02f) box(x, y + h - 2, Math.round(w * sel), 2, RED, 1);
@@ -528,6 +531,8 @@ abstract class CharacterUi extends Screen {
         var win = MinecraftClient.getInstance().getWindow();
         int fw = Math.max(1, win.getFramebufferWidth()), fh = Math.max(1, win.getFramebufferHeight());
         px = Math.max(1, Math.round(Math.min(fw / 560f, fh / 315f)));
+        TEXT = px == 1 ? 1 : px == 2 ? 0.75f : Math.max(2, Math.round(0.72f * px)) / (float) px;
+        SMALL = px == 1 ? 1 : px == 2 ? 0.75f : Math.max(2, Math.round(0.6f * px)) / (float) px;
         k = px / (float) win.getScaleFactor();
         W = (int) Math.ceil(width / k);
         H = (int) Math.ceil(height / k);
@@ -588,7 +593,7 @@ abstract class CharacterUi extends Screen {
     private void backdrop() {
         c.fillGradient(0, 0, W, H, ink(0x191B21, 1), ink(0x08090B, 1));
         float cx = panelX / 2f + 6, t = since(openedAt);
-        light(cx, H * 0.42f, H * 0.62f, H * 0.66f, 0x8A6A48, 0.34f);
+        light(cx, H * 0.42f, H * 0.62f, H * 0.66f, 0x8A6A48, 0.44f);
         // The big seal, and the last one going.
         float q = ease(since(backAt) / 0.6f), s = H / 11f;
         if (q < 1 && !backWas.isEmpty()) middle(backWas, cx, H * 0.46f - s * 4 - 10 * q, s, PAPER, 0.075f * (1 - q));

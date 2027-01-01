@@ -15,7 +15,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -42,7 +42,7 @@ final class CharacterCreator extends CharacterUi {
     private final String began;
     private final Random r = new Random();
     /** What there is to put on here, by where it goes: what a new character may start in, or what this one has. */
-    private final Map<Slot, List<Garment>> rail = new EnumMap<>(Slot.class);
+    private final Map<Slot, List<Garment>> rail = new LinkedHashMap<>();
     private final Map<String, List<Integer>> comes = new java.util.HashMap<>();
     private int page, going = -1;
     private long wentAt = System.nanoTime();
@@ -57,7 +57,7 @@ final class CharacterCreator extends CharacterUi {
         super(edit ? "Change your character" : "New character");
         this.edit = edit;
         this.owned = Set.copyOf(owned);
-        for (Slot s : Slot.values()) for (Garment g : Rail.all(s)) {
+        for (Slot s : RAIL) for (Garment g : Rail.all(s)) {
             List<Integer> which = new ArrayList<>();
             for (int i = 0; i < g.colours().size(); i++) if (edit ? this.owned.contains(g.id() + ":" + i) : Characters.starter(g)) which.add(i);
             if (which.isEmpty()) continue;
@@ -108,7 +108,7 @@ final class CharacterCreator extends CharacterUi {
         // (mostly the colours people are born with)
         shown.hairColour = r.nextInt(r.nextInt(5) == 0 ? Persona.HAIRS.length : Math.min(7, Persona.HAIRS.length));
         shown.dye = r.nextInt(4) == 0 ? 1 + r.nextInt(Dye.WAYS.length - 1) : 0;
-        shown.tip = shown.dye == 0 ? -1 : r.nextInt(Persona.HAIRS.length);
+        shown.tip = shown.dye == 0 ? -1 : (shown.hairColour + 1 + r.nextInt(Persona.HAIRS.length - 1)) % Persona.HAIRS.length;
     }
 
     private void anyClothes() {
@@ -177,8 +177,8 @@ final class CharacterCreator extends CharacterUi {
 
     private void look() {
         switch (going >= 0 ? going : page) {
-            case FACE -> aim(1.6f, 0.94f);
-            case HAIR -> aim(1.52f, 0.72f);
+            case FACE -> aim(1.6f, 0.8f);
+            case HAIR -> aim(1.5f, 0.62f);
             case CLOTHES -> {
                 switch (slot) {
                     case HEAD, EYES, EARS -> aim(1.62f, 0.8f);
@@ -235,7 +235,7 @@ final class CharacterCreator extends CharacterUi {
             t = 0;
             top("page");
         }
-        int x = panelX + 24, w = panelW - 24 - 16, top = 56, foot = H - 36;
+        int x = panelX + 30, w = panelW - 30 - 16, top = 56, foot = H - 36;
         boolean on = live;
         tabs(x, 10, w);
         float keep = fade, a = going >= 0 ? 1 - ease(t / 0.1f) : ease(t / 0.3f);
@@ -550,7 +550,7 @@ final class CharacterCreator extends CharacterUi {
         at = line("line0", x, at, w, "Build", Persona.BUILDS[Math.floorMod(shown.build, Persona.BUILDS.length)] + ", " + height() + " cm", BODY);
         at = line("line1", x, at, w, "Eyes", Looks2D.EYES[Math.floorMod(shown.face, Looks2D.EYES.length)].name() + ", " + EYE_COLOURS[Math.floorMod(shown.eyes, EYE_COLOURS.length)].toLowerCase() + (shown.mark == 0 ? "" : ", " + mark.toLowerCase()), FACE);
         at = line("line2", x, at, w, "Hair", hair, HAIR);
-        for (Slot s : Slot.values()) {
+        for (Slot s : RAIL) {
             Garment g = shown.garment(s);
             if (g != null) at = line("line" + s, x, at, w, s.label, g.name() + ", " + g.colours().get(Math.floorMod(shown.colour(s), g.colours().size())).name().toLowerCase(), CLOTHES);
         }

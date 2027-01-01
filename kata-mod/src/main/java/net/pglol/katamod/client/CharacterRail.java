@@ -62,7 +62,7 @@ final class CharacterRail extends CharacterUi {
 
     private void fill() {
         all.clear();
-        for (Slot s : Slot.values()) for (Garment g : Rail.all(s)) if (shop ? g.price() > 0 : !mine(g).isEmpty()) all.add(g);
+        for (Slot s : RAIL) for (Garment g : Rail.all(s)) if (shop ? g.price() > 0 : !mine(g).isEmpty()) all.add(g);
         slots.clear();
         for (Garment g : all) if (!slots.contains(g.slot())) slots.add(g.slot());
         filters.clear();
@@ -213,7 +213,7 @@ final class CharacterRail extends CharacterUi {
 
     @Override
     void panel() {
-        int x = panelX + 24, w = panelW - 24 - 16;
+        int x = panelX + 30, w = panelW - 30 - 16;
         text(shop ? "Sora Threads" : "Your wardrobe", x, 13, 1.25f, PAPER, 1);
         box(x, 28, 24, 2, RED, 1);
         if (shop) {
