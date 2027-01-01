@@ -87,7 +87,7 @@ public final class Duel {
     /** Whether two blows meeting like this lock them up (n: how many in a row have met). */
     static boolean starts(LivingEntity a, LivingEntity b, boolean heavies, int n) {
         boolean player = a instanceof ServerPlayerEntity || b instanceof ServerPlayerEntity;
-        float odds = heavies ? player ? 1 : 0.15f : player && n >= 2 ? 0.3f + 0.25f * (n - 2) : 0;
+        float odds = heavies ? player ? 1 : 0.15f : player ? n >= 2 ? 0.2f : 0.15f : 0; // (lights meet all the time: now and then it comes to this)
         return a.getRandom().nextFloat() < odds && can(a, b);
     }
 

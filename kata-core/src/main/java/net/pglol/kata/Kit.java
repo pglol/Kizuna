@@ -875,7 +875,11 @@ public final class Kit {
             }
             case WRAP -> {
                 if (arg == 1) begin(p);
-                else stopUsing(p);
+                else { // (answered every time, once: a slow line can have the next one begun before it's heard about this)
+                    if (since(p) > 0.94f) done(p); // (let go as the bar filled: that's done, not dropped)
+                    USING.remove(p.getUuid());
+                    ended(p, 0);
+                }
             }
             case EQUIP -> {
                 if (!okSlot) return;
@@ -928,6 +932,8 @@ public final class Kit {
     /** How long each takes, in ticks: a bandage wound round, something eaten, something drunk. */
     public static final int[] USE_TICKS = {56, 30, 26};
     private static final Map<UUID, int[]> USING = new HashMap<>();
+    /** When each began (ns): it takes as long as it takes, however the server's ticks are running. */
+    private static final Map<UUID, Long> USING_SINCE = new HashMap<>();
     private static final Identifier CAREFUL = Identifier.of(KataCore.ID, "seeing_to_it");
 
     /** 0 a bandage, 1 food, 2 a drink; -1 nothing to be used up. */
@@ -973,13 +979,19 @@ public final class Kit {
     private static void begin(ServerPlayerEntity p) {
         ItemStack s = p.getInventory().getStack(HAND);
         int kind = useKind(s);
-        if (kind < 0 || !DRAWN.containsKey(p.getUuid()) || USING.containsKey(p.getUuid())) return;
+        if (USING.containsKey(p.getUuid())) return;
+        if (kind < 0 || !DRAWN.containsKey(p.getUuid())) {
+            ended(p, 0);
+            return;
+        }
         if (kind != 0 && !consumes(p, s)) { // (a bandage goes on all the same: it's only not used up)
             p.sendMessage(net.minecraft.text.Text.literal("You're fine as you are").formatted(net.minecraft.util.Formatting.GRAY), true);
+            ended(p, 0);
             return;
         }
         int part = kind == 0 ? Math.max(0, Injuries.worst(p) + 1) : 0;
         USING.put(p.getUuid(), new int[] {0, kind, part});
+        USING_SINCE.put(p.getUuid(), System.nanoTime());
         var speed = p.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);
         if (speed != null) {
             speed.removeModifier(CAREFUL);
@@ -1000,6 +1012,12 @@ public final class Kit {
         Fighting.relayAround(p, KataNet.WRAP, how);
     }
 
+    /** How far through it they are. */
+    private static float since(ServerPlayerEntity p) {
+        int[] u = USING.get(p.getUuid());
+        return u == null ? 0 : (System.nanoTime() - USING_SINCE.getOrDefault(p.getUuid(), 0L)) / (USE_TICKS[u[1]] * 50_000_000f);
+    }
+
     private static void using(ServerPlayerEntity p) {
         int[] u = USING.get(p.getUuid());
         if (u == null) return;
@@ -1012,8 +1030,15 @@ public final class Kit {
         if (u[1] == 0 ? t % 11 == 3 : t % 5 == 2)
             p.getWorld().playSound(null, p.getX(), p.getY() + 1, p.getZ(), u[1] == 0 ? SoundEvents.BLOCK_WOOL_STEP : u[1] == 1 ? SoundEvents.ENTITY_GENERIC_EAT : SoundEvents.ENTITY_GENERIC_DRINK,
                 SoundCategory.PLAYERS, u[1] == 0 ? 0.55f : 0.4f, 1.1f + p.getRandom().nextFloat() * 0.25f);
-        if (t < USE_TICKS[u[1]]) return;
-        USING.remove(p.getUuid());
+        if (since(p) >= 1) done(p);
+    }
+
+    private static void done(ServerPlayerEntity p) {
+        int[] u = USING.remove(p.getUuid());
+        if (useKind(p.getInventory().getStack(HAND)) != u[1]) {
+            ended(p, 0);
+            return;
+        }
         consume(p, DOLL_BASE + DRAWN.getOrDefault(p.getUuid(), HEAL));
         if (u[1] == 0) p.getWorld().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 0.9f, 1.15f);
         ended(p, 2 | u[1] << 2 | u[2] << 4);

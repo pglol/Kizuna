@@ -188,7 +188,8 @@ public final class KitClient {
     // ---- the four carried ----
 
     private static int drawHeld;
-    private static boolean healed, using, spent;
+    private static boolean healed, using, spent, asked;
+    private static long askedAt;
     private static int again;
 
     /** Get one of the four out (Kit.CARRY), or put it back if it's the one that's out. */
@@ -217,6 +218,12 @@ public final class KitClient {
         return h != null && h.out >= 0 && Kit.useKind(p.getInventory().getStack(Kit.HAND)) >= 0;
     }
 
+    /** What'll be seen to first (Injuries.FIRST), of what's hurt; -1 nothing. */
+    private static int worst(int hurt) {
+        for (int i : net.pglol.kata.Injuries.FIRST) if ((hurt >> i & 1) != 0) return i;
+        return -1;
+    }
+
     /** The wheel's up: the mouse is its. */
     public static boolean wheel(double dx, double dy) {
         if (!Wheel.open()) return false;
@@ -228,11 +235,24 @@ public final class KitClient {
         Wheel.scroll(by);
     }
 
+    /** How many answers are still to come about ones let go of already (the server answers every begin and every stop, once). */
+    private static int old;
+    private static long oldAt;
+
+    /** An answer about one that's over: nothing to do with what's going on now. */
+    static boolean late(int how) {
+        if (old > 0 && Fight.secs(oldAt) > 4) old = 0;
+        if (old == 0 || how == 2) return false;
+        old--;
+        return true;
+    }
+
     /** The server's word on it: 0 let go, 1 started, 2 done. */
     static void wrapped(int how) {
+        if (how == 2 || how == 0 && (using || asked)) spent = true; // (one at a time: let go before the next)
         using = how == 1;
-        if (how == 2) spent = true; // (one at a time: let go before the next)
-        again = 8;
+        asked = false;
+        again = 4;
     }
 
     /** The draw key's gone down. */
@@ -266,12 +286,23 @@ public final class KitClient {
         boolean held = mc.options.attackKey.isPressed() || mc.options.useKey.isPressed();
         if (!held) spent = false;
         boolean want = held && !spent && seeing() && mc.currentScreen == null && Worn.handsFree(p) && !Wheel.open();
-        if (want && !using && again == 0) {
+        if (want && !using && again == 0 && !asked) {
             send(Kit.WRAP, 1, 0);
-            again = 10; // (till the server's said)
-        } else if (!want && using) {
+            asked = true;
+            askedAt = Clock.now();
+            int kind = Kit.useKind(p.getInventory().getStack(Kit.HAND));
+            Worn.wrapGuess(p.getId(), kind, kind == 0 ? worst(Fight.injuries(p.getId())) : -1); // (seen at once: the server only says what of, and when it's done)
+        } else if (!want && (using || asked)) {
             send(Kit.WRAP, 0, 0);
-            using = false;
+            Worn.wrapOff(p.getId());
+            old += asked ? 2 : 1;
+            oldAt = Clock.now();
+            using = asked = false;
+            again = 2;
+        } else if (asked && Fight.secs(askedAt) > 4) { // (it never heard, or it wouldn't)
+            Worn.wrapOff(p.getId());
+            asked = false;
+            spent = true;
         }
     }
 
@@ -287,7 +318,8 @@ public final class KitClient {
         if (p == null) {
             prefSent = false;
             Worn.forget();
-            using = false;
+            using = asked = false;
+            old = 0;
             return;
         }
         // Joined: tell the server how creative should play for us.

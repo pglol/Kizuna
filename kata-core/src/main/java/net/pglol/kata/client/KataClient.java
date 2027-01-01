@@ -142,6 +142,7 @@ public final class KataClient implements ClientModInitializer {
         // The striking limb's glow, on every player.
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
             if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer pr) {
+                helper.register(new Dressed<>(pr));
                 helper.register(new StrikeGlow<>(pr));
                 helper.register(new Worn<>(pr));
             }

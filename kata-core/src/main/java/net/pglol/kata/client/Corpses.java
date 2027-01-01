@@ -206,6 +206,7 @@ public final class Corpses {
         }
         for (EquipmentSlot s : EquipmentSlot.values()) body.equipStack(s, dead.getEquippedStack(s).copy());
         body.setId(nextId--);
+        net.pglol.kata.api.client.Dress.lay(body.getId(), net.pglol.kata.api.client.Dress.of(dead));
         body.refreshPositionAndAngles(dead.getX(), dead.getY(), dead.getZ(), dead.getYaw(), dead.getPitch());
         body.setBodyYaw(by);
         body.prevBodyYaw = by;

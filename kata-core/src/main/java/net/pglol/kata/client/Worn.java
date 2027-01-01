@@ -69,6 +69,8 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         // seeing to something
         int kind = -1, part;
         long wrapAt, wrapEnd;
+        /** Begun here, the server not heard from yet. */
+        boolean ahead;
         float wrapW;
         /** The cloth from the hand to where it goes on (the body's own space, pixels), while it's being wound. */
         Vector3f from, to, along;
@@ -177,16 +179,39 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     static void wrap(int id, int v) {
         Has h = ALL.computeIfAbsent(id, k -> new Has());
         long now = Clock.now();
+        var me = MinecraftClient.getInstance().player;
+        if (!Clock.replaying() && me != null && me.getId() == id && KitClient.late(v & 3)) return; // (about one that's been let go of since)
         if ((v & 3) == 1) {
             h.kind = v >> 2 & 3;
             h.part = (v >> 4) - 1;
-            h.wrapAt = now;
+            if (!h.ahead) h.wrapAt = now; // (already at it: it was begun as the button went down)
+            h.ahead = false;
             h.wrapEnd = 0;
-        } else if (h.kind >= 0) {
+        } else if (h.kind >= 0 && (h.wrapEnd == 0 || (v & 3) == 2)) {
             if ((v & 3) == 2 && h.kind == 0 && h.part >= 0) h.band[h.part] = now + 90_000_000_000L;
             h.wrapEnd = now;
+            h.ahead = false;
         }
         if (MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.getId() == id) KitClient.wrapped(v & 3);
+    }
+
+    /** Your own, the moment the button's down: what it is, and what's likely to be seen to (the server's word puts that right). */
+    static void wrapGuess(int id, int kind, int part) {
+        Has h = ALL.get(id);
+        if (h == null || kind < 0) return;
+        h.kind = kind;
+        h.part = part;
+        h.wrapAt = Clock.now();
+        h.wrapEnd = 0;
+        h.ahead = true;
+    }
+
+    /** Let go of before anything was heard, or nothing ever was. */
+    static void wrapOff(int id) {
+        Has h = ALL.get(id);
+        if (h == null || h.kind < 0 || h.wrapEnd != 0) return;
+        h.wrapEnd = Clock.now();
+        h.ahead = false;
     }
 
     /** How far through it you are (0..1), or -1. */

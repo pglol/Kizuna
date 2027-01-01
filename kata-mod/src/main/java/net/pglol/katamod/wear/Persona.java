@@ -1,0 +1,75 @@
+package net.pglol.katamod.wear;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/** Who somebody is to look at: everything the creator asks, and what they have on. Nothing in it says how they fight. */
+public final class Persona {
+    /** The bodies there are. Shoulders, waist, hips, depth, arms, legs, against Alex's: all a little slimmer. */
+    public static final String[] BUILDS = {"Slim", "Athletic", "Curved", "Sturdy"};
+    public static final float[][] BUILD = {
+        {0.90f, 0.86f, 0.90f, 0.90f, 0.90f, 0.91f}, {0.97f, 0.86f, 0.90f, 0.92f, 0.94f, 0.93f}, {0.88f, 0.80f, 0.94f, 0.90f, 0.86f, 0.93f}, {0.99f, 0.95f, 0.97f, 0.97f, 0.98f, 0.97f}};
+    /** The shortest there is (a little under Minecraft's 1) and the tallest (the tallest of the town's people). */
+    public static final float SHORTEST = 0.92f, TALLEST = 1.18f;
+
+    public static final int[] SKINS = {0xF6DCC6, 0xEFC8A6, 0xE0AE84, 0xCB9468, 0xAE7650, 0x8E5B3B, 0x6E432B, 0x50301F};
+    public static final String[] HAIR_COLOURS = {"Black", "Soft black", "Dark brown", "Brown", "Chestnut", "Honey", "Blond", "Platinum", "Silver", "White", "Auburn", "Red", "Blue black", "Navy", "Teal", "Plum", "Pink", "Ash"};
+    public static final int[] HAIRS = {0x1A181D, 0x26221F, 0x3A2A21, 0x553827, 0x7A4A2E, 0xA9763F, 0xD9B566, 0xEBDCB4, 0xB9BDC6, 0xEDEDF0, 0x7A3324, 0xB0432E, 0x1C2233, 0x2D3C66, 0x2F7377, 0x573257, 0xD58BA4, 0x85807C};
+    public static final int[] EYES = {0x3A2A20, 0x5B3A22, 0x8A5A2B, 0xB98A2E, 0x3E6B45, 0x3B6EA5, 0x5A6B7A, 0x7A3E8C, 0xB03A3A, 0x2A2A30};
+
+    public String name = "";
+    /** face: which eyes (Looks2D.EYES); eyes: their colour. */
+    public int build, skin = 1, face, eyes, brows, mouth;
+    /** 0 the shortest .. 1 the tallest. */
+    public float height = 0.3f;
+    public String hair = "";
+    public int hairColour;
+    /** The ends dyed this colour; -1 not. */
+    public int tip = -1;
+    /** What's on: "id:which colour". */
+    public final Map<Slot, String> wearing = new EnumMap<>(Slot.class);
+
+    public float size() {
+        return SHORTEST + (TALLEST - SHORTEST) * Math.max(0, Math.min(1, height));
+    }
+
+    public Persona wear(String id, int colour) {
+        Garment g = Rail.of(id);
+        if (g != null) wearing.put(g.slot(), id + ":" + colour);
+        return this;
+    }
+
+    public Garment garment(Slot s) {
+        String v = wearing.get(s);
+        return v == null ? null : Rail.of(v.substring(0, v.indexOf(':') < 0 ? v.length() : v.indexOf(':')));
+    }
+
+    public int colour(Slot s) {
+        String v = wearing.get(s);
+        try {
+            return v == null || v.indexOf(':') < 0 ? 0 : Integer.parseInt(v.substring(v.indexOf(':') + 1));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static int pick(int[] from, int i) {
+        return from[Math.floorMod(i, from.length)];
+    }
+
+    /** Drawn: the body, the face, the hair, and everything on, in order. */
+    public Paint paint() {
+        int flesh = pick(SKINS, skin), dark = pick(HAIRS, hairColour), ends = tip < 0 ? dark : pick(HAIRS, tip);
+        Paint p = new Paint(flesh, dark, 97L * hair.hashCode() + 31L * skin + 7L * hairColour + 5);
+        for (Paint.Area a : Paint.Area.values()) p.wrap(a, Paint.UNDER, 0, 23, flesh);
+        Looks2D.face(p, face, pick(EYES, eyes), brows, mouth);
+        Rail.Hair h = Rail.hairOf(hair);
+        if (h != null) h.cut().cut(p, dark, ends);
+        Looks2D.under(p);
+        for (Slot s : Slot.values()) {
+            Garment g = garment(s);
+            if (g != null) g.maker().make(p, g.colour(colour(s)));
+        }
+        return p;
+    }
+}

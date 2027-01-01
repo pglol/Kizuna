@@ -26,11 +26,14 @@ public abstract class PlayerRendererMixin {
     @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("HEAD"))
     private void kata$begin(AbstractClientPlayerEntity player, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vcp, int light, CallbackInfo ci) {
         Rig.current = net.pglol.kata.client.Animator.pose(player, tickDelta);
+        var dress = net.pglol.kata.api.client.Dress.of(player);
+        Rig.build = dress == null ? null : dress.build();
     }
 
     @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("RETURN"))
     private void kata$end(AbstractClientPlayerEntity player, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vcp, int light, CallbackInfo ci) {
         Rig.current = null;
+        Rig.build = null;
     }
 
     /** Just come: drawn in pieces, coming together. */

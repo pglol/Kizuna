@@ -10,7 +10,7 @@
     "CuboidAccessor", "SpriteContentsAccessor",
     "BipedModelMixin",
     "PlayerModelMixin",
-    "PlayerRendererMixin", "ShadowMixin",
+    "PlayerRendererMixin", "SkinMixin", "ShadowMixin",
     "MoveSpeedMixin",
     "PlayerSpeedMixin",
     "HudMixin", "HeldItemMixin", "LyingItemMixin",

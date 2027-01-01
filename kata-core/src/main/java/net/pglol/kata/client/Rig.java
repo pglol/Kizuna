@@ -53,6 +53,8 @@ public final class Rig {
     private static final Map<ModelPart, Role> ROLES = new WeakHashMap<>();
     /** The pose of the player being drawn right now (render thread only), or null. */
     public static Pose current;
+    /** The build of the body being drawn (see Dress); null: Minecraft's own. */
+    public static net.pglol.kata.api.client.Dress.Build build;
 
     public static void tag(ModelPart part, Role role) {
         if (part != null) ROLES.put(part, role);
@@ -179,7 +181,12 @@ public final class Rig {
             root(m, p);
             if (role.followsChest) chest(m, p);
         }
+        if (build != null && !role.head) narrow(m, role, part, build);
         part.rotate(m);
+        if (build != null && !role.head && role.kind != Kind.TORSO) {
+            float s = role.followsChest ? build.arms() : build.legs();
+            m.scale(s, 1, s);
+        }
         if (!part.hidden) {
             Quaternionf q = bend(role, p);
             MatrixStack.Entry e = m.peek();
@@ -190,17 +197,94 @@ public final class Rig {
         return true;
     }
 
+    /** A limb comes in with the shoulder or the hip it hangs from. */
+    private static void narrow(MatrixStack m, Role role, ModelPart part, net.pglol.kata.api.client.Dress.Build b) {
+        if (role.kind == Kind.TORSO) return;
+        m.translate(part.pivotX * ((role.followsChest ? b.shoulders() : b.hips()) - 1) / 16f, 0, 0);
+    }
+
+    /** To where something fixed to a limb goes (as that limb's own box is drawn). False: nowhere to be seen. */
+    static boolean place(MatrixStack m, net.pglol.kata.api.client.Dress.Limb limb, net.minecraft.client.render.entity.model.PlayerEntityModel<?> model, net.pglol.kata.api.client.Dress.Build b) {
+        Pose p = current != null ? current : REST;
+        switch (limb) {
+            case HEAD -> {
+                if (!model.head.visible) return false;
+                neck(m, p, model.head);
+                model.head.rotate(m);
+                return true;
+            }
+            case CHEST, HIPS -> {
+                if (!model.body.visible) return false;
+                root(m, p);
+                model.body.rotate(m);
+                if (limb == net.pglol.kata.api.client.Dress.Limb.CHEST) chest(m, p);
+                float s = limb == net.pglol.kata.api.client.Dress.Limb.CHEST ? (b.shoulders() + b.waist()) / 2 : b.hips();
+                m.scale(s, 1, b.depth());
+                return true;
+            }
+            case SKIRT_FRONT, SKIRT_BACK, SKIRT_SIDE -> {
+                if (!model.body.visible) return false;
+                root(m, p);
+                model.body.rotate(m);
+                // The cloth goes with whichever leg's furthest that way.
+                float r = model.rightLeg.pitch, l = model.leftLeg.pitch;
+                float turn = switch (limb) {
+                    case SKIRT_FRONT -> Math.min(0, Math.min(r, l)) * 0.92f;
+                    case SKIRT_BACK -> Math.max(0, Math.max(r, l)) * 0.92f;
+                    default -> (r + l) / 2 * 0.9f;
+                };
+                m.translate(0, 11 / 16f, 0);
+                m.multiply(new Quaternionf().rotationX(turn));
+                m.translate(0, -11 / 16f, 0);
+                m.scale(b.hips(), 1, b.depth());
+                return true;
+            }
+            default -> { }
+        }
+        boolean arm = limb.ordinal() <= net.pglol.kata.api.client.Dress.Limb.FOREARM_L.ordinal();
+        boolean right = switch (limb) { case ARM_R, FOREARM_R, THIGH_R, SHIN_R -> true; default -> false; };
+        boolean lower = switch (limb) { case FOREARM_R, FOREARM_L, SHIN_R, SHIN_L -> true; default -> false; };
+        ModelPart part = arm ? right ? model.rightArm : model.leftArm : right ? model.rightLeg : model.leftLeg;
+        if (!part.visible) return false;
+        root(m, p);
+        if (arm) chest(m, p);
+        m.translate(part.pivotX * ((arm ? b.shoulders() : b.hips()) - 1) / 16f, 0, 0);
+        part.rotate(m);
+        float s = arm ? b.arms() : b.legs();
+        m.scale(s, 1, s);
+        if (lower) {
+            Quaternionf q = arm ? elbow(p, right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM) : knee(p, right ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN);
+            float px = arm ? right ? -0.5f : 0.5f : 0, py = arm ? 4 : 6;
+            m.translate(px / 16f, py / 16f, 0);
+            if (q != null) m.multiply(q);
+            if (arm) m.scale(1, (6 + ARM_EXTRA) / 6, 1); // (as long as the forearm's drawn)
+            m.translate(-px / 16f, -py / 16f, 0);
+        }
+        return true;
+    }
+
+    private static final Pose REST = new Pose();
+
+    /** A corner of the body's box, drawn in to the build of it. */
+    private static Vector3f shape(Vector3f pos, Kind kind) {
+        if (build == null || kind != Kind.TORSO) return pos;
+        pos.x *= build.across(pos.y);
+        pos.z *= build.depth();
+        return pos;
+    }
+
     // ---- The bent box ----
 
     private static void cuboid(ModelPart.Cuboid c, MatrixStack.Entry e, VertexConsumer vc, int light, int overlay, int color, Kind kind, Quaternionf q) {
         ModelPart.Quad[] sides = ((CuboidAccessor) (Object) c).kata$sides();
         boolean arm = kind == Kind.RIGHT_ELBOW || kind == Kind.LEFT_ELBOW;
         float extra = arm ? ARM_EXTRA : 0, mid = (c.minY + c.maxY) / 2f;
+        if (q == null && kind == Kind.TORSO && build != null) q = new Quaternionf(); // (in at the waist: two halves, bent or not)
         if (q == null) {
             for (ModelPart.Quad quad : sides) {
                 Vector3f n = e.transformNormal(quad.direction, new Vector3f());
                 for (ModelPart.Vertex v : quad.vertices) {
-                    Vector3f pos = stretch(new Vector3f(v.pos), mid, c.maxY, extra);
+                    Vector3f pos = shape(stretch(new Vector3f(v.pos), mid, c.maxY, extra), kind);
                     emit(e, vc, pos.x, pos.y, pos.z, v.u, v.v, n, light, overlay, color);
                 }
             }
@@ -223,7 +307,7 @@ public final class Rig {
                 Quaternionf r = moving ? q : null;
                 Vector3f n = normal(e, quad.direction, r);
                 for (ModelPart.Vertex v : vs) {
-                    Vector3f pos = turn(stretch(new Vector3f(v.pos), split, c.maxY, extra), pivot, r);
+                    Vector3f pos = turn(shape(stretch(new Vector3f(v.pos), split, c.maxY, extra), kind), pivot, r);
                     emit(e, vc, pos.x, pos.y, pos.z, v.u, v.v, n, light, overlay, color);
                 }
                 continue;
@@ -246,11 +330,13 @@ public final class Rig {
                     Vector3f pos = stretch(new Vector3f(v.pos), split, c.maxY, extra);
                     float vv = v.v;
                     if (farEdgeMoves == movingHalf) {
+                        shape(pos, kind);
                         // This corner belongs to this half's own end.
                         if (movingHalf) turn(pos, pivot, q);
                     } else {
                         // This corner is on the seam.
                         pos.y = split;
+                        shape(pos, kind);
                         vv = vMid;
                         turn(pos, pivot, half);
                     }

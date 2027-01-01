@@ -26,6 +26,7 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
 
     public DummyRenderer(EntityRendererFactory.Context ctx) {
         super(ctx, new PlayerEntityModel<>(ctx.getPart(EntityModelLayers.PLAYER_SLIM), true), 0.5f);
+        addFeature(new Dressed<>(this));
         addFeature(new StrikeGlow<>(this)); // the striking limb glows, as on players
         addFeature(new Worn<>(this)); // a weapon, if it has one
     }
@@ -35,6 +36,8 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
         if (Corpses.hidden(d.getId()) || Dissolve.unseen(d)) return; // dead: its body (see Corpses) lies in its place
         // Its whole body bends like a player's: guard, strikes, reactions, going down and getting up.
         Rig.current = DummyAnim.pose(d, td);
+        var dress = net.pglol.kata.api.client.Dress.of(d);
+        Rig.build = dress == null ? null : dress.build();
         // Smooth out the server's small position corrections (the game moves it ahead on its velocity,
         // then the server puts it back): a quick slide, never a snap. Real jumps, and the ragdoll (which
         // is placed in the world itself), are left exact.
@@ -60,6 +63,7 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
         } finally {
             ms.pop();
             Rig.current = null;
+            Rig.build = null;
         }
     }
 
@@ -82,6 +86,7 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
 
     /** Their own face and clothes, or the plain gi. */
     static Identifier skin(Dummy d) {
-        return d.look() == 0 ? SKIN : Faces.of(d.look());
+        var dress = net.pglol.kata.api.client.Dress.of(d);
+        return dress != null ? dress.skin() : d.look() == 0 ? SKIN : Faces.of(d.look());
     }
 }
