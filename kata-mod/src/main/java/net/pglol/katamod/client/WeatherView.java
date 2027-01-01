@@ -281,6 +281,8 @@ public final class WeatherView {
         if (program == null || !ours() && LAMPS.isEmpty()) return;
         var mc = MinecraftClient.getInstance();
         var main = mc.getFramebuffer();
+        // (whoever was drawn last is still waiting to be: without this the haze goes over them as if they weren't there)
+        mc.getBufferBuilders().getEntityVertexConsumers().draw();
         int w = main.textureWidth, h = main.textureHeight;
         if (depth == null) depth = new net.minecraft.client.gl.SimpleFramebuffer(w, h, true, MinecraftClient.IS_SYSTEM_MAC);
         else if (depth.textureWidth != w || depth.textureHeight != h) depth.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
