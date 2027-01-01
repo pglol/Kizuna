@@ -312,7 +312,7 @@ final class Coils {
         for (int layer = 0; layer < 2; layer++) {
             double out = layer == 0 ? 0.65 : 0.75 + w * 0.8, shade = layer == 0 ? 0.1 : 0;
             int across = (int) Math.floor((8 + 2 * out) / step), deep = (int) Math.floor((layer == 0 ? 7.6 : 8.2) / step);
-            if (layer == 1) across--;
+            if (layer == 1) across -= (across - (int) Math.floor(9.3 / step)) % 2 == 0 ? 1 : 2; // (over the gaps of the layer under it)
             for (int i = 0; i < across; i++) {
                 double x = (i - (across - 1) / 2.0) * step;
                 then.accept(rope(p, kind, hair, w).hang(hang).piece(piece).shade(shade).go(back(x, out, low - (layer == 1 ? 0.9 : 0) + of(i * 3 + layer, 0, 0.6, -0.5, 0.3, -0.2))), count++);
@@ -395,7 +395,7 @@ final class Coils {
                 m[u] += du;
                 m[v] += dv;
                 m[a] += s * (out + in) / 2;
-                w[u] = w[v] = size + 0.02;
+                w[u] = w[v] = size + 0.02 + a * 0.05;
                 w[a] = out - in;
                 if (m[1] > floor || face(m, w)) continue;
                 int k = seed;
@@ -405,9 +405,9 @@ final class Coils {
                 m2[a] = c[a] + s * (out - 0.35);
                 m2[u] += (i % 2 == 0 ? 0.25 : -0.25) * size;
                 m2[v] += (j % 2 == 0 ? -0.25 : 0.25) * size;
-                w2[u] = w2[v] = 1 + seed % 7 * 0.012;
+                w2[u] = w2[v] = 1 + seed % 7 * 0.012 + a * 0.02;
                 w2[a] = 1.2;
-                if (!face(m2, w2)) block(p, hair, m2[0], m2[1], m2[2], w2[0], w2[1], w2[2], (f, x, y, z, g, h) -> coil(f, y, top, low, g, h, k + 1) + 0.05).small();
+                if (!face(m2, w2)) block(p, hair, m2[0], m2[1], m2[2], w2[0], w2[1], w2[2], (f, x, y, z, g, h) -> coil(f, y, top, low, g, h, k + 1) + (f == TOP ? -0.06 : 0.05)).small();
             }
         }
     }
@@ -746,10 +746,10 @@ final class Coils {
         // the braid itself, really plaited: blocks that cross in from either side by turns
         for (int i = 0; i < 12; i++) {
             double k = i / 11.0, s = i % 2 == 0 ? -1 : 1, w = 2 - 0.6 * k, y = -3.4 + i * 1.02, z = y < -0.3 ? 5.2 : y < 0.8 ? 4.7 : 4.1;
-            block(p, hair, s * w * 0.34, y, z, w, 1.5, w * 0.85 + (i % 2) * 0.08, (f, a, b, c, g, j) -> (f == TOP ? 0.6 : f == BOTTOM ? 0.15 : 0.48) + (f >= TOP ? 0 : of(s > 0 ? g - j + 9 : g + j, 0.18, 0.02, -0.2)));
+            block(p, hair, s * w * 0.34, y, z, w, 2.1, w * 0.85 + (i % 2) * 0.08, (f, a, b, c, g, j) -> (f == TOP ? 0.6 : f == BOTTOM ? 0.15 : 0.48) + (f >= TOP ? 0 : of(s > 0 ? g - j + 9 : g + j, 0.18, 0.02, -0.2))).about(0, -4, 5).hang(0.4f);
         }
-        tie(p, 0, 8.6, 4.1, 1.5, 0.5, GOLD);
-        block(p, hair, 0, 9.5, 4.1, 1, 1.5, 1, (f, a, b, c, g, j) -> 0.4 + (g % 2) * 0.15);
+        thing(p, GOLD, 0, 8.7, 4.1, 2, 0.5, 1.5).about(0, -4, 5).hang(0.4f);
+        block(p, hair, 0, 9.5, 4.1, 1, 1.5, 1, (f, a, b, c, g, j) -> 0.4 + (g % 2) * 0.15).about(0, -4, 5).hang(0.4f);
     }
 
     private static void braidsLong(Paint p, int hair, double w) {
