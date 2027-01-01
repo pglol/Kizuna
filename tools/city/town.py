@@ -98,22 +98,47 @@ def layer(p, x, z, h, n, f='north'):
     if r and f'{n}_l{r}' in kit.BLOCKS: p.set(x, y + 1, z, f'{n}_l{r}'); return y
     if r: y = int(round(h))
     p.set(x, y, z, n, f); return y
+LOW = ('dojo_lake',) # (water, well below the road: the pavement stays up where it is, on its wall)
 dry = [] # (strips of what lies lower than the bare ground: x, from, to)
-def ground(own, base, edge, bare):
+def meet(road, pave, own, L, flat, top):
+    """How much higher (or lower) than its street the pavement lies, so it comes up (or down) to whatever's walked on beyond it: nothing at the kerb, all of it
+    at the far side. Where what's beyond is a wall, or a whole storey off, it's left alone."""
+    walk = pave & ~own; gap = np.where(flat, top - L, 0.); hold = flat & (np.abs(gap) <= 2.3) & cv2.dilate(walk.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    near = cv2.dilate(road.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & walk; fixed = road | near | hold; val = np.where(hold & ~road, gap, 0.); M = (walk | fixed).astype(float); c = val.copy()
+    for _ in range(500):
+        q, m = np.pad(c * M, 1), np.pad(M, 1); n = m[:-2, 1:-1] + m[2:, 1:-1] + m[1:-1, :-2] + m[1:-1, 2:]
+        c = np.where(fixed, val, np.where(walk, (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / np.maximum(n, 1), 0))
+    return np.where(walk & (np.abs(c) > .1), c, 0.)
+def slopes(road, pave, own, L, C, flat, top):
+    """How high each corner of every tilted piece of pavement is, so that it's seen as one smooth slope (client.SlopeView): as its street has it where it
+    touches the street's own, as the place beyond has it where it meets that, and in between, halfway between its neighbours."""
+    walk = pave & ~own; street = road | walk & (C == 0); tilt = walk & (C != 0); h = L + C; out = []
+    def corner(i, j):
+        near = [(a, b) for a in (i - 1, i) for b in (j - 1, j) if 0 <= a < L.shape[0] and 0 <= b < L.shape[1]]; mean = lambda l: sum(l) / len(l); here = mean([h[q] for q in near if tilt[q]])
+        if any(street[q] for q in near): v = mean([L[q] for q in near if street[q] or tilt[q]]); return v if abs(v - here) < .8 else here
+        o = [top[q] for q in near if flat[q] and abs(top[q] - here) < .8]; return mean(o) if o else here
+    for i, j in zip(*np.nonzero(tilt)): out.append(f'{i + X0} {j + Z0} ' + ' '.join(str(int(round(float(corner(i + a, j + b)) * 100))) for a, b in ((0, 0), (0, 1), (1, 1), (1, 0))))
+    (kit.RES / 'city/town_slopes.txt').write_text('\n'.join(out) + '\n', encoding='utf8', newline='\n'); print('slopes:', len(out))
+def ground(own, base, edge, bare, flat, top):
     """Streets, yards and hills: everything between the places."""
     p = Plan('town_ground'); W, D = X1 - X0, Z1 - Z0; road = np.zeros((W, D), bool); XX, ZZ = np.meshgrid(np.arange(X0, X1), np.arange(Z0, Z1), indexing='ij')
     for a, b, c in EW: road[a - X0:b + 1 - X0, c - 6 - Z0:c + 7 - Z0] = True
     for a, b, c in NS: road[c - 6 - X0:c + 7 - X0, a - Z0:b + 1 - Z0] = True
-    pave = cv2.dilate(road.astype(np.uint8), np.ones((13, 13), np.uint8)).astype(bool) & ~road; L = rise(XX, ZZ)
+    pave = cv2.dilate(road.astype(np.uint8), np.ones((13, 13), np.uint8)).astype(bool) & ~road; L = rise(XX, ZZ); C = meet(road, pave, own, L, flat, top); tilt = C != 0; slopes(road, pave, own, L, C, flat, top)
+    pad = np.pad(np.where(own, np.minimum(top, base + 9), np.where(road | pave, L + C, 99)), 1, constant_values=99); beside = np.minimum.reduce([pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]]) # (the lowest thing next to each block)
+    def under(x, z, y):
+        """What holds a street up where there's a drop beside it: stone, all the way down."""
+        lo = beside[x - X0, z - Z0]
+        if lo < y - .6: [p.set(x, k, z, 'ishigaki') for k in range(max(-6, int(math.floor(lo))), y)]
     def slope(x, z):
         """Which way's up along a street here, and the sixteenth it starts from; or nothing, where it's level."""
         if SOUTH[0] <= z <= SOUTH[1] and x < EAST[0]: return 'south', z - SOUTH[0]
         if EAST[0] <= x <= EAST[1] and z > SOUTH[1]: return 'west', EAST[1] - x
     def street(x, z, n, f, side=None):
         s = slope(x, z)
-        if not s: p.set(x, int(round(float(rise(x, z)))), z, n, f); return
+        if not s: y = int(round(float(rise(x, z)))); p.set(x, y, z, n, f); under(x, z, y); return
         up, k = s; n = {'kerb': 'kerb_a' if side == {'south': 'east', 'west': 'south'}[up] else 'kerb_b'}.get(n, n)
-        [p.set(x, y, z, 'soil') for y in range(max(0, k // 16 - 1), k // 16 + 1)]; p.set(x, k // 16 + 1, z, f'{n}_u{k % 16}', up)
+        [p.set(x, y, z, 'soil') for y in range(max(0, k // 16 - 1), k // 16 + 1)]; p.set(x, k // 16 + 1, z, f'{n}_u{k % 16}', up); under(x, z, k // 16 + 1)
     for i, j in zip(*np.nonzero(road)):
         x, z = i + X0, j + Z0; ew = next((c for a, b, c in EW if a <= x <= b and abs(z - c) <= 6), None); ns = next((c for a, b, c in NS if a <= z <= b and abs(x - c) <= 6), None); n, f = 'asphalt', 'north'
         if ns is None and ew is not None:
@@ -130,14 +155,16 @@ def ground(own, base, edge, bare):
     dist = np.hypot(np.maximum(0, np.maximum(HEART[0] - XX, XX - HEART[2])), np.maximum(0, np.maximum(HEART[1] - ZZ, ZZ - HEART[3]))); heat = np.clip(1 - dist / 55, 0, 1); worn = heat + .7 * (grain(W, D, 11, 3) - .5) + .3 * (grain(W, D, 4, 4) - .5)
     side = lambda i, j: next((s for s, (a, b) in STEP.items() if 0 <= i + a < W and 0 <= j + b < D and road[i + a, j + b]), None)
     for i, j in zip(*np.nonzero(pave & ~own)):
-        x, z = i + X0, j + Z0; f = side(i, j); n = 'kerb' if f else 'concrete' if worn[i, j] > .78 and not slope(x, z) else 'paving'; street(x, z, n, f or 'north', f)
+        x, z = i + X0, j + Z0; f = side(i, j)
+        if tilt[i, j]: y = layer(p, x, z, float(L[i, j] + C[i, j]), 'paving'); e = y + ((x, y + 1, z) in p.at); [p.set(x, k, z, 'soil') for k in range(y - 1, e)]; under(x, z, e); continue
+        n = 'kerb' if f else 'concrete' if worn[i, j] > .78 and not slope(x, z) else 'paving'; street(x, z, n, f or 'north', f)
     for x in range(264, 271): # the forest road comes through the pavement
         for z in range(224, 230): p.set(x, 4, z, 'asphalt')
     # the lie of the land
     built = np.zeros((W, D), bool)
     for a, b, c, d in TOWN: built[a - X0:c - X0, b - Z0:d - Z0] = True
     sea = np.zeros((W, D), bool); sea[SEA[0] - X0:SEA[2] + 1 - X0, SEA[1] - Z0:SEA[3] - Z0] = True; street_ = road | pave
-    rest = ~(own | street_ | sea); trail = np.zeros((D, W), np.uint8); [cv2.polylines(trail, [np.array([(a - X0, b - Z0) for a, b in t], np.int32)], False, 1, 4) for t in TRAILS]; trail = trail.T.astype(bool) & rest; wild = rest & ~built & ~trail; known = ~rest; val = np.where(own, edge, np.where(street_, L, 0.)); path = np.zeros((W, D), bool); path[280 - X0:336 - X0, 117 - Z0:124 - Z0] = True; path &= rest
+    rest = ~(own | street_ | sea); trail = np.zeros((D, W), np.uint8); [cv2.polylines(trail, [np.array([(a - X0, b - Z0) for a, b in t], np.int32)], False, 1, 4) for t in TRAILS]; trail = trail.T.astype(bool) & rest; wild = rest & ~built & ~trail; known = ~rest; val = np.where(own, edge, np.where(street_, L + C, 0.)); path = np.zeros((W, D), bool); path[280 - X0:336 - X0, 117 - Z0:124 - Z0] = True; path &= rest
     land = smooth(known, val); far = cv2.distanceTransform(wild.astype(np.uint8), cv2.DIST_L2, 5)
     land += np.where(wild, np.clip(far - 2, 0, 40) * .5 * (.5 + .8 * grain(W, D, 23, 1)) + np.clip((far - 3) / 6, 0, 1) * 1.8 * grain(W, D, 7, 2), 0); land = np.clip(np.where(rest, land, val), -3, 34)
     # and it ends: hills come down to a shore, in and out, and the sea goes on from there
@@ -162,7 +189,7 @@ def ground(own, base, edge, bare):
         elif room[i, j] > 3.2 + 2 * w: n = 'turf'
         else: n = 'gravel' if n2[i, j] + .5 * w > .42 else 'paving'
         if steep[i, j] > 1.6 and n != 'turf': n = 'gravel'
-        y = layer(p, x, z, h, n); body = 'rock' if steep[i, j] > 2.2 else 'soil'
+        y = layer(p, x, z, h, n); body = 'ishigaki' if steep[i, j] > .9 and not wild[i, j] else 'rock' if steep[i, j] > 2.2 else 'soil'
         for k in range(max(-2, int(math.floor(low[i, j])) - 1), y + (1 if (x, y + 1, z) in p.at else 0)): p.set(x, k, z, 'borders_cliff_moss' if body == 'rock' and H(x, k, z) < .4 else body)
     # what a place stands on, where it's above the ground beside it
     for i, j in zip(*np.nonzero(own & (base > 0))):
@@ -204,7 +231,7 @@ def ground(own, base, edge, bare):
     lamps = 0; up = []
     for i, j in zip(*np.nonzero(pave & ~own)):
         x, z = i + X0, j + Z0; f = side(i, j)
-        if not f: continue
+        if not f or tilt[i, j]: continue
         s = slope(x, z); g = int(round(L[i, j])) if s else int(math.floor(L[i, j]))
         if s: # (on a climb, only where the pavement's level with a whole block: anywhere else its foot would be in a hole)
             if abs(L[i, j] - g) > .04 or any(abs(a - x) + abs(b - z) < 8 for a, b in up): continue
@@ -278,15 +305,18 @@ def lanes():
         for k in arms[i]:
             d = ways[k]; u = sorted((x + d[0] * 8, x + d[0] * 11)) if d[0] else (x - 6, x + 6); v = sorted((z + d[1] * 8, z + d[1] * 11)) if d[1] else (z - 6, z + 6); out.append(f'cross {u[0]} {v[0]} {u[1] + 1} {v[1] + 1} {up(x, z):.0f}')
     (kit.RES / 'city/town_ground.lanes').write_text('\n'.join(out) + '\n', encoding='utf8', newline='\n'); print('lanes:', sum(l.startswith('lane') for l in out))
+def open_(p, a, b, hi):
+    """Walked on, and not the foot of something."""
+    y = int(math.ceil(hi)); c = p.at.get((a, y, b)) or p.at.get((a, y - 1, b)); return c is not None and re.sub(r'_(l|u)\d+$', '', c[0]) in PLAIN
 def assemble():
-    T = Town(); W, D = X1 - X0, Z1 - Z0; own = np.zeros((W, D), bool); base = np.zeros((W, D)); edge = np.zeros((W, D)); P = {n: load(n) for n in {q[0] for q in PLACES}}; low = {n: lowest(p) for n, p in P.items()}; hit = {}; clear = []; bare = {}
+    T = Town(); W, D = X1 - X0, Z1 - Z0; own = np.zeros((W, D), bool); base = np.zeros((W, D)); edge = np.zeros((W, D)); P = {n: load(n) for n in {q[0] for q in PLACES}}; low = {n: lowest(p) for n, p in P.items()}; hit = {}; clear = []; bare = {}; flat = np.zeros((W, D), bool); top = np.zeros((W, D))
     for i, (n, x, z, t, y) in enumerate(PLACES):
         tops = np.full((W, D), np.nan, np.float32); deep = []
         for (a, b), (lo, hi) in low[n].items():
             c = turned(a, b, t); u, v = c[0] + x - X0, c[1] + z - Z0
             if not (0 <= u < W and 0 <= v < D): raise SystemExit(f'{n} runs off the map at {c}')
             if own[u, v]: hit.setdefault((PLACES[int(T.of[u, v])][0], n), []).append((u + X0, v + Z0)); continue
-            own[u, v] = True; T.of[u, v] = i; base[u, v] = y + min(lo, 0); tops[u, v] = y + (hi if n in CLIMBS else 0)
+            own[u, v] = True; T.of[u, v] = i; top[u, v] = y + hi; flat[u, v] = lo <= 0 and abs(hi) < .3 if n not in CLIMBS else lo <= 0 and open_(P[n], a, b, hi); base[u, v] = y + min(lo, 0); tops[u, v] = y + (hi if n in CLIMBS else 0)
             if lo > 0: bare[u + X0, v + Z0] = y
             if y + hi < 0: deep.append((u + X0, v + Z0, y + lo))
         m = ~np.isnan(tops); k = np.where(m, tops, 0).astype(np.float32)
@@ -295,9 +325,9 @@ def assemble():
         if deep: clear.append(f'clear {min(c[0] for c in deep)} {min(c[2] for c in deep)} {min(c[1] for c in deep)} {max(c[0] for c in deep)} 0 {max(c[1] for c in deep)}')
     for k, v in hit.items(): print('OVERLAP', *k, len(v), min(v), max(v))
     edge[128 - X0:134 - X0, -62 - Z0:-48 - Z0] = 11 # (the hill comes up behind the tunnel's mouth and over it)
-    T.gh = edge; return T, own, P, base, edge, clear, bare
+    T.gh = edge; return T, own, P, base, edge, clear, bare, flat, top
 if __name__ == '__main__':
-    T, own, P, base, edge, clear, bare = assemble(); g, road, pave, G = ground(own, base, edge, bare); lanes(); T.gh = G['q']
+    T, own, P, base, edge, clear, bare, flat, top = assemble(); flat &= ~np.isin(T.of, [i for i, q in enumerate(PLACES) if q[0] in LOW]); g, road, pave, G = ground(own, base, edge, bare, flat, top); lanes(); T.gh = G['q']
     for i, (n, x, z, t, y) in enumerate(PLACES): T.add(P[n], x, z, t, i, y)
     alleys(T, g, G, own); g.save(); T.add(g, 0, 0, 0); s = seams(T, G, own, road | pave & ~own); s.save(); T.add(s, 0, 0, 0)
     rows = [f'clear {SEA[0]} -1 {SEA[1]} {SEA[2]} 0 {SEA[3]}'] + [f'clear {x} -3 {a + Z0} {x} 0 {b + Z0}' for x, a, b in dry] + ['place town_ground 0 0 0'] + clear + [f'place {n} {x} {z} {t} {y}' for n, x, z, t, y in PLACES] + [f'car {m} {c} {x} {y} {z} {yaw}' for m, c, x, y, z, yaw in PARKED] + ['place town_seams 0 0 0', 'place town_roofs 0 0 0']

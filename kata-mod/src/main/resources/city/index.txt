@@ -39,4 +39,5 @@ street_asahina
 town_ground
 town_roofs
 town_seams
+town_slopes
 works_higashi

@@ -18,11 +18,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Starting Kata: night over the hills, the dojo under the moon, lanterns lit. The view closes in on its
- * doors, they slide open, the light comes through, and there's the name. Under it, signing in and
- * reaching the server (the connecting and joining screens are this same scene, so it never cuts away).
- * Skip it with any key or click. Back here after leaving (or failing to reach the server): the name, and
- * Enter the dojo, Options, Quit game. Kata is played on its server only.
+ * Starting Kata: the bus to school (BusRide) from the game's first loading until you're in the town, signing in and reaching the server on
+ * the way, so it never cuts away. Back here after leaving (or failing to reach the server): the name, and Enter the dojo, Options, Quit
+ * game. Kata is played on its server only.
  */
 public final class KataBoot extends Screen {
     private static boolean introSeen;
@@ -72,6 +70,7 @@ public final class KataBoot extends Screen {
     private void warm() {
         if (openedAt != 0) return;
         long now = System.nanoTime();
+        if (!intro) { openedAt = now; return; }
         if (client != null && client.getOverlay() != null) {
             steady = 0;
             lastFrame = now;
@@ -80,8 +79,8 @@ public final class KataBoot extends Screen {
         if (waitSince == 0) waitSince = now;
         float dt = lastFrame == 0 ? 1 : (now - lastFrame) / 1e9f;
         lastFrame = now;
-        steady = dt < 1 / 40f ? steady + 1 : 0;
-        if (steady >= 40 || (now - waitSince) / 1e9f > 8) {
+        steady = dt < 1 / 25f ? steady + 1 : 0;
+        if (steady >= 12 || (now - waitSince) / 1e9f > 1.5f) {
             openedAt = now;
             if (intro) {
                 introSeen = true;
@@ -91,12 +90,8 @@ public final class KataBoot extends Screen {
     }
 
     private float secs() {
-        return openedAt == 0 ? 0 : (System.nanoTime() - openedAt) / 1e9f + skip;
+        return openedAt == 0 ? 0 : (System.nanoTime() - openedAt) / 1e9f;
     }
-
-    private float skip;
-
-    static final float PAN = 1.8f, ZOOM_END = 4.0f, DOORS = 3.5f, FLASH = 4.1f, TITLE = 4.6f, CONNECT = 5.6f;
 
     static String address() {
         for (Path p : new Path[] {
@@ -124,32 +119,17 @@ public final class KataBoot extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float d) {
         warm();
-        if (openedAt == 0) {
-            // Getting ready: black, the diamond breathing in the middle.
-            c.fill(0, 0, width, height, 0xFF000000);
-            float s = (System.nanoTime() % 6_283_000_000L) / 1e9f;
-            KataBrand.emblem(c, width / 2f, height / 2f, 18, 0, Ui.alpha(0xE0A64A, 0.25f + 0.2f * MathHelper.sin(s * 3)));
+        float t = secs();
+        if (intro && (openedAt == 0 || !connectSent)) {
+            // The bus, on from the game's own loading (which has the same one up), and straight on to the server.
+            BusRide.reached(.62f);
+            if (client == null || client.getOverlay() == null) BusRide.draw(c, 1);
+            if (openedAt != 0) connect();
             return;
         }
-        float t = secs();
-        if (intro && t < TITLE + 0.6f) {
-            dojo(c, t);
-            if (t >= TITLE) titleScene(c, t - TITLE, MathHelper.clamp((t - TITLE) / 0.6f, 0, 1), statuses(t));
-        } else {
-            float since = intro ? t - TITLE : t;
-            titleScene(c, since, MathHelper.clamp(since / 0.5f, 0, 1), intro && !connectSent && t < CONNECT ? statuses(t) : null);
-        }
-        if (intro && t >= CONNECT && !connectSent) connect();
-        if (!intro || connectSent) menu(c, mx, my, t);
-        if (intro && t < TITLE) {
-            String s = "ANY KEY TO SKIP";
-            PixelFont.draw(c, s, width - PixelFont.width(s, 1, 1.5f) - 12, height - 14, 1, 1.5f, Ui.alpha(0xF2ECE0, 0.35f * MathHelper.clamp(t - 1, 0, 1)));
-        }
-    }
-
-    private String[] statuses(float t) {
-        String name = client != null ? client.getSession().getUsername() : "";
-        return new String[] {t < CONNECT - 0.2f ? "SIGNED IN  " + name.toUpperCase() : "REACHING THE DOJO"};
+        float since = openedAt == 0 ? 0 : t;
+        titleScene(c, since, MathHelper.clamp(since / 0.5f, 0, 1), null);
+        menu(c, mx, my, t);
     }
 
     /** The buttons: Replays too when Replay Mod is in (its own button lives on the title screen this replaces). */
@@ -159,7 +139,7 @@ public final class KataBoot extends Screen {
     }
 
     private void menu(DrawContext c, int mx, int my, float t) {
-        float a = MathHelper.clamp((intro ? t - CONNECT - 0.4f : t - 0.3f) / 0.5f, 0, 1);
+        float a = MathHelper.clamp((t - 0.3f) / 0.5f, 0, 1);
         if (a <= 0) return;
         String[] labels = labels();
         int bw = 170, y = (int) (height * 0.66f);
@@ -186,11 +166,6 @@ public final class KataBoot extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        float t = secs();
-        if (intro && t < TITLE) {
-            skip += TITLE - t; // straight to the name
-            return true;
-        }
         if (intro && !connectSent) return true;
         int bw = 170, y = (int) (height * 0.66f);
         String[] labels = labels();
@@ -200,6 +175,7 @@ public final class KataBoot extends Screen {
                 if (client != null && client.player == null) client.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.2f));
                 if (i == 0) {
                     connectSent = false;
+                    BusRide.again();
                     connect();
                 } else if (labels[i].equals("OPTIONS")) client.setScreen(new OptionsScreen(this, client.options));
                 else if (labels[i].equals("REPLAYS")) net.pglol.kata.client.Replays.openViewer();
@@ -211,16 +187,6 @@ public final class KataBoot extends Screen {
         return true;
     }
 
-    @Override
-    public boolean keyPressed(int key, int scan, int mods) {
-        float t = secs();
-        if (intro && t < TITLE) {
-            skip += TITLE - t;
-            return true;
-        }
-        return super.keyPressed(key, scan, mods);
-    }
-
     // ---- the scenes ----
 
     private static float ease(float x) {
@@ -230,169 +196,6 @@ public final class KataBoot extends Screen {
 
     private static int a(int rgb, float k) {
         return Ui.alpha(rgb, MathHelper.clamp(k, 0, 1));
-    }
-
-    /** The night: sky, moon, stars, hills, drifting petals (screen space). */
-    /** lift: how far below its place the ground still is (looking up at the sky, it's off the bottom). */
-    private static void night(DrawContext c, int w, int h, float t, float par, float lift) {
-        // The sky is far: it moves half as much as the ground as the view comes down.
-        float sl = lift * 0.5f;
-        c.fillGradient(0, 0, w, h, 0xFF040509, 0xFF1A1410);
-        // Stars (more of them up high).
-        for (int i = 0; i < 150; i++) {
-            float sx = ((i * 73.13f) % 1f + (MathHelper.sin(i * 1.7f) * 0.5f + 0.5f)) % 1f * w;
-            float sy = ((i * 0.618f) % 1f) * h * 1.1f - h * 0.5f + sl;
-            if (sy < -2 || sy > h) continue;
-            float tw = 0.35f + 0.65f * (0.5f + 0.5f * MathHelper.sin(t * (1.3f + (i % 5) * 0.4f) + i));
-            c.fill((int) sx, (int) sy, (int) sx + 1, (int) sy + 1, a(0xF2ECE0, 0.55f * tw));
-        }
-        // The moon, with a haze round it.
-        float mx = w * 0.76f - par * 6, my = h * 0.2f + sl, mr = Math.min(w, h) * 0.055f;
-        for (int k = 6; k >= 1; k--) disc(c, mx, my, mr * (1 + k * 0.45f), a(0xF2E6C8, 0.025f));
-        disc(c, mx, my, mr, 0xFFF2EAD6);
-        disc(c, mx + mr * 0.25f, my - mr * 0.15f, mr * 0.2f, a(0xD8CDB2, 0.6f));
-        // Two ridges of hills, the near one darker.
-        ridge(c, w, h, h * 0.62f + lift * 0.8f, 22, 0.9f, par * 10, 0xFF14131A);
-        ridge(c, w, h, h * 0.7f + lift, 14, 1.7f, par * 22, 0xFF0D0C10);
-    }
-
-    private static void disc(DrawContext c, float x, float y, float r, int col) {
-        for (int dy = (int) -r; dy <= (int) r; dy++) {
-            float half = (float) Math.sqrt(Math.max(0, r * r - dy * dy));
-            c.fill((int) (x - half), (int) (y + dy), (int) (x + half), (int) (y + dy) + 1, col);
-        }
-    }
-
-    private static void ridge(DrawContext c, int w, int h, float base, float amp, float freq, float shift, int col) {
-        int step = Math.max(4, w / 80);
-        for (int x = 0; x < w; x += step) {
-            float u = (x + shift) / w;
-            float top = base - amp * (MathHelper.sin(u * 6.28f * freq) * 0.6f + MathHelper.sin(u * 6.28f * freq * 2.3f + 1.2f) * 0.4f) - amp;
-            c.fill(x, (int) top, x + step, h, col);
-        }
-    }
-
-    private static void petals(DrawContext c, int w, int h, float t, float k) {
-        for (int i = 0; i < 22; i++) {
-            float life = (t * (0.06f + (i % 4) * 0.015f) + i * 0.173f) % 1f;
-            float x = w * (1.05f - life * 1.2f) + MathHelper.sin(t * 1.3f + i) * 20;
-            float y = h * ((i * 0.37f) % 1f) * 0.9f + life * h * 0.35f;
-            int s = i % 3 == 0 ? 3 : 2;
-            c.fill((int) x, (int) y, (int) x + s, (int) y + s - 1, a(0xE8A6B4, 0.75f * k));
-        }
-    }
-
-    /** The dojo, closing in on its doors, which slide open on the light. */
-    private void dojo(DrawContext c, float t) {
-        Ui.batch(c, () -> dojoIn(c, t));
-    }
-
-    private void dojoIn(DrawContext c, float t) {
-        int w = width, h = height;
-        float fade = MathHelper.clamp(t / 0.6f, 0, 1);
-        float z0 = Math.min(w / 560f, h / 330f), zk = ease((t - PAN) / (ZOOM_END - PAN));
-        float zoom = z0 * (0.85f + 5.2f * zk * zk);
-        // First the sky (the moon and the stars), the view tilting down from it to the dojo below.
-        float pan = 1 - ease(t / PAN);
-        var m = c.getMatrices();
-        night(c, w, h, t, zk, pan * h * 0.9f);
-        // The scene, scaled about the doors.
-        m.push();
-        m.translate(w / 2f, h * 0.6f + pan * h * 0.9f, 0);
-        m.scale(zoom, zoom, 1);
-        float fy = MathHelper.lerp(zk, -20, 4);
-        m.translate(0, -fy, 0);
-        float open = ease((t - DOORS) / 0.8f);
-        building(c, t, open);
-        m.pop();
-        petals(c, w, h, t, 1);
-        // The light through the doors, filling everything, then giving way to the name.
-        float flash = MathHelper.clamp((t - FLASH) / 0.5f, 0, 1);
-        if (flash > 0) c.fill(0, 0, w, h, a(0xFFF1D8, flash * flash));
-        if (fade < 1) c.fill(0, 0, w, h, a(0x000000, 1 - fade));
-    }
-
-    /** The building (design units: about 400 across, the floor at y 40). */
-    private static void building(DrawContext c, float t, float open) {
-        // Courtyard stones and the steps.
-        c.fill(-400, 50, 400, 400, 0xFF15130F);
-        for (int i = -10; i <= 10; i++) c.fill(i * 40 - 1, 50, i * 40, 400, 0xFF1C1914);
-        c.fill(-120, 44, 120, 50, 0xFF2E2A25);
-        c.fill(-100, 40, 100, 44, 0xFF37322C);
-        // Light spilling onto the ground from the doors.
-        float spill = 0.25f + 0.75f * open;
-        Ui.tri(c, -60, 40, -130, 120, 130, 120, a(0xF0C67A, 0.18f * spill));
-        Ui.tri(c, -60, 40, 130, 120, 60, 40, a(0xF0C67A, 0.18f * spill));
-        // The platform and the walls.
-        c.fill(-175, 32, 175, 40, 0xFF2A2622);
-        c.fill(-155, -38, 155, 32, 0xFF2B1D16);
-        // Side windows, lit from inside.
-        for (int s = -1; s <= 1; s += 2) {
-            int x0 = s < 0 ? -140 : 72, x1 = s < 0 ? -72 : 140;
-            c.fill(x0, -26, x1, 12, a(0xE9D3A6, 0.75f));
-            for (int gx = x0; gx <= x1; gx += 11) c.fill(gx, -26, gx + 1, 12, 0xFF3A271C);
-            for (int gy = -26; gy <= 12; gy += 9) c.fill(x0, gy, x1, gy + 1, 0xFF3A271C);
-        }
-        // The opening: the light inside.
-        c.fill(-60, -34, 60, 32, 0xFFFFF1D8);
-        c.fill(-60, -34, 60, 32, a(0xF0B860, 0.35f * (1 - open)));
-        // The doors, sliding apart.
-        for (int s = -1; s <= 1; s += 2) {
-            float slide = open * 58;
-            float x0 = s < 0 ? -60 - slide : 0 + slide, x1 = x0 + 60;
-            c.fill((int) x0, -34, (int) x1, 32, 0xFFE6D4AE);
-            c.fill((int) x0, -34, (int) x1, 32, a(0xF0B860, 0.25f));
-            for (float gx = x0; gx <= x1; gx += 12) c.fill((int) gx, -34, (int) gx + 1, 32, 0xFF3A271C);
-            for (int gy = -34; gy <= 32; gy += 11) c.fill((int) x0, gy, (int) x1, gy + 1, 0xFF3A271C);
-            c.fill((int) x0, -34, (int) x0 + 2, 32, 0xFF24170F);
-            c.fill((int) x1 - 2, -34, (int) x1, 32, 0xFF24170F);
-        }
-        // Pillars.
-        for (int x : new int[] {-155, -66, 62, 151}) c.fill(x, -40, x + 4, 34, 0xFF180F0B);
-        // The beam and the roof: a wide sweep with its ends turned up, a ridge above, the emblem in the gable.
-        c.fill(-165, -44, 165, -38, 0xFF1A110D);
-        int roof = 0xFF1B1A20, edge = 0xFF26242B;
-        Ui.tri(c, -190, -44, -110, -96, 110, -96, roof);
-        Ui.tri(c, -190, -44, 110, -96, 190, -44, roof);
-        Ui.tri(c, -190, -44, -206, -56, -176, -48, edge);
-        Ui.tri(c, 190, -44, 206, -56, 176, -48, edge);
-        for (int i = -9; i <= 9; i++) {
-            float bx = i * 19;
-            Ui.tri(c, bx * 0.6f, -96, bx - 1, -44, bx + 1, -44, a(0x000000, 0.25f));
-        }
-        c.fill(-190, -46, 190, -43, edge);
-        // The upper roof.
-        Ui.tri(c, -112, -96, -60, -128, 60, -128, roof);
-        Ui.tri(c, -112, -96, 60, -128, 112, -96, roof);
-        Ui.tri(c, -112, -96, -122, -104, -104, -99, edge);
-        Ui.tri(c, 112, -96, 122, -104, 104, -99, edge);
-        c.fill(-66, -131, 66, -127, edge);
-        // The gable, and the emblem on it.
-        Ui.tri(c, -40, -96, 0, -124, 40, -96, 0xFF2B1D16);
-        KataBrand.emblem(c, 0, -106, 22, 0, 0xFFE0A64A);
-        // The sign over the doors.
-        c.fill(-26, -37, 26, -30, 0xFF1A110D);
-        c.fill(-24, -36, 24, -31, 0xFF3A271C);
-        PixelFont.centered(c, "KATA", 0, -35.2f, 0.55f, 1.4f, 0xFFE0A64A);
-        // Lanterns either side: posts and their glow.
-        for (int s = -1; s <= 1; s += 2) {
-            float lx = s * 215, fl = 0.85f + 0.15f * MathHelper.sin(t * 7 + s) * MathHelper.sin(t * 3.1f);
-            c.fill((int) lx - 2, -6, (int) lx + 2, 50, 0xFF2E2A25);
-            for (int k = 5; k >= 1; k--) c.fill((int) lx - 6 - k * 5, -22 - k * 5, (int) lx + 6 + k * 5, -2 + k * 5, a(0xF0B860, 0.035f * fl));
-            c.fill((int) lx - 7, -22, (int) lx + 7, -4, a(0xF6C66E, fl));
-            c.fill((int) lx - 8, -24, (int) lx + 8, -22, 0xFF1A110D);
-            c.fill((int) lx - 8, -4, (int) lx + 8, -2, 0xFF1A110D);
-        }
-        // Sakura either side, behind the lanterns.
-        for (int s = -1; s <= 1; s += 2) {
-            float tx = s * 300;
-            c.fill((int) tx - 4, -40, (int) tx + 4, 50, 0xFF1A110D);
-            for (int i = 0; i < 14; i++) {
-                float bx = tx + MathHelper.sin(i * 2.1f) * 46, by = -70 + MathHelper.cos(i * 1.3f) * 26;
-                float r = 18 + (i % 3) * 6;
-                c.fill((int) (bx - r), (int) (by - r * 0.7f), (int) (bx + r), (int) (by + r * 0.7f), a(i % 2 == 0 ? 0xC97A8C : 0xB0647A, 0.85f));
-            }
-        }
     }
 
     /**
@@ -482,30 +285,31 @@ public final class KataBoot extends Screen {
     /** The last frame the joining screen was up (the world fades in from it). */
     static long joiningSeen;
 
-    /** Into the world: the dojo's scene lifting off it, the name last to go. */
+    /** Into the world: the bus stays a moment longer, while the last of the town comes in behind it, and then gives way. */
     public static void fadeIn(DrawContext c) {
         if (joiningSeen == 0) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || mc.currentScreen instanceof net.minecraft.client.gui.screen.DownloadingTerrainScreen) return;
         float s = (System.nanoTime() - joiningSeen) / 1e9f;
-        if (s > 1.6f) {
+        if (s > 2f) {
             joiningSeen = 0;
             return;
         }
-        float k = 1 - ease(s / 1.6f);
-        float t = connectAt == 0 ? 3 : (System.nanoTime() - connectAt) / 1e9f + 1.6f;
-        titleScene(c, t, k, null);
+        BusRide.reached(1);
+        BusRide.draw(c, 1 - ease((s - .7f) / 1.3f));
     }
 
-    /** The connecting and joining screens: the same scene, saying how far it's got. */
+    /** The connecting and joining screens: the same bus, still going. */
     public static void reaching(DrawContext c, boolean joining) {
-        if (joining) joiningSeen = System.nanoTime();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        float t = connectAt == 0 ? 2 : (System.nanoTime() - connectAt) / 1e9f + 1.6f;
-        String name = mc.getSession().getUsername().toUpperCase();
-        String[] s = {joining ? "STEPPING INSIDE" : "REACHING THE DOJO"};
-        titleScene(c, t, 1, s);
-        String esc = "ESC  CANCEL";
-        if (!joining) PixelFont.draw(c, esc, c.getScaledWindowWidth() - PixelFont.width(esc, 1, 1.5f) - 12, c.getScaledWindowHeight() - 14, 1, 1.5f, Ui.alpha(0xF2ECE0, 0.35f));
+        long now = System.nanoTime();
+        if (joining) joiningSeen = now;
+        float t = connectAt == 0 ? 2 : (now - connectAt) / 1e9f;
+        // (nobody can say how long this takes: most of the way at once, and then less and less)
+        BusRide.reached(joining ? .82f + .15f * (1 - (float) Math.exp(-t / 5)) : .64f + .16f * (1 - (float) Math.exp(-t / 3)));
+        BusRide.draw(c, 1);
+        if (!joining && t > 6) {
+            String esc = "ESC  CANCEL";
+            PixelFont.draw(c, esc, c.getScaledWindowWidth() - PixelFont.width(esc, 1, 1.5f) - 12, c.getScaledWindowHeight() - 14, 1, 1.5f, Ui.alpha(0xF2ECE0, 0.35f));
+        }
     }
 }

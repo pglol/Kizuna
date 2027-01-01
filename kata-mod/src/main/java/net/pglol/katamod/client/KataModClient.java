@@ -30,6 +30,7 @@ public final class KataModClient implements ClientModInitializer {
         } catch (Exception e) {
             net.pglol.kata.KataCore.LOG.warn("Couldn't look for old pictures of the town", e);
         }
+        net.pglol.kata.client.KataBrand.scene = (c, k) -> { BusRide.reached(k * .6f); BusRide.draw(c, 1); };
         net.pglol.kata.client.KataBrand.full = true; // the whole game: Kata, in its own colours
         lockerKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata.locker", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_M, "category.kata"));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Bout.ID, (payload, ctx) -> BoutHud.heard(payload));
@@ -59,9 +60,11 @@ public final class KataModClient implements ClientModInitializer {
         CityDoorView.init();
         HungView.init();
         RampView.init();
+        SlopeView.init();
         Aura.init();
         CarView.init();
         ThiefMark.init();
+        WeatherView.init();
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying()) Aura.hud(c); });
         // The shop seal in the meditation menu (this server's; Kata Core alone has none).
         MeditationScreen.addTab(new ShopTab());

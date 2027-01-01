@@ -71,11 +71,11 @@ public final class Town {
     /** The first air above the flat ground (its grass is at G - 1), and level with every street that doesn't climb. */
     static final int G = 64;
     /** Where the city plan's own 0 0 0 stands. */
-    static final BlockPos AT = new BlockPos(-200, G - 1, -250);
+    public static final BlockPos AT = new BlockPos(-200, G - 1, -250);
     /** How far from the middle anything the mod ever built here reaches: all of it is cleared for a new town. */
     private static final int FAR = 448;
     /** Bump to rebuild the town on every server that has an older one. (10: the city drawn by hand.) */
-    public static final int VERSION = 17;
+    public static final int VERSION = 19;
     /** On whoever's been in this one. */
     private static final String SEEN = "kata_town_" + VERSION;
 

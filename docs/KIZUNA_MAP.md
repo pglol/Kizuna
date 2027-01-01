@@ -148,3 +148,16 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
 ## The edges
 - The town ends in something on every side: sea, wooded ridge, cliff, the railway going into its tunnel. Outside that it's open sea (`TownLand`), never bare plain.
 - Leaves, ferns, grass and vines are all solid (`kits/_foliage.py`). No flat cards anywhere.
+
+## Weather (`Weather`, client `WeatherView`)
+- It goes with the game's own: rain, thunder (storm), one wet day in six snow. Dry days have their own: fog or mist some mornings and evenings, a breeze, a golden evening; mist after rain.
+- `/kata weather clear|mist|fog|breeze|haze|rain|storm|snow|auto` (op) to look at one.
+- Everything near is made of small blocks with lit sides, drawn in the world itself so it's there with shaders on. Leaves come off the trees that are really there, blow along, land and are picked up again.
+
+With shaders on, the weather is drawn after the shader pack has finished (`GameRendererMixin`, `WeatherView.after`), so a pack can't light it its own way. The mist on the ground is flat scraps that thin out to nothing at their edges, not blocks.
+
+## Where the pavement tilts
+- `town.py` (`meet`, `slopes`) brings the pavement up or down to a lane's mouth. It's laid in quarter steps; `SlopeView` draws it as one slope from `city/town_slopes.txt`. Never towards water (`LOW`).
+
+## Loading (`BusRide`, `KataBoot`)
+- One scene from the first loading frame till you're in the town: a school bus, you on the seat, the ring and bar in the middle, KATA faint at the top.
