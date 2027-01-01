@@ -78,6 +78,8 @@ public final class Ragdoll {
     boolean quickUp;
     /** One of the town's (or a dummy): nobody's at its keys to bring it round in water, and it's as long getting up as the server has it down. */
     boolean npc;
+    /** Out cold: it lies there. */
+    boolean stays;
     private float floated;
     /** Knocked down in a fight (not a fall): air slows it across, and it's up again quickly. */
     boolean combat;
@@ -228,6 +230,12 @@ public final class Ragdoll {
 
     public static Ragdoll of(LivingEntity p) {
         return ACTIVE.get(p.getId());
+    }
+
+    /** Where a limp body's head lies, or null (they're on their feet). */
+    public static Vec3d headOf(LivingEntity e) {
+        Ragdoll r = of(e);
+        return r == null ? null : r.head();
     }
 
     static void forget() {
@@ -589,7 +597,7 @@ public final class Ragdoll {
         boolean longDown = age > MAX_TIME && lain > 0; // (never up out of a roll that's still going)
         floated = afloat ? floated + dt : 0;
         boolean ready = afloat ? (npc ? floated > 1.4f : wake && age > 1.0f) : (lying && (settled || longDown)) || npc && under != null && age > 2.5f || age > 12; // (nor does one hang folded over a car's edge for long)
-        if (comeRound || (!followsOwner && ready)) {
+        if (!stays && (comeRound || (!followsOwner && ready))) {
             getUp = 0;
             // Which way up it ended: chest towards the sky (on its back) or not.
             double ux = x[NECK] - x[PELVIS], uy = y[NECK] - y[PELVIS], uz = z[NECK] - z[PELVIS];

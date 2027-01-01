@@ -48,6 +48,8 @@ public final class Pummel {
         int which, start;
         Vec3d at, chest;
         float yaw;
+        /** Arranged: nobody rolls out of it. */
+        boolean sure;
     }
 
     private static final List<Scene> SCENES = new ArrayList<>();
@@ -88,6 +90,20 @@ public final class Pummel {
 
     static void ask(ServerPlayerEntity by, int target) {
         if (by.getWorld().getEntityById(target) instanceof LivingEntity t && !Fighting.limp(by, 1000)) begin(by, t);
+    }
+
+    /** In a scene: this one of them (see KINDS), and there's no getting out from under it. */
+    public static boolean mount(LivingEntity by, LivingEntity t, int kind) {
+        LET_BE.remove(t.getId());
+        int was = forced;
+        forced = kind;
+        try {
+            if (!begin(by, t)) return false;
+        } finally {
+            forced = was;
+        }
+        for (Scene s : SCENES) if (s.by == by) s.sure = true;
+        return true;
     }
 
     public static boolean begin(LivingEntity by, LivingEntity t) {
@@ -149,7 +165,7 @@ public final class Pummel {
 
     /** The one underneath rolled out of it: the one on top is left swinging at the floor. */
     static void escaped(LivingEntity t) {
-        for (Scene s : new ArrayList<>(SCENES)) if (s.t == t) {
+        for (Scene s : new ArrayList<>(SCENES)) if (s.t == t && !s.sure) {
             over(s, true);
             Fighting.stagger(s.by, 12);
             t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.8f, 1.2f);
@@ -196,7 +212,7 @@ public final class Pummel {
             for (int i = 0; i < s.k.hits.length; i++) if (age == s.k.hits[i]) {
                 boolean last = i == s.k.hits.length - 1;
                 // A fighter works its way out like anyone, the better the likelier.
-                if (i > 0 && s.t instanceof Dummy d && d.getRandom().nextFloat() < (last ? 0.16f : 0.07f) + 0.05f * d.skill) {
+                if (!s.sure && i > 0 && s.t instanceof Dummy d && d.getRandom().nextFloat() < (last ? 0.16f : 0.07f) + 0.05f * d.skill) {
                     Vec3d f = Vec3d.fromPolar(0, s.yaw);
                     int side = d.getRandom().nextBoolean() ? 1 : -1;
                     escaped(d);

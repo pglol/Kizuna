@@ -70,10 +70,40 @@ public final class Persona {
             if (tip >= 0) Dye.dye(p, dye, dark, pick(HAIRS, tip));
         }
         Looks2D.under(p);
+        java.util.List<Box> socks = java.util.List.of(), bottom = java.util.List.of();
         for (Slot s : Slot.values()) {
             Garment g = garment(s);
-            if (g != null) g.maker().make(p, g.colour(colour(s)));
+            if (g == null) continue;
+            java.util.Set<Box> was = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            was.addAll(p.boxes);
+            g.maker().make(p, g.colour(colour(s)));
+            java.util.List<Box> put = p.boxes.stream().filter(b -> !was.contains(b)).toList();
+            switch (s) {
+                case SOCKS -> socks = put;
+                case BOTTOM -> {
+                    bottom = put;
+                    under(p, socks, put);
+                }
+                case TOP -> untuck(p, bottom, put);
+                default -> {
+                }
+            }
         }
         return p;
+    }
+
+    /** Whoever made them: the part of the socks that's inside a trouser leg isn't there to come through it. */
+    private static void under(Paint p, java.util.List<Box> socks, java.util.List<Box> legs) {
+        for (Box k : socks) {
+            float mid = k.y + k.h / 2;
+            if (legs.stream().anyMatch(b -> b.limb == k.limb && b.w >= 4 && mid > b.y && mid < b.y + b.h)) p.boxes.removeIf(b -> b == k);
+        }
+    }
+
+    /** And a belt isn't there to come through a top that hangs over it (a bib over the chest stays as it is). */
+    private static void untuck(Paint p, java.util.List<Box> bottom, java.util.List<Box> top) {
+        if (bottom.stream().anyMatch(b -> b.limb == Limb.CHEST)) return;
+        if (top.stream().noneMatch(b -> b.limb == Limb.HIPS && b.w >= 7 && b.y + b.h >= 10.6)) return;
+        for (Box k : bottom) if (k.limb == Limb.HIPS && k.y < 10.6 && k.y + k.h < 12.6) p.boxes.removeIf(b -> b == k);
     }
 }

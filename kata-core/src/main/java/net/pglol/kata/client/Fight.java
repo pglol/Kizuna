@@ -71,7 +71,7 @@ public final class Fight {
     }
 
     private static boolean lockable(int id) {
-        return id < 0 || !unlocked && !mates.contains(id);
+        return id < 0 || !unlocked && !mates.contains(id) && !(MinecraftClient.getInstance().world != null && MinecraftClient.getInstance().world.getEntityById(id) instanceof net.pglol.kata.Dummy d && d.out());
     }
     static int stance = Integer.getInteger("kata.stance", Fighting.TR); // (the lab can start on the other side)
     static boolean guard;
