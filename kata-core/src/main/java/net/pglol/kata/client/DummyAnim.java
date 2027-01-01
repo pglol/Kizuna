@@ -367,6 +367,7 @@ public final class DummyAnim {
                 float step = mine ? dt : dt * pace(s, word, now);
                 s.flight += step;
                 r.toward = by;
+                r.stays = d.cold();
                 r.step(d.getWorld(), step);
                 if (mine) r.followsOwner = false;
                 else if (word != null) playBack(d, s, r, word, dt, now);

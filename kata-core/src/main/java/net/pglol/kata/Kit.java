@@ -1046,7 +1046,7 @@ public final class Kit {
     }
 
     /** Hands back to the stance: a readied block goes back to storage, whatever's drawn back to its slot. */
-    static void stow(ServerPlayerEntity p) {
+    public static void stow(ServerPlayerEntity p) {
         stopUsing(p);
         PlayerInventory inv = p.getInventory();
         ItemStack h = inv.getStack(HAND);

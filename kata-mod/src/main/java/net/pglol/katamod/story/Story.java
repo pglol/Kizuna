@@ -1,9 +1,32 @@
 package net.pglol.katamod.story;
 
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.pglol.kata.KataCore;
 import net.pglol.katamod.Characters;
+import net.pglol.katamod.KataMod;
+import net.pglol.katamod.Money;
 
-/** How far a character's own story has got (kept with the character, see Characters.Sheet.story), and what comes next in it. */
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static net.minecraft.server.command.CommandManager.literal;
+
+/**
+ * The quests there are, and how far a character's own story has got in each (kept with the character, see Characters.Sheet.story).
+ * Somebody with no character has no story: nothing's kept for them, and nothing here minds.
+ */
 public final class Story {
     private Story() {}
 
@@ -11,21 +34,167 @@ public final class Story {
     public static final String OPENING = "opening";
     public static final int DREAM = 1, WAKING = 2, HOME = 3;
 
+    /** Told when somebody begins a quest, gets to another step of it, or is done with it (step: the one they're at now). */
+    public interface Heard {
+        void quest(ServerPlayerEntity p, Quest q, int step);
+    }
+
+    public static final List<Heard> STARTED = new ArrayList<>(), ADVANCED = new ArrayList<>(), FINISHED = new ArrayList<>();
+    private static final Map<String, Quest> QUESTS = new LinkedHashMap<>();
+
+    /** One more quest there is. */
+    public static Quest add(Quest q) {
+        QUESTS.put(q.id(), q);
+        return q;
+    }
+
+    public static Quest quest(String id) {
+        return QUESTS.get(id);
+    }
+
+    /** What there is to do now, for the client to say quietly (an empty objective: nothing). */
+    public record Now(String title, String objective, boolean high) implements CustomPayload {
+        public static final Id<Now> ID = new Id<>(Identifier.of(KataMod.ID, "story_now"));
+        public static final PacketCodec<RegistryByteBuf, Now> CODEC = PacketCodec.of((v, b) -> {
+            b.writeString(v.title);
+            b.writeString(v.objective);
+            b.writeBoolean(v.high);
+        }, b -> new Now(b.readString(), b.readString(), b.readBoolean()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    // ---- how far ----
+
     public static int at(ServerPlayerEntity p, String what) {
         Characters.Sheet s = Characters.of(p);
         return s == null ? 0 : s.story(what);
     }
 
+    /** To that step. Of a quest, whoever's listening hears of it (and past its last step, it's done). */
     public static void set(ServerPlayerEntity p, String what, int step) {
         Characters.Sheet s = Characters.of(p);
         if (s == null) return;
+        int was = s.story(what);
+        if (was == step) return;
         s.story.put(what, step);
         Characters.kept(p);
+        Quest q = QUESTS.get(what);
+        if (q == null) return;
+        KataCore.LOG.info("Story: {} is at step {} of {} (was {})", s.persona.name, step, what, was);
+        if (step >= q.over()) {
+            if (was < q.over()) {
+                reward(p, s, q.reward());
+                for (Heard h : FINISHED) h.quest(p, q, step);
+            }
+        } else if (step > 0) for (Heard h : was == 0 ? STARTED : ADVANCED) h.quest(p, q, step);
+        tell(p);
+    }
+
+    public static boolean done(ServerPlayerEntity p, String id) {
+        Quest q = QUESTS.get(id);
+        return q != null && at(p, id) >= q.over();
+    }
+
+    /** Could they begin it: not begun yet, and everything it needs done. */
+    public static boolean open(ServerPlayerEntity p, String id) {
+        Quest q = QUESTS.get(id);
+        return q != null && Characters.of(p) != null && at(p, id) == 0 && q.needs().stream().allMatch(n -> done(p, n));
+    }
+
+    /** True if it's begun. */
+    public static boolean start(ServerPlayerEntity p, String id) {
+        if (!open(p, id)) return false;
+        set(p, id, 1);
+        return true;
+    }
+
+    /** On to the next step (after the last: done). */
+    public static void advance(ServerPlayerEntity p, String id) {
+        Quest q = QUESTS.get(id);
+        int at = at(p, id);
+        if (q != null && at > 0 && at < q.over()) set(p, id, at + 1);
+    }
+
+    public static void finish(ServerPlayerEntity p, String id) {
+        Quest q = QUESTS.get(id);
+        if (q != null && at(p, id) > 0) set(p, id, q.over());
+    }
+
+    private static void reward(ServerPlayerEntity p, Characters.Sheet s, Quest.Reward r) {
+        if (r.yen() > 0) Money.add(p, r.yen());
+        if (s.owned.addAll(r.clothes())) Characters.changed(p);
+    }
+
+    /** What they're in the middle of: the story itself before anything small. */
+    public static Quest present(ServerPlayerEntity p) {
+        Quest small = null;
+        for (Quest q : QUESTS.values()) {
+            int at = at(p, q.id());
+            if (at < 1 || at >= q.over()) continue;
+            if (q.impact() == Quest.Impact.HIGH) return q;
+            if (small == null) small = q;
+        }
+        return small;
+    }
+
+    public static void tell(ServerPlayerEntity p) {
+        if (!ServerPlayNetworking.canSend(p, Now.ID)) return;
+        Quest q = present(p);
+        ServerPlayNetworking.send(p, q == null ? new Now("", "", false) : new Now(q.title(), q.step(at(p, q.id())).objective(), q.impact() == Quest.Impact.HIGH));
+    }
+
+    private static int say(ServerCommandSource s, String what) {
+        s.sendFeedback(() -> Text.literal(what), false);
+        return 1;
     }
 
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(Now.ID, Now.CODEC);
+        add(new Quest(OPENING, "Somewhere new", Quest.Impact.HIGH, List.of(
+            new Quest.Step("dream", ""),
+            new Quest.Step("waking", "Take your box inside"),
+            new Quest.Step("home", "Have a look round the new house")), List.of(), Quest.Reward.NONE));
         Dream.register();
         Waking.register();
         Characters.MADE.add(Dream::begin);
+        Characters.CHANGED.add(Story::tell);
+        ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> tell(h.player));
+        CommandRegistrationCallback.EVENT.register((d, access, env) -> d.register(literal("kata").then(literal("story").requires(s -> s.hasPermissionLevel(2))
+            .executes(c -> {
+                ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                StringBuilder t = new StringBuilder(Characters.of(p) == null ? "No character: nothing of a story is kept." : "The story so far:");
+                for (Quest q : QUESTS.values()) t.append("\n  ").append(q.title()).append(" (").append(q.id()).append(", ").append(q.impact()).append("): ").append(done(p, q.id()) ? "done" : at(p, q.id()) + " of " + q.steps().size());
+                return say(c.getSource(), t.toString());
+            })
+            .then(literal("dream").executes(c -> {
+                ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                Dream.stop(p);
+                Dream.begin(p);
+                return 1;
+            }))
+            .then(literal("waking").executes(c -> {
+                ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                Dream.stop(p);
+                Dream.dark(p);
+                set(p, OPENING, WAKING);
+                Waking.begin(p);
+                return 1;
+            }))
+            .then(literal("stop").executes(c -> say(c.getSource(), Dream.stop(c.getSource().getPlayerOrThrow()) ? "Out of the dream." : "You're not dreaming.")))
+            .then(literal("reset").executes(c -> {
+                ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                Dream.stop(p);
+                Characters.Sheet s = Characters.of(p);
+                if (s != null) {
+                    s.story.clear();
+                    Characters.kept(p);
+                }
+                tell(p);
+                return say(c.getSource(), "The story's back at its beginning.");
+            })))));
     }
 }

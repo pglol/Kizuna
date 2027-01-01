@@ -34,6 +34,29 @@ public final class KataClientApi {
         }
     }
 
+    /** The camera this frame, if it's to be somewhere else than where it was going to be (was: null for Minecraft's own). */
+    public interface CameraLayer {
+        net.pglol.kata.client.KataCam.Cam camera(float td, net.pglol.kata.client.KataCam.Cam was);
+    }
+
+    private static final List<CameraLayer> CAMERAS = new ArrayList<>();
+
+    /** Add a camera (a scene's): asked every frame, last of all. */
+    public static void camera(CameraLayer l) {
+        CAMERAS.add(l);
+    }
+
+    public static net.pglol.kata.client.KataCam.Cam runCamera(float td, net.pglol.kata.client.KataCam.Cam was) {
+        for (CameraLayer l : CAMERAS) was = l.camera(td, was);
+        return was;
+    }
+
+    /** Where somebody's head is: where it lies, if they're laid out. */
+    public static net.minecraft.util.math.Vec3d head(LivingEntity e, float td) {
+        net.minecraft.util.math.Vec3d lying = net.pglol.kata.client.Ragdoll.headOf(e);
+        return lying != null ? lying : e.getLerpedPos(td).add(0, e.getStandingEyeHeight(), 0);
+    }
+
     /** Play an animation on a body, here only (for something only this player sees). Server: KataApi.play. */
     public static void play(LivingEntity e, String clip) {
         Clips.start(e.getId(), clip);
