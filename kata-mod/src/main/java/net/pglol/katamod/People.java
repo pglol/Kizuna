@@ -47,16 +47,22 @@ final class People {
         return new Person(name, Looks.of(skin, hair, hairColour, 0, outfit, accent), size, skill, null);
     }
 
-    static final Crew TETSU = new Crew("tetsu", "Tetsu", Looks.ORANGE, new int[] {Looks.GAKURAN_OPEN, Looks.BOMBER}, new Person[] {
+    static final Crew TETSU = new Crew("tetsu", "Tetsu", Looks.ORANGE, new int[] {Looks.GAKURAN_OPEN, Looks.BOMBER, Looks.HOODIE}, new Person[] {
         kid("Onoda Daiki", 2, Looks.SHAVED, 0, Looks.GAKURAN_OPEN, Looks.ORANGE, 1.18f, 3)});
-    static final Crew SABI = new Crew("sabi", "Sabi", Looks.RED, new int[] {Looks.BOMBER, Looks.GAKURAN_OPEN}, new Person[] {
-        kid("Ishikawa Kaito", 0, Looks.SWEPT, 5, Looks.BOMBER, Looks.RED, 1.08f, 3),
-        kid("Ishikawa Rina", 0, Looks.LONG, 5, Looks.BOMBER, Looks.RED, 1.02f, 3)});
+    static final Crew SABI = new Crew("sabi", "Sabi", Looks.RED, new int[] {Looks.BOMBER, Looks.GAKURAN_OPEN, Looks.BLAZER}, new Person[] {
+        kid("Ishikawa Kaito", 0, Looks.SWEPT, 5, Looks.BOMBER, Looks.RED, 1.08f, 3)});
+    /** His twin. She doesn't fight: she runs the rest of it. */
+    static final Person RINA = kid("Ishikawa Rina", 0, Looks.LONG, 5, Looks.BOMBER, Looks.RED, 1.02f, 0);
     static final Crew LILIES = new Crew("lilies", "the Lilies", Looks.PINK, new int[] {Looks.SAILOR}, new Person[] {
         kid("Fujimoto Aya", 0, Looks.BOB, 0, Looks.SAILOR, Looks.PINK, 0.98f, 3)});
     static final Crew KAZE = new Crew("kaze", "Kaze Runners", Looks.TEAL, new int[] {Looks.TRACKSUIT, Looks.HOODIE}, new Person[] {
         kid("Nakamura Sho", 1, Looks.SPIKY, 3, Looks.TRACKSUIT, Looks.TEAL, 1.0f, 3)});
-    static final Crew[] CREWS = {TETSU, SABI, LILIES, KAZE};
+    static final Crew[] CREWS = {TETSU, SABI, LILIES, KAZE}, FIGHTERS = {TETSU, SABI, KAZE};
+
+    /** The Lilies talk; it's only the boys' crews that come at anybody. */
+    static boolean fights(Crew c) {
+        return c != null && c != LILIES;
+    }
 
     static final Person REN = kid("Kurosawa Ren", 0, Looks.UNDERCUT, 0, Looks.BLAZER, Looks.INK, 1.1f, 2);
     static final Person KENTA = kid("Hoshino Kenta", 1, Looks.SPIKY, 2, Looks.GAKURAN, Looks.GOLD, 0.94f, 1);
@@ -72,14 +78,43 @@ final class People {
     private static final String[] GIVEN = {"Haru", "Riku", "Sora", "Yuta", "Kenji", "Daichi", "Takumi", "Shun", "Kaori", "Yui", "Hina", "Sakura",
         "Emi", "Nana", "Aoi", "Rin", "Makoto", "Akira", "Jun", "Hiro", "Tomo", "Mei", "Yuna", "Kei", "Nao", "Ryo"};
 
+    private static final String[] BOYS = {"Haru", "Riku", "Sora", "Yuta", "Kenji", "Daichi", "Takumi", "Shun", "Makoto", "Akira", "Jun", "Hiro", "Tomo", "Kei", "Ryo", "Shota", "Koji", "Taiga", "Ren", "Goro"},
+        GIRLS = {"Kaori", "Yui", "Hina", "Sakura", "Emi", "Nana", "Aoi", "Rin", "Mei", "Yuna", "Nao"};
+    private static final int[][] CLASS = {{Looks.HOODIE, Looks.TRACKSUIT, Looks.TEE}, {Looks.GAKURAN_OPEN, Looks.BOMBER, Looks.GAKURAN}, {Looks.BLAZER, Looks.CARDIGAN}};
+
+    /**
+     * A boy who fights, and no two alike: his year at school (first years small, third years big, and the odd one who's neither), what his
+     * family has (it shows in the clothes), and how good he is, which goes with his year but not always.
+     */
+    private static Person boy(Random r, int[] clothes, int accent, Crew c) {
+        int year = r.nextInt(3);
+        float size = 0.86f + 0.09f * year + r.nextFloat() * 0.14f + (r.nextInt(9) == 0 ? 0.07f : 0);
+        int[] of = clothes == null || r.nextInt(3) == 0 ? CLASS[new int[] {0, 0, 0, 1, 1, 1, 2, 2}[r.nextInt(8)]] : clothes;
+        float good = r.nextFloat() + 0.14f * (year - 1);
+        int skill = good < 0.22f ? 0 : good < 0.56f ? 1 : good < 0.82f ? 2 : 3;
+        int hair = new int[] {Looks.SHORT, Looks.SPIKY, Looks.UNDERCUT, Looks.SWEPT, Looks.SHAVED, Looks.FRINGE, Looks.SPIKY, Looks.UNDERCUT}[r.nextInt(8)];
+        int look = Looks.any(r, of[r.nextInt(of.length)], accent) & ~(7 << 3) | hair << 3;
+        if (Looks.hairColour(look) == Looks.GREY) look &= ~(15 << 6);
+        return new Person(FAMILY[r.nextInt(FAMILY.length)] + " " + BOYS[r.nextInt(BOYS.length)], Folk.with(look, Folk.NONE, Folk.YOUNG, Folk.BOYS), size, skill, c);
+    }
+
+    /** One of no crew in particular, down an alley. */
+    static Person rough(Random r, int accent) {
+        return boy(r, null, accent, null);
+    }
+
     static String name(Random r) {
         return FAMILY[r.nextInt(FAMILY.length)] + " " + GIVEN[r.nextInt(GIVEN.length)];
     }
 
-    /** Someone who runs with a crew: its colour on them; one in four of them big. */
+    /** Someone who runs with a crew: its colour on them. skill: how good (less than 0: however good they are). */
     static Person member(Random r, Crew c, int skill) {
-        float size = r.nextInt(4) == 0 ? 1.1f + r.nextFloat() * 0.07f : 0.94f + r.nextFloat() * 0.12f;
-        return new Person(name(r), Looks.any(r, c.clothes()[r.nextInt(c.clothes().length)], c.accent()), size, skill, c);
+        if (fights(c)) {
+            Person b = boy(r, c.clothes(), c.accent(), c);
+            return skill < 0 ? b : new Person(b.name(), b.look(), b.size(), skill, c);
+        }
+        int look = Looks.any(r, c.clothes()[r.nextInt(c.clothes().length)], c.accent());
+        return new Person(FAMILY[r.nextInt(FAMILY.length)] + " " + GIRLS[r.nextInt(GIRLS.length)], Folk.with(look, Folk.NONE, Folk.YOUNG, Folk.GIRLS), 0.9f + r.nextFloat() * 0.12f, 1, c);
     }
 
     /** Anyone from town, dressed for it (or for school). */
@@ -102,6 +137,16 @@ final class People {
         d.setSize(who.size());
         d.skill = who.skill();
         d.respawn = false;
+        if (who.skill() > 0 || who.crew() != null) {
+            // How strong: the big ones mostly, the good ones more, and then there's always somebody small who hits like a door.
+            float own = Math.floorMod(who.name().hashCode() * 31 + who.look(), 100) / 100f;
+            d.might = net.minecraft.util.math.MathHelper.clamp(0.72f + (who.size() - 0.86f) * 0.7f + 0.05f * who.skill() + own * 0.26f, 0.7f, 1.3f);
+            var hp = d.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH);
+            if (hp != null) hp.setBaseValue(Math.round(hp.getBaseValue() * d.might));
+            d.setHealth(d.getMaxHealth());
+            // The best of them have more in them than they can keep in.
+            if (who.skill() == 3) Auras.leaks(d, new int[] {0, 2, 3, 4, 5, 6, 8}[Math.floorMod(who.look() >> 3, 7)], Math.floorMod(who.look() >> 5, 9));
+        }
         if (who.crew() != null) {
             d.side = who.crew().id();
             d.together = 2; // (a crew doesn't wait its turn)
@@ -186,15 +231,15 @@ final class People {
             .then(CommandManager.literal("crew")
                 .then(CommandManager.literal("clear").executes(c -> clear(c.getSource(), "kata_crew")))
                 .then(CommandManager.argument("name", StringArgumentType.word()).suggests((c, b) -> {
-                    for (Crew x : CREWS) b.suggest(x.id());
+                    for (Crew x : FIGHTERS) b.suggest(x.id());
                     return b.buildFuture();
-                }).executes(c -> crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), 4, 2))
+                }).executes(c -> crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), 4, -1))
                     .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 12)).executes(c -> crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "count"), 2))
                         .then(CommandManager.argument("skill", IntegerArgumentType.integer(0, 3)).executes(c ->
                             crewCommand(c.getSource(), StringArgumentType.getString(c, "name"), IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "skill")))
                             .then(CommandManager.argument("who", net.minecraft.command.argument.EntityArgumentType.entity()).executes(c -> {
                                 Crew x = crew(StringArgumentType.getString(c, "name"));
-                                return x != null && net.minecraft.command.argument.EntityArgumentType.getEntity(c, "who") instanceof LivingEntity l
+                                return fights(x) && net.minecraft.command.argument.EntityArgumentType.getEntity(c, "who") instanceof LivingEntity l
                                     ? jump(l, x, IntegerArgumentType.getInteger(c, "count"), IntegerArgumentType.getInteger(c, "skill")) : 0;
                             }))))))
             .then(CommandManager.literal("ally").executes(c -> {
@@ -206,8 +251,8 @@ final class People {
 
     private static int crewCommand(ServerCommandSource s, String id, int count, int skill) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         Crew c = crew(id);
-        if (c == null) {
-            s.sendError(Text.literal("No crew called that. There's tetsu, sabi, lilies and kaze."));
+        if (!fights(c)) {
+            s.sendError(Text.literal(c != null ? "The Lilies don't fight anybody. There's tetsu, sabi and kaze." : "No crew called that. There's tetsu, sabi and kaze."));
             return 0;
         }
         return jump(s.getPlayerOrThrow(), c, count, skill);

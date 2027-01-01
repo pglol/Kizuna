@@ -37,6 +37,7 @@ public final class KataMod implements ModInitializer {
         Thief.register();
         Rovers.register();
         Muggers.register();
+        Solo.register();
         Finds.register();
         Weather.register();
         Characters.register();

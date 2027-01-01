@@ -130,6 +130,12 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   They chase as a group and give it up as a group (`Muggers.chase`): when you're down, when all of them are more than 40 blocks off for
   3 seconds, or when none has got near you for 30. Somewhere they can't reach, they wait under it. Then they walk home, take up their places
   and leave everyone be for 2½ minutes. Once any of them is beaten, a new lot has the alley after 6 quiet minutes with nobody by.
+- **Who fights** (`People.boy`): boys, no two alike: first to third years (small to big), from families with nothing to families with plenty
+  (it shows in the clothes), and good or not (skill 0 to 3, `Dummy.might` for how hard they hit and how much they take). The best have an
+  aura they can't keep in. The Lilies and Ishikawa Rina are about, and talk, but don't fight.
+- **One on one** (`Solo`; `/kata muggers solo` makes the next lot do it if they can): half the time there's one with an aura among them, he
+  wants you for himself. The rest stand round and watch. Beat him and they run; about one time in three one of them stays and has a go.
+  Hit the ones watching twice and they're all in it.
 - **Nobody disappears in front of you** (`Walks.mayGo`, the one rule for taking anybody out of the town): never in a fight or within
   10 seconds of one, never within 32 blocks, never where a player has a clear line to them, whichever way they're looking.
 - **An ally** (`/kata ally`; `Dummy.keepUp`): beside you and a little ahead, where you can see them, at whatever pace you go; if you

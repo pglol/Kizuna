@@ -95,6 +95,10 @@ public class Dummy extends PathAwareEntity {
     public int together = 1;
     /** What they do with their day while nobody's fighting them (null: stay where they are). */
     public Life life;
+    /** Something that comes before their own life for a while (told to stand back and watch, say): null for nothing. */
+    public Life over;
+    /** How hard it hits, beside anyone else as good (1). */
+    public float might = 1;
     private java.util.UUID friend;
 
     /** A day of their own, given to them by a game's own mod. Not saved: whoever gives it brings them back. */
@@ -494,7 +498,7 @@ public class Dummy extends PathAwareEntity {
     protected net.minecraft.util.ActionResult interactMob(PlayerEntity p, net.minecraft.util.Hand hand) {
         if (hand != net.minecraft.util.Hand.MAIN_HAND || !talks()) return super.interactMob(p, hand);
         if (getWorld().isClient) return net.minecraft.util.ActionResult.SUCCESS;
-        if (foe == null && down() <= 0 && life != null && p instanceof net.minecraft.server.network.ServerPlayerEntity sp && life.talk(this, sp)) return net.minecraft.util.ActionResult.SUCCESS;
+        if (foe == null && down() <= 0 && life != null && over == null && p instanceof net.minecraft.server.network.ServerPlayerEntity sp && life.talk(this, sp)) return net.minecraft.util.ActionResult.SUCCESS;
         return net.minecraft.util.ActionResult.PASS;
     }
 
@@ -1328,7 +1332,8 @@ public class Dummy extends PathAwareEntity {
 
     private void provoke(LivingEntity by) {
         if (out() || friendly(by) || stray(by)) return;
-        if (life != null && !life.provoked(this, by)) return;
+        Life now = over != null ? over : life;
+        if (now != null && !now.provoked(this, by)) return;
         foughtAt = age;
         // Its own side sees it happen: they're in it too.
         if (foe != by && !side.isEmpty() && !getWorld().isClient) {
@@ -1646,6 +1651,10 @@ public class Dummy extends PathAwareEntity {
         if (Grapple.busy(this)) getNavigation().stop(); // caught in a hold (or holding one): it goes where it's taken
         else if (foe != null) fight(foe);
         else {
+            if (over != null) {
+                over.tick(this);
+                return;
+            }
             if (mindFriend()) return;
             if (life != null) {
                 life.tick(this);

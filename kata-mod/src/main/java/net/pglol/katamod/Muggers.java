@@ -88,6 +88,10 @@ final class Muggers {
             c.getSource().sendFeedback(() -> Text.literal(all + " in the alleys near anyone."), false);
             return n;
         }).then(CommandManager.literal("stroll").executes(c -> send(c.getSource().getPlayerOrThrow(), STROLL)))
+            .then(CommandManager.literal("solo").executes(c -> { // (the next lot to come at you, if there's one of them strong enough)
+                Solo.sure(c.getSource().getPlayerOrThrow());
+                return 1;
+            }))
             .then(CommandManager.literal("rob").executes(c -> send(c.getSource().getPlayerOrThrow(), RUN)))
             .then(CommandManager.literal("rush").executes(c -> send(c.getSource().getPlayerOrThrow(), RUSH))))));
         // Down, and robbed where they lie.
@@ -157,8 +161,8 @@ final class Muggers {
                 Vec3d at = s.at().add(side);
                 BlockPos b = BlockPos.ofFloored(at);
                 if (i > 0 && (!w.getBlockState(b).getCollisionShape(w, b).isEmpty() || !w.getBlockState(b.up()).getCollisionShape(w, b.up()).isEmpty() || w.getBlockState(b.down()).getCollisionShape(w, b.down()).isEmpty())) continue;
-                int clothes = new int[] {Looks.HOODIE, Looks.BOMBER, Looks.TRACKSUIT}[r.nextInt(3)], accent = new int[] {Looks.INK, Looks.SLATE, Looks.EARTH, Looks.INK}[r.nextInt(4)];
-                Person who = new Person(People.name(r), Looks.any(r, clothes, accent), 0.96f + r.nextFloat() * 0.16f, 1 + r.nextInt(2), null);
+                int accent = new int[] {Looks.INK, Looks.SLATE, Looks.EARTH, Looks.INK}[r.nextInt(4)];
+                Person who = People.rough(r, accent);
                 Dummy d = People.make(w, at, s.yaw(), who);
                 d.side = "alley" + s.stand().asLong();
                 d.together = 2;
@@ -304,6 +308,11 @@ final class Muggers {
             if (p != null) was = p.getPos();
         }
 
+        /** Seen the best of them go down: he's not coming back at anybody. */
+        void scared() {
+            go(BACK, null);
+        }
+
         /** Hands out of his pockets. */
         private void hands(ServerPlayerEntity p) {
             whole = p.getHealth();
@@ -362,6 +371,7 @@ final class Muggers {
                     go(BACK, null);
                 }
             }
+            if (Solo.one(d)) return; // (on his own, with the rest of them watching: he sees it through)
             if (d.foe() instanceof ServerPlayerEntity p && !robbed && p.squaredDistanceTo(d) < 2.4 * 2.4 && d.down() <= 0 && whole - p.getHealth() > p.getMaxHealth() * 0.4f && Money.of(p) > 0 && d.getRandom().nextInt(3) == 0) rob(d, p);
             else if (d.inFight() && !broke && d.getHealth() < d.getMaxHealth() * 0.22f) { // had enough
                 broke = true;

@@ -1970,7 +1970,7 @@ public final class Fighting {
         // (An NPC whose fight it is lands clean; one that's being walked down, off the back foot.)
         if (by instanceof Dummy) soft *= 1 + 0.3f * Tempo.command(by, t);
         float dmg = soft * DAMAGE_SCALE * m.damage() * (m.heavy() ? 0.5f + 0.5f * power : 1) * part.share * Injuries.strikeScale(by, m.leg()) * (m.leg() ? 1 : net.pglol.kata.api.Arms.damage(by, strikeRight == null || strikeRight))
-            * baseOf(by).power() / Math.max(0.5f, baseOf(t).sturdiness()); // the styles they fight in
+            * (by instanceof Dummy d ? d.might : 1) * baseOf(by).power() / Math.max(0.5f, baseOf(t).sturdiness()); // the styles they fight in
         // Caught winding up their own strike (stepping into it, the guard open): a counter hit. It lands harder,
         // rocks them longer, and whatever they were throwing is gone.
         Integer rip = RIPOSTE.remove(by.getUuid());

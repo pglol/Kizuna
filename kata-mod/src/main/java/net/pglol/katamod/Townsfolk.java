@@ -86,7 +86,7 @@ final class Townsfolk {
                 p.here = null;
             }
             if (p.here == null && near && now >= p.backAt && (!p.beaten || !Walks.seen(w, p.at, 20, 46)) && w.shouldTickEntity(BlockPos.ofFloored(p.at))) {
-                Folk f = new Folk(p.role, p.at, p.yaw, p.who.crew() != null, p.says, w.random.nextInt());
+                Folk f = new Folk(p.role, p.at, p.yaw, People.fights(p.who.crew()), p.says, w.random.nextInt());
                 p.beaten = false;
                 p.here = born(w, p.at, p.yaw, p.who, f);
             } else if (p.here != null && !p.here.inFight() && ps.stream().noneMatch(x -> x.squaredDistanceTo(p.at) < GONE * GONE) && Walks.left(w, p.here, GONE)) {
@@ -111,7 +111,7 @@ final class Townsfolk {
     static void known(ServerPlayerEntity p, java.util.function.Consumer<net.pglol.kata.api.KataApi.Mark> out) {
         for (Post o : POSTS) {
             if (o.here == null || o.here.isRemoved() || o.role.isEmpty() || o.here.squaredDistanceTo(p) > 40 * 40) continue;
-            String what = o.who.crew() != null ? "不良" : switch (o.role) {
+            String what = People.fights(o.who.crew()) ? "不良" : switch (o.role) {
                 case "Student" -> "生徒";
                 case "Teacher" -> "先生";
                 default -> "店";
@@ -144,12 +144,12 @@ final class Townsfolk {
         boolean late = hour < 6 || hour > 22;
         if (late && r.nextInt(3) > 0) return; // (most people are in bed)
         if (r.nextInt(late ? 4 : 10) == 0) {
-            Crew c = People.CREWS[r.nextInt(People.CREWS.length)];
+            Crew c = People.FIGHTERS[r.nextInt(People.FIGHTERS.length)];
             int seed = r.nextInt();
             for (int n = 0; n < 2; n++) {
                 Folk f = new Folk(c.name(), null, 0, true, crewTalk("Keep walking."), r.nextInt());
                 f.routine = new Walks.Stroll(seed); // (the same pace)
-                WALKERS.add(born(w, s.at().add(n * 0.9, 0, 0), 0, People.member(r, c, 1 + r.nextInt(2)), f));
+                WALKERS.add(born(w, s.at().add(n * 0.9, 0, 0), 0, People.member(r, c, -1), f));
             }
             return;
         }
@@ -422,7 +422,17 @@ final class Townsfolk {
             int n = 0;
             for (CityPlan.Spot s : CityPlan.spots(a[0], "knot")) { // (in a ring, three or four to a knot: tools/city/people.py)
                 boolean lead = n < c.leaders().length;
-                put(lead ? People.in(c.leaders()[n], c) : People.member(r, c, 1 + r.nextInt(2)), lead ? "Runs " + c.name() : c.name(), s, crewTalk(a[1 + n % 4]));
+                if (c == People.SABI && n == 1) { // (beside her brother, and no part of the fighting)
+                    put(People.RINA, c.name(), s, says("Talk to my brother if you want trouble. Talk to me if you want something moved.", "Moved?", "Boxes. Don't ask which. Anyway, you don't look like you need anything moved.", "Right."));
+                    n++;
+                    continue;
+                }
+                if (!People.fights(c)) {
+                    put(lead ? People.in(c.leaders()[n], c) : People.member(r, c, 1), lead ? "Runs " + c.name() : c.name(), s, says(a[1 + n % 4], "And if I don't?", "Then we'll remember your face, and so will everyone we know. It's so much worse than being hit.", "I'm going."));
+                    n++;
+                    continue;
+                }
+                put(lead ? People.in(c.leaders()[n], c) : People.member(r, c, -1), lead ? "Runs " + c.name() : c.name(), s, crewTalk(a[1 + n % 4]));
                 n++;
             }
         }

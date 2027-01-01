@@ -119,6 +119,10 @@ public final class Auras {
         LEAKS.put(d, new Leak(style, tint));
     }
 
+    static boolean leaking(net.pglol.kata.Dummy d) {
+        return LEAKS.containsKey(d);
+    }
+
     /** How far off a burst is felt (blocks). */
     public static final double FEEL = 16;
 
