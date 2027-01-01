@@ -228,20 +228,18 @@ final class CharacterRail extends CharacterUi {
             button("done", x + w - 92, H - 28, 92, 20, shop ? "Leave" : "Done", MAIN, true, this::leave);
             return;
         }
-        boolean roomy = H >= 300;
-        int low = picked == null ? 0 : 46, view = at;
-        if (!roomy) at = scroll("rail", x - 2, view, w + 6, foot - view - low) + 1;
+        int low = picked == null ? 0 : 46;
         List<String> names = new ArrayList<>(List.of("Everything"));
         for (Slot s : slots) names.add(s.label);
-        at = chips("slot", x, at, w, names, slot + 1, i -> {
+        at = filters("slot", x, at, w, names, slot + 1, i -> {
             slot = i - 1;
             top("rail");
         }) + 5;
-        if (shop && filters.size() > 1) at = chips("filter", x, at, w, filters.stream().map(f -> f[0]).toList(), filter, i -> {
+        if (shop && filters.size() > 1) at = filters("filter", x, at, w, filters.stream().map(f -> f[0]).toList(), filter, i -> {
             filter = i;
             top("rail");
         }) + 5;
-        if (roomy) at = scroll("rail", x - 2, at, w + 6, foot - at - low) + 1;
+        at = scroll("rail", x - 2, at, w + 6, foot - at - low) + 1;
         List<Garment> some = all.stream().filter(g -> (slot < 0 || slot >= slots.size() || g.slot() == slots.get(slot)) && (!shop || filters.get(Math.min(filter, filters.size() - 1))[1].isEmpty()
             || g.tags().contains(filters.get(Math.min(filter, filters.size() - 1))[1]))).toList();
         int n = Math.max(3, Math.min(5, w / 72)), cw = (w - 5 * (n - 1)) / n, ch = cw + (shop ? 18 : 11);

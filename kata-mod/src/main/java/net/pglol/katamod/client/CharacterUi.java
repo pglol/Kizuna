@@ -55,6 +55,8 @@ abstract class CharacterUi extends Screen {
     }
 
     private static final class Scroll {
+        /** Of a row that slides: which of it was chosen when it was last drawn. */
+        int now = -1;
         float at, to;
         int most, x, y, w, h;
         long seen;
@@ -381,6 +383,54 @@ abstract class CharacterUi extends Screen {
         if (chosen(id)) edge(x - 1, y - 1, w + 2, 16, GOLD, 1);
         text(label, x + 6, y + 4, TEXT, now || v > 0.5f ? PAPER : SOFT, 1);
         return w;
+    }
+
+    /**
+     * What a list's narrowed by: always over it, never scrolled off with it. In rows where there's the height for them; on a low screen
+     * one row, slid along under the wheel, with what's chosen kept in sight.
+     */
+    int filters(String id, int x, int y, int w, List<String> labels, int now, java.util.function.IntConsumer pick) {
+        int all = -3;
+        for (String l : labels) all += Math.round(wide(l, TEXT)) + 15;
+        if (H >= 300 || all <= w) return chips(id, x, y, w, labels, now, pick);
+        Scroll s = scrolls.computeIfAbsent(id, q -> new Scroll());
+        s.x = x;
+        s.y = y - 1;
+        s.w = w;
+        s.h = 18;
+        s.most = all - w;
+        int at = 0, mid = 0;
+        for (int i = 0; i <= now && i < labels.size(); i++) {
+            int cw = Math.round(wide(labels.get(i), TEXT)) + 12;
+            mid = at + cw / 2;
+            at += cw + 3;
+        }
+        if (s.now != now) s.to = mid - w / 2f;
+        s.now = now;
+        s.to = MathHelper.clamp(s.to, 0, s.most);
+        s.at = since(s.seen) > 0.3f ? s.to : to(s.at, s.to, 14);
+        s.seen = System.nanoTime();
+        Scroll was = scrolling;
+        String wasId = scrollId;
+        scrolling = s;
+        scrollId = id;
+        clip(s.x, s.y, s.w, s.h);
+        at = x - Math.round(s.at);
+        for (int i = 0; i < labels.size(); i++) {
+            int n = i, cw = Math.round(wide(labels.get(i), TEXT)) + 12;
+            if (at + cw > x && at < x + w) chip(id + i, at, y, labels.get(i), i == now, () -> pick.accept(n));
+            at += cw + 3;
+        }
+        // (more that way)
+        for (int i = 0; i < 14; i++) {
+            float dark = 0.9f * (1 - i / 14f);
+            box(x + i, y - 1, 1, 18, INK, dark * Math.min(1, s.at / 12));
+            box(x + w - 1 - i, y - 1, 1, 18, INK, dark * Math.min(1, (s.most - s.at) / 12));
+        }
+        scrolling = was;
+        scrollId = wasId;
+        c.disableScissor();
+        return y + 17;
     }
 
     /** Words in rows, as many as fit to each. Gives the y under them. */
@@ -802,7 +852,8 @@ abstract class CharacterUi extends Screen {
         keys = true;
         Scroll s = h.scroll == null ? null : scrolls.get(h.scroll);
         if (s == null) return;
-        if (h.y < s.y + 14) s.to += h.y - s.y - 14 - (s.to - s.at);
+        if (s.now >= 0) s.to += h.x + h.w / 2f - s.x - s.w / 2f - (s.to - s.at); // (a row that slides)
+        else if (h.y < s.y + 14) s.to += h.y - s.y - 14 - (s.to - s.at);
         else if (h.y + h.h > s.y + s.h - 14) s.to += h.y + h.h - s.y - s.h + 14 - (s.to - s.at);
         // (where it is now is with the scrolling as it is now)
         s.to = MathHelper.clamp(s.to, 0, s.most);

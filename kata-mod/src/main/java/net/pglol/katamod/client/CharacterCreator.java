@@ -425,7 +425,7 @@ final class CharacterCreator extends CharacterUi {
     }
 
     private void style(int x, int y, int w, int h) {
-        int at = chips("hairf", x, y, w, Arrays.stream(FILTERS).map(f -> f[0]).toList(), filter, i -> {
+        int at = filters("hairf", x, y, w, Arrays.stream(FILTERS).map(f -> f[0]).toList(), filter, i -> {
             filter = i;
             top("hair");
         }) + 6;
@@ -491,7 +491,7 @@ final class CharacterCreator extends CharacterUi {
             return;
         }
         List<Slot> slots = new ArrayList<>(rail.keySet());
-        int at = chips("slot", x, y, w, slots.stream().map(s -> s.label).toList(), slots.indexOf(slot), i -> {
+        int at = filters("slot", x, y, w, slots.stream().map(s -> s.label).toList(), slots.indexOf(slot), i -> {
             slot = slots.get(i);
             top("rail");
         }) + 6;
