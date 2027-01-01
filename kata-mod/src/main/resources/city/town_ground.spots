@@ -2080,7 +2080,7 @@ office_block browse 156 5 4 north 0 156 5 4
 forest_arena stand 292 5 506 south 0 292 5 506
 school_main browse 121 9 309 north 0 121 9 309
 works_higashi browse 208 1 87 west 0 208 1 87
-home_tiled browse 214 1 139 north 0 214 1 139
+home_tiled browse 214 1 139 east 0 214 1 139
 forest_road browse 264 11 274 east 0 264 11 274
 home_onishi stand 220 9 166 east 0 220 9 166
 school_grounds browse 156 5 226 north 0 156 5 226

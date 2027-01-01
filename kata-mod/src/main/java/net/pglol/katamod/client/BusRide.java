@@ -15,6 +15,10 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.util.SkinTextures;
+import net.pglol.katamod.wear.Baked;
+import net.pglol.katamod.wear.Limb;
+import net.pglol.katamod.wear.Persona;
+import net.pglol.katamod.wear.Slot;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
@@ -481,8 +485,11 @@ public final class BusRide {
     // ---- who's on it ----
 
     private static final class Skin {
-        final int[] px = new int[64 * 64];
+        int[] px = new int[64 * 64];
         boolean slim;
+        /** How many squares to a pixel of it; and what they have on and how their hair is, if they're a character. */
+        int fine = 1;
+        Baked worn;
     }
 
     private static Skin mine;
@@ -490,6 +497,35 @@ public final class BusRide {
     private static final String[] FACES = {"sunny", "noor", "kai", "ari", "efe", "zuri", "alex", "makena", "steve"};
     private static CompletableFuture<SkinTextures> asked;
     private static boolean looked, own;
+    private static CompletableFuture<Skin> dressing;
+
+    private static Path who() { return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kizuna").resolve("bus_character.json"); }
+
+    /** The character you're playing now: it's them on the bus, from here on and the next time the game's opened. */
+    static void riding(String json) {
+        try {
+            Files.createDirectories(who().getParent());
+            Files.writeString(who(), json);
+        } catch (Exception ignored) {
+        }
+        dressing = CompletableFuture.supplyAsync(() -> dressed(json));
+    }
+
+    private static Skin dressed(String json) {
+        try {
+            Persona p = new com.google.gson.Gson().fromJson(json, Persona.class);
+            p.wearing.remove(Slot.BAG); // (theirs is on the floor, or open on their lap)
+            Skin s = new Skin();
+            s.worn = new Baked(p.paint());
+            s.px = s.worn.skin;
+            s.fine = 2;
+            s.slim = true;
+            return s;
+        } catch (Throwable e) {
+            net.pglol.kata.KataCore.LOG.warn("Couldn't put your character on the bus", e);
+            return null;
+        }
+    }
     private static long tried;
 
     private static Path kept() { return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kizuna").resolve("bus_skin.png"); }
@@ -517,12 +553,27 @@ public final class BusRide {
         if (!looked) {
             looked = true;
             try {
+                if (dressing == null && Files.exists(who())) {
+                    String json = Files.readString(who());
+                    dressing = CompletableFuture.supplyAsync(() -> dressed(json));
+                }
+            } catch (Exception ignored) {
+            }
+            try {
                 if (Files.exists(kept())) try (var in = Files.newInputStream(kept()); var im = NativeImage.read(in)) { mine = read(im); }
             } catch (Exception ignored) {
             }
             for (int i = 0; i < kids.length; i++) if ((kids[i] = stock(mc, FACES[i])) != null) uniform(kids[i], i);
             if (mine == null) mine = stock(mc, "steve");
         }
+        if (dressing != null) try { // (waited for, the first time: never somebody else in the seat and then you)
+            Skin s = mine != null && mine.worn != null && !dressing.isDone() ? null : dressing.get(3, java.util.concurrent.TimeUnit.SECONDS);
+            if (s != null) mine = s;
+            if (dressing.isDone()) dressing = null;
+        } catch (Exception e) {
+            dressing = null;
+        }
+        if (mine != null && mine.worn != null) return;
         long now = System.nanoTime();
         if (own || now - tried < 400_000_000L) return;
         tried = now;
@@ -821,6 +872,17 @@ public final class BusRide {
         Matrix4f head = new Matrix4f(body).translate(0, 12, 0).rotateY(p.turn * RAD).rotateX(p.nod * RAD).rotateZ(p.cock * RAD);
         part(s, head, -4, 0, -4, 8, 8, 8, 0, 0, 0, 8, 0, true, true);
         part(s, head, -4, 0, -4, 8, 8, 8, 32, 0, 0, 8, .5f, true, true);
+        if (s.worn != null) {
+            float lap = (p.rl[0] + p.ll[0]) / 2;
+            for (Baked.Mesh q : s.worn.meshes) if (q.when() == 0) switch (q.limb()) {
+                case HEAD -> piece(s, q, head, 0);
+                case CHEST -> piece(s, q, body, 12);
+                case HIPS -> piece(s, q, root, 12);
+                // (a skirt goes with their lap)
+                case SKIRT_FRONT, SKIRT_SIDE, SKIRT_BACK -> piece(s, q, new Matrix4f(root).rotateX(-lap * (q.limb() == Limb.SKIRT_FRONT ? 1 : .85f) * RAD), 12);
+                default -> { }
+            }
+        }
         arm(s, body, -1, p.ra, w, 40, 16, 40, 32, near);
         arm(s, body, 1, p.la, w, 32, 48, 48, 48, near);
         leg(s, root, -1, p.rl, 0, 16, 0, 32, near);
@@ -833,12 +895,61 @@ public final class BusRide {
 
     private static void arm(Skin s, Matrix4f body, int side, float[] a, int w, int u, int v, int u2, int v2, boolean near) {
         Matrix4f m = new Matrix4f(body).translate(side * (4 + w / 2f), 10, 0).rotateY(-side * a[3] * RAD).rotateX(-a[0] * RAD).rotateZ(side * a[1] * RAD);
-        hands[side < 0 ? 0 : 1].set(limb(s, m, w, 2, a[2], u, v, u2, v2, near, -1));
+        Matrix4f low = limb(s, m, w, 2, a[2], u, v, u2, v2, near, -1);
+        hands[side < 0 ? 0 : 1].set(low);
+        worn(s, m, low, side < 0 ? Limb.ARM_R : Limb.ARM_L, side < 0 ? Limb.FOREARM_R : Limb.FOREARM_L, -side * .5f, 4);
     }
 
     private static void leg(Skin s, Matrix4f root, int side, float[] a, int u, int v, int u2, int v2, boolean near) {
         Matrix4f m = new Matrix4f(root).translate(side * 2, 0, 0).rotateY(side * a[1] * RAD).rotateX(-a[0] * RAD);
-        limb(s, m, 4, 0, a[2], u, v, u2, v2, near, 1);
+        worn(s, m, limb(s, m, 4, 0, a[2], u, v, u2, v2, near, 1), side < 0 ? Limb.THIGH_R : Limb.THIGH_L, side < 0 ? Limb.SHIN_R : Limb.SHIN_L, 0, 6);
+    }
+
+    /** What's on an arm or a leg, over and under the bend. */
+    private static void worn(Skin s, Matrix4f m, Matrix4f low, Limb upper, Limb lower, float in, float down) {
+        if (s.worn == null) return;
+        Matrix4f a = new Matrix4f(m).translate(in, 0, 0), b = new Matrix4f(low).translate(in, 0, 0);
+        for (Baked.Mesh q : s.worn.meshes) if (q.when() == 0) {
+            if (q.limb() == upper) piece(s, q, a, 0);
+            else if (q.limb() == lower) piece(s, q, b, down);
+        }
+    }
+
+    /** A solid piece of somebody's hair or clothes, in the squares it's painted in. up: where its nought is, in what it's fixed to. */
+    private static void piece(Skin s, Baked.Mesh q, Matrix4f m, float up) {
+        float[] c = q.corners();
+        for (int f = 0; f * 20 < c.length; f++) {
+            int o = f * 20;
+            m.transformPosition(c[o], up - c[o + 1], -c[o + 2], A);
+            m.transformPosition(c[o + 5], up - c[o + 6], -c[o + 7], B).sub(A);
+            m.transformPosition(c[o + 15], up - c[o + 16], -c[o + 17], C).sub(A);
+            m.transformPosition(c[o + 10], up - c[o + 11], -c[o + 12], D).sub(A);
+            float nx = C.y * B.z - C.z * B.y, ny = C.z * B.x - C.x * B.z, nz = C.x * B.y - C.y * B.x, l = MathHelper.sqrt(nx * nx + ny * ny + nz * nz);
+            if (l < 1e-9f || (eye.x - A.x) * nx + (eye.y - A.y) * ny + (eye.z - A.z) * nz <= 0) continue;
+            int u = Math.round(c[o + 3] * Baked.SHEET), v = Math.round(c[o + 4] * s.worn.tall), w = Math.round(c[o + 8] * Baked.SHEET) - u, h = Math.round(c[o + 19] * s.worn.tall) - v;
+            // (lit as one: they're small)
+            int by = light(A.x + D.x / 2, A.y + D.y / 2, A.z + D.z / 2, nx / l, ny / l, nz / l, 0xFFFFFF);
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; ) {
+                int col = s.worn.sheet[(v + j) * Baked.SHEET + u + i], n = 1;
+                while (i + n < w && s.worn.sheet[(v + j) * Baked.SHEET + u + i + n] == col) n++;
+                if (col >>> 24 > 100) {
+                    int lit = (col >> 16 & 255) * (by >> 16 & 255) / 255 << 16 | (col >> 8 & 255) * (by >> 8 & 255) / 255 << 8 | (col & 255) * (by & 255) / 255;
+                    spot(i / (float) w, j / (float) h, lit);
+                    spot(i / (float) w, (j + 1) / (float) h, lit);
+                    spot((i + n) / (float) w, (j + 1) / (float) h, lit);
+                    spot((i + n) / (float) w, j / (float) h, lit);
+                }
+                i += n;
+            }
+        }
+    }
+
+    private static final Vector3f D = new Vector3f();
+
+    /** A place on the face at hand: across, down (its corners needn't be square). */
+    private static void spot(float x, float y, int lit) {
+        float b = x * (1 - y), c = y * (1 - x), d = x * y;
+        v(A.x + B.x * b + C.x * c + D.x * d, A.y + B.y * b + C.y * c + D.y * d, A.z + B.z * b + C.z * c + D.z * d, lit, 1);
     }
 
     /** An arm or a leg in two halves, bent in the middle (the elbow forward, the knee back). */
@@ -876,8 +987,10 @@ public final class BusRide {
         float nx = C.y * B.z - C.z * B.y, ny = C.z * B.x - C.x * B.z, nz = C.x * B.y - C.y * B.x, l = MathHelper.sqrt(nx * nx + ny * ny + nz * nz);
         if ((eye.x - A.x) * nx + (eye.y - A.y) * ny + (eye.z - A.z) * nz <= 0) return;
         nx /= l; ny /= l; nz /= l;
+        int wide = 64 * s.fine;
+        w *= s.fine; h *= s.fine; u *= s.fine; v *= s.fine;
         for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
-            int c = u + i < 64 && v + j < 64 ? s.px[(v + j) * 64 + u + i] : 0;
+            int c = u + i < wide && v + j < wide ? s.px[(v + j) * wide + u + i] : 0;
             if (c >>> 24 < 100) continue;
             float u0 = i / (float) w, u1 = (i + 1) / (float) w, v0 = j / (float) h, v1 = (j + 1) / (float) h, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
             int lit = light(A.x + B.x * um + C.x * vm, A.y + B.y * um + C.y * vm, A.z + B.z * um + C.z * vm, nx, ny, nz, c & 0xFFFFFF);

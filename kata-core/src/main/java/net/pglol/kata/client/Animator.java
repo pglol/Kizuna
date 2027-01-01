@@ -536,6 +536,7 @@ public final class Animator {
         if (!preview && going < 0.5f && Fight.previewFixed < 0 && !Finish.on(p.getId()) && !Pummels.giving(p.getId())) Physique.apply(p, td, out);
         // The feet on the real ground under them (a step, a kerb, a ledge's edge): last on the legs, so it
         // stays out of everything that owns them.
+        if (!preview) Stoop.pose(p, out);
         if (!preview) ground(p, td, dt, out, Parkour.view(p).mode() == Parkour.Mode.NONE && Rigging.of(p) == Rigging.Mode.NONE && !Fight.kicking(p) && !Finish.on(p.getId()) && !Pummels.giving(p.getId()) && !Fight.allOut(p));
         if (preview && Fight.previewRun) MoveForm.show(out, Fight.secs(Fight.previewStart), Look.mine(Look.RUN));
         if (Fight.previewFixed < 0) Fluid.settle(preview ? ~p.getId() : p.getId(), out);

@@ -176,10 +176,15 @@ public final class KataCam {
         // In cover: over the shoulder on the side the wall opens to (where there's something to see).
         float cs = Cover.cameraSide(right);
         if (cs != 0) sideEff = cs * Math.signum(cfg.side == 0 ? 1 : cfg.side);
+        else if (inside > 0.5f && !Fight.wallRunning()) sideEff *= open(p, eye, right.multiply(Math.signum(cfg.side == 0 ? 1 : cfg.side) * sideWant));
         sideNow += (sideEff - sideNow) * (1 - (float) Math.exp(-dt * (sideEff != sideWant || Math.abs(sideNow - sideWant) > 0.05f ? 4 : 10)));
         indoors(p, eye, dt);
-        double back = MathHelper.lerp(inside, cfg.distance, Math.min(cfg.distance, roomBack)), near = cfg.distance <= 0 ? 1 : Math.max(0.62, back / cfg.distance);
-        Vec3d want = up.multiply(cfg.height * near).add(right.multiply(cfg.side * sideNow * near)).add(up.multiply(0.22 * SlamCam.back())).subtract(fwd.multiply(back + zoomNow + SlamCam.back())).add(leanNow)
+        double back = MathHelper.lerp(inside, cfg.distance, Math.min(cfg.distance, roomBack)), near = cfg.distance <= 0 ? 1 : Math.max(0.85, back / cfg.distance);
+        // No further out to the side than there's room for (walking along a wall, it's straight behind you and not in the wall), and a little higher in a room.
+        double out = cfg.side * sideNow * near, outMost = Math.max(0, clear(p, eye, right.multiply(Math.signum(out) * 1.2)) - 0.1);
+        sideRoom += (outMost - sideRoom) * (1 - Math.exp(-dt * (outMost < sideRoom ? 9 : 3)));
+        out = MathHelper.clamp(out, -sideRoom, sideRoom);
+        Vec3d want = up.multiply(cfg.height * near + 0.2 * inside).add(right.multiply(out)).add(up.multiply(0.22 * SlamCam.back())).subtract(fwd.multiply(back + zoomNow + SlamCam.back())).add(leanNow)
             .add(Cover.cameraLean(right)); // peeking round an end: the view leans out with you
         // Trailing your speed (smoothed, so a knock or a boost doesn't jerk the view).
         Vec3d vel = p.getVelocity();
@@ -242,13 +247,21 @@ public final class KataCam {
         double ok = len;
         var hit = see(p, pivot, target);
         if (hit.getType() != HitResult.Type.MISS) ok = Math.max(0.2, hit.getPos().distanceTo(pivot) - 0.3);
+        ok = Math.min(ok, Math.max(0.2, clear(p, pivot, d)));
+        // And what it would meet, turned a little further either way: it's on its way in already by the time it's there, and never jumps.
+        double soft = ok;
+        for (int i = 1; i <= 2; i++) for (int s = -1; s <= 1; s += 2) {
+            var turned = see(p, pivot, pivot.add(d.rotateY(s * i * 0.24f)));
+            double met = turned.getType() != HitResult.Type.MISS ? Math.max(0.2, turned.getPos().distanceTo(pivot) - 0.3) : len;
+            soft = Math.min(soft, MathHelper.lerp(i == 1 ? 0.55 : 0.3, ok, Math.min(ok, met)));
+        }
         // Nothing within a hand of the lens either (a chain passing right by it).
         for (int i = 0; i < 8; i++) {
             Vec3d c = pivot.add(d.multiply(ok / len));
             if (mc.world.isSpaceEmpty(new net.minecraft.util.math.Box(c.x - 0.18, c.y - 0.18, c.z - 0.18, c.x + 0.18, c.y + 0.18, c.z + 0.18))) break;
             ok = Math.max(0.2, ok - 0.25);
         }
-        camLen = Double.isNaN(camLen) || ok < camLen ? ok : camLen + (ok - camLen) * (1 - Math.exp(-dt * 4));
+        camLen = Double.isNaN(camLen) ? ok : Math.min(ok, camLen + (Math.min(ok, soft) - camLen) * (1 - Math.exp(-dt * (soft < camLen ? 11 : 3))));
         target = pivot.add(d.multiply(camLen / len));
         // Your back to something, no room behind you: rather than into your head, the view slides out along it, past
         // your shoulder and a little up, and back in behind as the room comes back.
@@ -267,6 +280,8 @@ public final class KataCam {
         }
         float k = weight * weight * (3 - 2 * weight);
         Vec3d pos = eye.lerp(target, k);
+        // Last, whatever brought it here: nothing inside the lens.
+        for (int i = 0; i < 10 && !mc.world.isSpaceEmpty(new net.minecraft.util.math.Box(pos.x - LENS, pos.y - LENS, pos.z - LENS, pos.x + LENS, pos.y + LENS, pos.z + LENS)); i++) pos = pos.lerp(eye, 0.2);
         // Looking at exactly what you're aiming at (only the depth eases).
         var aimHit = p.raycast(64, td, false);
         double hitDist = aimHit.getType() == HitResult.Type.MISS ? 64 : aimHit.getPos().distanceTo(eye);
@@ -458,10 +473,48 @@ public final class KataCam {
             }
             // (in by five walls, out by three: standing in a doorway doesn't have it going back and forth)
             insideWant = over && walls >= (insideWant > 0 ? 4 : 5) ? 1 : 0;
-            if (insideWant > 0) roomWant = MathHelper.clamp(all / 8 * 0.42 + 0.15, 1.35, 3.2);
+            if (insideWant > 0) roomWant = MathHelper.clamp(all / 8 * 0.55 + 0.6, 1.9, 3.2);
         }
         inside += (insideWant - inside) * (1 - (float) Math.exp(-dt * 3.2));
         roomBack += (roomWant - roomBack) * (1 - Math.exp(-dt * 2.5));
+    }
+
+    /** Half of what the view takes up where it is (its near edge, and a bit). */
+    private static final double LENS = 0.14;
+    /** How much room there is beside you for the view to be out to the side in. */
+    private static double sideRoom = 1;
+    private static int openSide = 1;
+    private static long openAt;
+
+    /** How much wider the view opens in a room, so that a small one doesn't feel it. */
+    static float roomy() {
+        return 1 + 0.1f * inside * weight;
+    }
+
+    /** Which shoulder there's room over (1 the one you have it on, -1 the other), changing its mind only when it's plainly better. */
+    private static int open(net.minecraft.client.network.ClientPlayerEntity p, Vec3d eye, Vec3d side) {
+        long now = Util.getMeasuringTimeMs();
+        if (now - openAt > 350) {
+            double a = clear(p, eye, side.multiply(1.1)), b = clear(p, eye, side.multiply(-1.1));
+            int was = openSide;
+            if (openSide > 0 && a < 0.4 && b > 0.8) openSide = -1;
+            else if (openSide < 0 && a > 0.95) openSide = 1;
+            openAt = was != openSide ? now + 900 : now - 200;
+        }
+        return openSide;
+    }
+
+    /** How far something the size of the lens gets, that way. */
+    private static double clear(net.minecraft.client.network.ClientPlayerEntity p, Vec3d from, Vec3d off) {
+        double len = off.length(), far = len;
+        if (len < 1e-4) return 0;
+        Vec3d n = off.multiply(1 / len), u = Math.abs(n.y) > 0.9 ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0), a = n.crossProduct(u).normalize().multiply(0.2), b = n.crossProduct(a).normalize().multiply(0.2);
+        for (int i = 0; i < 4; i++) {
+            Vec3d to = from.add(off).add(a.multiply((i & 1) == 0 ? 1 : -1)).add(b.multiply((i & 2) == 0 ? 1 : -1));
+            var hit = see(p, from, to);
+            if (hit.getType() != HitResult.Type.MISS) far = Math.min(far, hit.getPos().subtract(from).dotProduct(n) - 0.15);
+        }
+        return Math.max(0, far);
     }
 
     private static double room(net.minecraft.client.network.ClientPlayerEntity p, Vec3d from, Vec3d off) {

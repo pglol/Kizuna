@@ -531,13 +531,13 @@ public final class Parkour {
                 start = Clock.now() - (long) (Math.round(landTicksOf(LAND_SPIDER, 0.5f) * SPIDER_SET) / 20f * 1e9f);
             if (md == Mode.PULL && was != null && was.mode == Mode.HANG) {
                 var pw = MinecraftClient.getInstance().world;
-                Vec3d[][] up = pw != null && pw.getEntityById(entity) instanceof PlayerEntity pe ? remotePull(pe, s) : null;
+                Vec3d[][] up = pw != null && StandIn.of(entity) instanceof PlayerEntity pe ? remotePull(pe, s) : null;
                 if (up != null) REMOTE_PULL.put(entity, up);
             } else if (md != Mode.PULL) REMOTE_PULL.remove(entity);
             REMOTE.put(entity, new Remote(md, s, start, Clock.now()));
             if (md == Mode.VAULT && (was == null || was.mode != Mode.VAULT)) {
                 var w = MinecraftClient.getInstance().world;
-                RemoteVault rv = w != null && w.getEntityById(entity) instanceof PlayerEntity pe ? remoteVault(pe) : null;
+                RemoteVault rv = w != null && StandIn.of(entity) instanceof PlayerEntity pe ? remoteVault(pe) : null;
                 if (rv != null) REMOTE_VAULT.put(entity, rv);
                 else REMOTE_VAULT.remove(entity);
                 if (REMOTE_VAULT.size() > 128) REMOTE_VAULT.clear();

@@ -26,6 +26,9 @@ final class Footpath {
         double g = Double.MAX_VALUE, f;
         Node from;
         boolean done;
+        /** Come to by more than walking (see Dummy.clear): how, and the top of what's gone over. */
+        int how;
+        double top;
 
         Node(int x, int z, double h) {
             this.x = x;
@@ -48,6 +51,10 @@ final class Footpath {
     java.util.Set<Long> shut;
     private int seen;
     boolean over;
+    /** What of the way isn't walked: to there, how, and over what height. */
+    final java.util.Map<Vec3d, double[]> leaps = new java.util.HashMap<>();
+    /** For somebody who can vault and jump as a player does. */
+    boolean agile;
     /** The way, once it's over (null: there's none). */
     List<Vec3d> way;
 
@@ -70,6 +77,19 @@ final class Footpath {
             n.f = n.g + guess(n);
             open.add(new Open(n, n.f));
         }
+    }
+
+    /** Whether there's nothing in the way of walking straight from here to there. */
+    static boolean straight(ServerWorld w, Vec3d from, Vec3d to) {
+        double h = new Footpath(w).walk(from.x, from.z, from.y, to.x, to.z, .33);
+        return !Double.isNaN(h) && Math.abs(h - to.y) < 1;
+    }
+
+    private Footpath(ServerWorld w) {
+        this.w = w;
+        to = null;
+        start = null;
+        runs = true;
     }
 
     private double guess(Node n) {
@@ -107,12 +127,14 @@ final class Footpath {
                     h = over(a, x, z);
                     more += h > a.h ? 9 : 2;
                 }
+                if (agile && (Double.isNaN(h) || h < a.h - 1.1)) leapt(a, x - a.x, z - a.z);
                 if (Double.isNaN(h)) continue;
                 Node b = node(x, z, h);
                 double g = a.g + 1 + more + Math.abs(h - a.h) * .5 + (!runs && road(x, h, z) ? 2.5 : 0);
                 if (b.done || g >= b.g) continue;
                 b.g = g;
                 b.from = a;
+                b.how = 0;
                 b.f = g + guess(b);
                 open.add(new Open(b, b.f));
             }
@@ -133,6 +155,69 @@ final class Footpath {
         return room(x, z, on + .02, high + TALL) && room(a.x, a.z, a.h + .62, high + TALL) ? on : Double.NaN;
     }
 
+    /** Whatever there is that way that can be vaulted, jumped onto or leapt across. */
+    private void leapt(Node a, int dx, int dz) {
+        for (int n = 1; n <= 5; n++) {
+            int x = a.x + dx * n, z = a.z + dz * n;
+            double t = between(a, dx, dz, n);
+            if (t > a.h + 2.6) return; // (too high, and everything past it)
+            double on = Double.NaN;
+            for (int y = (int) Math.floor(a.h - 3.3); y <= Math.floor(a.h + 2.6); y++)
+                for (double[] b : at(x, y, z)) {
+                    double top = y + b[4];
+                    if (b[0] < .5 && b[3] > .5 && b[2] < .5 && b[5] > .5 && b[3] - b[0] > .55 && b[5] - b[2] > .55 && top <= a.h + 2.6 && top >= a.h - 3.2 && !(on >= top)) on = top;
+                }
+            if (Double.isNaN(on) || !room(x, z, on + .02, Math.max(on, t) + TALL)) continue;
+            boolean wall = t > a.h + STEP && t > on + .1;
+            int how;
+            if (wall) { // (over it: a hand on it, or too high for that, a second jump)
+                if (n > 3) return;
+                how = t - a.h <= 1.7 ? 1 : 2;
+            } else if (on > a.h + 1.2) {
+                if (n > 2) return;
+                how = 2;
+            } else if (n > 1 && on > a.h - 3.2 && !floor(a, dx, dz, n)) how = n <= 3 && on <= a.h + .6 ? 3 : 2;
+            else if (n == 1) continue;
+            else return;
+            if (how == 2 && !room(a.x, a.z, a.h + .62, a.h + TALL + 1)) return;
+            Node b = node(x, z, on);
+            double g = a.g + n + (how == 1 ? 3.5 : how == 3 ? 3 : 7) + (shut != null && shut.contains(BlockPos.asLong(x, 0, z)) ? 40 : 0);
+            if (!b.done && g < b.g) {
+                b.g = g;
+                b.from = a;
+                b.how = how;
+                b.top = Math.max(t, Math.min(a.h, on));
+                b.f = g + guess(b);
+                open.add(new Open(b, b.f));
+            }
+            return;
+        }
+    }
+
+    /** Whether there's ground to walk on anywhere on the way across. */
+    private boolean floor(Node a, int dx, int dz, int n) {
+        for (int i = 1; i < n; i++)
+            for (int y = (int) Math.floor(a.h - 1.3); y <= Math.floor(a.h); y++)
+                for (double[] b : at(a.x + dx * i, y, a.z + dz * i)) if (y + b[4] >= a.h - 1.1) return true;
+        return false;
+    }
+
+    /** The top of what's in the way between them, or sky high if there's no getting over it. */
+    private double between(Node a, int dx, int dz, int n) {
+        double x0 = a.x + .5 - .28 + Math.min(0, dx * n), x1 = a.x + .5 + .28 + Math.max(0, dx * n), z0 = a.z + .5 - .28 + Math.min(0, dz * n), z1 = a.z + .5 + .28 + Math.max(0, dz * n), top = a.h, low = 1e9;
+        for (int i = 0; i <= n; i++) for (int y = (int) Math.floor(a.h - .5); y <= Math.floor(a.h + 5); y++) {
+            int x = a.x + dx * i, z = a.z + dz * i;
+            for (double[] b : at(x, y, z)) {
+                if (x + b[0] >= x1 || x + b[3] <= x0 || z + b[2] >= z1 || z + b[5] <= z0) continue;
+                double t = y + b[4], f = y + b[1];
+                if (t <= a.h + STEP) continue;
+                if (f < top + .3 || f < a.h + 1.2) top = Math.max(top, t);
+                else low = Math.min(low, f);
+            }
+        }
+        return low < top + 1.5 ? 1e9 : top;
+    }
+
     private boolean room(int x, int z, double from, double to) {
         for (int y = (int) Math.floor(from - 1); y <= Math.floor(to); y++)
             for (double[] b : at(x, y, z)) if (b[0] < .79 && b[3] > .21 && b[2] < .79 && b[5] > .21 && y + b[4] > from && y + b[1] < to) return false;
@@ -147,14 +232,20 @@ final class Footpath {
     /** Corners cut where there's a straight way. */
     private List<Vec3d> smooth(Node end) {
         List<Vec3d> all = new ArrayList<>(), out = new ArrayList<>();
-        for (Node n = end; n != null; n = n.from) all.add(0, new Vec3d(n.x + .5, n.h, n.z + .5));
+        for (Node n = end; n != null; n = n.from) {
+            Vec3d v = new Vec3d(n.x + .5, n.h, n.z + .5);
+            all.add(0, v);
+            if (n.how > 0) leaps.put(v, new double[] {n.how, n.top});
+        }
         Vec3d at = start;
         for (int i = 0; i < all.size(); ) {
-            int best = i;
-            for (int j = Math.min(all.size() - 1, i + 7); j > i; j--) {
+            int best = i, most = Math.min(all.size() - 1, i + 7);
+            if (leaps.containsKey(all.get(i))) most = i;
+            for (int j = i + 1; j <= most; j++) if (leaps.containsKey(all.get(j))) most = j - 1;
+            for (int j = most; j > i; j--) {
                 Vec3d b = all.get(j);
                 if (Math.abs(b.y - at.y) > .3) continue; // (stairs are taken straight up)
-                double h = walk(at.x, at.z, at.y, b.x, b.z, .34);
+                double h = walk(at.x, at.z, at.y, b.x, b.z, .38);
                 if (!Double.isNaN(h) && Math.abs(h - b.y) < .1 && !crosses(at, b)) {
                     best = j;
                     break;

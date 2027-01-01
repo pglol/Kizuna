@@ -191,6 +191,9 @@ public final class KitClient {
     private static boolean healed, using, spent, asked;
     private static long askedAt;
     private static int again;
+    /** Pressed: it goes on by itself till it's done (put away, knocked about or swum off with, it stops). */
+    private static boolean through;
+    private static int shaken;
 
     /** Get one of the four out (Kit.CARRY), or put it back if it's the one that's out. */
     static void draw(int i) {
@@ -251,6 +254,7 @@ public final class KitClient {
     static void wrapped(int how) {
         if (how == 2 || how == 0 && (using || asked)) spent = true; // (one at a time: let go before the next)
         using = how == 1;
+        if (how != 1) through = false;
         asked = false;
         again = 4;
     }
@@ -285,7 +289,11 @@ public final class KitClient {
         if (again > 0) again--;
         boolean held = mc.options.attackKey.isPressed() || mc.options.useKey.isPressed();
         if (!held) spent = false;
-        boolean want = held && !spent && seeing() && mc.currentScreen == null && Worn.handsFree(p) && !Wheel.open();
+        boolean free = seeing() && Worn.handsFree(p);
+        if (held && !spent && free && mc.currentScreen == null && !Wheel.open()) through = true;
+        shaken = free ? 0 : shaken + 1;
+        if (spent || !seeing() || shaken > 4) through = false; // (a stumble on the way isn't the end of it)
+        boolean want = through;
         if (want && !using && again == 0 && !asked) {
             send(Kit.WRAP, 1, 0);
             asked = true;
@@ -318,7 +326,7 @@ public final class KitClient {
         if (p == null) {
             prefSent = false;
             Worn.forget();
-            using = asked = false;
+            using = asked = through = false;
             old = 0;
             return;
         }

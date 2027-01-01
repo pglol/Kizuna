@@ -67,6 +67,8 @@ public class Dummy extends PathAwareEntity {
     /** Whose friend it is, for the screens (-1 nobody's). */
     private static final TrackedData<Integer> FRIEND = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.INTEGER);
 
+    /** Going the way their friend went, doing as they did. */
+    private static final TrackedData<Boolean> COPY = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.BOOLEAN);
     /** Someone's squared up to it and it's seen them do it: hands up (see Awareness). */
     private static final TrackedData<Boolean> WARY = DataTracker.registerData(Dummy.class, TrackedDataHandlerRegistry.BOOLEAN);
     private int warySeen, waryUntil;
@@ -180,6 +182,9 @@ public class Dummy extends PathAwareEntity {
         int after(Dummy d, BlockPos to, double speed);
 
         double left(Dummy d);
+
+        /** Whether there's nothing in the way of simply walking straight there. */
+        boolean straight(Dummy d, Vec3d to);
     }
 
     /** Set by whatever has such a thing. */
@@ -190,9 +195,8 @@ public class Dummy extends PathAwareEntity {
 
     /** After them over the ground, by the way there really is: true if that's what it's doing. Climbing's for where there's none, or it's a long way round. */
     private boolean follow(LivingEntity foe, Vec3d in, double up) {
-        if (guides == null) return false;
-        if (guide == null) guide = guides.get();
-        if (foe.isOnGround() || foeStood == null) foeStood = foe.getBlockPos();
+        if (!guided()) return false;
+        stood(foe);
         if (wall != 0) return false;
         int how = guide.after(this, foeStood, 0.36);
         if (age - climbedAt > 400) climbs = 0;
@@ -210,9 +214,44 @@ public class Dummy extends PathAwareEntity {
         return true;
     }
 
+    private boolean guided() {
+        if (guide == null && guides != null) guide = guides.get();
+        return guide != null;
+    }
+
+    private void stood(LivingEntity foe) {
+        if (foe.isOnGround() || foeStood == null || solid(foe.getBlockPos().down()) || foeStood.getSquaredDistance(foe.getPos()) > 100) foeStood = foe.getBlockPos();
+    }
+
+    private boolean clear = true;
+    private int clearAt = -99;
+
+    /**
+     * Something's between them that can't be walked through, however near they look over it (a garden wall, a railing, a hedge): round
+     * it, by the way there is. True if that's what it's doing.
+     */
+    private boolean round(LivingEntity foe, double d) {
+        if (!guided() || d < 0.9) return false;
+        stood(foe);
+        if (age - clearAt >= 4) {
+            clearAt = age;
+            clear = guide.straight(this, foe.isOnGround() ? foe.getPos() : Vec3d.ofBottomCenter(foeStood));
+        }
+        if (clear) return false;
+        int how = guide.after(this, foeStood, 0.36);
+        if (how == 0) {
+            setSprinting(getVelocity().horizontalLengthSquared() > 0.02);
+            return true;
+        }
+        if (how == 1 || how < 0 && d < POCKET_R) return false; // (right up against it: what it can do from there, it does)
+        legs(Vec3d.ZERO, 0, false); // (working out which way; or there's none, and it waits for them to come out)
+        return true;
+    }
+
     /** Finding their own way somewhere with nobody to fight (following, getting out of it, going home): round whoever's in the way. */
     @Override
     public void travel(Vec3d input) {
+        if (!getWorld().isClient && copied != null) return; // (put where they were: see copyTick)
         if (!getWorld().isClient && foe() == null && down() <= 0 && isOnGround() && input.z > 0 && !getNavigation().isIdle()) {
             Vec3d n = Vec3d.fromPolar(0, getYaw()), by = Room.round(this, n, 2);
             if (by == Vec3d.ZERO) input = Vec3d.ZERO;
@@ -359,6 +398,16 @@ public class Dummy extends PathAwareEntity {
         headYaw = getYaw();
     }
 
+    /** Away from whatever's right up against it, to the side of the way it's going. */
+    private Vec3d off(Vec3d n) {
+        Vec3d side = new Vec3d(-n.z, 0, n.x);
+        for (double k : new double[] {0.15, 0.3, 0.5}) {
+            boolean l = getWorld().isSpaceEmpty(this, getBoundingBox().offset(side.multiply(k)).offset(n.multiply(0.3)).offset(0, 0.61, 0)), r = getWorld().isSpaceEmpty(this, getBoundingBox().offset(side.multiply(-k)).offset(n.multiply(0.3)).offset(0, 0.61, 0));
+            if (l != r) return side.multiply(l ? 1 : -1);
+        }
+        return Vec3d.ZERO;
+    }
+
     /** As run, to the next place on a way that's been worked out: over what it goes over, and nothing else it happens to brush by. */
     public void runOn(Vec3d to, double speed) {
         led = to.y - getY() < 0.6 ? 1 : 2;
@@ -459,7 +508,6 @@ public class Dummy extends PathAwareEntity {
     }
 
     /** Where their friend's been (the way to them), how they're going, and which side of them this one's on. */
-    private final java.util.ArrayDeque<Vec3d> trail = new java.util.ArrayDeque<>();
     private Vec3d friendWas, gotTo = Vec3d.ZERO, friendWay = Vec3d.ZERO, friendPace = Vec3d.ZERO;
     private double goes;
     private int friendOff, gotAt, detour, mindedAt, flank = 1, lagged;
@@ -480,12 +528,14 @@ public class Dummy extends PathAwareEntity {
 
     /**
      * With them, the way anybody walks with a friend: at their shoulder, a moment after they've really set off, at whatever
-     * pace they go. Where there's no room abreast (a doorway, an alley, a roof's edge), close behind, the way they went.
+     * pace they go. Where there's no room abreast (a doorway, an alley, a roof's edge), close behind, the way they went; and where they
+     * climbed, vaulted or jumped, it does just what they did, once they're over it. Up where there's no following, it waits below.
      */
     private void keepUp(LivingEntity f) {
         Vec3d at = f.getPos();
+        Trail trail = Trail.of(f);
         if (friendWas == null || age - mindedAt > 5 || at.squaredDistanceTo(friendWas) > 16) { // (back from a fight, or they've been put somewhere else)
-            trail.clear();
+            mark = -1;
             friendPace = Vec3d.ZERO;
             goes = 0;
             friendWas = at;
@@ -498,18 +548,21 @@ public class Dummy extends PathAwareEntity {
         friendWas = at;
         double pace = friendPace.length(), d = distanceTo(f);
         friendOff = pace > 0.05 ? friendOff + 1 : 0;
-        if (pace > 0.05) {
-            friendWay = friendWay.lerp(friendPace.normalize(), 0.16);
-            friendWay = friendWay.lengthSquared() < 0.05 ? friendPace.normalize() : friendWay.normalize();
+        // (Where they look counts for more than where they step: beside them is where they see it.)
+        Vec3d looks = Vec3d.fromPolar(0, f.getYaw()), to0 = getPos().subtract(at).multiply(1, 0, 1);
+        outOfSight = pace <= 0.05 && d < 9 && to0.lengthSquared() > 0.01 && (to0.normalize().dotProduct(looks) < 0.3 || Math.abs(at.y - getY()) < 2.4 && !canSee(f)) ? outOfSight + 1 : 0;
+        if (pace > 0.05 || outOfSight > 30) {
+            Vec3d way = pace > 0.05 ? looks.add(friendPace.normalize().multiply(0.6)) : looks;
+            friendWay = friendWay.lerp(way.lengthSquared() < 0.05 ? looks : way.normalize(), 0.16);
+            friendWay = friendWay.lengthSquared() < 0.05 ? looks : friendWay.normalize();
         }
-        if ((f.isOnGround() || f.isClimbing()) && (trail.isEmpty() || trail.peekLast().squaredDistanceTo(at) > 0.8)) trail.addLast(at);
-        while (trail.size() > 80) trail.removeFirst();
-        // Lost them (somewhere it couldn't follow): there again, just behind, where nobody's looking.
-        lagged = d > 9 ? lagged + 1 : 0;
-        if (d > 24 || lagged > 50) {
+        if (trail != null && !trail.has(mark)) mark = trail.newest();
+        // Lost them (somewhere it couldn't follow): there again, just behind, where nobody's looking. (Never up beside them on something.)
+        lagged = d > 12 ? lagged + 1 : 0;
+        if (d > 40 || lagged > 100 && Math.abs(at.y - getY()) < 2.4) {
             Vec3d look = Vec3d.fromPolar(0, f.getYaw());
             boolean seen = d < 24 && getPos().subtract(at).normalize().dotProduct(look) > 0.35 && canSee(f);
-            for (double back = 5; !seen && back > 1; back -= 1.2) {
+            for (double back = 5; !seen && f.isOnGround() && back > 1; back -= 1.2) {
                 Vec3d p = at.subtract(look.multiply(back));
                 if (!room(p)) continue;
                 refreshPositionAndAngles(p.x, p.y + 0.05, p.z, f.getYaw(), 0);
@@ -527,12 +580,30 @@ public class Dummy extends PathAwareEntity {
             for (Dummy o : getWorld().getEntitiesByClass(Dummy.class, f.getBoundingBox().expand(24), o -> o != this && o.isAlive() && o.friend() == f && o.getId() < getId())) if (first == 0 || o.placeWith(f) == 0) first = o.flank;
             flank = place % 2 == 1 ? -first : first;
         } else if (Math.abs(side) > 0.9 && side * flank < 0) flank = side > 0 ? 1 : -1;
-        double wide = 1.75, behind = -0.35 + 1.5 * (place / 2);
+        double wide = 1.6, behind = -0.85 + 1.5 * (place / 2);
         Vec3d spot = at.add(right.multiply(wide * flank)).subtract(friendWay.multiply(behind)), ahead = spot.add(friendWay.multiply(Math.min(1.6, pace * 5)));
-        boolean abreast = Math.abs(at.y - getY()) < 0.8 && d < 9 && canSee(f) && room(spot) && room(ahead);
-        double gap = abreast ? spot.subtract(getPos()).horizontalLength() : Math.max(0, Math.max(d, trail.size() * 0.9) - 1.9);
+        boolean abreast = Math.abs(at.y - getY()) < 0.8 && d < 9 && f.isOnGround() && canSee(f) && room(spot) && room(ahead);
+        if (abreast && guided()) { // (and it can walk there: nothing knee high between them)
+            if (age - clearAt >= 4) {
+                clearAt = age;
+                clear = guide.straight(this, spot);
+            }
+            abreast = clear;
+        }
+        Trail.Step to = trail == null || abreast ? null : trail.at(mark);
+        // Nowhere near their way any more (or it isn't theirs to take): the way there is on foot, and if there's none, below them.
+        boolean off_ = !abreast && (to == null || Math.abs(to.at().y - getY()) > 1.4 || to.at().subtract(getPos()).horizontalLengthSquared() > 36);
+        if (!abreast && !off_ && guided() && to.at().subtract(getPos()).horizontalLengthSquared() > 1.5) { // (something between it and their way: over that, or round)
+            if (age - clearAt >= 4) {
+                clearAt = age;
+                clear = guide.straight(this, to.at());
+            }
+            off_ = !clear;
+        }
+        double gap = abreast ? spot.subtract(getPos()).horizontalLength()
+            : off_ ? Math.max(0, d - 1.9) : Math.max(0, Math.max(d, trail.at(trail.newest()).far() - to.far() + to.at().distanceTo(getPos())) - 1.9);
         if (!along) {
-            if (!(friendOff > 5 && gap > 0.5) && gap < 2.6) {
+            if (!(friendOff > 3 && gap > 0.4) && gap < 2.6 && !(outOfSight > 30 && gap > 0.8)) {
                 goes = 0;
                 if (!getNavigation().isIdle() || isSprinting()) stand();
                 return;
@@ -553,11 +624,10 @@ public class Dummy extends PathAwareEntity {
         } else if (age - gotAt > 30 && gap > 2.5) { // can't get by there: round some other way
             detour = age + 40;
             gotAt = age;
-            trail.clear();
         }
-        if (age < detour) {
-            if (guides != null && guide == null) guide = guides.get();
-            if (guide == null || guide.after(this, f.getBlockPos(), 0.3) < 0 && age % 10 == 0) walkTo(at, d > 5);
+        if (off_ || age < detour) {
+            goes = 0;
+            bySome(f, d);
             return;
         }
         Vec3d want, next;
@@ -565,11 +635,25 @@ public class Dummy extends PathAwareEntity {
             // As they go, and a little of whatever it takes to be where it should be.
             want = friendPace.add(spot.subtract(getPos()).multiply(1, 0, 1).multiply(pace < 0.04 ? 0.12 : 0.1));
             next = getPos().add(want.lengthSquared() < 1e-6 ? friendWay : want.normalize().multiply(2));
-            trail.clear();
+            if (trail != null) mark = trail.newest();
         } else {
-            while (trail.size() > 1 && trail.peekFirst().subtract(getPos()).horizontalLengthSquared() < 0.8 && Math.abs(trail.peekFirst().y - getY()) < 1.3) trail.removeFirst();
-            next = trail.isEmpty() ? at : trail.peekFirst();
-            want = new Vec3d(pace + (gap - 0.1) * 0.08, 0, 0);
+            Trail.Wild w = trail.after(mark);
+            int most = w != null ? w.from() : trail.safe();
+            mark = Math.min(mark, most);
+            while (mark < most && trail.at(mark).at().subtract(getPos()).horizontalLengthSquared() < 0.8 && Math.abs(trail.at(mark).at().y - getY()) < 1.3) mark++;
+            to = trail.at(mark);
+            double near = to.at().subtract(getPos()).horizontalLength();
+            if (mark >= most && near < 0.45) {
+                if (w == null) { // as far as it goes, till they're down off that, or up on it
+                    hush(f);
+                    return;
+                }
+                if (isOnGround() && myTurn(f)) copy(f, w);
+                else hush(f);
+                return;
+            }
+            next = to.at();
+            want = new Vec3d(mark >= most && w != null ? Math.max(0.12, near * 0.3) : pace + (gap - 0.1) * 0.08, 0, 0);
         }
         double most = Math.max(0.6, pace * 1.4);
         goes += MathHelper.clamp(MathHelper.clamp(want.length(), 0, most) - goes, -0.05, 0.035);
@@ -577,9 +661,207 @@ public class Dummy extends PathAwareEntity {
             setSprinting(false);
             return;
         }
-        run(next, goes);
+        if (abreast) run(next, goes);
+        else runOn(next, goes);
         trot = goes > (trot ? 0.2 : 0.27); // (a run stays one till it's plainly a walk again)
         if (isOnGround() && !scaling()) setSprinting(trot);
+    }
+
+    /** How long they've stood where they can't see it. */
+    private int outOfSight;
+    /** How far along their way it's got. */
+    private int mark = -1;
+    private BlockPos below;
+    private int belowAt = -99;
+
+    /** Stood where it is, looking at them. */
+    private void hush(LivingEntity f) {
+        goes = 0;
+        trot = false;
+        stand();
+        legs(Vec3d.ZERO, 0, false);
+        getLookControl().lookAt(f, 20, 30);
+    }
+
+    /** To them by whatever way there is on foot; if there's none, to somewhere under them, to wait. */
+    private void bySome(LivingEntity f, double d) {
+        if (!guided()) {
+            if (age % 10 == 0) walkTo(f.getPos(), d > 5);
+            return;
+        }
+        stood(f);
+        double speed = d > 6 ? 0.36 : 0.24;
+        if (below == null) {
+            int how = guide.after(this, foeStood, speed);
+            if (how == 0) setSprinting(speed > 0.3);
+            else if (how == 1) { // (there: with them again)
+                mark = Integer.MIN_VALUE;
+                detour = 0;
+            } else if (how < 0) {
+                below = under(f);
+                belowAt = age;
+            } else hush(f);
+            return;
+        }
+        if (age - belowAt > 60) { // (and every so often, is there a way now?)
+            below = null;
+            return;
+        }
+        if (below.getSquaredDistance(getPos()) < 2 || guide.after(this, below, speed) != 0) hush(f);
+        else setSprinting(speed > 0.3);
+    }
+
+    /** Somewhere to stand on its own level, as near under them as there is. */
+    private BlockPos under(LivingEntity f) {
+        BlockPos best = getBlockPos();
+        double b = 1e9;
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) for (int y = -1; y <= 1; y++) {
+            BlockPos p = BlockPos.ofFloored(f.getX() + x, getY() + y, f.getZ() + z);
+            double q = x * x + z * z + 0.05 * p.getSquaredDistance(getPos());
+            if (q < b && !solid(p) && !solid(p.up()) && solid(p.down())) {
+                b = q;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    // ---- doing as they did ----
+
+    private Trail copied;
+    private Trail.Wild copying;
+    private int copyAt;
+    private Vec3d copyOff = Vec3d.ZERO, copyLast = Vec3d.ZERO;
+
+    public boolean copying() {
+        return dataTracker.get(COPY);
+    }
+
+    /** One at a time: whoever else is going up after them has got well ahead. */
+    private boolean myTurn(LivingEntity f) {
+        for (Dummy o : getWorld().getEntitiesByClass(Dummy.class, getBoundingBox().expand(12), o -> o != this && o.copying() && o.friend() == f)) if (o.copyAt - mark < 16 && o.copyAt >= mark) return false;
+        return true;
+    }
+
+    private void copy(LivingEntity f, Trail.Wild w) {
+        copied = Trail.of(f);
+        copying = w;
+        copyAt = w.from();
+        copyOff = getPos().subtract(copied.at(copyAt).at());
+        copyLast = Vec3d.ZERO;
+        getNavigation().stop();
+        offWall();
+        noClip = true;
+        setNoGravity(true);
+        dataTracker.set(COPY, true);
+    }
+
+    /** A tick of it: where they were, as they were, and whatever they did just then. */
+    private void copyTick() {
+        LivingEntity f = friend();
+        boolean broken = down() > 0 || Grapple.busy(this) || Fighting.juggled(this) || f == null && !ownWay || !copied.has(copyAt) && copyAt <= copying.to();
+        if (broken || copyAt > copying.to()) {
+            Trail.Wild on = broken || ownWay ? null : copied.after(copyAt - 1);
+            if (on != null && on.from() - copyAt < 12 && f.getPos().squaredDistanceTo(copied.at(on.to()).at()) > 1.2) { // (straight on into the next)
+                copying = on;
+            } else {
+                copyEnd(broken);
+                return;
+            }
+        }
+        Trail.Step s = copied.at(copyAt);
+        int left = copying.to() - copyAt;
+        // Not down right on top of them: beside where they stand.
+        if (left == 8 && !ownWay && f.getPos().subtract(copied.at(copying.to()).at()).horizontalLength() < 1.1) {
+            Vec3d end = copied.at(copying.to()).at(), way = Vec3d.fromPolar(0, copied.at(copying.to()).yaw());
+            for (Vec3d o : new Vec3d[] {new Vec3d(-way.z, 0, way.x), new Vec3d(way.z, 0, -way.x), way.negate()}) if (room(end.add(o))) {
+                copyLast = o.multiply(1 / 8.0);
+                break;
+            }
+        }
+        copyOff = left < 8 ? copyOff.add(copyLast) : copyOff.multiply(0.7);
+        Vec3d p = s.at().add(copyOff);
+        setVelocity(p.subtract(getPos()));
+        setPosition(p);
+        fallDistance = 0;
+        setOnGround(s.ground());
+        setSprinting(s.sprint());
+        setPose(s.pose());
+        setYaw(s.yaw());
+        setBodyYaw(s.yaw());
+        setHeadYaw(s.head());
+        setPitch(s.pitch());
+        velocityModified = true;
+        for (int[] a : s.acts()) if (a[0] == 0) tell(a[1], a[2]);
+        else Fighting.dodgeOf(this, a[1]);
+        copyAt++;
+    }
+
+    /** What it's at is its own, and nobody else's way followed. */
+    private boolean ownWay;
+
+    /**
+     * Over something, up onto it or across a gap to there, the way a player does it. how: 1 a vault (a hand on top of it), 2 a jump
+     * and a second one with a flip in it, 3 a leap in one stride. top: how high the top of what's between is.
+     */
+    public void clear(Vec3d to, int how, double top) {
+        if (copied != null || !isOnGround()) return;
+        Vec3d at = getPos(), flat = to.subtract(at).multiply(1, 0, 1);
+        if (flat.lengthSquared() < 0.01) return;
+        float yaw = (float) Math.toDegrees(Math.atan2(-flat.x, flat.z));
+        java.util.List<Trail.Step> all = new java.util.ArrayList<>();
+        int first = how == 2 ? 6 : 0;
+        double y0 = at.y, v = 0.42;
+        for (int t = 0; t < first; t++) {
+            y0 += v;
+            v = (v - 0.08) * 0.98;
+            all.add(own(at.add(flat.multiply(0.24 * (t + 1) / first)).withAxis(net.minecraft.util.math.Direction.Axis.Y, y0), yaw, false, java.util.List.of()));
+        }
+        double from = first > 0 ? 0.24 : 0, peak = Math.max(Math.max(y0, to.y) + (how == 3 ? 0.55 : 0.4), top + (how == 2 ? 0.2 : 0.06));
+        double up = Math.sqrt(2 * (peak - y0) / 0.08), down = Math.sqrt(2 * (peak - to.y) / 0.08);
+        int n = Math.max(how == 1 ? 11 : 8, (int) Math.ceil(up + down));
+        up = up / (up + down) * n;
+        for (int t = 1; t <= n; t++) {
+            double k = t <= up ? 1 - t / up : (t - up) / (n - up), y = peak - (peak - (t <= up ? y0 : to.y)) * k * k;
+            java.util.List<int[]> acts = t > 1 ? java.util.List.of() : java.util.List.of(how == 2 ? new int[] {1, 16, 0} : new int[] {0, 1, how == 3 ? 5 + random.nextInt(2) : random.nextInt(4) == 0 ? 2 : random.nextInt(2)});
+            all.add(own(at.add(flat.multiply(from + (1 - from) * t / n)).withAxis(net.minecraft.util.math.Direction.Axis.Y, y), yaw, t == n, acts));
+        }
+        copied = Trail.made(all);
+        copying = new Trail.Wild(0, all.size() - 1);
+        ownWay = true;
+        copyAt = 0;
+        copyOff = copyLast = Vec3d.ZERO;
+        getNavigation().stop();
+        offWall();
+        noClip = true;
+        setNoGravity(true);
+        dataTracker.set(COPY, true);
+    }
+
+    private static Trail.Step own(Vec3d at, float yaw, boolean ground, java.util.List<int[]> acts) {
+        return new Trail.Step(at, yaw, yaw, 0, ground, true, net.minecraft.entity.EntityPose.STANDING, acts, 0);
+    }
+
+    private void copyEnd(boolean broken) {
+        if (!ownWay) mark = copyAt;
+        ownWay = false;
+        dataTracker.set(COPY, false);
+        noClip = false;
+        setNoGravity(false);
+        setPose(net.minecraft.entity.EntityPose.STANDING);
+        tell(0, 0);
+        Trail.Step end = copied.has(copyAt - 1) ? copied.at(copyAt - 1) : null;
+        if (!broken && end != null && !room(getPos())) setPosition(end.at());
+        copied = null;
+        copying = null;
+        gotAt = age;
+        gotTo = getPos();
+        below = null;
+    }
+
+    private void tell(int mode, int side) {
+        for (net.minecraft.server.network.ServerPlayerEntity p : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(this))
+            if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, KataNet.ActOf.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new KataNet.ActOf(getId(), mode, side));
     }
 
     public boolean wary() {
@@ -642,6 +924,7 @@ public class Dummy extends PathAwareEntity {
         super.initDataTracker(b);
         b.add(GUARD, false);
         b.add(WARY, false);
+        b.add(COPY, false);
         b.add(NERVE, 0);
         b.add(MOVE, -1);
         b.add(MOVE_AT, 0);
@@ -1314,6 +1597,10 @@ public class Dummy extends PathAwareEntity {
             dataTracker.set(FOE, -1);
         }
 
+        if (copied != null) { // (half way up something: that first, whatever else there is)
+            copyTick();
+            return;
+        }
         if (busy || Finisher.busy(this) || Pummel.giving(this)) return;
         if (acting) {
             act();
@@ -1730,6 +2017,10 @@ public class Dummy extends PathAwareEntity {
             legs(Vec3d.ZERO, 0, false); // planted while it throws (the lunge carries it)
             return;
         }
+        if (Math.abs(foe.getY() - getY()) < 2.4 && round(foe, d)) {
+            getNavigation().stop();
+            return;
+        }
         // (A path it's running along is let be: stopped here and asked for again every so often, it only crept.)
         boolean running = phase == Phase.CHASE && Math.abs(foe.getY() - getY()) < 2.4 && (d > OUTSIDE_R || !canSee(foe));
         if (!running && (phase != Phase.CHASE || age >= roundUntil)) getNavigation().stop();
@@ -1955,8 +2246,9 @@ public class Dummy extends PathAwareEntity {
         Vec3d n = dir.normalize();
         BlockPos feet = getBlockPos();
         BlockPos ahead = BlockPos.ofFloored(getX() + n.x * 0.75, getY() + 0.05, getZ() + n.z * 0.75);
-        boolean wall1 = solid(ahead) && blockTop(ahead) > 0.55, open1 = !solid(ahead.up()) && !solid(ahead.up(2)) && !solid(feet.up(2));
+        boolean wall1 = solid(ahead) && blockTop(ahead) > 0.55, open1 = blockTop(ahead) < 1.2 && !solid(ahead.up()) && !solid(ahead.up(2)) && !solid(feet.up(2));
         if (led == 1) wall1 = false;
+        if (led != 0 && horizontalCollision) h = h.add(off(n).multiply(speed)); // (caught on a post or a corner it's going by: a little wider round it)
         if ((wall1 || horizontalCollision) && led == 0 && age < noHopUntil) { // couldn't get over that: round it instead
             Vec3d along = new Vec3d(-n.z, 0, n.x).multiply(circle);
             h = along.multiply(Math.min(speed, 0.2));

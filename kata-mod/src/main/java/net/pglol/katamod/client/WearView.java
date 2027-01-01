@@ -51,7 +51,10 @@ public final class WearView {
     static void init() {
         ClientPlayNetworking.registerGlobalReceiver(Characters.PersonaOf.ID, (m, ctx) -> {
             if (m.json().isEmpty()) WHO.remove(m.entity());
-            else WHO.put(m.entity(), m.json());
+            else {
+                WHO.put(m.entity(), m.json());
+                if (ctx.player() != null && m.entity() == ctx.player().getId()) BusRide.riding(m.json()); // (who's on the way here, next time)
+            }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> {
             WHO.clear();

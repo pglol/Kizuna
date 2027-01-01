@@ -1318,6 +1318,7 @@ public final class Fighting {
 
     /** A dodge begins (dir: 0 back, 1 forward, 2 left, 3 right): i-frames, and everyone sees it. */
     static void dodge(ServerPlayerEntity p, int dir) {
+        Trail.dodge(p, dir);
         if (dir == KataNet.AIR_END) { // an air move over early: only shown, no evasion in it
             relay(p, KataNet.DODGE, KataNet.AIR_END);
             if (DODGE_KIND.getOrDefault(p.getUuid(), 0) >= 32) DODGE_KIND.put(p.getUuid(), 0);

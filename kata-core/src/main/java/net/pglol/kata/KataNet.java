@@ -576,6 +576,7 @@ public final class KataNet {
             }
             int mode = Math.max(0, Math.min(23, payload.mode())), side = Math.max(-1, Math.min(63, payload.side())); // (a landing: kind | way << 2 | held 16 | burst 32; a climb over a wall is 5)
             MODES.put(p.getUuid(), new int[] {mode, side});
+            Trail.act(p, mode, side);
             if (mode != RAGDOLL_ACT) {
                 if (mode == LAND_ACT && (side & 3) == 1) Fighting.rolledOut(p);
                 Fighting.upAgain(p);

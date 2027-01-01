@@ -100,7 +100,7 @@ public final class KataClientApi {
     /** Where somebody's head is: where it lies, if they're laid out. */
     public static net.minecraft.util.math.Vec3d head(LivingEntity e, float td) {
         net.minecraft.util.math.Vec3d lying = net.pglol.kata.client.Ragdoll.headOf(e);
-        return lying != null ? lying : e.getLerpedPos(td).add(0, e.getStandingEyeHeight(), 0);
+        return lying != null ? lying : e.getLerpedPos(td).add(0, e.getStandingEyeHeight() + (e.isInSneakingPose() ? 0 : Math.max(0, 1.62 * e.getScale() - e.getStandingEyeHeight())), 0);
     }
 
     /** Play an animation on a body, here only (for something only this player sees). Server: KataApi.play. */

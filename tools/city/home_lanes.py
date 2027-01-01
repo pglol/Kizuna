@@ -69,8 +69,7 @@ def kurata():
     p.box(0, 8, 0, W, 8, D, 'wood_amber'); p.box(1, 4, 1, W - 1, 4, D - 1, 'deck')
     # the front: a veranda on the garden, glass then paper; the door in its porch, a lattice slid across it, the drying balcony over
     p.box(1, 1, 0, 5, 3, 0, None); glazed(p, (1, 3, 5), 1, 0); sliders(p, (2, 4), 1, 0); p.box(0, 0, -1, 5, 0, -1, 'deck')
-    for x in (1, 3, 5): p.set(x, 1, 2, 'shoji_panel'); p.set(x, 2, 2, 'shoji_panel')
-    p.row(1, 3, 2, ['shoji_panel'] * 5); p.door(2, 1, 2, 'shoji_door'); p.door(4, 1, 2, 'shoji_door', side='right')
+    # (the mats come right out to the boards behind the glass: no wall of paper a step inside it)
     p.box(7, 1, 0, 8, 3, 0, None); p.door(7, 1, 0, 'slide_wood'); p.door(8, 1, 0, 'slide_wood', side='right'); p.row(7, 3, 0, 'timber_beam timber_beam'); p.set(7, 3, -1, 'noren_home')
     p.box(6, 0, -2, 11, 0, -1, 'flagstone'); p.row(7, 0, -3, ['flagstone_slab'] * 3); p.set(3, 0, -2, 'rock_slab')
     # inside, below. The mat room

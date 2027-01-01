@@ -103,6 +103,7 @@ final class Walks {
 
         private static final boolean LOUD = Boolean.getBoolean("kata.ways");
         private Footpath next;
+        private java.util.Map<Vec3d, double[]> leaps = java.util.Map.of();
         private final java.util.Set<Long> shut = new java.util.HashSet<>();
         private int shutAt;
         private BlockPos nextGoal;
@@ -120,6 +121,7 @@ final class Walks {
                 next = new Footpath((ServerWorld) d.getWorld(), d.getPos(), to, true);
                 if (d.age - shutAt > 400) shut.clear();
                 next.shut = shut;
+                next.agile = true;
                 nextGoal = to;
                 askedAt = d.age;
             }
@@ -127,6 +129,7 @@ final class Walks {
                 budget -= next.look(Math.min(budget, 500));
                 if (next.over) {
                     way = next.way;
+                    leaps = next.leaps;
                     goal = nextGoal;
                     next = null;
                     i = 0;
@@ -147,8 +150,24 @@ final class Walks {
                 }
             }
             if (way == null) return next != null || d.age - askedAt <= 12 ? 2 : -1;
-            while (i < way.size() && d.getPos().subtract(way.get(i)).horizontalLengthSquared() < .5 && Math.abs(d.getY() - way.get(i).y) < 1.3) i++;
+            while (i < way.size() && Math.abs(d.getY() - way.get(i).y) < 1.3) {
+                double near = d.getPos().subtract(way.get(i)).horizontalLengthSquared();
+                // (Right to the corner before it turns, unless the next can be gone straight to from here.)
+                if (leaps.containsKey(way.get(i))) break;
+                if (near > .5 || near > .06 && i + 1 < way.size() && !Footpath.straight((ServerWorld) d.getWorld(), d.getPos(), way.get(i + 1))) break;
+                i++;
+            }
             if (i >= way.size()) return 1;
+            double[] leap = leaps.get(way.get(i));
+            if (leap != null) { // (over it in one, from right where it starts)
+                if (!d.isOnGround()) return 0;
+                Vec3d to0 = way.get(i++);
+                movedAt = d.age;
+                movedFrom = d.getPos();
+                if (to0.subtract(d.getPos()).horizontalLengthSquared() > 36 || i > 1 && way.get(i - 2).squaredDistanceTo(d.getPos()) > 2) way = null;
+                else d.clear(to0, (int) leap[0], leap[1]);
+                return 0;
+            }
             d.runOn(way.get(i), speed);
             if (d.age - movedAt > 30) {
                 if (d.getPos().squaredDistanceTo(movedFrom) < .5 && !d.scaling()) {
@@ -162,6 +181,11 @@ final class Walks {
                 movedFrom = d.getPos();
             }
             return 0;
+        }
+
+        @Override
+        public boolean straight(Dummy d, Vec3d to) {
+            return Footpath.straight((ServerWorld) d.getWorld(), d.getPos(), to);
         }
 
         /** How far there still is to go, on foot. */

@@ -287,6 +287,7 @@ public final class KataCore implements ModInitializer {
         Carry.init(); // players carried over to a new world (/carry)
         ServerTickEvents.END_SERVER_TICK.register(Meditation::tick);
         ServerTickEvents.END_SERVER_TICK.register(Kit::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Trail::tick);
         ServerTickEvents.END_SERVER_TICK.register(Grapple::tick);
         ServerTickEvents.END_SERVER_TICK.register(Finisher::tick);
         ServerTickEvents.END_SERVER_TICK.register(Pummel::tick);

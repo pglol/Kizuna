@@ -127,8 +127,13 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   they run. `/kata muggers`, and `/kata muggers stroll`, `rush` or `rob`. A small gold
   arrowhead over whoever robbed you (at the edge of the screen when they're out of view), yours alone to see; 48 blocks off they've
   got away with it for good.
-- **An ally** (`/kata ally`; `Dummy.keepUp`): at your shoulder, a block or two off, at whatever pace you go; close behind where there's
-  no room abreast; put back just behind you if they've been lost for a few seconds.
+- **An ally** (`/kata ally`; `Dummy.keepUp`): beside you and a little ahead, where you can see them, at whatever pace you go; if you
+  stand with them out of sight they step round into view. Close behind where there's no room abreast; put back just behind you if lost.
+- **Your own way, move for move** (`Trail`, `Dummy.copy`): every player's last minute is kept. Where you climbed, vaulted, flipped or ran a
+  wall, an ally goes to the same spot and does just that, in your own animation (`StandIn`). Where there's no following, they wait below.
+- **Vaults and double jumps** (`Footpath.leapt`, `Dummy.clear`): allies, and fighters after you, vault what's up to 1.7 high with room
+  beyond, double jump up two blocks or over what's higher, and leap gaps of up to four. Going round costs less if it's close. Townspeople walk.
+- **Tall characters** (`TallMixin`, `Stoop`): everybody fits where an ordinary height does, and the tall ones duck under the frame.
 - Runners (`Walks.on`) keep going past where the world stands still round the players: they carry a small chunk ticket with them.
 - **Money** (`Money`): yen, 1,000 to start with, `/cash`. Whoever's beaten drops what they had; walk over it.
 
@@ -144,6 +149,7 @@ A player can have up to four characters, each with its own look, clothes and sto
 - **The townspeople** wear the same clothes (`Folk`): for the work they're at, for the evening at home, for the stalls, for the rain. Far off, the small pieces aren't drawn.
 
 ## Homes
+- Nothing stands close behind the front glass: you come in to a room, not a partition. Kitchens are one unbroken line, every unit the full block wide.
 - A home has a front door that's walked through standing (nothing stepped up on in front of it, two clear blocks over it), the best bed in a room of its own with a door, the other beds in another, and the fridge against a wall in the kitchen, out of the way.
 - **One home, one family**, by name, on the plate by the door. `tools/city/people.py` has the families (FAMILIES) and writes `city/homes.txt`; `/kata home` lists them, `/kata home hayashi` says who lives there and where the door is. In code: `Residents.family(name)`.
 
@@ -176,4 +182,5 @@ With shaders on, the weather is drawn after the shader pack has finished (`GameR
 ## Loading (`BusRide`, `KataBoot`)
 - One scene from the first loading frame till you're in the town: a school bus, you on the seat, the ring and bar in the middle, KATA faint at the top.
 - You're doing one of four things, never the same twice running: eating chips, asleep, little jabs, reading (`-Dkata.bus=0..3` picks one).
+- The one on the seat is your own latest character, hair, face and clothes (kept in `config/kizuna/bus_character.json`).
 - Esc calls it off (said at the bottom after 3 s). Leaving, calling it off or failing to get in all show the same bus, behind the menu.

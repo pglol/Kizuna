@@ -46,6 +46,6 @@
     "FallMixin",
     "ItemPickupMixin",
     "SlidePoseMixin",
-    "SlideLeanMixin"
+    "SlideLeanMixin", "TallMixin", "TallHeightMixin"
   ]
 }

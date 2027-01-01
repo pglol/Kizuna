@@ -85,6 +85,9 @@ public final class Persona {
                     under(p, socks, put);
                 }
                 case TOP -> untuck(p, bottom, put);
+                case SHOES -> {
+                    if (garment(Slot.BOTTOM) != null) Fit.shoes(p, garment(Slot.BOTTOM), bottom, g, put);
+                }
                 case HEAD -> ties(p, head);
                 default -> {
                 }

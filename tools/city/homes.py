@@ -23,13 +23,14 @@ def tiled_home():
     for x in (4, 9): p.box(x, 1, -1, x, 3, -1, 'timber')
     p.box(5, 0, -2, 8, 0, -1, 'flagstone'); p.set(9, 2, -2, 'home_name_hayashi')
     # inside the hall
-    p.box(1, 0, 1, W - 1, 0, D - 1, 'deck'); p.box(1, 0, 4, 6, 0, 7, 'tatami'); p.row(1, 1, 3, 'shoji_panel shoji_panel shoji_panel . fusuma_panel fusuma_panel fusuma_panel fusuma_panel fusuma_panel fusuma_panel fusuma_panel'); p.row(1, 2, 3, 'shoji_panel shoji_panel shoji_panel . fusuma_panel fusuma_panel fusuma_panel fusuma_panel fusuma_panel fusuma_panel fusuma_panel')
+    p.box(1, 0, 1, W - 1, 0, D - 1, 'deck'); p.box(1, 0, 4, 6, 0, 7, 'tatami');
     p.box(1, 4, 1, W - 1, 4, D - 1, 'ceiling'); p.set(3, 1, 6, 'table')
     # -- living: tatami with a kotatsu; the kitchen on boards beyond it; the stairs up along the back
     p.set(3, 1, 6, None); p.set(3, 1, 5, 'kotatsu'); p.set(2, 1, 5, 'cushion'); p.set(4, 1, 5, 'cushion'); p.set(3, 1, 7, 'tv'); p.set(1, 1, 7, 'wardrobe'); p.set(5, 1, 7, 'bookcase'); p.set(3, 3, 5, 'lantern_white')
-    p.set(9, 1, 2, 'shoes'); p.set(2, 1, 1, 'plant_1'); p.set(6, 3, 2, 'lantern_white'); p.set(4, 1, 3, None); p.set(4, 2, 3, None)
-    for z, n in ((4, 'fridge_home'), (5, 'sink'), (6, 'stove')): p.set(11, 1, z, n, 'west')
-    p.set(10, 1, 4, 'kitchen', 'south'); p.set(9, 3, 5, 'lantern_white')
+    p.set(9, 1, 2, 'shoes', 'south'); p.set(2, 1, 1, 'plant_1'); p.set(6, 3, 2, 'lantern_white'); 
+    # (one counter along the wall, nothing between its parts; the hall runs straight into the room)
+    for z, n in ((2, 'kitchen'), (3, 'kitchen'), (4, 'fridge_home'), (5, 'sink'), (6, 'stove')): p.set(11, 1, z, n, 'west')
+    p.set(9, 3, 5, 'lantern_white')
     # a barred window by the garden, a wide one to the lane, a small one round each side
     p.win(2, 2, 3, 3, 0, glass='room', frame='brown'); p.win(10, 2, 11, 3, 0, frame='brown')
     for z in (2, 5): p.win(z, 2, z + 1, 3, 0, 'west', frame='brown'); p.win(z, 2, z + 1, 3, W, 'east', frame='brown')

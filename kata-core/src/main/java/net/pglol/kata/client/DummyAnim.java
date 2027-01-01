@@ -290,6 +290,12 @@ public final class DummyAnim {
         if (s.shown != null && !s.ragdoll && s.prev != null && Fight.frozen(d)) return s.shown; // the hit-stop
         float by = MathHelper.lerpAngleDegrees(td, d.prevBodyYaw, d.bodyYaw);
 
+        if (d.copying() && !s.ragdoll && d.down() <= 0 && d.splatted() <= 0) { // going a friend's way after them: as they went
+            Pose out = StandIn.pose(d, td);
+            s.prev = out.copy();
+            return s.shown = out;
+        }
+
         // Stuck against a wall it was knocked into: the limp body stays stuck there as it hit, sliding
         // slowly down it, until it comes off (then down, and up again as from any knockdown).
         if (d.splatted() > 0) {
@@ -492,6 +498,7 @@ public final class DummyAnim {
         Clashes.pose(d, td, out);
         ArmsForm.past(d, td, out);
         if (!Finish.on(d.getId()) && !Pummels.giving(d.getId())) Physique.apply(d, td, out); // its weight: sway, blows, contact
+        if (d.down() <= 0 && d.splatted() <= 0 && (d.doing() == 0 || d.doing() >= Dummy.WORK && d.doing() != Dummy.DAZED)) Stoop.pose(d, out);
         Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Daily.off(d) && !Fight.kicking(d) && !Finish.on(d.getId()) && !Pummels.giving(d.getId())); // its feet on the real ground under them
         Fluid.settle(d.getId(), out); // last: nothing jumps from one frame to the next
         HeadTurn.ease(d, td, by, out, false);
