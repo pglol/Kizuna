@@ -153,6 +153,7 @@ public final class KataClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("hold")) Duels.hud(c); });
         // (the loose halves of things on chains: models of their own, no item's)
         net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(c -> c.addModels(net.pglol.kata.api.Arms.tails()));
+        Pilot.init();
         KitClient.init();
         Grip.init();
         Bow.init();

@@ -109,608 +109,603 @@ Taguchi Toma; 3 2 0 0 3 0; 0.95; home_sora; Somebody on the roof waved at me yes
  mon-fri 8.2-15.5 class school_1b
  sat,sun 11-13.5 visit festival
  sat,sun 13.5-16 visit bath_park
-Yokota Shiori; 1 7 3 1 4 9; 1.05; out; It's a quiet street. We like it quiet.
+Kurata Shiori; 1 7 3 1 4 9; 1.05; home_kurata; It's a quiet street. We like it quiet.
  mon-fri 9-18 desk office_block
  tue,fri 18.5-20.0 visit old_slope
  tue,fri 20.0-21.5 visit neon_gate
  sun 11-13.0 visit festival
  sun 13.0-15 visit canal_side
-Yokota Mai; 1 7 0 1 6 10; 1.07; out; We've just got the washing in.
+Kurata Mai; 1 7 0 1 6 10; 1.07; home_kurata; We've just got the washing in.
  mon-sat 7-16 visit harbour
  tue,fri 18.5-20.0 visit canal_side
  tue,fri 20.0-21.5 visit old_slope
  sun 11-13.0 visit neon_gate
  sun 13.0-15 visit old_slope
-Kurata Fumi; 3 6 1 0 9 1; 0.97; home_kurata; We've just got the washing in.
+Kurata Yua; 0 1 1 0 0 0; 0.87; home_kurata; If you're going past the canal, watch out. There's people there.
+ mon-fri 8.2-15.5 class school_2a
+ mon-fri 15.5-17.5 drill dojo_chikurin
+ sat,sun 13-15.5 visit old_slope
+ sat,sun 15.5-18 visit bath_park
+Seto Noa; 1 0 0 0 9 0; 1.06; home_seto; Mind the step. Everyone trips on it once.
  mon-sat 7.5-16.5 visit building_site
  tue,fri 18.5-20.0 visit neon_gate
  tue,fri 20.0-21.5 visit old_slope
- sun 11-13.0 visit harbour
- sun 13.0-15 visit old_slope
-Kurata Michi; 0 7 0 1 4 3; 0.94; home_kurata; It's a quiet street. We like it quiet.
+ sun 11-13.0 visit bath_park
+ sun 13.0-15 visit festival
+Seto Ayumu; 1 7 1 0 4 5; 1.06; home_seto; The neighbours on the hill keep chickens. You'll hear them.
  mon-fri 8-17 desk school_wing
  tue,fri 18.5-20.0 visit festival
- tue,fri 20.0-21.5 visit neon_gate
+ tue,fri 20.0-21.5 visit canal_side
  sun 11-13.0 visit neon_gate
- sun 13.0-15 visit festival
-Kurata Mana; 1 4 2 0 2 0; 0.97; home_kurata; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_2a
+ sun 13.0-15 visit canal_side
+Seto Miku; 0 4 2 0 0 0; 0.95; home_seto; My seat's by the window. Best seat in the class.
+ mon-fri 8.2-15.5 class school_2b
  mon-fri 15.5-17 visit school_grounds
- sat,sun 11-13.5 visit neon_gate
- sat,sun 13.5-16 visit canal_side
-Seto Tatsu; 3 4 0 1 9 4; 1.04; home_seto; It's a quiet street. We like it quiet.
+ sat,sun 13-15.5 visit neon_gate
+ sat,sun 15.5-18 visit canal_side
+Onishi Haruto; 1 3 1 0 9 7; 0.95; home_onishi; You can hear the school bell from the kitchen.
  mon-fri 8-17 visit station_yard
- tue,fri 18.5-20.0 visit canal_side
- tue,fri 20.0-21.5 visit neon_gate
- sun 11-13.0 visit festival
- sun 13.0-15 visit bath_park
-Seto Misaki; 3 2 0 0 5 11; 1.03; home_seto; Mind the step. Everyone trips on it once.
+ tue,fri 18.5-20.0 visit neon_gate
+ tue,fri 20.0-21.5 visit festival
+ sun 11-13.0 visit canal_side
+ sun 13.0-15 visit old_slope
+Onishi Genta; 1 3 0 0 0 0; 0.97; home_onishi; If you're going past the canal, watch out. There's people there.
+ mon-fri 8.2-15.5 class school_2c
+ mon-fri 15.5-16.8 visit festival
+ mon-fri 16.8-18 visit old_slope
+ sat,sun 11-13.5 visit old_slope
+ sat,sun 13.5-16 visit festival
+Kojima Ryota; 0 3 0 0 5 8; 1.08; canal_kojima; Mind the step. Everyone trips on it once.
  mon-fri 9-18 desk office_block
  tue,fri 18.5-20.0 visit neon_gate
  tue,fri 20.0-21.5 visit neon_gate
  sun 11-13.0 visit festival
- sun 13.0-15 visit bath_park
-Seto Satsuki; 0 0 2 0 2 0; 0.89; home_seto; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_2b
- sat,sun 11-14.5 visit harbour
- sat,sun 14.5-18 visit neon_gate
-Onishi Kohei; 0 7 2 1 9 2; 0.98; home_onishi; The neighbours on the hill keep chickens. You'll hear them.
- mon-sat 7-16 visit harbour
- tue,fri 18.5-20.0 visit neon_gate
- tue,fri 20.0-21.5 visit canal_side
- sun 11-13.0 visit harbour
  sun 13.0-15 visit canal_side
-Onishi Kyo; 1 2 0 0 3 0; 0.88; home_onishi; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_2c
- mon-fri 15.5-17 visit school_grounds
- sat,sun 11-13.5 visit old_slope
- sat,sun 13.5-16 visit canal_side
-Kojima Minato; 1 1 2 0 6 1; 1.04; canal_kojima; It's a quiet street. We like it quiet.
- mon-sat 7.5-16.5 visit building_site
- tue,fri 18.5-20.0 visit neon_gate
- tue,fri 20.0-21.5 visit neon_gate
- sun 11-13.0 visit bath_park
- sun 13.0-15 visit old_slope
-Kojima Yua; 0 3 2 0 5 10; 0.95; canal_kojima; We've just got the washing in.
- mon-fri 8-17 desk school_wing
+Kojima Kyo; 3 6 0 0 6 7; 1.07; canal_kojima; Mind the step. Everyone trips on it once.
+ mon-sat 7-16 visit harbour
  tue,fri 18.5-20.0 visit canal_side
  tue,fri 20.0-21.5 visit old_slope
- sun 11-13.0 visit canal_side
- sun 13.0-15 visit old_slope
-Ono Minato; 0 3 7 0 5 5; 0.93; old_slope; I sit here every day. The pigeons know me.
+ sun 11-13.0 visit festival
+ sun 13.0-15 visit neon_gate
+Ono Rika; 2 3 7 0 11 9; 0.93; old_slope; Listen. You can hear the baths filling up.
  mon-sun 9-10.5 visit old_slope
- mon-sun 10.5-12 visit canal_side
- mon-sun 14-17 visit bath_park
-Ono Yamato; 0 3 7 0 11 1; 0.93; old_slope; My knees say rain.
- mon-sun 9-10.5 visit bath_park
- mon-sun 10.5-12 visit canal_side
- mon-sun 14-17 visit bath_park
-Ono Shota; 1 6 7 0 11 11; 0.93; old_slope; My knees say rain.
- mon-sun 9-10.5 visit canal_side
  mon-sun 10.5-12 visit bath_park
  mon-sun 14-17 visit bath_park
-Tsuchiya Ruka; 0 3 2 0 3 0; 0.87; out; If you're going past the canal, watch out. There's people there.
+Ono Fumi; 1 6 7 0 5 4; 0.93; old_slope; The young ones go over the roofs now. In my day we used the gate.
+ mon-sun 9-10.5 visit old_slope
+ mon-sun 10.5-12 visit bath_park
+ mon-sun 14-17 visit bath_park
+Ono Asami; 3 2 7 0 5 1; 0.93; old_slope; I sit here every day. The pigeons know me.
+ mon-sun 9-10.5 visit canal_side
+ mon-sun 10.5-12 visit old_slope
+ mon-sun 14-17 visit bath_park
+Harada Yamato; 0 6 0 0 3 0; 0.86; out; Exams next week. Don't talk to me about exams.
  mon-fri 8.2-15.5 class school_3a
- mon-fri 15.5-16.8 visit bath_park
- mon-fri 16.8-18 visit canal_side
- sat,sun 13-15.5 visit old_slope
- sat,sun 15.5-18 visit canal_side
-Kaneko Kyo; 1 3 2 0 3 0; 0.86; out; Somebody on the roof waved at me yesterday.
+ sat,sun 11-14.5 visit canal_side
+ sat,sun 14.5-18 visit bath_park
+Yokota Daigo; 1 7 2 0 2 0; 0.94; out; We race home over the walls. I usually win.
  mon-fri 8.2-15.5 class school_3b
- mon-fri 15.5-17 visit school_grounds
- sat,sun 11-13.5 visit canal_side
- sat,sun 13.5-16 visit festival
-Nagata Kohei; 1 2 1 0 3 0; 0.87; out; Somebody on the roof waved at me yesterday.
+ mon-fri 15.5-17.5 drill dojo_chikurin
+ sat,sun 13-14.5 visit harbour
+ sat,sun 14.5-16 visit neon_gate
+Sugiyama Shiori; 2 7 0 0 2 0; 0.9; out; Somebody on the roof waved at me yesterday.
  mon-fri 8.2-15.5 class school_3c
- mon-fri 15.5-16.8 visit festival
- mon-fri 16.8-18 visit bath_park
- sat,sun 13-15.5 visit neon_gate
- sat,sun 15.5-18 visit old_slope
-Nomura Momo; 1 0 0 0 2 0; 0.89; out; Somebody on the roof waved at me yesterday.
+ sat,sun 13-14.5 visit harbour
+ sat,sun 14.5-16 visit old_slope
+Tsuchiya Tamaki; 0 0 3 0 0 0; 0.91; out; Somebody on the roof waved at me yesterday.
  mon-fri 8.2-15.5 class school_1a
+ mon-fri 15.5-17.5 drill dojo_shirasagi
+ sat,sun 11-14.5 visit festival
+ sat,sun 14.5-18 visit canal_side
+Sakai Kana; 1 4 2 0 0 0; 0.98; out; Somebody on the roof waved at me yesterday.
+ mon-fri 8.2-15.5 class school_1b
+ sat,sun 11-14.5 visit neon_gate
+ sat,sun 14.5-18 visit festival
+Nomura Momo; 1 0 0 0 2 0; 0.89; out; Somebody on the roof waved at me yesterday.
+ mon-fri 8.2-15.5 class school_2a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 13-15.5 visit canal_side
  sat,sun 15.5-18 visit bath_park
 Murata Mai; 1 1 0 0 0 0; 0.89; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_1b
+ mon-fri 8.2-15.5 class school_2b
  mon-fri 15.5-17.5 drill dojo_shirasagi
  sat,sun 13-15.5 visit harbour
  sat,sun 15.5-18 visit bath_park
 Harada Genta; 0 1 1 0 0 0; 0.92; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_2a
+ mon-fri 8.2-15.5 class school_2c
  sat,sun 13-15.5 visit harbour
  sat,sun 15.5-18 visit canal_side
 Wada Minato; 1 6 2 0 2 0; 0.93; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_2b
+ mon-fri 8.2-15.5 class school_3a
  sat,sun 13-14.5 visit harbour
  sat,sun 14.5-16 visit neon_gate
 Kikuchi Yua; 2 2 2 0 3 0; 0.97; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_2c
+ mon-fri 8.2-15.5 class school_3b
  mon-fri 15.5-17.5 drill dojo_shirasagi
  sat,sun 11-14.5 visit bath_park
  sat,sun 14.5-18 visit canal_side
 Murata Kaho; 1 6 2 1 2 0; 0.93; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_3a
+ mon-fri 8.2-15.5 class school_3c
  mon-fri 15.5-17.5 drill dojo_tengu
  sat,sun 11-14.5 visit canal_side
  sat,sun 14.5-18 visit old_slope
 Kaneko Misaki; 2 0 1 1 0 0; 0.88; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_3b
+ mon-fri 8.2-15.5 class school_1a
  mon-fri 15.5-16.8 visit canal_side
  mon-fri 16.8-18 visit harbour
  sat,sun 13-15.5 visit bath_park
  sat,sun 15.5-18 visit harbour
 Nishida Yori; 2 2 0 1 3 0; 0.89; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_3c
+ mon-fri 8.2-15.5 class school_1b
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-13.5 visit neon_gate
  sat,sun 13.5-16 visit old_slope
 Miyazaki Miku; 0 0 0 0 2 0; 0.97; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_1a
+ mon-fri 8.2-15.5 class school_2a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-14.5 visit bath_park
  sat,sun 14.5-18 visit festival
 Nagata Reo; 1 3 1 0 2 0; 0.89; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_1b
+ mon-fri 8.2-15.5 class school_2b
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-13.5 visit harbour
  sat,sun 13.5-16 visit canal_side
 Arai Minato; 1 6 2 1 3 0; 0.93; out; I had the homework. I had it this morning.
- mon-fri 8.2-15.5 class school_2a
+ mon-fri 8.2-15.5 class school_2c
  mon-fri 15.5-16.8 visit harbour
  mon-fri 16.8-18 visit festival
  sat,sun 11-14.5 visit canal_side
  sat,sun 14.5-18 visit harbour
 Nishida Yamato; 0 3 0 1 3 0; 0.87; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_2b
+ mon-fri 8.2-15.5 class school_3a
  sat,sun 11-13.5 visit old_slope
  sat,sun 13.5-16 visit canal_side
 Harada Nagi; 1 3 3 0 3 0; 0.95; out; I had the homework. I had it this morning.
- mon-fri 8.2-15.5 class school_2c
+ mon-fri 8.2-15.5 class school_3b
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-13.5 visit neon_gate
  sat,sun 13.5-16 visit old_slope
-Yoshikawa Eiji; 3 7 0 0 0 0; 0.87; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_3a
+Yokota Eiji; 3 7 0 0 0 0; 0.87; out; We race home over the walls. I usually win.
+ mon-fri 8.2-15.5 class school_3c
  mon-fri 15.5-17 visit school_grounds
  sat,sun 13-15.5 visit festival
  sat,sun 15.5-18 visit harbour
 Miyazaki Genta; 0 2 2 0 3 0; 0.89; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_3b
+ mon-fri 8.2-15.5 class school_1a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 13-14.5 visit harbour
  sat,sun 14.5-16 visit canal_side
 Arai Chika; 1 4 3 1 2 0; 0.98; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_3c
+ mon-fri 8.2-15.5 class school_1b
  mon-fri 15.5-16.8 visit old_slope
  mon-fri 16.8-18 visit canal_side
  sat,sun 11-14.5 visit bath_park
  sat,sun 14.5-18 visit neon_gate
 Hirano Fumi; 0 3 3 1 3 0; 0.96; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_1a
+ mon-fri 8.2-15.5 class school_2a
  sat,sun 11-13.5 visit neon_gate
  sat,sun 13.5-16 visit old_slope
 Miyazaki Yamato; 3 2 2 0 3 0; 0.9; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_1b
+ mon-fri 8.2-15.5 class school_2b
  sat,sun 13-14.5 visit neon_gate
  sat,sun 14.5-16 visit harbour
 Fukuda Kota; 0 6 2 0 3 0; 0.87; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_2a
+ mon-fri 8.2-15.5 class school_2c
  mon-fri 15.5-17 visit school_grounds
  sat,sun 13-14.5 visit festival
  sat,sun 14.5-16 visit neon_gate
 Sakai Kohei; 1 7 0 0 0 0; 0.93; out; Is it lunch yet? It feels like lunch.
- mon-fri 8.2-15.5 class school_2b
+ mon-fri 8.2-15.5 class school_3a
  mon-fri 15.5-16.8 visit harbour
  mon-fri 16.8-18 visit festival
  sat,sun 11-13.5 visit bath_park
  sat,sun 13.5-16 visit old_slope
 Iwata Toma; 0 6 2 0 3 0; 0.87; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_2c
+ mon-fri 8.2-15.5 class school_3b
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-13.5 visit bath_park
  sat,sun 13.5-16 visit canal_side
 Fukuda Rika; 2 1 0 1 2 0; 0.86; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_3a
+ mon-fri 8.2-15.5 class school_3c
  mon-fri 15.5-17.5 drill dojo_chikurin
  sat,sun 11-14.5 visit harbour
  sat,sun 14.5-18 visit bath_park
 Taniguchi Hikari; 1 3 2 0 2 0; 0.94; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_3b
+ mon-fri 8.2-15.5 class school_1a
  mon-fri 15.5-17.5 drill dojo_shirasagi
  sat,sun 11-13.5 visit neon_gate
  sat,sun 13.5-16 visit old_slope
 Maruyama Haruto; 0 7 0 0 2 0; 0.92; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_3c
+ mon-fri 8.2-15.5 class school_1b
  sat,sun 11-13.5 visit harbour
  sat,sun 13.5-16 visit canal_side
 Fukuda Chika; 2 0 0 1 0 0; 0.87; out; I had the homework. I had it this morning.
- mon-fri 8.2-15.5 class school_1a
+ mon-fri 8.2-15.5 class school_2a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 13-15.5 visit bath_park
  sat,sun 15.5-18 visit harbour
 Otsuka Kaho; 1 7 1 0 0 0; 0.9; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_1b
+ mon-fri 8.2-15.5 class school_2b
  mon-fri 15.5-16.8 visit bath_park
  mon-fri 16.8-18 visit harbour
  sat,sun 13-15.5 visit old_slope
  sat,sun 15.5-18 visit canal_side
 Wada Kaho; 0 4 2 0 2 0; 0.88; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_2a
+ mon-fri 8.2-15.5 class school_2c
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-14.5 visit festival
  sat,sun 14.5-18 visit neon_gate
 Harada Taiga; 1 3 1 0 0 0; 0.92; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_2b
+ mon-fri 8.2-15.5 class school_3a
  mon-fri 15.5-17.5 drill dojo_tengu
  sat,sun 11-14.5 visit festival
  sat,sun 14.5-18 visit old_slope
 Taniguchi Mana; 1 2 2 0 3 0; 0.88; out; Is it lunch yet? It feels like lunch.
- mon-fri 8.2-15.5 class school_2c
+ mon-fri 8.2-15.5 class school_3b
  sat,sun 13-14.5 visit neon_gate
  sat,sun 14.5-16 visit festival
 Iwata Tsubasa; 3 3 0 1 0 0; 0.93; out; Is it lunch yet? It feels like lunch.
- mon-fri 8.2-15.5 class school_3a
+ mon-fri 8.2-15.5 class school_3c
  sat,sun 13-15.5 visit canal_side
  sat,sun 15.5-18 visit harbour
 Noguchi Kaho; 3 4 2 0 0 0; 0.96; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_3b
+ mon-fri 8.2-15.5 class school_1a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 13-15.5 visit neon_gate
  sat,sun 15.5-18 visit harbour
 Fukuda Mana; 3 2 0 1 3 0; 0.89; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_3c
+ mon-fri 8.2-15.5 class school_1b
  sat,sun 13-15.5 visit bath_park
  sat,sun 15.5-18 visit canal_side
-Fukuda Kohei; 1 4 3 0 0 0; 0.93; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_1a
+Yoshikawa Eiji; 2 6 3 0 3 0; 0.93; out; My seat's by the window. Best seat in the class.
+ mon-fri 8.2-15.5 class school_2a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-13.5 visit harbour
  sat,sun 13.5-16 visit festival
-Tsuchiya Koji; 0 3 3 1 3 0; 0.93; out; Is it lunch yet? It feels like lunch.
- mon-fri 8.2-15.5 class school_1b
- sat,sun 11-13.5 visit bath_park
- sat,sun 13.5-16 visit harbour
-Ueda Masato; 2 3 0 0 3 0; 0.97; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_2a
- mon-fri 15.5-16.8 visit bath_park
- mon-fri 16.8-18 visit old_slope
- sat,sun 11-14.5 visit old_slope
- sat,sun 14.5-18 visit festival
-Sakai Koji; 2 6 0 0 0 0; 0.98; out; My seat's by the window. Best seat in the class.
+Sakamoto Kaho; 3 6 2 0 3 0; 0.86; out; If you're going past the canal, watch out. There's people there.
  mon-fri 8.2-15.5 class school_2b
+ mon-fri 15.5-16.8 visit bath_park
+ mon-fri 16.8-18 visit harbour
+ sat,sun 11-14.5 visit festival
+ sat,sun 14.5-18 visit harbour
+Sakamoto Masato; 2 3 0 0 3 0; 0.93; out; Exams next week. Don't talk to me about exams.
+ mon-fri 8.2-15.5 class school_2c
+ mon-fri 15.5-17.5 drill dojo_shirasagi
+ sat,sun 11-14.5 visit festival
+ sat,sun 14.5-18 visit neon_gate
+Sakai Koji; 2 6 0 0 0 0; 0.98; out; My seat's by the window. Best seat in the class.
+ mon-fri 8.2-15.5 class school_3a
  sat,sun 11-14.5 visit canal_side
  sat,sun 14.5-18 visit bath_park
 Kaneko Shiori; 1 6 0 1 3 0; 0.95; out; Is it lunch yet? It feels like lunch.
- mon-fri 8.2-15.5 class school_2c
+ mon-fri 8.2-15.5 class school_3b
  sat,sun 11-14.5 visit neon_gate
  sat,sun 14.5-18 visit canal_side
 Kikuchi Taiga; 0 2 0 1 3 0; 0.94; out; Is it lunch yet? It feels like lunch.
- mon-fri 8.2-15.5 class school_3a
+ mon-fri 8.2-15.5 class school_3c
  sat,sun 13-15.5 visit festival
  sat,sun 15.5-18 visit canal_side
 Arai Yusuke; 2 7 2 0 2 0; 0.88; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_3b
+ mon-fri 8.2-15.5 class school_1a
  mon-fri 15.5-17.5 drill dojo_tengu
  sat,sun 13-15.5 visit canal_side
  sat,sun 15.5-18 visit old_slope
-Iwata Ruka; 3 6 0 0 0 0; 0.94; out; I had the homework. I had it this morning.
- mon-fri 8.2-15.5 class school_3c
+Yoshikawa Shota; 0 2 3 0 3 0; 0.94; out; We race home over the walls. I usually win.
+ mon-fri 8.2-15.5 class school_1b
  mon-fri 15.5-16.8 visit canal_side
  mon-fri 16.8-18 visit harbour
  sat,sun 13-14.5 visit festival
  sat,sun 14.5-16 visit canal_side
-Hirano Mana; 1 7 3 1 0 0; 0.94; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_1a
- mon-fri 15.5-17 visit school_grounds
- sat,sun 11-13.5 visit festival
- sat,sun 13.5-16 visit bath_park
-Sakamoto Shota; 2 4 2 0 0 0; 0.87; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_1b
- mon-fri 15.5-17.5 drill dojo_tengu
- sat,sun 11-13.5 visit old_slope
- sat,sun 13.5-16 visit neon_gate
-Murata Momo; 3 3 0 0 3 0; 0.88; out; My seat's by the window. Best seat in the class.
+Kaneko Kaho; 0 3 0 0 0 0; 0.95; out; Is it lunch yet? It feels like lunch.
  mon-fri 8.2-15.5 class school_2a
- mon-fri 15.5-16.8 visit neon_gate
- mon-fri 16.8-18 visit bath_park
- sat,sun 11-14.5 visit neon_gate
- sat,sun 14.5-18 visit canal_side
-Uchida Fumi; 1 0 2 0 0 0; 0.89; out; My seat's by the window. Best seat in the class.
+ sat,sun 11-13.5 visit old_slope
+ sat,sun 13.5-16 visit harbour
+Sakamoto Eiji; 2 2 3 0 3 0; 0.96; out; Somebody on the roof waved at me yesterday.
  mon-fri 8.2-15.5 class school_2b
- mon-fri 15.5-16.8 visit canal_side
- mon-fri 16.8-18 visit harbour
- sat,sun 13-15.5 visit old_slope
- sat,sun 15.5-18 visit harbour
-Hirano Taiga; 2 0 2 1 0 0; 0.89; out; My seat's by the window. Best seat in the class.
+ sat,sun 13-14.5 visit old_slope
+ sat,sun 14.5-16 visit bath_park
+Ueda Noa; 1 1 0 1 2 0; 0.88; out; Somebody on the roof waved at me yesterday.
  mon-fri 8.2-15.5 class school_2c
- sat,sun 11-13.5 visit neon_gate
- sat,sun 13.5-16 visit bath_park
-Yoshikawa Mana; 0 6 1 0 3 0; 0.86; out; Somebody on the roof waved at me yesterday.
+ mon-fri 15.5-17.5 drill dojo_chikurin
+ sat,sun 13-15.5 visit bath_park
+ sat,sun 15.5-18 visit canal_side
+Uchida Kyo; 2 6 0 0 3 0; 0.96; out; Exams next week. Don't talk to me about exams.
  mon-fri 8.2-15.5 class school_3a
- mon-fri 15.5-16.8 visit neon_gate
- mon-fri 16.8-18 visit canal_side
- sat,sun 13-15.5 visit old_slope
- sat,sun 15.5-18 visit festival
-Sakai Mana; 1 3 0 0 0 0; 0.87; out; We race home over the walls. I usually win.
+ mon-fri 15.5-17.5 drill dojo_shirasagi
+ sat,sun 13-14.5 visit canal_side
+ sat,sun 14.5-16 visit harbour
+Imai Noa; 3 1 0 0 0 0; 0.91; out; Is it lunch yet? It feels like lunch.
  mon-fri 8.2-15.5 class school_3b
+ mon-fri 15.5-17.5 drill dojo_kurogane
+ sat,sun 13-14.5 visit festival
+ sat,sun 14.5-16 visit harbour
+Arai Natsu; 2 3 1 0 2 0; 0.93; out; My seat's by the window. Best seat in the class.
+ mon-fri 8.2-15.5 class school_3c
+ sat,sun 13-15.5 visit canal_side
+ sat,sun 15.5-18 visit neon_gate
+Sakai Mana; 1 3 0 0 0 0; 0.87; out; We race home over the walls. I usually win.
+ mon-fri 8.2-15.5 class school_1a
  sat,sun 13-15.5 visit harbour
  sat,sun 15.5-18 visit canal_side
 Sugiyama Ayumu; 1 6 0 1 3 0; 0.88; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_3c
+ mon-fri 8.2-15.5 class school_1b
  mon-fri 15.5-16.8 visit canal_side
  mon-fri 16.8-18 visit harbour
  sat,sun 13-14.5 visit festival
  sat,sun 14.5-16 visit old_slope
 Otsuka Tsubasa; 3 4 0 0 0 0; 0.95; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_1a
+ mon-fri 8.2-15.5 class school_2a
  mon-fri 15.5-17.5 drill dojo_kurogane
  sat,sun 11-14.5 visit canal_side
  sat,sun 14.5-18 visit old_slope
 Kikuchi Reo; 2 2 2 0 3 0; 0.98; out; I had the homework. I had it this morning.
- mon-fri 8.2-15.5 class school_1b
+ mon-fri 8.2-15.5 class school_2b
  mon-fri 15.5-17.5 drill dojo_kurogane
  sat,sun 11-13.5 visit neon_gate
  sat,sun 13.5-16 visit bath_park
 Otsuka Noa; 2 7 2 1 2 0; 0.88; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_2a
+ mon-fri 8.2-15.5 class school_2c
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-14.5 visit canal_side
  sat,sun 14.5-18 visit bath_park
 Maruyama Mai; 0 3 0 0 2 0; 0.91; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_2b
+ mon-fri 8.2-15.5 class school_3a
  sat,sun 11-13.5 visit canal_side
  sat,sun 13.5-16 visit old_slope
 Imai Koji; 2 4 0 0 2 0; 0.93; out; Is it lunch yet? It feels like lunch.
- mon-fri 8.2-15.5 class school_2c
+ mon-fri 8.2-15.5 class school_3b
  mon-fri 15.5-16.8 visit canal_side
  mon-fri 16.8-18 visit old_slope
  sat,sun 11-13.5 visit old_slope
  sat,sun 13.5-16 visit festival
 Sakai Genta; 2 3 0 0 3 0; 0.92; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_3a
+ mon-fri 8.2-15.5 class school_3c
  mon-fri 15.5-17.5 drill dojo_tengu
  sat,sun 11-14.5 visit harbour
  sat,sun 14.5-18 visit bath_park
 Otsuka Mai; 0 2 0 0 3 0; 0.92; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_3b
+ mon-fri 8.2-15.5 class school_1a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-14.5 visit old_slope
  sat,sun 14.5-18 visit canal_side
 Oda Shota; 3 3 2 0 3 0; 0.88; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_3c
+ mon-fri 8.2-15.5 class school_1b
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-13.5 visit festival
  sat,sun 13.5-16 visit canal_side
 Sugiyama Kohei; 0 6 3 0 3 0; 0.97; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_1a
+ mon-fri 8.2-15.5 class school_2a
  sat,sun 11-14.5 visit old_slope
  sat,sun 14.5-18 visit neon_gate
 Kikuchi Ryota; 0 6 2 1 3 0; 0.97; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_1b
+ mon-fri 8.2-15.5 class school_2b
  mon-fri 15.5-17.5 drill dojo_chikurin
  sat,sun 11-14.5 visit bath_park
  sat,sun 14.5-18 visit festival
 Tsuchiya Eiji; 0 6 2 1 3 0; 0.94; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_2a
+ mon-fri 8.2-15.5 class school_2c
  mon-fri 15.5-16.8 visit harbour
  mon-fri 16.8-18 visit neon_gate
  sat,sun 13-15.5 visit harbour
  sat,sun 15.5-18 visit canal_side
 Imai Shota; 2 3 2 0 3 0; 0.89; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_2b
+ mon-fri 8.2-15.5 class school_3a
  mon-fri 15.5-17.5 drill dojo_kurogane
  sat,sun 11-14.5 visit neon_gate
  sat,sun 14.5-18 visit bath_park
 Arai Miku; 1 0 0 0 2 0; 0.89; out; If you're going past the canal, watch out. There's people there.
- mon-fri 8.2-15.5 class school_2c
+ mon-fri 8.2-15.5 class school_3b
  mon-fri 15.5-17 visit school_grounds
  sat,sun 13-15.5 visit neon_gate
  sat,sun 15.5-18 visit bath_park
 Nishida Kaho; 2 4 3 0 0 0; 0.86; out; We race home over the walls. I usually win.
- mon-fri 8.2-15.5 class school_3a
+ mon-fri 8.2-15.5 class school_3c
  sat,sun 13-15.5 visit festival
  sat,sun 15.5-18 visit canal_side
 Takeda Genta; 1 6 0 0 2 0; 0.96; out; I had the homework. I had it this morning.
- mon-fri 8.2-15.5 class school_3b
+ mon-fri 8.2-15.5 class school_1a
  mon-fri 15.5-17.5 drill dojo_chikurin
  sat,sun 11-14.5 visit old_slope
  sat,sun 14.5-18 visit festival
 Oda Asami; 0 6 1 0 0 0; 0.87; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_3c
+ mon-fri 8.2-15.5 class school_1b
  mon-fri 15.5-17 visit school_grounds
  sat,sun 13-14.5 visit old_slope
  sat,sun 14.5-16 visit festival
 Uchida Eiji; 0 4 3 0 2 0; 0.91; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_1a
+ mon-fri 8.2-15.5 class school_2a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-13.5 visit old_slope
  sat,sun 13.5-16 visit bath_park
 Murata Kazu; 3 0 2 0 0 0; 0.88; out; I had the homework. I had it this morning.
- mon-fri 8.2-15.5 class school_1b
+ mon-fri 8.2-15.5 class school_2b
  mon-fri 15.5-16.8 visit harbour
  mon-fri 16.8-18 visit neon_gate
  sat,sun 13-15.5 visit harbour
  sat,sun 15.5-18 visit neon_gate
 Taniguchi Reo; 2 6 2 0 3 0; 0.91; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_2a
+ mon-fri 8.2-15.5 class school_2c
  mon-fri 15.5-17.5 drill dojo_tengu
  sat,sun 13-15.5 visit canal_side
  sat,sun 15.5-18 visit harbour
 Endo Koji; 3 0 0 0 2 0; 0.94; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_2b
+ mon-fri 8.2-15.5 class school_3a
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-14.5 visit canal_side
  sat,sun 14.5-18 visit festival
 Otsuka Mitsu; 2 7 0 0 0 0; 0.92; out; Exams next week. Don't talk to me about exams.
- mon-fri 8.2-15.5 class school_2c
+ mon-fri 8.2-15.5 class school_3b
  mon-fri 15.5-16.8 visit festival
  mon-fri 16.8-18 visit canal_side
  sat,sun 13-15.5 visit harbour
  sat,sun 15.5-18 visit bath_park
-Yoshikawa Yamato; 0 6 3 0 3 0; 0.93; out; Somebody on the roof waved at me yesterday.
- mon-fri 8.2-15.5 class school_3a
+Yokota Yamato; 0 6 3 0 3 0; 0.93; out; Somebody on the roof waved at me yesterday.
+ mon-fri 8.2-15.5 class school_3c
  mon-fri 15.5-17 visit school_grounds
  sat,sun 11-14.5 visit bath_park
  sat,sun 14.5-18 visit harbour
-Yoshikawa Kazu; 3 6 1 0 3 0; 0.9; out; My seat's by the window. Best seat in the class.
- mon-fri 8.2-15.5 class school_3b
- sat,sun 11-14.5 visit old_slope
- sat,sun 14.5-18 visit neon_gate
-Sakai Shiori; 0 2 1 1 3 0; 0.94; out; I had the homework. I had it this morning.
- mon-fri 8.2-15.5 class school_3c
- sat,sun 11-14.5 visit festival
- sat,sun 14.5-18 visit old_slope
-Sakai Tatsu; 3 3 1 1 4 11; 1.03; out; Do I look like I slept?
+Miyazaki Haruto; 1 2 3 0 5 10; 0.98; out; The view's good. That's about all that is.
  mon-fri 8-15.6 teach school_1a
  mon-fri 15.6-17 desk school_wing
-Fukuda Ayumu; 3 0 3 1 4 1; 1.03; out; I've got ten minutes. Well, eight now.
+Nishida Miku; 0 2 3 1 5 11; 1.05; out; One more form, then I'm gone.
  mon-fri 8-15.6 teach school_1b
  mon-fri 15.6-17 desk school_wing
-Taniguchi Rika; 0 3 1 0 4 5; 0.96; out; Do I look like I slept?
+Sakai Suzu; 0 3 0 1 5 11; 1.02; out; The view's good. That's about all that is.
  mon-fri 8-15.6 teach school_2a
  mon-fri 15.6-17 desk school_wing
-Yoshikawa Yusuke; 1 1 2 0 4 0; 1.06; out; Lifts are out again. I took the stairs. All of them.
+Nomura Kaho; 2 6 2 0 5 1; 0.97; out; The view's good. That's about all that is.
  mon-fri 8-15.6 teach school_2b
  mon-fri 15.6-17 desk school_wing
-Imai Noa; 0 3 0 0 5 11; 0.97; out; One more form, then I'm gone.
+Nomura Koji; 1 6 2 1 5 10; 1.0; out; You're not from the fourth floor, are you?
  mon-fri 8-15.6 teach school_2c
  mon-fri 15.6-17 desk school_wing
-Kaneko Momo; 0 1 3 1 4 11; 0.98; out; One more form, then I'm gone.
+Sakamoto Tsubasa; 0 0 0 0 4 11; 1.07; out; One more form, then I'm gone.
  mon-fri 8-15.6 teach school_3a
  mon-fri 15.6-17 desk school_wing
-Hirano Masato; 3 3 2 1 4 6; 1.06; out; One more form, then I'm gone.
+Wada Haruto; 3 2 1 0 5 11; 0.97; out; One more form, then I'm gone.
  mon-fri 8-15.6 teach school_3b
  mon-fri 15.6-17 desk school_wing
-Sakamoto Kaho; 0 2 0 0 5 6; 1.03; out; One more form, then I'm gone.
+Murata Michi; 1 3 3 0 4 3; 0.99; out; I've got ten minutes. Well, eight now.
  mon-fri 8-15.6 teach school_3c
  mon-fri 15.6-17 desk school_wing
-Imai Natsu; 1 0 3 0 4 7; 0.99; out; One more form, then I'm gone.
+Noguchi Saki; 1 1 2 0 4 11; 0.97; out; One more form, then I'm gone.
+ mon-fri 11.5-12.5 visit neon_gate
+ mon-fri 8.5-17 desk office_block
+Nagata Ibuki; 3 0 3 1 4 6; 1.06; out; One more form, then I'm gone.
  mon-fri 12-13 visit bath_park
  mon-fri 9-17 desk office_block
- thu,sun 19-20.8 visit canal_side
- thu,sun 20.8-22.5 visit festival
-Oda Mana; 1 6 2 1 5 1; 1.02; out; Do I look like I slept?
- mon-fri 12.5-13.5 visit bath_park
- mon-fri 8.5-19 desk office_block
-Nagata Tatsu; 0 1 2 0 4 5; 0.97; out; Lifts are out again. I took the stairs. All of them.
- mon-fri 11.5-12.5 visit festival
- mon-fri 8.5-18 desk office_block
- tue,wed 19-20.8 visit canal_side
- tue,wed 20.8-22.5 visit neon_gate
-Arai Michi; 1 1 2 0 4 10; 1.04; out; One more form, then I'm gone.
- mon-fri 13-14 visit neon_gate
- mon-fri 9-17 desk office_block
-Tsuchiya Kaho; 2 4 0 1 4 5; 1.06; out; Do I look like I slept?
- mon-fri 12.5-13.5 visit festival
+ thu,sat 19-20.8 visit old_slope
+ thu,sat 20.8-22.5 visit neon_gate
+Kaneko Minato; 0 0 2 1 4 6; 1.04; out; The view's good. That's about all that is.
+ mon-fri 12-13 visit festival
  mon-fri 8.5-17 desk office_block
- wed,fri 19-20.8 visit old_slope
- wed,fri 20.8-22.5 visit festival
-Murata Kana; 2 2 0 0 5 3; 1.04; out; I've got ten minutes. Well, eight now.
- mon-fri 11.5-12.5 visit bath_park
+ wed,sun 19-20.8 visit neon_gate
+ wed,sun 20.8-22.5 visit canal_side
+Wada Shota; 1 2 1 1 5 4; 0.99; out; The view's good. That's about all that is.
+ mon-fri 12-13 visit bath_park
  mon-fri 8.5-18 desk office_block
-Nishida Tatsu; 1 0 0 1 4 5; 1.04; out; Lifts are out again. I took the stairs. All of them.
- mon-fri 12.5-13.5 visit bath_park
- mon-fri 9-17 desk office_block
-Nagata Yusuke; 1 2 0 0 5 11; 1.04; out; Do I look like I slept?
+ mon,thu 19-20.8 visit neon_gate
+ mon,thu 20.8-22.5 visit neon_gate
+Sugiyama Nagi; 1 6 0 0 4 7; 0.96; out; Do I look like I slept?
  mon-fri 13-14 visit festival
- mon-fri 9-17 desk office_block
- tue,fri 19-20.8 visit neon_gate
- tue,fri 20.8-22.5 visit neon_gate
-Ueda Kyo; 1 2 0 0 5 7; 0.96; out; Lifts are out again. I took the stairs. All of them.
- mon-fri 11.5-12.5 visit bath_park
  mon-fri 9-19 desk office_block
-Uchida Michi; 2 2 0 0 5 3; 1.01; out; Do I look like I slept?
+Iwata Ibuki; 1 6 0 0 5 4; 0.96; out; One more form, then I'm gone.
+ mon-fri 12-13 visit festival
+ mon-fri 8.5-18 desk office_block
+Sugiyama Yamato; 1 4 2 0 4 2; 1.01; out; Do I look like I slept?
  mon-fri 11.5-12.5 visit bath_park
- mon-fri 9-17 desk office_block
-Takeda Izumi; 0 1 2 1 4 10; 1.01; out; The view's good. That's about all that is.
- mon-fri 11.5-12.5 visit bath_park
- mon-fri 9-17 desk office_block
- mon,tue 19-20.8 visit neon_gate
- mon,tue 20.8-22.5 visit neon_gate
-Sakamoto Natsu; 2 1 0 0 4 6; 0.99; out; The view's good. That's about all that is.
+ mon-fri 8.5-19 desk office_block
+ tue,thu 19-20.8 visit neon_gate
+ tue,thu 20.8-22.5 visit festival
+Yokota Minato; 0 3 0 0 5 6; 1.05; out; Do I look like I slept?
  mon-fri 12.5-13.5 visit festival
  mon-fri 8.5-19 desk office_block
-Harada Kyo; 0 3 0 0 5 0; 0.98; out; Do I look like I slept?
- mon-fri 12.5-13.5 visit bath_park
- mon-fri 9-19 desk office_block
- thu,sat 19-20.8 visit canal_side
- thu,sat 20.8-22.5 visit old_slope
-Uchida Kota; 1 3 0 0 5 6; 1.07; out; You're not from the fourth floor, are you?
- mon-fri 13-14 visit neon_gate
- mon-fri 9-17 desk office_block
- tue,wed 19-20.8 visit old_slope
- tue,wed 20.8-22.5 visit neon_gate
-Nagata Shota; 0 0 0 0 4 10; 1.03; out; You're not from the fourth floor, are you?
- mon-fri 12.5-13.5 visit neon_gate
- mon-fri 8.5-17 desk office_block
- tue,sat 19-20.8 visit neon_gate
- tue,sat 20.8-22.5 visit old_slope
-Sugiyama Masato; 2 2 2 1 5 0; 1.01; out; The view's good. That's about all that is.
+ thu,fri 19-20.8 visit festival
+ thu,fri 20.8-22.5 visit neon_gate
+Murata Natsu; 1 0 3 0 4 1; 0.98; out; One more form, then I'm gone.
  mon-fri 12-13 visit festival
- mon-fri 9-17 desk office_block
-Sugiyama Minato; 3 2 2 0 5 2; 1.06; out; The view's good. That's about all that is.
- mon-fri 11.5-12.5 visit festival
- mon-fri 8.5-17 desk office_block
- wed,sat 19-20.8 visit neon_gate
- wed,sat 20.8-22.5 visit neon_gate
-Endo Nagi; 3 7 0 0 4 1; 1.01; out; Lifts are out again. I took the stairs. All of them.
- mon-fri 13-14 visit neon_gate
- mon-fri 8.5-18 desk office_block
- tue,thu 19-20.8 visit old_slope
- tue,thu 20.8-22.5 visit neon_gate
-Fukuda Fumi; 3 1 2 0 4 7; 0.96; out; The view's good. That's about all that is.
- mon-fri 13-14 visit bath_park
- mon-fri 9-19 desk office_block
-Maruyama Kota; 0 3 2 0 5 11; 1.06; out; Lifts are out again. I took the stairs. All of them.
- mon-fri 12.5-13.5 visit neon_gate
- mon-fri 9-18 desk office_block
- tue,sun 19-20.8 visit neon_gate
- tue,sun 20.8-22.5 visit old_slope
-Nishida Nagi; 1 3 0 0 5 0; 1.06; out; You're not from the fourth floor, are you?
- mon-fri 11.5-12.5 visit neon_gate
- mon-fri 9-17 desk office_block
-Uchida Minato; 0 6 1 0 5 10; 1.02; out; The view's good. That's about all that is.
- mon-fri 12-13 visit festival
- mon-fri 8.5-17 desk office_block
- wed,sat 19-20.8 visit old_slope
- wed,sat 20.8-22.5 visit canal_side
-Wada Misaki; 2 4 2 0 4 5; 0.95; out; You're not from the fourth floor, are you?
- mon-fri 12.5-13.5 visit neon_gate
- mon-fri 9-19 desk office_block
-Takeda Reo; 3 3 0 0 5 2; 1.02; out; I've got ten minutes. Well, eight now.
- mon-fri 13-14 visit bath_park
- mon-fri 8.5-17 desk office_block
- wed,thu 19-20.8 visit canal_side
- wed,thu 20.8-22.5 visit neon_gate
-Kaneko Michi; 2 6 2 0 4 2; 0.96; out; One more form, then I'm gone.
- mon-fri 12.5-13.5 visit bath_park
- mon-fri 8.5-17 desk office_block
-Maruyama Shiori; 2 3 3 0 4 10; 0.97; out; Lifts are out again. I took the stairs. All of them.
+ mon-fri 8.5-19 desk office_block
+ tue,sat 19-20.8 visit canal_side
+ tue,sat 20.8-22.5 visit neon_gate
+Nomura Kazu; 0 3 1 0 5 5; 0.98; out; I've got ten minutes. Well, eight now.
  mon-fri 12.5-13.5 visit festival
  mon-fri 9-17 desk office_block
-Harada Masato; 3 3 2 1 4 7; 1.06; out; Lifts are out again. I took the stairs. All of them.
- mon-fri 11.5-12.5 visit bath_park
- mon-fri 9-18 desk office_block
- tue,wed 19-20.8 visit festival
- tue,wed 20.8-22.5 visit neon_gate
-Miyazaki Natsu; 1 4 0 0 4 9; 1.02; out; One more form, then I'm gone.
- mon-fri 12.5-13.5 visit neon_gate
- mon-fri 9-19 desk office_block
- tue,wed 19-20.8 visit old_slope
- tue,wed 20.8-22.5 visit festival
-Kaneko Masato; 3 3 2 0 4 0; 1.02; out; Lifts are out again. I took the stairs. All of them.
- mon-fri 11.5-12.5 visit neon_gate
+ wed,sun 19-20.8 visit neon_gate
+ wed,sun 20.8-22.5 visit old_slope
+Takeda Minato; 0 3 1 0 4 5; 1.06; out; I've got ten minutes. Well, eight now.
+ mon-fri 12-13 visit bath_park
  mon-fri 8.5-18 desk office_block
- tue,wed 19-20.8 visit festival
- tue,wed 20.8-22.5 visit canal_side
-Takeda Mana; 0 0 0 0 4 9; 1.02; out; Do I look like I slept?
+ tue,sat 19-20.8 visit canal_side
+ tue,sat 20.8-22.5 visit festival
+Yokota Shota; 0 0 1 0 4 4; 1.06; out; I've got ten minutes. Well, eight now.
+ mon-fri 13-14 visit neon_gate
+ mon-fri 8.5-18 desk office_block
+ mon,sat 19-20.8 visit old_slope
+ mon,sat 20.8-22.5 visit festival
+Harada Fumi; 0 3 0 0 4 1; 1.02; out; The view's good. That's about all that is.
  mon-fri 12.5-13.5 visit bath_park
+ mon-fri 8.5-17 desk office_block
+Kaneko Koji; 0 3 1 0 5 1; 1.02; out; Do I look like I slept?
+ mon-fri 13-14 visit festival
+ mon-fri 8.5-19 desk office_block
+ sat,sun 19-20.8 visit festival
+ sat,sun 20.8-22.5 visit neon_gate
+Otsuka Masato; 3 7 0 0 4 3; 1.02; out; Lifts are out again. I took the stairs. All of them.
+ mon-fri 13-14 visit bath_park
+ mon-fri 8.5-18 desk office_block
+Arai Reo; 0 0 0 0 4 4; 1.02; out; Do I look like I slept?
+ mon-fri 11.5-12.5 visit bath_park
+ mon-fri 8.5-18 desk office_block
+Harada Izumi; 3 3 0 1 5 5; 0.99; out; Do I look like I slept?
+ mon-fri 13-14 visit bath_park
+ mon-fri 8.5-18 desk office_block
+ mon,sat 19-20.8 visit old_slope
+ mon,sat 20.8-22.5 visit neon_gate
+Sakamoto Fumi; 0 6 2 0 5 0; 1.08; out; You're not from the fourth floor, are you?
+ mon-fri 11.5-12.5 visit neon_gate
+ mon-fri 8.5-17 desk office_block
+Nomura Chika; 2 6 0 0 4 2; 0.95; out; Do I look like I slept?
+ mon-fri 12.5-13.5 visit festival
+ mon-fri 8.5-19 desk office_block
+Hirano Koji; 0 3 0 1 5 8; 1.08; out; Lifts are out again. I took the stairs. All of them.
+ mon-fri 11.5-12.5 visit festival
+ mon-fri 9-19 desk office_block
+ tue,sat 19-20.8 visit canal_side
+ tue,sat 20.8-22.5 visit neon_gate
+Uchida Fumi; 0 0 1 0 4 6; 1.02; out; Do I look like I slept?
+ mon-fri 12.5-13.5 visit festival
+ mon-fri 9-17 desk office_block
+ wed,sat 19-20.8 visit neon_gate
+ wed,sat 20.8-22.5 visit old_slope
+Wada Ruka; 0 4 1 0 4 2; 0.98; out; The view's good. That's about all that is.
+ mon-fri 11.5-12.5 visit neon_gate
+ mon-fri 8.5-17 desk office_block
+Yoshikawa Koji; 3 3 3 0 5 0; 0.94; out; Lifts are out again. I took the stairs. All of them.
+ mon-fri 12-13 visit neon_gate
+ mon-fri 9-19 desk office_block
+ wed,sun 19-20.8 visit canal_side
+ wed,sun 20.8-22.5 visit old_slope
+Hirano Kohei; 3 7 0 0 4 5; 1.06; out; You're not from the fourth floor, are you?
+ mon-fri 13-14 visit bath_park
  mon-fri 9-18 desk office_block
-Wada Genta; 1 7 3 0 9 2; 1.08; out; We start before the birds do.
- mon-sat 6.5-16 visit harbour
- wed,thu 18-19.5 visit festival
- wed,thu 19.5-21 visit old_slope
+ mon,wed 19-20.8 visit festival
+ mon,wed 20.8-22.5 visit neon_gate
+Yoshikawa Satsuki; 1 3 0 1 5 9; 1.02; out; Do I look like I slept?
+ mon-fri 12-13 visit bath_park
+ mon-fri 8.5-19 desk office_block
+ wed,fri 19-20.8 visit festival
+ wed,fri 20.8-22.5 visit old_slope
+Ueda Mai; 1 6 2 1 4 8; 1.05; out; You're not from the fourth floor, are you?
+ mon-fri 11.5-12.5 visit festival
+ mon-fri 9-18 desk office_block
+ tue,sun 19-20.8 visit festival
+ tue,sun 20.8-22.5 visit old_slope
+Oda Saki; 0 6 0 0 5 4; 0.99; out; You're not from the fourth floor, are you?
+ mon-fri 12.5-13.5 visit neon_gate
+ mon-fri 8.5-19 desk office_block
+ wed,sun 19-20.8 visit neon_gate
+ wed,sun 20.8-22.5 visit neon_gate
+Taniguchi Daigo; 1 7 0 0 4 2; 0.99; out; I've got ten minutes. Well, eight now.
+ mon-fri 13-14 visit neon_gate
+ mon-fri 9-19 desk office_block
+ tue,fri 19-20.8 visit festival
+ tue,fri 20.8-22.5 visit canal_side
+Noguchi Natsu; 0 7 3 1 4 11; 0.95; out; Lifts are out again. I took the stairs. All of them.
+ mon-fri 11.5-12.5 visit bath_park
+ mon-fri 9-19 desk office_block
+Sakai Satsuki; 0 0 0 1 4 1; 0.99; out; Do I look like I slept?
+ mon-fri 12.5-13.5 visit bath_park
+ mon-fri 8.5-18 desk office_block
+ thu,sun 19-20.8 visit neon_gate
+ thu,sun 20.8-22.5 visit old_slope
+Kaneko Masato; 3 3 2 0 9 0; 1.02; out; Mind the ropes. And the edge. And the gulls.
+ mon-sat 6.5-15.5 visit harbour
+Endo Haruto; 2 7 2 0 9 0; 1.01; out; We start before the birds do.
+ mon-sat 7.5-17 visit harbour
+ wed,thu 18-19.5 visit old_slope
+ wed,thu 19.5-21 visit canal_side
+Maruyama Genta; 1 7 3 0 9 2; 1.08; out; We start before the birds do.
+ mon-sat 7-15.5 visit harbour
 Sugiyama Tsubasa; 0 3 2 0 9 0; 1.01; out; Mind the ropes. And the edge. And the gulls.
  mon-sat 7-16 visit harbour
  wed,sun 18-19.5 visit old_slope
@@ -731,57 +726,57 @@ Sakai Nagi; 1 6 2 0 9 10; 0.96; out; It'll be up by spring. I didn't say which s
  mon-sat 7-17 visit harbour
  fri,sat 18-19.5 visit old_slope
  fri,sat 19.5-21 visit canal_side
-Wada Ruka; 1 4 0 1 9 8; 1.04; out; Hard hat's not for show.
+Nomura Noa; 2 6 2 1 9 8; 1.04; out; Hard hat's not for show.
  mon-sat 7.5-16 visit harbour
 Fukuda Misaki; 0 0 0 0 9 7; 0.95; out; Hard hat's not for show.
  mon-sat 7.5-15.5 visit harbour
-Yoshikawa Saki; 2 4 2 0 9 11; 0.98; out; Hard hat's not for show.
+Yokota Saki; 2 4 2 0 9 11; 0.98; out; Hard hat's not for show.
  mon-sat 7-16 visit harbour
-Uchida Yori; 1 6 2 0 9 6; 1.03; out; Lift with your legs, they said. They don't lift anything.
- mon-sat 6.5-17 visit harbour
+Maruyama Shiori; 1 3 2 1 9 8; 1.08; out; It'll be up by spring. I didn't say which spring.
+ mon-sat 6.5-17 visit building_site
  sat,sun 18-19.5 visit canal_side
  sat,sun 19.5-21 visit old_slope
-Maruyama Kyo; 2 7 0 0 9 7; 1.01; out; Hard hat's not for show.
- mon-sat 7-15.5 visit harbour
-Nomura Kota; 1 3 1 0 9 5; 1.03; out; It'll be up by spring. I didn't say which spring.
- mon-sat 7.5-16 visit building_site
- fri,sat 18-19.5 visit canal_side
- fri,sat 19.5-21 visit festival
-Uchida Asami; 0 1 0 0 9 6; 1.02; out; Mind the ropes. And the edge. And the gulls.
- mon-sat 7.5-16 visit building_site
- tue,sun 18-19.5 visit festival
- tue,sun 19.5-21 visit neon_gate
-Maruyama Michi; 1 7 0 0 9 3; 0.95; out; We start before the birds do.
- mon-sat 7.5-16 visit building_site
- mon,sat 18-19.5 visit festival
- mon,sat 19.5-21 visit neon_gate
-Wada Ibuki; 1 6 1 0 6 9; 0.99; out; It'll be up by spring. I didn't say which spring.
+Imai Kaho; 1 7 0 0 9 3; 1.01; out; Mind the ropes. And the edge. And the gulls.
  mon-sat 7-17 visit building_site
-Takeda Hikari; 2 4 1 0 9 8; 1.07; out; Lift with your legs, they said. They don't lift anything.
+ tue,wed 18-19.5 visit festival
+ tue,wed 19.5-21 visit neon_gate
+Endo Natsu; 2 6 2 0 6 7; 1.05; out; It'll be up by spring. I didn't say which spring.
+ mon-sat 6.5-17 visit building_site
+Murata Yusuke; 3 1 0 0 9 9; 0.95; out; Hard hat's not for show.
+ mon-sat 7.5-16 visit building_site
+ wed,sat 18-19.5 visit old_slope
+ wed,sat 19.5-21 visit neon_gate
+Oda Yamato; 1 1 0 0 9 3; 1.07; out; We start before the birds do.
  mon-sat 7-15.5 visit building_site
- tue,sat 18-19.5 visit neon_gate
- tue,sat 19.5-21 visit old_slope
-Iwata Noa; 0 7 0 0 9 2; 0.97; out; Lift with your legs, they said. They don't lift anything.
- mon-sat 7-17 visit building_site
-Miyazaki Ibuki; 3 4 2 0 9 3; 0.99; out; It'll be up by spring. I didn't say which spring.
+ mon,thu 18-19.5 visit canal_side
+ mon,thu 19.5-21 visit festival
+Murata Suzu; 3 1 2 1 6 7; 0.99; out; Lift with your legs, they said. They don't lift anything.
  mon-sat 6.5-17 visit building_site
- thu,sat 18-19.5 visit canal_side
- thu,sat 19.5-21 visit festival
-Otsuka Haruto; 1 1 0 1 9 3; 1.02; out; Mind the ropes. And the edge. And the gulls.
- mon-sat 6.5-16 visit building_site
- mon,tue 18-19.5 visit festival
- mon,tue 19.5-21 visit neon_gate
-Kaneko Ibuki; 0 4 0 0 9 8; 1.02; out; Hard hat's not for show.
- mon-sat 6.5-17 visit building_site
- sat,sun 18-19.5 visit neon_gate
- sat,sun 19.5-21 visit neon_gate
-Taniguchi Taiga; 3 3 0 0 6 10; 1.03; out; Hard hat's not for show.
- mon-sat 7.5-15.5 visit building_site
+ mon,tue 18-19.5 visit neon_gate
+ mon,tue 19.5-21 visit canal_side
+Taniguchi Ayumu; 0 3 0 1 9 9; 1.0; out; It'll be up by spring. I didn't say which spring.
+ mon-sat 7-16 visit building_site
+ mon,tue 18-19.5 visit canal_side
+ mon,tue 19.5-21 visit festival
+Oda Shiori; 3 7 3 0 6 7; 0.97; out; Mind the ropes. And the edge. And the gulls.
+ mon-sat 7.5-16 visit building_site
+Arai Saki; 1 0 3 0 9 5; 0.96; out; We start before the birds do.
+ mon-sat 6.5-15.5 visit building_site
+Noguchi Nagi; 3 1 0 1 9 8; 0.96; out; Mind the ropes. And the edge. And the gulls.
+ mon-sat 7.5-17 visit building_site
+ wed,sat 18-19.5 visit old_slope
+ wed,sat 19.5-21 visit neon_gate
+Yokota Tatsu; 0 4 0 0 6 3; 1.0; out; Hard hat's not for show.
+ mon-sat 7-16 visit station_yard
+ tue,fri 18-19.5 visit festival
+ tue,fri 19.5-21 visit neon_gate
+Arai Yori; 0 3 2 0 9 2; 1.03; out; Hard hat's not for show.
+ mon-sat 7.5-16 visit station_yard
 Noguchi Izumi; 3 7 3 0 9 7; 1.02; out; It'll be up by spring. I didn't say which spring.
  mon-sat 6.5-15.5 visit station_yard
  fri,sun 18-19.5 visit festival
  fri,sun 19.5-21 visit neon_gate
-Yoshikawa Miku; 3 3 2 0 9 6; 1.04; out; Hard hat's not for show.
+Yokota Miku; 3 3 2 0 9 6; 1.04; out; Hard hat's not for show.
  mon-sat 7.5-17 visit station_yard
 Otsuka Yua; 0 4 0 0 9 0; 0.97; out; It'll be up by spring. I didn't say which spring.
  mon-sat 6.5-16 visit station_yard
@@ -791,16 +786,16 @@ Kaneko Mai; 3 1 0 1 6 10; 0.97; out; Hard hat's not for show.
  mon-sat 7.5-16 visit station_yard
 Kikuchi Miku; 0 7 0 0 9 6; 0.98; out; It'll be up by spring. I didn't say which spring.
  mon-sat 7.5-15.5 visit station_yard
-Sakai Fumi; 2 0 2 1 9 10; 1.04; out; Lift with your legs, they said. They don't lift anything.
- mon-sat 7-16 visit station_yard
-Maruyama Tamaki; 1 7 3 0 9 10; 0.95; out; Mind the ropes. And the edge. And the gulls.
- mon-sat 7-16 visit station_yard
- fri,sat 18-19.5 visit old_slope
- fri,sat 19.5-21 visit neon_gate
+Sakai Fumi; 2 0 7 1 11 10; 1.04; out; The young ones go over the roofs now. In my day we used the gate.
+ mon-sun 9-12.0 visit festival
+ mon-sun 12.0-15 visit bath_park
+Nagata Mana; 1 2 7 1 5 4; 1.04; out; Listen. You can hear the baths filling up.
+ mon-sun 9-12.0 visit old_slope
+ mon-sun 12.0-15 visit festival
 Taniguchi Fumi; 1 7 7 0 11 8; 1.05; out; The young ones go over the roofs now. In my day we used the gate.
  mon-sun 9-13.0 visit festival
  mon-sun 13.0-17 visit old_slope
-Ueda Hikari; 3 7 7 0 11 11; 1.0; out; Listen. You can hear the baths filling up.
+Yoshikawa Hikari; 3 7 7 0 11 11; 1.0; out; Listen. You can hear the baths filling up.
  mon-sun 10-12.5 visit old_slope
  mon-sun 12.5-15 visit festival
 Nagata Eiji; 2 3 7 0 11 11; 0.94; out; My knees say rain.
@@ -815,150 +810,150 @@ Iwata Michi; 1 4 7 0 11 7; 1.0; out; Listen. You can hear the baths filling up.
 Kikuchi Asami; 0 1 7 0 11 10; 1.05; out; Listen. You can hear the baths filling up.
  mon-sun 9-11.0 visit old_slope
  mon-sun 11.0-13 visit school_corner
-Imai Kaho; 1 3 7 1 11 7; 1.02; out; Warm for the time of year.
+Nishida Rika; 1 6 7 0 11 3; 1.01; out; The young ones go over the roofs now. In my day we used the gate.
  mon-sun 10-12.5 visit canal_side
  mon-sun 12.5-15 visit old_slope
-Takeda Kaho; 3 7 7 1 11 9; 0.94; out; My knees say rain.
- mon-sun 10-11.5 visit canal_side
- mon-sun 11.5-13 visit bath_park
+Ueda Kota; 2 3 7 0 5 6; 0.99; out; My knees say rain.
+ mon-sun 8-12.5 visit canal_side
+ mon-sun 12.5-17 visit festival
 Murata Tatsu; 3 2 7 0 5 9; 1.05; out; My knees say rain.
- mon-sun 9-12.0 visit bath_park
- mon-sun 12.0-15 visit old_slope
+ mon-sun 10-11.5 visit festival
+ mon-sun 11.5-13 visit old_slope
 Iwata Taiga; 0 1 7 0 11 10; 0.99; out; Warm for the time of year.
  mon-sun 8-12.5 visit festival
  mon-sun 12.5-17 visit bath_park
-Yoshikawa Momo; 1 1 7 0 11 10; 1.04; out; Listen. You can hear the baths filling up.
+Yokota Momo; 1 1 7 0 11 10; 1.04; out; Listen. You can hear the baths filling up.
  mon-sun 8-10.5 visit canal_side
  mon-sun 10.5-13 visit festival
 Wada Hikari; 0 3 7 0 5 3; 1.02; out; I sit here every day. The pigeons know me.
  mon-sun 10-12.5 visit festival
  mon-sun 12.5-15 visit canal_side
-Yoshikawa Kohei; 1 3 7 0 11 5; 1.05; out; I sit here every day. The pigeons know me.
- mon-sun 8-12.5 visit old_slope
- mon-sun 12.5-17 visit festival
-Maruyama Rika; 3 4 7 0 11 4; 1.01; out; My knees say rain.
- mon-sun 9-11.0 visit bath_park
- mon-sun 11.0-13 visit festival
-Otsuka Rika; 0 1 0 0 6 8; 1.03; out; They took my friend's wallet right in that alley. Broad daylight.
- tue,fri,sat 18-19.5 visit festival
- tue,fri,sat 19.5-21 visit old_slope
-Otsuka Suzu; 3 3 2 0 14 5; 0.95; out; Keep your money in your front pocket round here.
- sat,sun 19-21.0 visit neon_gate
- sat,sun 21.0-23 visit canal_side
-Kikuchi Kaho; 0 3 0 0 14 11; 0.98; out; It's livelier than it used to be. Louder, too.
- mon,tue,thu 17-19.0 visit festival
- mon,tue,thu 19.0-21 visit neon_gate
-Fukuda Koji; 2 0 2 0 6 2; 1.05; out; I'm waiting for someone. They're late. They're always late.
- tue,wed,thu 19-21.0 visit festival
- tue,wed,thu 21.0-23 visit canal_side
-Nomura Yori; 3 1 0 0 6 7; 0.94; out; Keep your money in your front pocket round here.
- thu,sat,sun 15-16.5 visit canal_side
- thu,sat,sun 16.5-18 visit neon_gate
-Sugiyama Yori; 0 3 2 0 7 4; 1.05; out; It's livelier than it used to be. Louder, too.
- mon,thu,sat,sun 19-21.5 visit old_slope
- mon,thu,sat,sun 21.5-24 visit neon_gate
-Iwata Haruto; 1 7 2 1 8 10; 1.02; out; I only came for one. That was three ago.
- tue,wed,thu 19-20.5 visit festival
- tue,wed,thu 20.5-22 visit old_slope
-Nagata Kaho; 0 3 0 0 7 3; 1.02; out; I'm waiting for someone. They're late. They're always late.
- tue,thu,sat,sun 15-16.5 visit festival
- tue,thu,sat,sun 16.5-18 visit neon_gate
-Imai Kota; 1 7 2 0 7 10; 1.01; out; Best table's the one by the wall.
- mon,wed,thu,sat 15-17.0 visit canal_side
- mon,wed,thu,sat 17.0-19 visit neon_gate
-Sakai Mitsu; 1 6 2 0 7 6; 1.02; out; I only came for one. That was three ago.
- tue,wed,fri,sat 15-17.5 visit festival
- tue,wed,fri,sat 17.5-20 visit neon_gate
-Tsuchiya Shiori; 0 3 0 1 7 6; 1.0; out; It's livelier than it used to be. Louder, too.
- mon,wed,sat,sun 16-18.5 visit festival
- mon,wed,sat,sun 18.5-21 visit neon_gate
-Nishida Chika; 1 7 0 1 6 5; 0.97; out; I'm waiting for someone. They're late. They're always late.
- mon,sat,sun 16-18.0 visit neon_gate
- mon,sat,sun 18.0-20 visit old_slope
-Sakai Momo; 1 4 3 0 6 1; 0.95; out; Best table's the one by the wall.
- tue,wed,sat 17-19.0 visit old_slope
- tue,wed,sat 19.0-21 visit festival
-Nagata Fumi; 1 3 0 0 6 6; 1.01; out; It's livelier than it used to be. Louder, too.
- mon,sat,sun 17-19.0 visit festival
- mon,sat,sun 19.0-21 visit canal_side
-Ueda Kota; 1 1 0 0 11 0; 1.02; out; It's livelier than it used to be. Louder, too.
- fri,sat,sun 17-18.5 visit canal_side
- fri,sat,sun 18.5-20 visit old_slope
-Imai Mai; 3 1 0 0 6 9; 1.03; out; Have you tried the skewers? Try the skewers.
- mon,tue,fri,sat 19-20.5 visit festival
- mon,tue,fri,sat 20.5-22 visit neon_gate
-Kikuchi Genta; 3 6 0 0 7 7; 0.98; out; They took my friend's wallet right in that alley. Broad daylight.
- wed,fri,sat,sun 15-16.5 visit canal_side
- wed,fri,sat,sun 16.5-18 visit neon_gate
-Iwata Fumi; 0 1 0 1 7 1; 1.08; out; Best table's the one by the wall.
- wed,fri,sat,sun 16-18.5 visit canal_side
- wed,fri,sat,sun 18.5-21 visit neon_gate
-Tsuchiya Yusuke; 1 6 0 0 6 9; 1.04; out; I only came for one. That was three ago.
- mon,wed,thu,sat 19-20.5 visit festival
- mon,wed,thu,sat 20.5-22 visit neon_gate
-Noguchi Haruto; 3 3 2 0 5 4; 1.08; out; It's livelier than it used to be. Louder, too.
- mon,tue,fri,sat 16-18.5 visit festival
- mon,tue,fri,sat 18.5-21 visit neon_gate
-Fukuda Kaho; 1 1 0 0 8 1; 1.05; out; I only came for one. That was three ago.
- tue,fri,sat,sun 17-18.5 visit festival
- tue,fri,sat,sun 18.5-20 visit old_slope
-Nishida Ryota; 2 4 2 0 6 1; 1.01; out; Keep your money in your front pocket round here.
- mon,tue,sat,sun 19-21.0 visit old_slope
- mon,tue,sat,sun 21.0-23 visit canal_side
-Kikuchi Rika; 3 6 2 0 5 1; 1.05; out; It's livelier than it used to be. Louder, too.
- tue,wed,thu,sat 17-19.5 visit neon_gate
- tue,wed,thu,sat 19.5-22 visit old_slope
-Nagata Michi; 1 3 1 0 8 1; 0.98; out; Best table's the one by the wall.
- mon,wed,fri,sun 16-18.0 visit neon_gate
- mon,wed,fri,sun 18.0-20 visit old_slope
-Kikuchi Natsu; 1 1 0 1 7 5; 0.94; out; I'm waiting for someone. They're late. They're always late.
- wed,thu,fri,sat 17-19.0 visit old_slope
- wed,thu,fri,sat 19.0-21 visit festival
-Murata Saki; 1 4 0 0 8 5; 0.97; out; I'm waiting for someone. They're late. They're always late.
- wed,thu,fri,sun 19-21.0 visit old_slope
- wed,thu,fri,sun 21.0-23 visit neon_gate
-Nagata Mitsu; 0 6 3 0 7 2; 1.06; out; It's livelier than it used to be. Louder, too.
- wed,thu,sat,sun 19-20.5 visit neon_gate
- wed,thu,sat,sun 20.5-22 visit canal_side
-Nomura Miku; 1 6 1 1 7 3; 1.06; out; Best table's the one by the wall.
- mon,sat,sun 15-16.5 visit neon_gate
- mon,sat,sun 16.5-18 visit canal_side
-Nomura Mana; 1 4 0 0 11 8; 1.05; out; I only came for one. That was three ago.
- wed,thu,fri 16-18.5 visit festival
- wed,thu,fri 18.5-21 visit old_slope
-Fukuda Minato; 3 6 0 0 7 1; 1.03; out; It's livelier than it used to be. Louder, too.
- mon,fri,sat,sun 17-19.5 visit neon_gate
- mon,fri,sat,sun 19.5-22 visit festival
-Fukuda Shota; 0 0 2 0 11 6; 1.04; out; I'm waiting for someone. They're late. They're always late.
- wed,thu,sat,sun 18-20.0 visit old_slope
- wed,thu,sat,sun 20.0-22 visit neon_gate
-Murata Minato; 1 3 0 0 5 5; 1.01; out; It's livelier than it used to be. Louder, too.
- mon,sat 19-21.5 visit neon_gate
- mon,sat 21.5-24 visit neon_gate
-Murata Miku; 0 0 3 0 8 7; 1.01; out; It's livelier than it used to be. Louder, too.
- mon,tue,fri,sun 17-19.5 visit neon_gate
- mon,tue,fri,sun 19.5-22 visit old_slope
+Murata Yori; 1 0 0 0 7 1; 0.98; out; They took my friend's wallet right in that alley. Broad daylight.
+ tue,wed,fri 16-18.0 visit old_slope
+ tue,wed,fri 18.0-20 visit canal_side
+Sugiyama Izumi; 0 6 0 0 5 5; 1.06; out; It's livelier than it used to be. Louder, too.
+ mon,wed,thu,sat 18-19.5 visit neon_gate
+ mon,wed,thu,sat 19.5-21 visit canal_side
+Oda Tatsu; 2 3 2 0 5 0; 1.02; out; Best table's the one by the wall.
+ mon,tue,thu,fri 18-19.5 visit festival
+ mon,tue,thu,fri 19.5-21 visit neon_gate
+Murata Eiji; 1 7 0 1 8 0; 0.96; out; I only came for one. That was three ago.
+ wed,thu,fri,sat 19-21.5 visit canal_side
+ wed,thu,fri,sat 21.5-24 visit neon_gate
+Ueda Ruka; 1 1 0 0 11 2; 0.97; out; I only came for one. That was three ago.
+ mon,tue,wed 19-21.0 visit neon_gate
+ mon,tue,wed 21.0-23 visit canal_side
+Sugiyama Haruto; 1 3 1 0 7 8; 1.03; out; It's livelier than it used to be. Louder, too.
+ mon,fri,sun 15-16.5 visit festival
+ mon,fri,sun 16.5-18 visit neon_gate
+Noguchi Ayumu; 3 7 2 0 7 1; 1.0; out; I'm waiting for someone. They're late. They're always late.
+ mon,tue,thu,sat 15-17.5 visit neon_gate
+ mon,tue,thu,sat 17.5-20 visit festival
+Uchida Mai; 2 6 1 0 7 3; 1.0; out; I only came for one. That was three ago.
+ thu,sat,sun 17-18.5 visit canal_side
+ thu,sat,sun 18.5-20 visit old_slope
+Takeda Shota; 0 1 0 1 6 11; 1.06; out; I only came for one. That was three ago.
+ mon,tue,wed,fri 17-19.0 visit canal_side
+ mon,tue,wed,fri 19.0-21 visit neon_gate
+Kaneko Shota; 0 6 0 0 5 11; 0.99; out; Have you tried the skewers? Try the skewers.
+ tue,thu,sat 15-16.5 visit festival
+ tue,thu,sat 16.5-18 visit canal_side
+Sugiyama Rika; 0 0 2 0 7 9; 0.96; out; I'm waiting for someone. They're late. They're always late.
+ tue,wed 15-17.0 visit canal_side
+ tue,wed 17.0-19 visit festival
+Nishida Suzu; 0 1 2 0 6 0; 1.04; out; It's livelier than it used to be. Louder, too.
+ mon,thu,fri 16-18.0 visit canal_side
+ mon,thu,fri 18.0-20 visit festival
+Nagata Natsu; 0 3 2 0 8 10; 0.99; out; They took my friend's wallet right in that alley. Broad daylight.
+ tue,fri,sat 15-16.5 visit old_slope
+ tue,fri,sat 16.5-18 visit neon_gate
+Nomura Miku; 1 3 0 0 7 10; 0.98; out; Keep your money in your front pocket round here.
+ mon,wed,thu,sun 19-21.0 visit old_slope
+ mon,wed,thu,sun 21.0-23 visit festival
+Ueda Asami; 0 0 0 0 7 5; 0.94; out; I'm waiting for someone. They're late. They're always late.
+ tue,thu,fri,sun 17-18.5 visit neon_gate
+ tue,thu,fri,sun 18.5-20 visit old_slope
+Iwata Mitsu; 1 0 2 0 11 9; 0.99; out; Best table's the one by the wall.
+ mon,tue,thu,sun 17-18.5 visit old_slope
+ mon,tue,thu,sun 18.5-20 visit neon_gate
+Endo Satsuki; 3 6 0 0 14 3; 0.97; out; They took my friend's wallet right in that alley. Broad daylight.
+ tue,wed,thu,fri 15-17.0 visit festival
+ tue,wed,thu,fri 17.0-19 visit neon_gate
+Sakamoto Tamaki; 0 6 3 0 5 11; 1.01; out; Have you tried the skewers? Try the skewers.
+ mon,tue,wed,sun 16-18.5 visit festival
+ mon,tue,wed,sun 18.5-21 visit neon_gate
+Nomura Kota; 0 4 2 0 11 10; 1.02; out; Have you tried the skewers? Try the skewers.
+ mon,tue,wed,fri 15-17.5 visit neon_gate
+ mon,tue,wed,fri 17.5-20 visit canal_side
+Harada Noa; 1 6 3 0 6 0; 1.03; out; I only came for one. That was three ago.
+ mon,tue,sun 18-19.5 visit festival
+ mon,tue,sun 19.5-21 visit neon_gate
+Iwata Kana; 2 2 0 0 5 11; 1.07; out; They took my friend's wallet right in that alley. Broad daylight.
+ mon,sat 16-18.5 visit old_slope
+ mon,sat 18.5-21 visit canal_side
+Miyazaki Mana; 0 3 0 0 8 4; 0.95; out; Have you tried the skewers? Try the skewers.
+ mon,thu,sat 18-20.5 visit festival
+ mon,thu,sat 20.5-23 visit old_slope
+Wada Ayumu; 1 3 1 0 14 6; 1.02; out; It's livelier than it used to be. Louder, too.
+ mon,tue,wed,sun 16-17.5 visit festival
+ mon,tue,wed,sun 17.5-19 visit canal_side
+Tsuchiya Nagi; 1 6 0 0 14 7; 1.03; out; Have you tried the skewers? Try the skewers.
+ mon,wed,thu,fri 15-17.5 visit old_slope
+ mon,wed,thu,fri 17.5-20 visit festival
+Miyazaki Mai; 2 2 3 0 14 6; 1.05; out; Have you tried the skewers? Try the skewers.
+ mon,tue,sat,sun 19-20.5 visit canal_side
+ mon,tue,sat,sun 20.5-22 visit neon_gate
+Harada Mana; 2 3 2 1 14 4; 1.07; out; I only came for one. That was three ago.
+ wed,thu,fri,sat 17-18.5 visit old_slope
+ wed,thu,fri,sat 18.5-20 visit neon_gate
+Hirano Misaki; 1 2 2 1 14 8; 1.06; out; Keep your money in your front pocket round here.
+ mon,wed,sat 19-21.0 visit festival
+ mon,wed,sat 21.0-23 visit old_slope
+Murata Masato; 3 3 2 1 7 5; 0.95; out; I'm waiting for someone. They're late. They're always late.
+ mon,wed,fri 17-19.5 visit neon_gate
+ mon,wed,fri 19.5-22 visit old_slope
+Yoshikawa Fumi; 0 6 0 0 5 1; 1.07; out; It's livelier than it used to be. Louder, too.
+ tue,thu,fri,sun 18-19.5 visit festival
+ tue,thu,fri,sun 19.5-21 visit canal_side
+Nagata Noa; 0 1 3 0 7 9; 1.0; out; Keep your money in your front pocket round here.
+ tue,thu,fri,sun 15-17.0 visit canal_side
+ tue,thu,fri,sun 17.0-19 visit old_slope
+Imai Yua; 2 2 3 0 5 3; 0.99; out; I'm waiting for someone. They're late. They're always late.
+ tue,wed,thu 19-21.0 visit neon_gate
+ tue,wed,thu 21.0-23 visit old_slope
+Ueda Minato; 0 1 2 0 7 5; 0.97; out; I'm waiting for someone. They're late. They're always late.
+ thu,fri,sat 15-16.5 visit neon_gate
+ thu,fri,sat 16.5-18 visit canal_side
+Miyazaki Minato; 0 3 0 0 14 9; 0.99; out; Best table's the one by the wall.
+ mon,wed,fri 16-17.5 visit neon_gate
+ mon,wed,fri 17.5-19 visit canal_side
+Taniguchi Yusuke; 2 0 1 0 7 5; 1.06; out; I'm waiting for someone. They're late. They're always late.
+ wed,thu,fri,sat 16-18.5 visit canal_side
+ wed,thu,fri,sat 18.5-21 visit neon_gate
+Murata Shiori; 0 1 3 1 6 7; 1.01; out; It's livelier than it used to be. Louder, too.
+ mon,tue,wed 18-20.5 visit canal_side
+ mon,tue,wed 20.5-23 visit old_slope
 Wada Daigo; 3 6 3 0 14 10; 1.07; out; Keep your money in your front pocket round here.
  tue,fri,sun 17-19.0 visit old_slope
  tue,fri,sun 19.0-21 visit festival
 Sugiyama Daigo; 3 0 2 0 7 9; 1.04; out; I'm waiting for someone. They're late. They're always late.
  tue,thu,fri 16-18.5 visit canal_side
  tue,thu,fri 18.5-21 visit old_slope
-Tsuchiya Tamaki; 1 2 2 0 5 5; 1.03; out; I'm waiting for someone. They're late. They're always late.
+Nomura Saki; 3 3 1 0 14 1; 1.02; out; It's livelier than it used to be. Louder, too.
  mon,wed,thu,fri 15-17.5 visit old_slope
  mon,wed,thu,fri 17.5-20 visit festival
-Endo Misaki; 3 4 1 0 8 5; 1.02; out; They took my friend's wallet right in that alley. Broad daylight.
- mon,thu,fri,sun 17-18.5 visit festival
- mon,thu,fri,sun 18.5-20 visit neon_gate
-Sugiyama Kota; 2 7 3 0 6 5; 0.96; out; They took my friend's wallet right in that alley. Broad daylight.
- mon,thu,sat,sun 17-19.5 visit neon_gate
- mon,thu,sat,sun 19.5-22 visit canal_side
-Wada Yusuke; 0 7 0 0 8 1; 0.97; out; I'm waiting for someone. They're late. They're always late.
- mon,wed,thu,sat 15-16.5 visit old_slope
- mon,wed,thu,sat 16.5-18 visit canal_side
-Nomura Ryota; 0 6 0 1 14 11; 1.07; out; Keep your money in your front pocket round here.
- tue,wed,thu 18-19.5 visit neon_gate
- tue,wed,thu 19.5-21 visit neon_gate
+Takeda Momo; 2 7 0 1 7 4; 0.95; out; It's livelier than it used to be. Louder, too.
+ mon,tue,thu 18-20.0 visit canal_side
+ mon,tue,thu 20.0-22 visit neon_gate
+Fukuda Noa; 1 0 2 1 7 1; 0.96; out; I'm waiting for someone. They're late. They're always late.
+ mon,fri,sat 15-17.0 visit neon_gate
+ mon,fri,sat 17.0-19 visit old_slope
+Harada Kazu; 3 3 1 0 7 7; 0.98; out; Best table's the one by the wall.
+ wed,fri,sat,sun 17-18.5 visit festival
+ wed,fri,sat,sun 18.5-20 visit neon_gate
+Uchida Ryota; 0 6 0 1 14 11; 1.07; out; Keep your money in your front pocket round here.
+ thu,sat,sun 15-16.5 visit neon_gate
+ thu,sat,sun 16.5-18 visit neon_gate
 Murata Reo; 0 4 3 0 6 11; 1.0; out; It's livelier than it used to be. Louder, too.
  mon,fri,sat,sun 17-19.0 visit canal_side
  mon,fri,sat,sun 19.0-21 visit festival
@@ -980,196 +975,190 @@ Tsuchiya Mai; 0 3 2 0 8 11; 0.97; out; Have you tried the skewers? Try the skewe
 Kaneko Rika; 0 1 2 1 7 4; 1.01; out; Best table's the one by the wall.
  mon,tue,thu,sat 16-18.5 visit neon_gate
  mon,tue,thu,sat 18.5-21 visit festival
-Kikuchi Kota; 1 4 0 0 8 7; 1.0; out; I'm waiting for someone. They're late. They're always late.
+Uchida Yori; 1 7 2 1 7 5; 1.07; out; Best table's the one by the wall.
  wed,thu,fri 18-20.0 visit neon_gate
  wed,thu,fri 20.0-22 visit old_slope
-Maruyama Ibuki; 0 6 2 1 14 9; 0.96; out; Best table's the one by the wall.
- mon,tue,sun 17-19.0 visit old_slope
- mon,tue,sun 19.0-21 visit festival
-Nomura Ayumu; 3 3 1 1 8 11; 0.96; out; Best table's the one by the wall.
- wed,thu,fri 19-21.0 visit canal_side
- wed,thu,fri 21.0-23 visit old_slope
-Maruyama Natsu; 0 4 0 1 8 8; 1.07; out; I only came for one. That was three ago.
- mon,fri,sun 19-21.5 visit neon_gate
- mon,fri,sun 21.5-24 visit old_slope
-Murata Chika; 0 6 0 0 5 6; 0.99; out; I only came for one. That was three ago.
- mon,tue,thu,fri 16-18.0 visit festival
- mon,tue,thu,fri 18.0-20 visit canal_side
-Wada Tsubasa; 0 0 0 0 6 0; 0.94; out; Best table's the one by the wall.
- tue,wed,thu,sun 15-16.5 visit neon_gate
- tue,wed,thu,sun 16.5-18 visit canal_side
-Takeda Asami; 2 4 0 0 6 11; 1.0; out; Best table's the one by the wall.
- mon,wed,fri,sun 17-19.0 visit neon_gate
- mon,wed,fri,sun 19.0-21 visit canal_side
-Kaneko Ruka; 2 3 1 0 5 10; 1.0; out; They took my friend's wallet right in that alley. Broad daylight.
- wed,sat 18-20.5 visit neon_gate
- wed,sat 20.5-23 visit old_slope
-Noguchi Shota; 2 7 2 1 6 5; 0.99; out; Have you tried the skewers? Try the skewers.
- thu,sat,sun 15-17.0 visit festival
- thu,sat,sun 17.0-19 visit old_slope
-Tsuchiya Hikari; 1 6 0 0 11 5; 0.94; out; Have you tried the skewers? Try the skewers.
- mon,wed,thu,sat 11-13.0 visit bath_park
- mon,wed,thu,sat 13.0-15 visit festival
-Otsuka Nagi; 1 4 1 0 7 3; 1.03; out; They took my friend's wallet right in that alley. Broad daylight.
- mon,tue,wed,sat 12-14.0 visit bath_park
- mon,tue,wed,sat 14.0-16 visit canal_side
-Takeda Minato; 3 6 2 0 14 9; 0.95; out; Have you tried the skewers? Try the skewers.
- tue,wed,thu,sun 9-11.0 visit bath_park
- tue,wed,thu,sun 11.0-13 visit neon_gate
-Fukuda Michi; 2 0 3 0 7 0; 0.97; out; I'm waiting for someone. They're late. They're always late.
- fri,sat,sun 11-13.0 visit harbour
- fri,sat,sun 13.0-15 visit canal_side
-Hirano Kazu; 3 4 2 1 7 5; 1.07; out; Keep your money in your front pocket round here.
- mon,tue,wed,thu 12-13.5 visit bath_park
- mon,tue,wed,thu 13.5-15 visit canal_side
-Endo Reo; 1 3 0 1 6 0; 0.98; out; I only came for one. That was three ago.
- mon,fri,sat 11-14.0 visit old_slope
- mon,fri,sat 14.0-17 visit bath_park
-Kikuchi Saki; 0 1 2 1 7 1; 1.0; out; Best table's the one by the wall.
- mon,wed,sat,sun 9-12.0 visit festival
- mon,wed,sat,sun 12.0-15 visit bath_park
-Miyazaki Momo; 1 3 0 0 14 9; 0.98; out; It's livelier than it used to be. Louder, too.
- thu,fri,sat 12-13.5 visit festival
- thu,fri,sat 13.5-15 visit bath_park
-Oda Yori; 0 3 1 0 5 7; 1.01; out; They took my friend's wallet right in that alley. Broad daylight.
- mon,fri,sun 9-11.0 visit neon_gate
- mon,fri,sun 11.0-13 visit old_slope
-Hirano Ryota; 3 6 0 0 7 3; 0.98; out; I'm waiting for someone. They're late. They're always late.
- tue,wed,sat,sun 12-14.0 visit neon_gate
- tue,wed,sat,sun 14.0-16 visit festival
-Sakai Chika; 1 3 3 1 7 4; 1.07; out; Best table's the one by the wall.
- wed,thu,fri,sun 10-11.5 visit bath_park
- wed,thu,fri,sun 11.5-13 visit neon_gate
-Maruyama Yamato; 2 1 2 0 7 9; 0.96; out; Best table's the one by the wall.
- tue,fri,sat 11-13.0 visit festival
- tue,fri,sat 13.0-15 visit old_slope
-Kikuchi Tamaki; 0 7 2 0 8 0; 1.06; out; I only came for one. That was three ago.
- thu,fri,sun 9-10.5 visit old_slope
- thu,fri,sun 10.5-12 visit festival
-Fukuda Shiori; 1 4 1 0 7 3; 1.07; out; Have you tried the skewers? Try the skewers.
- mon,tue,sun 12-15.0 visit harbour
- mon,tue,sun 15.0-18 visit canal_side
-Murata Michi; 0 7 0 0 7 9; 1.06; out; Best table's the one by the wall.
- wed,thu,fri,sun 10-11.5 visit harbour
- wed,thu,fri,sun 11.5-13 visit festival
-Imai Satsuki; 1 0 1 0 8 7; 1.01; out; They took my friend's wallet right in that alley. Broad daylight.
- tue,fri,sat,sun 9-10.5 visit canal_side
- tue,fri,sat,sun 10.5-12 visit festival
-Nishida Daigo; 1 6 0 1 14 2; 1.0; out; I only came for one. That was three ago.
- wed,thu,fri 12-14.0 visit old_slope
- wed,thu,fri 14.0-16 visit neon_gate
-Sakamoto Daigo; 0 4 3 0 7 9; 1.08; out; Best table's the one by the wall.
- thu,fri 11-12.5 visit bath_park
- thu,fri 12.5-14 visit harbour
-Oda Toma; 2 0 2 0 11 9; 1.07; out; It's livelier than it used to be. Louder, too.
- tue,wed,thu,sun 9-10.5 visit bath_park
- tue,wed,thu,sun 10.5-12 visit harbour
-Iwata Minato; 0 4 2 0 6 9; 1.03; out; It's livelier than it used to be. Louder, too.
- wed,fri,sat 12-13.5 visit neon_gate
- wed,fri,sat 13.5-15 visit canal_side
-Endo Ruka; 1 6 0 1 7 3; 1.02; out; I only came for one. That was three ago.
- tue,wed,fri,sun 10-11.5 visit harbour
- tue,wed,fri,sun 11.5-13 visit neon_gate
-Nomura Yua; 1 2 0 0 5 7; 1.07; out; I only came for one. That was three ago.
- wed,fri 11-14.0 visit canal_side
- wed,fri 14.0-17 visit neon_gate
-Nagata Kana; 1 3 2 0 11 9; 0.98; out; Keep your money in your front pocket round here.
- mon,wed,sat,sun 10-12.0 visit canal_side
- mon,wed,sat,sun 12.0-14 visit old_slope
-Sakai Yamato; 1 6 0 0 7 1; 1.01; out; I only came for one. That was three ago.
- tue,wed,thu,sun 10-11.5 visit bath_park
- tue,wed,thu,sun 11.5-13 visit canal_side
-Sakamoto Chika; 3 3 2 0 8 9; 0.95; out; I'm waiting for someone. They're late. They're always late.
- thu,fri,sat 10-13.0 visit bath_park
- thu,fri,sat 13.0-16 visit old_slope
-Fukuda Ryota; 0 0 1 0 7 9; 1.06; out; It's livelier than it used to be. Louder, too.
- tue,thu,fri 9-11.0 visit old_slope
- tue,thu,fri 11.0-13 visit neon_gate
-Takeda Haruto; 2 3 1 1 7 9; 0.98; out; Best table's the one by the wall.
- wed,thu,sat 9-10.5 visit neon_gate
- wed,thu,sat 10.5-12 visit bath_park
-Murata Natsu; 0 1 2 0 7 4; 0.99; out; Best table's the one by the wall.
+Kaneko Momo; 2 3 2 0 5 4; 1.08; out; Keep your money in your front pocket round here.
+ thu,sat,sun 15-17.0 visit neon_gate
+ thu,sat,sun 17.0-19 visit festival
+Sakai Natsu; 2 3 1 0 14 7; 1.05; out; Have you tried the skewers? Try the skewers.
+ tue,thu,sat,sun 19-21.5 visit festival
+ tue,thu,sat,sun 21.5-24 visit neon_gate
+Harada Ruka; 0 6 2 0 8 4; 1.08; out; Have you tried the skewers? Try the skewers.
+ tue,thu,fri,sat 18-19.5 visit canal_side
+ tue,thu,fri,sat 19.5-21 visit neon_gate
+Iwata Kaho; 2 4 0 0 7 2; 0.96; out; It's livelier than it used to be. Louder, too.
+ tue,wed,fri,sun 18-20.0 visit canal_side
+ tue,wed,fri,sun 20.0-22 visit neon_gate
+Murata Kana; 0 0 3 1 7 5; 1.06; out; I only came for one. That was three ago.
+ mon,fri,sat,sun 15-17.5 visit festival
+ mon,fri,sat,sun 17.5-20 visit neon_gate
+Endo Chika; 3 2 0 0 5 4; 1.02; out; It's livelier than it used to be. Louder, too.
+ mon,thu,sat,sun 18-19.5 visit old_slope
+ mon,thu,sat,sun 19.5-21 visit canal_side
+Nishida Ayumu; 3 7 2 0 11 10; 1.0; out; I'm waiting for someone. They're late. They're always late.
+ mon,thu,sat,sun 11-12.5 visit neon_gate
+ mon,thu,sat,sun 12.5-14 visit old_slope
+Takeda Natsu; 1 0 1 1 11 5; 0.97; out; Keep your money in your front pocket round here.
+ tue,wed,fri,sat 11-14.0 visit neon_gate
+ tue,wed,fri,sat 14.0-17 visit bath_park
+Kikuchi Chika; 1 3 0 1 7 1; 0.97; out; I only came for one. That was three ago.
+ mon,wed,fri 12-15.0 visit old_slope
+ mon,wed,fri 15.0-18 visit neon_gate
+Nishida Satsuki; 0 4 3 0 7 2; 1.05; out; Best table's the one by the wall.
+ tue,wed,fri 12-13.5 visit canal_side
+ tue,wed,fri 13.5-15 visit bath_park
+Kaneko Tatsu; 0 3 0 0 5 4; 1.05; out; Keep your money in your front pocket round here.
+ thu,fri,sun 11-13.0 visit neon_gate
+ thu,fri,sun 13.0-15 visit canal_side
+Yokota Chika; 1 0 2 0 8 10; 1.06; out; They took my friend's wallet right in that alley. Broad daylight.
+ wed,thu,sat,sun 9-11.0 visit harbour
+ wed,thu,sat,sun 11.0-13 visit old_slope
+Kaneko Satsuki; 1 6 0 1 5 5; 0.96; out; Best table's the one by the wall.
+ mon,tue,wed 11-14.0 visit festival
+ mon,tue,wed 14.0-17 visit bath_park
+Murata Kota; 3 3 3 0 14 10; 1.02; out; Have you tried the skewers? Try the skewers.
+ tue,thu,sun 11-14.0 visit old_slope
+ tue,thu,sun 14.0-17 visit neon_gate
+Arai Masato; 3 1 2 0 8 4; 1.08; out; I'm waiting for someone. They're late. They're always late.
+ mon,thu,sat 9-11.0 visit festival
+ mon,thu,sat 11.0-13 visit neon_gate
+Nishida Eiji; 1 0 1 0 11 2; 0.95; out; They took my friend's wallet right in that alley. Broad daylight.
+ mon,tue,wed,fri 9-12.0 visit festival
+ mon,tue,wed,fri 12.0-15 visit harbour
+Arai Satsuki; 2 6 0 1 7 6; 1.01; out; Have you tried the skewers? Try the skewers.
+ mon,wed,thu,sat 11-14.0 visit festival
+ mon,wed,thu,sat 14.0-17 visit old_slope
+Hirano Noa; 0 1 3 0 11 8; 1.03; out; Have you tried the skewers? Try the skewers.
+ mon,wed,thu 12-15.0 visit bath_park
+ mon,wed,thu 15.0-18 visit neon_gate
+Nishida Natsu; 0 6 0 1 14 9; 0.95; out; I'm waiting for someone. They're late. They're always late.
+ tue,wed,sat,sun 9-12.0 visit harbour
+ tue,wed,sat,sun 12.0-15 visit festival
+Takeda Tatsu; 0 4 2 0 8 11; 1.05; out; Have you tried the skewers? Try the skewers.
+ tue,wed,thu,sun 11-12.5 visit canal_side
+ tue,wed,thu,sun 12.5-14 visit festival
+Yokota Ryota; 0 6 2 0 11 4; 1.03; out; Keep your money in your front pocket round here.
+ mon,tue,fri,sun 9-12.0 visit bath_park
+ mon,tue,fri,sun 12.0-15 visit old_slope
+Harada Kana; 2 1 2 0 7 1; 1.02; out; They took my friend's wallet right in that alley. Broad daylight.
+ mon,fri,sun 9-11.0 visit festival
+ mon,fri,sun 11.0-13 visit neon_gate
+Yokota Kota; 0 4 2 0 8 5; 0.99; out; Keep your money in your front pocket round here.
+ tue,thu,fri 12-15.0 visit old_slope
+ tue,thu,fri 15.0-18 visit festival
+Iwata Minato; 0 2 2 0 5 4; 1.0; out; They took my friend's wallet right in that alley. Broad daylight.
+ mon,tue,fri 10-11.5 visit festival
+ mon,tue,fri 11.5-13 visit old_slope
+Nagata Mitsu; 1 6 1 0 7 4; 1.07; out; Keep your money in your front pocket round here.
+ thu,sat,sun 12-14.0 visit neon_gate
+ thu,sat,sun 14.0-16 visit old_slope
+Yoshikawa Minato; 2 4 1 0 8 1; 0.96; out; It's livelier than it used to be. Louder, too.
+ tue,thu 11-12.5 visit harbour
+ tue,thu 12.5-14 visit old_slope
+Yoshikawa Ruka; 0 6 1 0 5 2; 0.95; out; It's livelier than it used to be. Louder, too.
+ mon,tue,wed,thu 9-12.0 visit harbour
+ mon,tue,wed,thu 12.0-15 visit bath_park
+Yoshikawa Shiori; 1 4 2 0 7 8; 0.97; out; It's livelier than it used to be. Louder, too.
+ mon,thu,fri,sat 9-12.0 visit harbour
+ mon,thu,fri,sat 12.0-15 visit bath_park
+Sakai Tatsu; 1 1 0 0 11 11; 1.0; out; Have you tried the skewers? Try the skewers.
+ mon,tue,wed,thu 11-12.5 visit old_slope
+ mon,tue,wed,thu 12.5-14 visit bath_park
+Hirano Mana; 1 7 2 0 8 6; 1.01; out; I'm waiting for someone. They're late. They're always late.
+ wed,thu,fri,sun 12-13.5 visit old_slope
+ wed,thu,fri,sun 13.5-15 visit canal_side
+Hirano Mai; 1 3 0 1 6 3; 1.07; out; I'm waiting for someone. They're late. They're always late.
+ mon,wed,thu,sun 9-10.5 visit harbour
+ mon,wed,thu,sun 10.5-12 visit old_slope
+Imai Nagi; 0 7 0 0 7 9; 1.05; out; I'm waiting for someone. They're late. They're always late.
+ tue,fri,sun 11-13.0 visit canal_side
+ tue,fri,sun 13.0-15 visit festival
+Hirano Yusuke; 3 1 3 1 8 8; 0.95; out; Keep your money in your front pocket round here.
+ tue,wed,fri,sun 10-11.5 visit neon_gate
+ tue,wed,fri,sun 11.5-13 visit harbour
+Noguchi Ryota; 1 7 2 0 11 8; 1.05; out; I only came for one. That was three ago.
+ mon,wed,thu,fri 10-13.0 visit harbour
+ mon,wed,thu,fri 13.0-16 visit festival
+Nagata Daigo; 3 2 2 1 5 7; 1.02; out; Best table's the one by the wall.
+ tue,fri,sun 12-14.0 visit bath_park
+ tue,fri,sun 14.0-16 visit neon_gate
+Fukuda Tatsu; 1 3 2 0 14 4; 0.96; out; I'm waiting for someone. They're late. They're always late.
  mon,fri,sat 11-12.5 visit old_slope
  mon,fri,sat 12.5-14 visit festival
-Nishida Toma; 0 4 0 0 7 5; 1.07; out; Have you tried the skewers? Try the skewers.
- mon,fri,sat,sun 11-14.0 visit neon_gate
- mon,fri,sat,sun 14.0-17 visit harbour
-Kaneko Kazu; 1 6 2 0 8 6; 1.04; out; They took my friend's wallet right in that alley. Broad daylight.
- tue,thu,sat,sun 12-13.5 visit old_slope
- tue,thu,sat,sun 13.5-15 visit festival
-Arai Kohei; 3 6 2 1 14 0; 0.97; out; Have you tried the skewers? Try the skewers.
- tue,wed,sat 11-14.0 visit neon_gate
- tue,wed,sat 14.0-17 visit old_slope
-Harada Asami; 2 0 0 1 7 9; 0.99; out; Keep your money in your front pocket round here.
- tue,wed,fri,sun 9-10.5 visit neon_gate
- tue,wed,fri,sun 10.5-12 visit old_slope
-Sakamoto Kazu; 3 6 2 1 5 1; 1.06; out; Have you tried the skewers? Try the skewers.
- tue,wed,thu 11-14.0 visit old_slope
- tue,wed,thu 14.0-17 visit neon_gate
-Sakamoto Eiji; 1 1 1 1 8 4; 0.98; out; They took my friend's wallet right in that alley. Broad daylight.
- mon,thu,sun 9-10.5 visit bath_park
- mon,thu,sun 10.5-12 visit festival
-Oda Kyo; 1 3 3 1 13 4; 1.05; out; Sensei says I drop my left. I do drop my left.
+Ueda Izumi; 2 6 1 0 14 11; 1.06; out; I only came for one. That was three ago.
+ tue,thu,sat,sun 12-14.0 visit festival
+ tue,thu,sat,sun 14.0-16 visit canal_side
+Nagata Yusuke; 0 7 0 0 11 10; 1.04; out; Have you tried the skewers? Try the skewers.
+ tue,fri,sun 10-12.0 visit old_slope
+ tue,fri,sun 12.0-14 visit bath_park
+Iwata Tamaki; 0 0 2 0 8 2; 1.0; out; Have you tried the skewers? Try the skewers.
+ tue,wed,fri,sat 9-12.0 visit neon_gate
+ tue,wed,fri,sat 12.0-15 visit bath_park
+Ueda Taiga; 2 3 0 0 14 7; 0.98; out; I'm waiting for someone. They're late. They're always late.
+ mon,tue,sun 9-12.0 visit festival
+ mon,tue,sun 12.0-15 visit neon_gate
+Oda Mitsu; 2 3 3 1 13 1; 1.05; out; Come and watch, if you take your shoes off.
  mon-sat 9-20 hold dojo_kurogane
-Otsuka Yamato; 0 0 3 0 13 2; 1.01; out; Come and watch, if you take your shoes off.
- tue,thu,sat 9-12 drill dojo_kurogane
-Nishida Minato; 0 1 0 1 13 4; 1.03; out; Sensei says I drop my left. I do drop my left.
- mon-sat 10-13 drill dojo_kurogane
-Noguchi Kota; 2 6 3 0 13 5; 0.96; out; Sensei says I drop my left. I do drop my left.
- mon-sat 16-19 drill dojo_kurogane
-Otsuka Tatsu; 1 0 2 1 13 9; 1.01; out; Sensei says I drop my left. I do drop my left.
- mon,wed,fri 9-12 drill dojo_kurogane
-Sakai Ibuki; 3 4 0 0 13 10; 1.01; out; Sensei says I drop my left. I do drop my left.
- mon,wed,fri 9-12 drill dojo_kurogane
-Iwata Yua; 2 1 0 0 13 4; 0.97; out; Come and watch, if you take your shoes off.
- tue,thu,sat 17-20 drill dojo_kurogane
-Takeda Rika; 0 7 0 0 13 9; 0.97; out; Sensei says I drop my left. I do drop my left.
+Nagata Asami; 0 0 0 0 13 9; 0.95; out; My arms stopped working an hour ago.
  mon,wed,fri 17-20 drill dojo_kurogane
-Kikuchi Masato; 1 1 1 0 13 9; 1.05; out; My arms stopped working an hour ago.
+Taniguchi Natsu; 0 7 1 0 13 4; 0.94; out; Sensei says I drop my left. I do drop my left.
+ tue,thu,sat 14-17 drill dojo_kurogane
+Yoshikawa Mai; 1 7 0 1 13 8; 1.04; out; Sensei says I drop my left. I do drop my left.
+ mon-sat 16-19 drill dojo_kurogane
+Ueda Kaho; 1 6 1 0 13 9; 1.0; out; Again. That's all it is. Again.
+ mon,wed,fri 9-12 drill dojo_kurogane
+Miyazaki Rika; 0 6 2 0 13 11; 0.99; out; Come and watch, if you take your shoes off.
+ mon,wed,fri 10-13 drill dojo_kurogane
+Sakai Shota; 0 7 1 0 13 0; 0.97; out; Again. That's all it is. Again.
+ tue,thu,sat 14-17 drill dojo_kurogane
+Otsuka Yori; 2 6 2 0 13 1; 0.96; out; My arms stopped working an hour ago.
+ tue,thu,sat 9-12 drill dojo_kurogane
+Hirano Momo; 3 0 1 0 13 4; 1.05; out; Sensei says I drop my left. I do drop my left.
  mon-sat 9-20 hold dojo_shirasagi
-Ueda Yua; 0 6 2 0 13 3; 1.07; out; Come and watch, if you take your shoes off.
- tue,thu,sat 9-12 drill dojo_shirasagi
-Arai Izumi; 3 1 3 0 13 4; 1.02; out; Sensei says I drop my left. I do drop my left.
- mon,wed,fri 17-20 drill dojo_shirasagi
-Nishida Kohei; 1 7 0 0 13 1; 0.98; out; Sensei says I drop my left. I do drop my left.
- mon,wed,fri 16-19 drill dojo_shirasagi
-Noguchi Chika; 0 6 1 0 13 2; 0.97; out; My arms stopped working an hour ago.
- mon,wed,fri 10-13 drill dojo_shirasagi
-Takeda Eiji; 0 4 1 0 13 5; 0.98; out; My arms stopped working an hour ago.
+Sakamoto Mai; 0 6 3 0 13 4; 0.97; out; Come and watch, if you take your shoes off.
  mon-sat 10-13 drill dojo_shirasagi
-Hirano Ruka; 3 0 0 0 13 0; 1.0; out; Again. That's all it is. Again.
- mon,wed,fri 14-17 drill dojo_shirasagi
-Sakai Natsu; 1 6 0 1 13 6; 1.01; out; Sensei says I drop my left. I do drop my left.
- mon-sat 17-20 drill dojo_shirasagi
-Murata Nagi; 0 6 2 0 13 7; 1.05; out; Again. That's all it is. Again.
+Takeda Rika; 0 7 0 0 13 9; 0.97; out; Sensei says I drop my left. I do drop my left.
+ mon,wed,fri 17-20 drill dojo_shirasagi
+Maruyama Ibuki; 1 4 2 0 13 10; 0.94; out; Come and watch, if you take your shoes off.
+ tue,thu,sat 14-17 drill dojo_shirasagi
+Sakamoto Ayumu; 1 1 3 0 13 0; 1.06; out; My arms stopped working an hour ago.
+ tue,thu,sat 17-20 drill dojo_shirasagi
+Uchida Kazu; 1 6 1 0 13 6; 0.97; out; Sensei says I drop my left. I do drop my left.
+ mon-sat 10-13 drill dojo_shirasagi
+Sugiyama Minato; 1 7 0 0 13 3; 1.0; out; Sensei says I drop my left. I do drop my left.
+ mon,wed,fri 16-19 drill dojo_shirasagi
+Noguchi Kohei; 0 1 0 0 13 2; 1.0; out; Come and watch, if you take your shoes off.
+ mon,wed,fri 17-20 drill dojo_shirasagi
+Yokota Kana; 0 7 2 0 13 4; 1.05; out; My arms stopped working an hour ago.
  mon-sat 9-20 hold dojo_tengu
-Endo Mitsu; 1 7 2 0 13 7; 1.06; out; Again. That's all it is. Again.
- mon,wed,fri 9-12 drill dojo_tengu
+Uchida Tamaki; 1 3 0 1 13 0; 1.02; out; Come and watch, if you take your shoes off.
+ mon-sat 10-13 drill dojo_tengu
+Hirano Ryota; 1 7 1 1 13 5; 1.03; out; Sensei says I drop my left. I do drop my left.
+ mon-sat 17-20 drill dojo_tengu
+Takeda Satsuki; 0 6 2 0 13 7; 0.94; out; Again. That's all it is. Again.
+ tue,thu,sat 14-17 drill dojo_tengu
+Sakai Ibuki; 3 4 3 0 13 7; 1.06; out; Again. That's all it is. Again.
+ tue,thu,sat 9-12 drill dojo_tengu
 Sakamoto Yamato; 2 6 2 0 13 9; 0.94; out; My arms stopped working an hour ago.
  mon-sat 9-12 drill dojo_tengu
 Arai Ibuki; 2 3 3 0 13 2; 1.0; out; Come and watch, if you take your shoes off.
  tue,thu,sat 9-12 drill dojo_tengu
 Sakamoto Ruka; 0 7 0 1 13 3; 1.0; out; Come and watch, if you take your shoes off.
  tue,thu,sat 17-20 drill dojo_tengu
-Yoshikawa Shota; 1 3 0 0 13 11; 1.04; out; Come and watch, if you take your shoes off.
- mon-sat 16-19 drill dojo_tengu
-Maruyama Ryota; 3 3 0 1 13 5; 0.99; out; My arms stopped working an hour ago.
- mon-sat 14-17 drill dojo_tengu
-Endo Kohei; 3 3 3 1 13 8; 1.04; out; Sensei says I drop my left. I do drop my left.
- tue,thu,sat 10-13 drill dojo_tengu
-Arai Taiga; 3 7 2 1 13 1; 1.05; out; Come and watch, if you take your shoes off.
+Nomura Yusuke; 1 3 0 0 13 11; 1.05; out; My arms stopped working an hour ago.
  mon-sat 9-20 hold dojo_chikurin
-Yoshikawa Kaho; 2 4 1 0 13 3; 0.98; out; Sensei says I drop my left. I do drop my left.
- mon,wed,fri 14-17 drill dojo_chikurin
-Kikuchi Misaki; 3 7 0 0 13 8; 1.02; out; Sensei says I drop my left. I do drop my left.
- tue,thu,sat 17-20 drill dojo_chikurin
-Taniguchi Koji; 3 7 2 0 13 8; 1.08; out; Again. That's all it is. Again.
- mon-sat 9-12 drill dojo_chikurin
-Taniguchi Yamato; 2 1 3 0 13 3; 1.03; out; Come and watch, if you take your shoes off.
- mon,wed,fri 14-17 drill dojo_chikurin
-Nagata Noa; 0 0 3 0 13 1; 0.97; out; Sensei says I drop my left. I do drop my left.
+Tsuchiya Miku; 0 6 0 0 13 10; 1.03; out; Come and watch, if you take your shoes off.
+ mon-sat 16-19 drill dojo_chikurin
+Sakamoto Kazu; 0 7 3 0 13 9; 1.05; out; Come and watch, if you take your shoes off.
+ tue,thu,sat 14-17 drill dojo_chikurin
+Sakamoto Ibuki; 2 3 2 1 13 1; 1.0; out; Again. That's all it is. Again.
  mon-sat 17-20 drill dojo_chikurin
-Noguchi Misaki; 1 7 0 0 13 2; 1.07; out; My arms stopped working an hour ago.
- mon,wed,fri 17-20 drill dojo_chikurin
-Nomura Ruka; 2 0 0 1 13 1; 1.07; out; Sensei says I drop my left. I do drop my left.
- mon,wed,fri 16-19 drill dojo_chikurin
+Nagata Shota; 0 0 0 0 13 9; 1.0; out; Come and watch, if you take your shoes off.
+ mon,wed,fri 10-13 drill dojo_chikurin
+Oda Chika; 0 7 2 0 13 9; 0.98; out; My arms stopped working an hour ago.
+ tue,thu,sat 9-12 drill dojo_chikurin
+Endo Michi; 3 3 2 0 13 2; 1.01; out; Sensei says I drop my left. I do drop my left.
+ tue,thu,sat 17-20 drill dojo_chikurin
+Sugiyama Shota; 3 6 1 1 13 11; 0.95; out; Again. That's all it is. Again.
+ mon-sat 10-13 drill dojo_chikurin

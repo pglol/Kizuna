@@ -133,6 +133,10 @@ public final class KataCore implements ModInitializer {
                 Injuries.injure(c.getSource().getPlayerOrThrow(), 1 << com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "part"));
                 return 1;
             })))
+            .then(CommandManager.literal("mend").executes(c -> {
+                Injuries.mend(c.getSource().getPlayerOrThrow());
+                return 1;
+            }))
             // What they've got out knocked out of their hand, as a fight does it: for looking at who sees what.
             .then(CommandManager.literal("loose").executes(c -> Disarm.loose(c.getSource().getPlayerOrThrow(), null) ? 1 : 0))
             // Something straight into whoever's asking's own slot for it (what they carry ready, or wear).

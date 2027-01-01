@@ -26,7 +26,7 @@ class Tape:
         s.track = collections.defaultdict(list); s.events = []; s.told = {}; play = 0; pos = {}; uid = {}; last = {}
         for t, d in packets(f):
             if not d: continue
-            if d[0] == 0x2B and len(d) > 40 and not play: play = 1
+            if d[0] == 0x2B and len(d) > 40 and not play: play = 1; mine = struct.unpack('>i', d[1:5])[0]
             if not play: continue
             if d[0] == 0x01: e, o = vi(d, 1); uid[d[o:o + 16]] = e; k, o = vi(d, o + 16); pos[e] = list(struct.unpack('>ddd', d[o:o + 24])); s.track[e].append((t, *pos[e]))
             elif d[0] == 0x70: e, o = vi(d, 1); pos[e] = list(struct.unpack('>ddd', d[o:o + 24])); s.track[e].append((t, *pos[e]))
@@ -47,7 +47,7 @@ class Tape:
                     last[c, e] = t
         c = collections.Counter(e for _, k, e, _ in s.events if k in (STRIKE, WINDUP)); s.heroes = [e for e, _ in collections.Counter(e for _, k, e, _ in s.events if k in (HIT, 44)).most_common(2)]
         old = [e for e in s.heroes if not c[e]] # (whoever's recording: in an old one, they're hit and never seen to strike)
-        z = zipfile.ZipFile(f); s.me = int(z.read('kata_me')) if 'kata_me' in z.namelist() else old[0] if old else s.heroes[0] if s.heroes else -1; s.others = [e for e, n in c.most_common() if n > 20 and e != s.me]
+        z = zipfile.ZipFile(f); s.me = int(z.read('kata_me')) if 'kata_me' in z.namelist() else old[0] if old else s.heroes[0] if s.heroes else mine if s.track[mine] else -1; s.others = [e for e, n in c.most_common() if n > 20 and e != s.me]
     def called(s, name, t):
         """Whoever went by that name then."""
         best = None

@@ -12,7 +12,7 @@ Moves: orbit (round them)  push (in on them)  pull (out from them)  side (along 
 Keys:  on=you|them|both|Ren|Ren+Goro (names from a staged scene; the line between those two)  from=yaw (what angle is counted from, if not that: a scene's own)  angle=degrees round from the line between the two (0 behind you, 90 beside)  turn=how far it goes round  far=blocks (4 or 4>2)
        high=blocks (1 or .3>2)  aim=how high on the body  roll=lean (0 or -8>8)  slow=.3@1.2-1.6 (that speed between those seconds of it; more with ,)
        lens=30 (long, for faces; 70 is wide)
-       impact=1.43 (seconds in: the world turns inside out there; auto: each hard hit)  shake=1  zoom=1.2  text=WORDS  flash=1 (comes in white)  fade=.5  out=.5 (into black)"""
+       impact=1.43 (seconds in: the world turns inside out there; auto: each hard hit)  shake=1  zoom=1.2  late=.15 (somebody going fast is drawn that much behind where the tape has them: kept in the middle by it)  text=WORDS  flash=1 (comes in white)  fade=.5  out=.5 (into black)"""
 import concurrent.futures, hashlib, json, math, os, pathlib, subprocess, sys, time, wave
 import cv2, numpy as np
 HERE = pathlib.Path(__file__).resolve().parent; sys.path[:0] = [str(HERE.parent), str(HERE)]
@@ -48,7 +48,7 @@ def read(f):
             elif w == 'music': a, _, b = r.rpartition(' '); ok = a and b.replace('.', '').isdigit(); P['music'], P['at'] = (a, float(b)) if ok else (r, 0.)
             elif w in ('card', 'end'): q = [x.strip() for x in r.split('|')] + ['', '']; P['items'].append(dict(kind=w, big=q[0], small=q[1], long=float(q[2] or 1.3)))
             elif w == 'shot':
-                text = r.partition('text=')[2]; q = r.partition('text=')[0].split(); k = dict(MOVES[q[2]], on='both', aim=1.05, roll='0', slow='', impact='auto', lens=42, shake=1, zoom='1', flash=0, fade=0, out=0, text=text, fixed=0) | {a: b for a, b in MOVES[q[2]].items()} | dict(x.split('=', 1) for x in q[3:])
+                text = r.partition('text=')[2]; q = r.partition('text=')[0].split(); k = dict(MOVES[q[2]], on='both', aim=1.05, roll='0', slow='', impact='auto', lens=42, shake=1, zoom='1', flash=0, fade=0, out=0, text=text, fixed=0, late=0) | {a: b for a, b in MOVES[q[2]].items()} | dict(x.split('=', 1) for x in q[3:])
                 P['items'].append(dict(kind='shot', t=when(q[0]), long=float(q[1]), move=q[2], rep=rep, line=l, **{a: b for a, b in k.items()}))
             else: raise ValueError('nothing called ' + w)
         except Exception as e: sys.exit(f'line {n}: {l}\n  {e}')
@@ -80,7 +80,7 @@ def camera(s, T):
     p = pace(s); L = p[-1][0]; mid = (s['t'] + s['long'] / 2) * 1000; a, b = T.smooth(you, mid, 600), T.smooth(them, mid, 600); fx, fz = b[0] - a[0], b[2] - a[2]
     if math.hypot(fx, fz) < .3 or len(who) == 1 and named: x, y = T.smooth(who[0], mid - 700), T.smooth(who[0], mid + 700); fx, fz = y[0] - x[0], y[2] - x[2]
     base = math.atan2(fz, fx) + math.pi if s.get('from') is None else math.radians(float(s['from']) - 90); keys = []; n = max(3, int(L / .12))
-    def spot(t): q = [T.smooth(e, t) for e in who]; return [sum(v[i] for v in q) / len(q) for i in range(3)]
+    def spot(t): q = [T.smooth(e, t - float(s['late']) * 1000) for e in who]; return [sum(v[i] for v in q) / len(q) for i in range(3)]
     last = None
     for i in range(n + 1):
         k = i / n; t = (s['t'] + told(p, k * L)) * 1000; c = spot(t); o = spot(mid) if float(s['fixed']) else c; w = base + math.radians(float(s['angle']) + float(s['turn']) * (k - .5)); far = span(s['far'], k)

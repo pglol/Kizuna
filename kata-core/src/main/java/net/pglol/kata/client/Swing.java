@@ -48,9 +48,14 @@ final class Swing {
 
     /** The hands above the feet, along the chain. */
     static final double REACH = 1.92;
-    private static final double G = 0.085, PUMP = 0.0165;
+    private static final double G = 0.085, PUMP = 0.031;
     /** The most a swing keeps (blocks a tick): anything over it is soaked up by the arms and the chain in a moment. */
-    private static final double EASY = 0.46;
+    private static final double LEAST = 0.55, MOST = 0.86;
+
+    /** The longer it is the faster it goes: what takes it out to about sixty-five degrees, and never wilder than can be followed. */
+    private static double easy(double r) {
+        return MathHelper.clamp(Math.sqrt(1.15 * G * r), LEAST, MOST);
+    }
 
     private static boolean link(World w, BlockPos b) {
         BlockState s = w.getBlockState(b);
@@ -82,15 +87,17 @@ final class Swing {
     static boolean take(ClientPlayerEntity p, Chain c, Vec3d vel) {
         Vec3d from = p.getPos().subtract(c.pivot());
         double r = from.length();
-        if (from.y > -REACH - 1.6 || r - REACH > c.length() + 0.6) return false;
+        if (from.y > -REACH - 0.7 || c.length() < 2.4 || r - REACH > c.length() + 0.6) return false;
         on = c;
         d = from;
         // All the speed it came with goes on along the swing (a fall as well: down and through).
         Vec3d n = d.multiply(1 / r);
         Vec3d flat = new Vec3d(vel.x, 0, vel.z);
-        double sp = Math.min(0.72, flat.length() * 0.9 + Math.max(0, -vel.y) * 0.25);
+        double sp = Math.min(0.9, flat.length() * 1.05 + Math.max(0, -vel.y) * 0.4);
         Vec3d t = flat.lengthSquared() < 1e-4 ? Vec3d.ZERO : flat.subtract(n.multiply(flat.dotProduct(n)));
         v = t.lengthSquared() < 1e-6 ? Vec3d.ZERO : t.normalize().multiply(sp);
+        // (What it was falling away from the top with isn't stopped dead: the hands run down it a little.)
+        give = MathHelper.clamp(vel.dotProduct(n), 0, 0.42);
         beat = 0;
         hold(p, c, r - REACH);
         tell(p);
@@ -100,6 +107,9 @@ final class Swing {
     private static void tell(ClientPlayerEntity p) {
         if (ClientPlayNetworking.canSend(KataNet.Swing.ID)) ClientPlayNetworking.send(new KataNet.Swing(on.high, (float) (d.length() - REACH)));
     }
+
+    /** How fast the hands are still running down it from the catch. */
+    private static double give;
 
     enum Then { ON, CLIMB, LET_GO, DOWN }
 
@@ -113,10 +123,17 @@ final class Swing {
             v = v.multiply(0.86);
             if (out < 0.16 && v.length() < 0.12) return Then.CLIMB;
         }
+        if (give > 0.01) {
+            double low = Math.max(r, REACH + on.length() - 0.5);
+            r = Math.min(low, r + give);
+            give *= 0.6;
+        }
         if (down) {
             r += 0.16;
             if (r - REACH > on.length() - 0.1) return Then.LET_GO;
         }
+        // (Caught right up at the top of it: the hands slip down to where there's enough of it to swing on.)
+        else if (!up && r - REACH < 2) r += 0.09;
         v = v.add(0, -G, 0);
         if (!up && wish.lengthSquared() > 0.04) {
             // The legs drive it on the way you want: with the swing, not against it.
@@ -124,7 +141,9 @@ final class Swing {
             if (w.lengthSquared() > 1e-4) {
                 w = w.normalize();
                 double with = v.dotProduct(w);
-                if (with > -0.03) v = v.add(w.multiply(PUMP * (out > 1.05 ? 0.2 : 1)));
+                if (with > -0.03) v = v.add(w.multiply(PUMP * (out > 0.95 ? 0.15 : 1)));
+                // (And what's left of going any other way is steered out of it: it comes round to where you look.)
+                if (with > 0) v = v.subtract(v.subtract(w.multiply(v.dotProduct(w))).multiply(0.12));
                 // Across the way you're going it only bends the swing round to it.
                 Vec3d side = v.subtract(w.multiply(with));
                 v = v.subtract(side.subtract(n.multiply(side.dotProduct(n))).multiply(0.05));
@@ -132,9 +151,10 @@ final class Swing {
         }
         v = v.subtract(n.multiply(v.dotProduct(n)));
         double pace = v.length();
-        if (pace > EASY) v = v.multiply((pace - (pace - EASY) * 0.2) / pace);
-        v = v.multiply(wish.lengthSquared() > 0.04 ? 0.99 : 0.966);
-        if (out > 0.95) v = v.multiply(0.9);
+        double easy = easy(r);
+        if (pace > easy) v = v.multiply((pace - (pace - easy) * 0.15) / pace);
+        v = v.multiply(wish.lengthSquared() > 0.04 ? 0.993 : 0.97);
+        if (out > 1.08) v = v.multiply(0.88);
         Vec3d to = d.add(v).normalize().multiply(r);
         Vec3d feet = on.pivot().add(to);
         if (!clear.test(feet)) {
@@ -180,8 +200,14 @@ final class Swing {
     /** Where the speed goes at a jump off it: thrown a little further than it was going, and up. */
     static Vec3d thrown() {
         double hs = Math.hypot(v.x, v.z);
-        double k = Math.min(1.75, 0.86 / Math.max(0.01, hs)); // (never further than a roof you could see to land on)
-        return new Vec3d(v.x * k, MathHelper.clamp(v.y * 0.75 + 0.3 + hs * 0.12, 0.3, 0.58), v.z * k);
+        double k = Math.min(1.75, Math.max(0.94, hs * 1.08) / Math.max(0.01, hs)); // (never further than a roof you could see to land on)
+        return new Vec3d(v.x * k, MathHelper.clamp(v.y * 0.75 + 0.3 + hs * 0.14, 0.32, 0.64), v.z * k);
+    }
+
+    /** Let go of without throwing yourself: what it was going, and never much. */
+    static Vec3d eased() {
+        double k = Math.min(1, 0.42 / Math.max(0.01, Math.hypot(v.x, v.z)));
+        return new Vec3d(v.x * k, MathHelper.clamp(v.y * 0.6 + 0.16, 0.16, 0.4), v.z * k);
     }
 
     /**
@@ -378,7 +404,8 @@ final class Swing {
                 }
                 ms.scale(1, (float) l * 1.01f, 1);
                 ms.translate(-0.5, -0.5, -0.5);
-                blocks.renderBlockAsEntity(link, ms, vc, WorldRenderer.getLightmapCoordinates(w, BlockPos.ofFloored(mid)), OverlayTexture.DEFAULT_UV);
+                // (What's on the end of it, a hook, stays on the end of it.)
+                blocks.renderBlockAsEntity(i + per >= at.length - 1 && !load ? was[0].getBlock() instanceof net.pglol.kata.api.Hanging e0 ? e0.still(was[0]) : was[0] : link, ms, vc, WorldRenderer.getLightmapCoordinates(w, BlockPos.ofFloored(mid)), OverlayTexture.DEFAULT_UV);
                 ms.pop();
             }
         }

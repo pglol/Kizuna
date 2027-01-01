@@ -86,6 +86,8 @@ with `/kata town x y z`. To move a place, change its line and run it again; it s
 
 `tools/city/roofs.py` then joins the roofs: jumps and climbs that are there already, and where nothing reaches, planks, pipes to swing from,
 chains off a gantry, cables, drainpipes and service poles. Every one is within what `plan.MOVES` says a body can do.
+Off the edges of the tall buildings it hangs **hooks** too: an arm out from a post (the post stands to one side, so the run-up's clear), a chain and a hook,
+about nine blocks from the next, so one swing throws you on to the next along the front and round the corner. `town.py` prints each and the edge it's jumped from.
 It says how many roofs all reach one another, and which can't be got up to.
 
 ## One piece of ground
@@ -140,6 +142,7 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   their bar; at the foot of the screen when they aren't. Nothing behind it but its shadow, each speaker in a soft colour of their own, up for as
   long as it takes to read. Chat (`client/ChatOnly`) is only what players say and what commands answer; whatever else would have gone there is
   in the log as `[not chat]`.
+  The lettering's `client/Letters` (Nunito, drawn to one sheet with its shadow by `tools/font/letters.py`): a little under the usual text's size, two lines at the most.
 - **Nobody disappears in front of you** (`Walks.mayGo`, the one rule for taking anybody out of the town): never in a fight or within
   10 seconds of one, never within 32 blocks, never where a player has a clear line to them, whichever way they're looking.
 - **An ally** (`/kata ally`; `Dummy.keepUp`): beside you and a little ahead, where you can see them, at whatever pace you go; if you
@@ -179,6 +182,11 @@ A player can have up to four characters, each with its own look, clothes and sto
 
 ## Hanging things
 - An upright chain, rope or vine held only at its top hangs: it moves in the wind, swings when somebody brushes it and goes straight under whoever's on it. One held at both ends stays as it's laid. `Hung.settle` sorts them out as the town is built, and a punching bag's chain is part of the bag.
+- **Swinging** (`Swing`): the longer the chain the faster it goes, up to 0.86 blocks a tick; the legs drive it, so holding forward builds it in two or three goes. Caught near the top, the hands slip down to where there's enough to swing on.
+- **Going for one** (`Reach`): in the air the jump's followed ahead (36 ticks), and if it comes within about two and a half blocks of something to hold, the body doesn't go limp, is drawn in to it a little, and the hands go out to where they'll take it. Crouch, or push the other way, and it doesn't.
+- **One motion** (`SwingForm`): the reach, the catch, the swing, the let-go and the flight are one body with weight, never a row of poses: each bone is sprung after where it ought to be, the hips first and the shins last. One hand takes the chain, the other comes up after it, and they take turns to lead. The fall a catch stops runs the hands down the chain a little; what a throw adds to the speed comes over five ticks. Jump with no way held is an easy step off, for the roof right beside you.
+- **The forest's swinging**: nine crossings made on purpose (`swing` in `forest_arena.py`) and some four hundred vines besides; from the north-west corner to the south side without touching down is about 27 swings.
+- **Water round things** (`CityKit.Wet`): hulls, piles, tetrapods and the like have the water right up to them, not a square hole in it. Nothing hollow is on that list: it'd fill up.
 
 ## The edges
 - The town ends in something on every side: sea, wooded ridge, cliff, the railway going into its tunnel. Outside that it's open sea (`TownLand`), never bare plain.

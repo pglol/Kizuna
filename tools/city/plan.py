@@ -281,6 +281,7 @@ class Plan:
         at = self.at; low = {}; got = []; hung = lambda n: n.startswith(('leaf_', 'bark')) or n.endswith(('bark', 'moss'))
         for (x, y, z), (n, *_) in at.items(): low.setdefault((x, z), []).append(y)
         for v in low.values(): v.sort()
+        got += [c for c, b in at.items() if b[0].startswith('line_') and b[1] == 'y' and at.get((c[0], c[1] + 1, c[2]), ('',))[0] != b[0]]; was = len(got) # (never in the way of one hung on purpose)
         spots = []
         for (x, y, z), (n, f, h) in at.items():
             if not hung(n) or kind(n) not in ('cube', 'turn', 'glass', 'clear') or (x, y - 1, z) in at: continue
@@ -292,7 +293,7 @@ class Plan:
             end = max(u + 3 + int(2 * kit.H(x, z, 7)), y - 13)
             if y - end < 4 or any((x + i, k, z + j) in at for k in range(end - 1, y - 1) for i in (-1, 0, 1) for j in (-1, 0, 1)): continue
             [self.set(x, k, z, 'line_vine', 'y') for k in range(end, y)]; got.append((x, y, z))
-        print(self.name + ':', len(got), 'vines to swing on'); return got
+        print(self.name + ':', len(got) - was, 'vines to swing on'); return got[was:]
     def crest(self):
         """A ridge sits on the tiles that run up to it: half a block higher where the last course is a low one."""
         for (x, y, z), (n, f, h) in list(self.at.items()):

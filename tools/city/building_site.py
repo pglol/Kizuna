@@ -137,7 +137,7 @@ def crane(p):
         if n.startswith('building_tie_'):
             for i, j in b['at']: p.set(x + 1 + i, JIB + 1 + j, z, n, 'west'); p.set(x - 1 - i, JIB + 1 + j, z, n, 'east')
     for a in (4, 5, 6): p.box(a, 50, z - 1, a, 51, z + 1, 'concrete')
-    p.set(37, 51, z, 'building_trolley'); p.box(37, 44, z, 37, 50, z, 'line_cable', 'y'); p.set(37, 43, z, 'building_hook')
+    p.set(37, 51, z, 'building_trolley'); p.box(37, 44, z, 37, 50, z, 'line_cable', 'y'); p.set(37, 43, z, 'building_hook', 'y')
     for y in (20, 36): p.box(x + 2, y, z + 1, X0 - 1, y, z + 1, 'building_beam')               # (what ties the mast to the tower: and a way across)
     p.box(x + 2, 37, z + 1, x + 2, 50, z + 1, 'building_ladder', 'y')                 # (and up its side from there)
 

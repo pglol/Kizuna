@@ -207,7 +207,7 @@ public final class Parkour {
     private static Vec3d[] plant;
 
     // ---- your own state ----
-    private static Mode mode = Mode.NONE;
+    static Mode mode = Mode.NONE;
     private static int ticks, side, cooldown;
     private static Direction dir = Direction.NORTH;
     private static double ledgeY;
@@ -1501,6 +1501,7 @@ public final class Parkour {
      */
     private static void brace(ClientPlayerEntity p) {
         if (Charge.meant(p)) return; // (a jump that was coiled for: it lands on its feet)
+        if (Reach.of(p) != null) return; // (something to catch hold of is on the way down: kept together for it)
         double below = -1;
         for (double d = 0; d <= 16; d += 0.25) {
             if (!empty(p, new Box(p.getX() - 0.25, p.getY() - d - 0.01, p.getZ() - 0.25, p.getX() + 0.25, p.getY() - d, p.getZ() + 0.25))) {

@@ -77,7 +77,7 @@ public final class Rigging {
 
     private static final double HANG_R = 2.0, COM_R = 1.25, G = 0.08;
     /** Swinging under a cable that gives: how hard it's drawn back under it, and the pace (radians a tick) past which the hands and the give of it soak the rest up. */
-    private static final double SPAN_G = 0.062, EASY = 0.115;
+    private static final double SPAN_G = 0.07, EASY = 0.15;
     /** The strung chain you hang from (null: a rod, a stiff one), and how far it's given under you. */
     private static Span.Line span;
     private static double sag, sagV;
@@ -155,6 +155,12 @@ public final class Rigging {
     }
 
     private static Direction.Axis lastAxis = Direction.Axis.Y;
+
+    /** Part of the one just let go of (not to be gone for again until they're down, or ask for it). */
+    static boolean justLeft(World w, BlockPos b) {
+        if (lastLine == null) return false;
+        return lastAxis == Direction.Axis.Y ? b.getX() == lastLine.getX() && b.getZ() == lastLine.getZ() : same(w, b, Span.state(w, b).get(Properties.AXIS));
+    }
 
     public static boolean active() {
         return mode != Mode.NONE;
@@ -259,6 +265,7 @@ public final class Rigging {
     // ---- moving: in Minecraft's own movement step (true = this moved you) ----
 
     public static boolean travel(ClientPlayerEntity p) {
+        if (Reach.TELL) Reach.tell(p);
         MinecraftClient mc = MinecraftClient.getInstance();
         boolean jump = mc.options.jumpKey.isPressed() && mc.currentScreen == null;
         boolean sneak = mc.options.sneakKey.isPressed() && mc.currentScreen == null;
@@ -296,7 +303,10 @@ public final class Rigging {
             // (One hanging free that you're flying at is taken without asking, unless you're crouched: only the one just let go of isn't.)
             onlyFree = needChoice && choiceT <= 0;
             if (cooldown == 0 && !(onlyFree && sneak)) catchOne(p, jumpEdge);
-            if (mode == Mode.NONE) return false;
+            if (mode == Mode.NONE) {
+                if (!sneak && cooldown < 5) Reach.draw(p, keyed(p) ? wantDir(p) : Vec3d.ZERO);
+                return false;
+            }
         }
         // The press that caught it (a jump at a chain from beside it) isn't also the jump off it.
         if (caughtNow) jumpEdge = false;
@@ -607,7 +617,16 @@ public final class Rigging {
         return carryT > 0;
     }
 
+    private static final int PUSH = 5;
+    private static Vec3d push = Vec3d.ZERO;
+    private static int pushT;
+
     private static void carry(ClientPlayerEntity p) {
+        if (pushT > 0) {
+            pushT--;
+            if (p.isOnGround() || p.horizontalCollision || mode != Mode.NONE) pushT = 0;
+            else p.addVelocity(push.x, 0, push.z);
+        }
         if (carryT <= 0) return;
         carryT--;
         Vec3d v = p.getVelocity();
@@ -782,9 +801,14 @@ public final class Rigging {
             // Let go: on to the next one ahead if this swing will carry you there, else thrown the way it's going.
             Vec3d dir = hs > 0.12 ? new Vec3d(going.x / hs, 0, going.z / hs) : wantDir(p);
             Vec3d aim = keys && dir.dotProduct(wish) > 0 ? dir.add(wish).normalize() : dir;
-            Vec3d next = Swing.next(p, aim, hs, at), off = next != null ? next : hs > 0.12 ? Swing.thrown() : dir.multiply(0.42).add(0, 0.42, 0);
+            // (No way held: an easy step off, for the roof right beside you.)
+            Vec3d next = keys ? Swing.next(p, aim, hs, at) : null, off = next != null ? next : hs > 0.12 ? keys ? Swing.thrown() : Swing.eased() : dir.multiply(0.42).add(0, 0.42, 0);
             Swing.letGo(p, false);
-            leave(p, off);
+            // (What the throw adds comes over the first moments of it, not all at once.)
+            double slow = hs > 0.12 ? Math.min(1, Math.max(hs, 0.3) / Math.max(0.01, Math.hypot(off.x, off.z))) : 1;
+            leave(p, new Vec3d(off.x * slow, off.y, off.z * slow));
+            push = new Vec3d(off.x * (1 - slow) / PUSH, 0, off.z * (1 - slow) / PUSH);
+            pushT = PUSH;
             needChoice = false; // (the next one's yours the moment it's in reach)
             cooldown = 3;
             aimTicks = next != null ? 30 : 0;
@@ -826,45 +850,6 @@ public final class Rigging {
         }
         p.setVelocity(Vec3d.ZERO);
         return true;
-    }
-
-    /** The body on it: hung along the chain from both hands, the legs thrown on ahead as it goes through and tucked under as it comes back. */
-    private static void swingPose(PlayerEntity p, float td, Pose out, Vec3d pos, float bodyYaw) {
-        Vec3d top = Swing.pivotOf(p);
-        if (top == null) return;
-        int id = p.getId();
-        long now = Clock.now();
-        Long last = LAST_N.put(id, now);
-        float dt = last == null ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, 0.1f);
-        float look = MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw), face = FACE_YAW.getOrDefault(id, bodyYaw);
-        face += MathHelper.wrapDegrees(look - face) * Math.min(1, dt * 7);
-        FACE_YAW.put(id, face);
-        FACE.put(id, 1.0);
-        Vec3d facing = Vec3d.fromPolar(0, face), rope = top.subtract(pos).normalize(), d = pos.subtract(top);
-        double thNow = Math.atan2(d.dotProduct(facing), Math.max(0.2, -d.y)), th = TH.getOrDefault(id, thNow), was = th;
-        th += (thNow - th) * Math.min(1, dt * 16);
-        TH.put(id, th);
-        double sw = SWV.getOrDefault(id, 0.0);
-        sw += ((dt > 0 ? (th - was) / dt : 0) - sw) * Math.min(1, dt * 7);
-        SWV.put(id, sw);
-        float k = (float) MathHelper.clamp(sw * 0.85, -1, 1), fwd = Math.max(0, k), back = Math.max(0, -k), still = 1 - Math.abs(k);
-        Vector3f upM = Animator.toModel(pos.add(rope), pos, bodyYaw).sub(Animator.toModel(pos, pos, bodyYaw)).normalize();
-        float turn = MathHelper.wrapDegrees(face - bodyYaw);
-        org.joml.Quaternionf q = new org.joml.Quaternionf().rotationTo(new Vector3f(0, -1, 0), upM).mul(new org.joml.Quaternionf().rotationY((float) Math.toRadians(turn)));
-        float lean = -(float) Math.toDegrees(th);
-        out.set(Bone.ROOT, lean, turn, 0);
-        Fluid.write(out, Bone.ROOT, q, lean, turn, 0);
-        // Through the bottom: the chest back, the legs driven on out ahead, one a little higher. Coming back: folded, the heels behind.
-        out.set(Bone.CHEST, -12 * fwd + 14 * back, 0, 0);
-        out.set(Bone.RIGHT_LEG, -68 * fwd + 24 * back - 6 * still, 0, 3).set(Bone.RIGHT_SHIN, 10 * fwd + 62 * back + 14 * still, 0, 0);
-        out.set(Bone.LEFT_LEG, -46 * fwd + 10 * back - 14 * still, 0, -3).set(Bone.LEFT_SHIN, 24 * fwd + 44 * back + 26 * still, 0, 0);
-        out.set(Bone.RIGHT_ARM, -172, 0, 6).set(Bone.LEFT_ARM, -172, 0, -6);
-        Vec3d hold = pos.add(rope.multiply(Swing.REACH)), right = new Vec3d(-facing.z, 0, facing.x);
-        Vec3d rh = hold.add(rope.multiply(0.1)).add(right.multiply(0.05)), lh = hold.subtract(rope.multiply(0.14)).subtract(right.multiply(0.05));
-        handTo(out, true, Animator.toModel(rh, pos, bodyYaw), new Vector3f(-1, 0, 0.3f));
-        handTo(out, false, Animator.toModel(lh, pos, bodyYaw), new Vector3f(1, 0, 0.3f));
-        PINS.put(id, new Vec3d[] {rh, lh});
-        out.gait = false;
     }
 
     // ---- climbing ----
@@ -1422,7 +1407,7 @@ public final class Rigging {
             // Pumping it: the legs drive it on, harder the way you want to go (from still: that way).
             double dirC = Math.signum(wc);
             if (Math.abs(omega) < 0.004) omega += 0.004 * dirC;
-            else omega += (Math.signum(omega) == dirC ? 0.0058 * dirC : 0.0022 * Math.signum(omega)) * (span != null ? 0.8 : 1);
+            else omega += (Math.signum(omega) == dirC ? 0.0092 * dirC : 0.0034 * Math.signum(omega)) * (span != null ? 0.8 : 1);
         }
         // A swing dies away and the body comes to rest under its hands (kept going by pumping it).
         if (span != null && Math.abs(omega) > EASY) omega -= (omega - Math.signum(omega) * EASY) * 0.22;
@@ -1787,6 +1772,24 @@ public final class Rigging {
     static void pose(PlayerEntity p, float td, Pose out) {
         Mode m0 = of(p);
         int id = p.getId();
+        // The reach, the swing and the flight off it are one motion, its own.
+        if (m0 == Mode.NONE || m0 == Mode.SWING) {
+            if (m0 == Mode.SWING) poseIn(p, td, out);
+            SwingForm.pose(p, td, out);
+        } else if (SwingForm.has(id)) { // (on to another hold: from the body as it's flying)
+            Pose flying = out.copy();
+            SwingForm.pose(p, td, flying);
+            SwingForm.forget(id);
+            ENTER_FROM.put(id, flying);
+            ENTER_N.put(id, Clock.now());
+            ENTER_FROM_FLIP.put(id, false);
+            ENTER_MODE.put(id, m0);
+        }
+        if (m0 == Mode.SWING) {
+            SHOWN.put(id, out.copy());
+            ENTER_MODE.put(id, m0);
+            return;
+        }
         if (m0 == Mode.NONE) {
             SHOWN.remove(id);
             SHOWN_N.remove(id);
@@ -2007,6 +2010,11 @@ public final class Rigging {
         } catch (Exception ignored) {
         }
         TRACE.setLength(0);
+    }
+
+    static void pinned(int id, Vec3d right, Vec3d left) {
+        if (right == null && left == null) PINS.remove(id);
+        else PINS.put(id, new Vec3d[] {right, left});
     }
 
     /** The way each elbow points while pinned (right, left), for the last pass. */
@@ -2264,7 +2272,7 @@ public final class Rigging {
                 Animator.stride(out, Bone.LEFT_LEG, Bone.LEFT_SHIN, new Vector3f(1.9f, 12, 0), Animator.toModel(lf, pos, bodyYaw), invRoot);
                 out.gait = false;
             }
-            case SWING -> swingPose(p, td, out, pos, bodyYaw);
+            case SWING -> { } // (see SwingForm)
             case HANG -> {
                 BlockPos ln = lineOf(p);
                 if (ln == null) return;

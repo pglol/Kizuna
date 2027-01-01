@@ -450,7 +450,9 @@ def swing(p, L, a, b, level, arms, n, high=8, long=6):
         limb(p, [(T[0] + u * g, y + high - 3, T[1] + v * g), (T[0] + u * q * .5, y + high - 1, T[1] + v * q * .5), (x, y + high, z), (x + u * 1.6, y + high, z + v * 1.6)], 1.2, .6, 2, False, .5, i)
         for yy in range(y + high, y + 1, -1): # (cut clear, then hung)
             if p.at.get((x, yy, z), ('leaf_',))[0].startswith(('leaf_', own('cap'), own('spray'))): p.set(x, yy, z, None)
-        top = next(yy for yy in range(y + high, y, -1) if (x, yy, z) not in p.at); line(p, x, z, top, top - y); got.append((x, y + 2, z)); CLEAR.append((x, y, z, 2.4, top - 1))
+        top = next(yy for yy in range(y + high, y, -1) if (x, yy, z) not in p.at); line(p, x, z, top, top - y + 3); got.append((x, y + 2, z)); CLEAR.append((x, y - 3, z, 2.4, top - 1))
+    for (x0, _, z0), (x1, _, z1) in zip([s] + got, got + [e]): # (and the way through the air from each to the next)
+        for k in (1, 2, 3): CLEAR.append((round(x0 + (x1 - x0) * k / 4), y, round(z0 + (z1 - z0) * k / 4), 2, y + 4))
     VINES[(a, b, level)] = got
 CLEAR = [] # (x, y, z, how far round, up to) kept free of leaves
 def crown(p, L, t):
@@ -751,6 +753,8 @@ def build():
     for t in OLD: OLD[t][5] and crown(p, L, t)
     for a, b in (('N1', 'N2'), ('N2', 'N3'), ('N5', 'N4'), ('N5', 'N6'), ('B3', 'B5'), ('B5', 'B4'), ('B4', 'R2'), ('R1', 'R2'), ('R2', 'R3'), ('R3', 'R4'), ('R4', 'R1'), ('B5', 'R1')): pair(p, L, a, b, 'crown')
     swing(p, L, 'N4', 'B3', 'bough', 4.5, 2); swing(p, L, 'N4', 'B3', 'crown', 6, 2); swing(p, L, 'S4', 'S3', 'bough', 6, 1); swing(p, L, 'S1', 'S3', 'bough', 5, 2)
+    # what makes one way of it, tree to tree without coming down: across the gap up north, down the west side along the crowns, over the ring, and a short cut to it
+    swing(p, L, 'N4', 'N3', 'crown', 6, 1); swing(p, L, 'S1', 'S3', 'crown', 5, 2); swing(p, L, 'S3', 'S4', 'crown', 6, 1); swing(p, L, 'R1', 'R3', 'bough', 5, 2); swing(p, L, 'B5', 'R2', 'bough', 3.5, 1)
     for a, b, l, to in (('N3', 'B2', 4, (51, 60)), ('B2', 'N3', 3.5, (51, 10)), ('N6', 'B4', 5, (112, 60)), ('B4', 'N6', 5, (112, 24))): bough(p, L, a, b, l, to=to, width=(1.8, 1.6))
     bough(p, L, 'N3', 'tent', 3.4, to=(51, 0), rise=0) if False else None
     bough(p, L, 'B2', 'tower', 2.4, to=(64, 60)); bough(p, L, 'B3', 'tower', 3.4, to=(70, 60)); bough(p, L, 'B3', 'top', 4, 'crown', to=(70, 58)); bough(p, L, 'S1', 'top', 7, 'crown', to=(60, 63)); bough(p, L, 'B1', 'log', 7, to=(24, 52)); bough(p, L, 'S3', 'twins', 7, to=(56, 110)); bough(p, L, 'R4', 'twins', 7, to=(68, 110)); bough(p, L, 'B5', 'tower', 6, to=(72, 62)); bough(p, L, 'N3', 'yard', 5, to=(51, 0)); bough(p, L, 'S4', 'stump', 6, to=(18, 88))
@@ -777,6 +781,7 @@ def build():
 forest = build
 
 if __name__ == '__main__':
-    p, L = build(); p.vines(); p.check(); [p.course(n, *c) for n, c in globals().get('RUNS', {}).items()]; p.save()
+    p, L = build(); p.vines(); line(p, 29, 71, 34, 13); p.check(); # (that one's what joins the swinging in the north half to the south's)
+    [p.course(n, *c) for n, c in globals().get('RUNS', {}).items()]; p.save()
     from plan import shot
     S = __import__('sys').argv[1]; shot(p, f'{S}/wood.png', (40, 26, 20), (64, 14, 62), 74, (1200, 800), False); shot(p, f'{S}/vines.png', (60, 5, 30), (89, 5, 42), 74, (1200, 800), False)

@@ -1,48 +1,4 @@
 {
-"fern_m2ba27": [
-"fern",
-[
-[
-"move",
-0.0,
-0.0,
--1.5
-]
-]
-],
-"fern_ma3ec1": [
-"fern",
-[
-[
-"move",
-0.0,
-0.0,
-1.0
-]
-]
-],
-"fern_me7cf5": [
-"fern",
-[
-[
-"move",
-1.0,
-0.0,
-0.0
-]
-]
-],
-"fern_me88df": [
-"fern",
-[
-[
-"move",
-0.0,
--3.0,
-0.0
-]
-]
-],
 "finial_mb623d": [
 "finial",
 [
@@ -51,36 +7,6 @@
 0.0,
 -7.0,
 0.0
-]
-]
-],
-"forestarena_centipede_m82ec1": [
-"forestarena_centipede",
-[
-[
-"add",
-14.0,
-10.75,
-8.0,
-15.75,
-11.75,
-8.75,
-2
-]
-]
-],
-"forestarena_centipede_ma5f68": [
-"forestarena_centipede",
-[
-[
-"add",
-14.0,
-11.0,
-7.25,
-15.75,
-11.75,
-7.75,
-2
 ]
 ]
 ],

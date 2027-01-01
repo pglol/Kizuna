@@ -172,6 +172,43 @@ def build(T, PLACES, road, pave):
     for n, (gap, i, j, a, b, d) in enumerate(order): # (whatever's left: across to it from a roof that can be got to)
         if (i in g) != (j in g) and make(gap, i, j, a, b, d, n * 5): g = reached()
     for _ in range(3): climbs(1, False, reached())
+    # ---- hooks, out past the edges of the tall ones: a post on the edge, an arm out from the top of it and along (so the post's never in the way of the jump), a chain and a hook. A jump out from the roof, and
+    # one throws you on to the next, along the front of the building and round it
+    hooks = []; where = []; tallest = sorted((i for i in keep if len(R[i]) >= 24), key=lambda i: -max(spot[c] - gh(*c) for c in R[i]))
+    def davit(x, z, d, base):
+        s = (abs(d[1]), abs(d[0])); c = (x + d[0] * 4, z + d[1] * 4); top = base + 6
+        if tall((x, base - 1, z)) < .9 or any(not clear(x - d[0] * k, base, z - d[1] * k, 3) for k in range(3) if (x - d[0] * k, z - d[1] * k) in spot): return None
+        for o in (2, -2, 3, -3): # (where the post stands, to one side)
+            q = (x + s[0] * o, z + s[1] * o); g = 1 if o > 0 else -1
+            arm = [(q[0] + d[0] * k, q[1] + d[1] * k) for k in range(5)] + [(c[0] + s[0] * k * g, c[1] + s[1] * k * g) for k in range(abs(o) - 1, -1, -1)]
+            if spot.get(q) == base and q not in taken and tall((q[0], base - 1, q[1])) >= .9 and clear(*(q[0], base, q[1]), 7) and not any(solid(a, top, b) for a, b in arm): break
+        else: return None
+        floor = next((h for h in range(base + 5, -9, -1) if solid(c[0], h, c[1]) or at.get((c[0], h, c[1]), ('',))[0] == 'water'), -9); low = max(base - 6, floor + 6)
+        if top - low < 7: return None
+        near = [(a, b) for a in range(-2, 3) for b in range(-2, 3)]                                        # room for a body on it, and along the front to swing
+        if any(solid(c[0] + a, h, c[1] + b) for a, b in near for h in range(low - 2, top)): return None
+        if any(solid(c[0] + s[0] * k, h, c[1] + s[1] * k) for k in (-6, -5, -4, -3, 3, 4, 5, 6) for h in range(low - 1, top - 2)): return None
+        return c, top, low, q, arm
+    for i in tallest:
+        if len(hooks) >= 72: break
+        mine = []; edge = [(c, d) for c in sorted(R[i]) for d in OUT4 if spot[c] - gh(*c) >= 11 and (c[0] + d[0], c[1] + d[1]) not in spot]
+        edge = [q for q in edge if not any(max(abs(q[0][0] - t[0]), abs(q[0][1] - t[1])) < 2 for t in taken)]
+        while edge and len(mine) < 6:
+            far = lambda q, o: math.hypot(q[0][0] + q[1][0] * 4 - o[0], q[0][1] + q[1][1] * 4 - o[1])
+            edge = [q for q in edge if all(far(q, o) >= 9 for o in hooks)]
+            edge.sort(key=lambda q: (min((far(q, o) for o in mine), default=0), H(*q[0], 51)))             # (the nearest to one there is that's far enough from it)
+            for n, ((x, z), d) in enumerate(edge):
+                g = davit(x, z, d, spot[x, z])
+                if g: break
+            else: break
+            c, top, low, q, arm = g; base = spot[x, z]; edge = edge[n + 1:]
+            for h in range(base, top): put(q[0], h, q[1], 'post_steel', FACE[d])
+            for k, (a, b) in enumerate(arm): put(a, top, b, 'hazard' if (a, b) == c else 'girder')
+            for h in range(low + 1, top): put(c[0], h, c[1], 'chain_hoist', 'y')
+            put(c[0], low, c[1], 'hook', 'y'); mine.append(c); hooks.append(c); where.append((c, (x, z), base, low)); taken.add((x, z)); taken.add(q)
+    nextto = sum(any(8 < math.hypot(a[0] - b[0], a[1] - b[1]) <= 14 for b in hooks if b != a) for a in hooks)
+    print('hooks:', len(hooks), 'of them', nextto, 'with another in reach of a swing;', dict(collections.Counter(of(*c) or 'over the street' for c in hooks)))
+    for c, f, b, l in where: print('  hook', c, 'from the edge', f, 'feet at', b, 'its end at', l)
     # ---- things in the way, on roofs with room for them; never two close together, never at an edge that's jumped from
     things = 0
     for i in keep:

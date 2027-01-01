@@ -1498,6 +1498,7 @@ forest_arena stand 232 9 450 south 0 232 9 450
 forest_arena browse 253 5 387 south 0 253 5 387
 works_higashi browse 228 1 77 south 0 228 1 77
 station_yard browse 201 1 -33 east 0 201 1 -33
+office_block browse 145 41 20 north 0 145 41 20
 office_block stand 145 1 20 north 0 145 1 20
 forest_road browse 264 8 353 north 0 264 8 353
 dojo_chikurin browse 92 5 506 north 0 92 5 506
@@ -1749,7 +1750,6 @@ building_site stand 230 5 27 south 0 230 5 27
 school_main stand 130 5 304 south 0 130 5 304
 neon_gate stand 106 1 89 north 0 106 1 89
 building_site browse 218 1 2 north 0 218 1 2
-office_block stand 146 41 21 north 0 146 41 21
 canal_side stand 159 2 186 south 0 159 2 186
 neon_gate stand 168 1 89 south 0 168 1 89
 dojo_kurogane browse 229 1 135 north 0 229 1 135
@@ -1889,7 +1889,6 @@ forest_arena stand 222 8 392 south 0 222 8 392
 harbour stand 404 1 117 east 0 404 1 117
 office_block browse 137 1 18 west 0 137 1 18
 home_modern browse 189 1 135 north 0 189 1 135
-office_block stand 136 41 21 north 0 136 41 21
 home_lanes stand 201 5 197 north 0 201 5 197
 festival browse 342 4 74 west 0 342 4 74
 festival browse 287 1 97 east 0 287 1 97
@@ -1999,6 +1998,7 @@ forest_arena browse 210 12 484 east 0 210 12 484
 dojo_lake browse 327 7 145 north 0 327 7 145
 forest_road stand 247 5 299 west 0 247 5 299
 works_higashi browse 215 1 69 east 0 215 1 69
+office_block browse 136 41 22 west 0 136 41 22
 old_slope stand 36 11 45 north 0 36 11 45
 dojo_chikurin browse 72 5 514 west 0 72 5 514
 old_slope browse 44 1 7 east 0 44 1 7
