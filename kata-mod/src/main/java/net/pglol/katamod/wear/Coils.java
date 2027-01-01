@@ -55,8 +55,9 @@ final class Coils {
     private static int tint(int c, double lit) {
         int l = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10;
         float k = Math.round(Math.max(0, Math.min(1, lit)) * 8) / 8f;
-        if (k < 0.5f) return mix(mix(mul(c, 0.5f), 0x120E18, 0.3f), c, k * 2);
-        return mix(c, l < 70 ? mix(c, 0x9A8FA8, 0.5f) : mix(c, 0xFFE6C4, 0.5f), k * 2 - 1);
+        int own = l < 50 ? mix(c, 0x9A8FA8, 0.1f) : c; // (black hair isn't a hole: there's always some light on it)
+        if (k < 0.5f) return mix(mix(mul(c, 0.5f), 0x120E18, 0.3f), own, k * 2);
+        return mix(own, l < 70 ? mix(c, 0x9A8FA8, 0.58f) : mix(c, 0xFFE6C4, 0.5f), k * 2 - 1);
     }
 
     /** One of these, always the same one for the same i: uneven, but never noise. */
@@ -106,9 +107,9 @@ final class Coils {
     /** A head that's braided to the scalp: skin all over, the faintest shadow of hair, a low rise on top so the crown isn't flat. */
     private static void bare(Paint p, int hair, boolean edges) {
         for (int f = 0; f < 5; f++) for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
-            if (grows(f, x, y, 13)) p.px(Area.HEAD, UNDER, f, x, y, mix(scalp(p), tint(hair, 0.35), 0.16f));
+            if (grows(f, x, y, 13)) p.px(Area.HEAD, UNDER, f, x, y, mix(scalp(p), tint(hair, 0.35), 0.1f));
         if (edges) edges(p, hair);
-        p.box(Limb.HEAD, -3, -8.3, -3, 6, 0.4, 6).fill(mix(scalp(p), tint(hair, 0.35), 0.16f));
+        p.box(Limb.HEAD, -3, -8.3, -3, 6, 0.4, 6).fill(mix(scalp(p), tint(hair, 0.35), 0.1f));
     }
 
     /** Laid edges: the soft little hairs swept along the hairline at the temples. */
@@ -130,12 +131,12 @@ final class Coils {
                 if (y >= 3 && !((x == 0 || x == 15) && y < 5)) continue;
             } else if (f != TOP) {
                 int front = f == RIGHT ? 15 - x : f == LEFT ? x : 99;
-                k = (bare - y) / (bare - full);
+                k = (bare - y / 2 * 2) / (bare - full);
                 if (burst) k = f == BACK ? Math.abs(x - 7.5) < 4 ? 1 : (Math.abs(x - 7.5) < 6 ? 8.5 - y : 7 - y) / 5 : (Math.hypot(front - 7.5, y - 9.5) - 3.6) / 4.6;
                 if (burst && f != BACK && y > 9) k = Math.min(k, (front - 11) / 5.0);
                 if (f != BACK && front < 2 && y < 7) k = Math.max(k, 0.6); // (the corner of the line-up)
                 if (y > 13) k = 0;
-                k = Math.ceil(Math.max(0, Math.min(1, k)) * 6) / 6; // (in crisp rows, the way a clipper's guards leave them)
+                k = Math.ceil(Math.max(0, Math.min(1, k)) * 4) / 4; // (in crisp rows, the way a clipper's guards leave them)
                 if (k <= 0) continue;
             }
             p.px(Area.HEAD, UNDER, f, x, y, mix(p.flesh, c, (float) k * 0.97f));
@@ -153,6 +154,10 @@ final class Coils {
 
     /** A block of hair from its middle and its size, painted pixel by pixel. */
     private static Box block(Paint p, int hair, double x, double y, double z, double w, double h, double d, Lit lit) {
+        if (Math.abs(x) < 0.3 && w > 3) { // (a wide one is made in two halves, so that each side can be dyed by itself)
+            block(p, hair, x / 2 - w / 4, y, z, w / 2 + x, h, d, lit);
+            return block(p, hair, x / 2 + w / 4, y, z, w / 2 - x, h, d, lit);
+        }
         Box b = p.box(Limb.HEAD, x - w / 2, y - h / 2, z - d / 2, w, h, d);
         b.hair = true;
         for (int f = 0; f < 6; f++) {
@@ -190,7 +195,7 @@ final class Coils {
             this.kind = kind;
             this.hair = hair;
             this.w = w;
-            piece = kind == Kind.LOC ? 2.5 : kind == Kind.BRAID ? 2.5 : kind == Kind.TWIST ? 1.5 : 1;
+            piece = kind == Kind.LOC ? 2.5 : kind == Kind.BRAID ? 2.5 : 1.5;
         }
 
         /** hang: see Box.hang. */
@@ -218,6 +223,7 @@ final class Coils {
                     boolean last = l == legs - 1 && i == blocks - 1;
                     double side = kind == Kind.TWIST || kind == Kind.CURL ? w * (last ? 0.84 : 0.94) : w * (last ? end : n % 2 == 0 ? 1 : 0.88), o = kind == Kind.TWIST ? w * 0.09 * (n % 2 == 0 ? 1 : -1) : kind == Kind.CURL ? w * 0.16 * (n % 2 == 0 ? 1 : -1) : 0;
                     double t0 = start + s * len * i / blocks - (i > 0 ? 0.04 * s : 0), t1 = start + s * len * (i + 1) / blocks, along = run + len * i / blocks;
+                    side += p.boxes.size() % 11 * 0.007; // (no two quite in the same plane, or they'd flicker)
                     double[] c = b.clone(), size = {side, side, side};
                     c[axis] = (t0 + t1) / 2;
                     size[axis] = Math.abs(t1 - t0);
@@ -229,9 +235,9 @@ final class Coils {
                         double at = (ax == 0 ? px : ax == 1 ? py : pz), r = along + Math.abs(at - t0);
                         boolean flat = ax == 0 ? f == RIGHT || f == LEFT : ax == 1 ? f >= TOP : f == FRONT || f == BACK;
                         boolean upright = ax == 1 || ax == 2 && f >= TOP;
-                        int nn = Math.max(1, (int) Math.round(side * 2)), across = Math.min(nn - 1, upright ? u : v);
+                        int nn = Math.max(1, (int) Math.round(size[(ax + 1) % 3] * 2)), across = Math.min(nn - 1, upright ? u : v);
                         double light = (f == TOP ? 0.6 : f == BOTTOM ? 0.16 : f == FRONT ? 0.5 : 0.46) - shade;
-                        if (flat) return light - 0.06;
+                        if (flat) return light + (f >= TOP ? -0.06 : weave(v, upright ? u : Math.min(u, nn - 1), nn)); // (the end of it, where it turns)
                         // (the light rests where it turns over the edge of the crown)
                         if (f < TOP && py < -6.2 && py > -8) light += 0.1;
                         return light + weave((int) Math.floor(r * 2 + 0.01), across, nn) - (bent && Math.abs(at - t0) < 0.5 ? 0.06 : 0);
@@ -252,12 +258,12 @@ final class Coils {
                 case LOC: // round: light down one side, shade down the other, and here and there a turn where it's wound
                     return (n < 3 ? q == 0 ? 0.13 : -0.12 : q == 0 ? 0.03 : q == n - 1 ? -0.16 : 0.15) - (Math.floorMod(r + q, 6) == 5 ? 0.1 : 0);
                 case BRAID: // the plait: stitches that slant in from either side by turns
-                    if (n < 3) return of(r + (q == 0 ? 0 : 2), 0.24, 0.06, 0, -0.3);
-                    return q == n / 2 && n % 2 == 1 ? of(r, 0.1, -0.18) : of(r + (q < n / 2 ? 0 : 2), 0.24, 0.1, -0.02, -0.3);
+                    if (n < 3) return of(r / 2 + q, 0.2, -0.14);
+                    return q == n / 2 && n % 2 == 1 ? 0.02 : of(r / 2 + (q < n / 2 ? 0 : 1), 0.22, -0.18);
                 case TWIST: // two strands, one round the other
-                    return of(r + q, 0.2, 0.04, -0.24);
-                default:
-                    return of(r, 0.2, 0.05, -0.2) + (q == n - 1 ? -0.05 : 0);
+                    return of((r + q) / 2, 0.16, -0.18);
+                default: // a wave: the light on it goes from side to side on its way down
+                    return q == Math.min(n - 1, (int) of(r / 2 + (int) Math.abs(from[0] * 3 + from[2] * 5), 0, 1, 2, 1)) ? 0.2 : -0.06;
             }
         }
 
@@ -311,10 +317,18 @@ final class Coils {
                 double x = (i - (across - 1) / 2.0) * step;
                 then.accept(rope(p, kind, hair, w).hang(hang).piece(piece).shade(shade).go(back(x, out, low - (layer == 1 ? 0.9 : 0) + of(i * 3 + layer, 0, 0.6, -0.5, 0.3, -0.2))), count++);
             }
+            for (int s = -1; s <= 1; s += 2) { // off the parting, across the hairline, and down beside the face
+                double e = s * (layer == 0 ? 4.25 : 4.95), y = layer == 0 ? -7 : -7.9, z = -4.5 - layer * 0.55;
+                then.accept(rope(p, kind, hair, w).hang(hang).piece(piece).shade(shade).go(px + s * 0.55, y - 0.3, z, (px + e) / 2, y - 0.25, z, e - s * w * 0.3, y, z, e, y + 0.4, z, e, front + of(layer, 0.3, -0.4), z), count++);
+            }
             for (int s = -1; s <= 1; s += 2) for (int i = 0; i < deep; i++) {
                 double z = (layer == 0 ? 3.9 : 3.6) - (i + 0.5) * step, end = Math.min(low, -0.35) - (layer == 1 ? 0.5 : 0) - of(i * 2 + layer, 0, 0.5, 0.25);
                 if (z < -2.6 && z > -3.6) z = -3.6;
                 if (z < -3.2) end = front + of(i + layer, 0, -0.5);
+                if (z > 2.4 && low > 1.5) { // (behind the shoulder, as long as the back)
+                    z = 3.5 + layer * 0.7;
+                    end = low - 0.8 - layer * 0.5;
+                }
                 then.accept(rope(p, kind, hair, w).hang(hang).piece(piece).shade(shade).go(side(s, z, px, out, end)), count++);
             }
         }
@@ -329,7 +343,7 @@ final class Coils {
             rope(p, kind, hair, w).go(x, nape, o, x, top + 0.45, o, x, top, Math.min(z0 + in, 3.6));
         }
         for (int s = -1; s <= 1; s += 2) for (double z = -3.3; z <= 3.5; z += step) {
-            double in = Math.max(0.9, Math.abs(z - z0) * 0.96), low = z < -2 || z > 1.8 ? sides + 0.6 : sides;
+            double in = Math.max(0.9, Math.abs(z - z0) * 0.96), low = z < -2 ? sides + 0.6 : z > 1.8 ? Math.max(nape - 0.5, sides) : sides;
             if (in < 3.4) rope(p, kind, hair, w).go(s * o, low, z, s * o, top + 0.45, z, s * in, top + 0.02, z);
             else rope(p, kind, hair, w).go(s * o, low, z, s * o, top + 0.3, z);
         }
@@ -341,8 +355,8 @@ final class Coils {
             double rr = t == 0 ? r : r * 0.62, yy = y - w * 0.5 - t * w * 0.85, c = rr - w * 0.5, a = Math.max(0.3, rr * 1.15);
             for (int s = -1; s <= 1; s += 2) {
                 double hi = s * 0.06;
-                rope(p, kind, hair, w).piece(9).go(x - a, yy + hi, z + s * c, x + a, yy + hi, z + s * c);
-                rope(p, kind, hair, w).piece(9).go(x + s * c, yy - hi, z - a, x + s * c, yy - hi, z + a);
+                rope(p, kind, hair, w).piece(a).go(x - a, yy + hi, z + s * c, x + a, yy + hi, z + s * c);
+                rope(p, kind, hair, w).piece(a * 2).go(x + s * c, yy - hi, z - a, x + s * c, yy - hi, z + a);
             }
             double f = rr * 0.72;
             block(p, hair, x, yy + 0.08, z, f * 2, w * 0.9, f * 2, (g, px, py, pz, i, j) -> 0.34);
@@ -352,24 +366,29 @@ final class Coils {
 
     // ---- coils ----
 
-    /** The light on coils: a soft one from above, and little curls, each a light bend round a dark middle. */
+    /** The light on coils: a soft one from above, and whole pixels of it lighter and darker by turns, for the clusters. */
     private static double coil(int f, double y, double top, double low, int i, int j, int seed) {
-        double k = Math.max(0, Math.min(1, (y - top) / (low - top))), l = f == TOP ? 0.64 : f == BOTTOM ? 0.14 : 0.58 - 0.26 * k - (f == FRONT ? 0 : 0.03);
-        int r = Math.floorMod(j + (seed & 1), 3), q = Math.floorMod(i + (j + (seed & 1)) / 3 * 2 + seed, 4);
-        return l + (r == 0 && q < 2 || r == 1 && q == 0 ? 0.13 : r == 1 && q == 1 || r == 2 && q > 1 ? -0.14 : 0);
+        double k = Math.max(0, Math.min(1, (y - top) / (low - top))), l = f == TOP ? 0.6 : f == BOTTOM ? 0.14 : 0.58 - 0.26 * k - (f == FRONT ? 0 : 0.03);
+        return l + of(i / 2 + j / 2 * 2 + seed, 0.13, 0, -0.13, 0);
     }
 
     /** A rounded mass of coils: square blocks stepped round an egg (its middle, and how far it goes each way), smaller clusters built on them. None below floor, none in the face. */
     private static void mass(Paint p, int hair, double cx, double cy, double cz, double rx, double ry, double rz, double size, double floor) {
         double[] c = {cx, cy, cz}, r = {rx, ry, rz};
-        double top = cy - ry, low = Math.min(floor, cy + ry), from = top + Math.max(1, ry * 0.3), to = Math.min(low, cy + ry * 0.6);
-        block(p, hair, cx, (from + to) / 2, cz, rx * 1.35, to - from, Math.min(rz * 1.35, 2 * (cz + 4.1)), (f, x, y, z, i, j) -> 0.14);
+        double top = cy - ry, low = Math.min(floor, cy + ry), to = Math.min(low, cy + ry * 0.6);
+        // the inside of it, hair as well, for wherever two sides don't quite meet
+        double[][] inner = {{0.72, 0.72}, {0.9, 0.45}, {0.45, 0.9}};
+        for (double[] q : inner) for (int s = 0; s < 2; s++) {
+            double k = s == 0 ? 1 : 0.8, up = s == 0 ? cy - ry * 0.55 : cy - ry * 0.78, down = s == 0 ? to : cy, back = cz + rz * q[1] * k, front = Math.max(low > -6.4 ? -3.9 : -99, cz - rz * q[1] * k);
+            if (s == 1 && q[0] != 0.72) continue;
+            block(p, hair, cx, (up + down) / 2 + q[0] * 0.3, (front + back) / 2, rx * 2 * q[0] * k, down - up, back - front, (f, x, y, z, i, j) -> coil(f, y, top, low, i, j, 1) - 0.1);
+        }
         int seed = 0;
         for (int a = 0; a < 3; a++) for (int s = -1; s <= 1; s += 2) {
             int u = (a + 1) % 3, v = (a + 2) % 3, nu = (int) Math.ceil(r[u] * 1.7 / size), nv = (int) Math.ceil(r[v] * 1.7 / size);
             for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) {
                 double du = (i - (nu - 1) / 2.0) * size, dv = (j - (nv - 1) / 2.0) * size, fu = du / r[u], fv = dv / r[v], left = 1 - Math.pow(Math.abs(fu), 2.3) - Math.pow(Math.abs(fv), 2.3);
-                if (left < 0.12 || Math.pow(left, 1 / 2.3) < Math.max(Math.abs(fu), Math.abs(fv)) * 0.72) continue; // (another side has that)
+                if (left < 0.05 || Math.pow(left, 1 / 2.3) < Math.max(Math.abs(fu), Math.abs(fv)) * 0.5) continue; // (another side has that)
                 seed++;
                 double out = Math.round((Math.pow(left, 1 / 2.3) * r[a] + of(i * 3 + j * 5, 0, 0.25, -0.15, 0.1, 0.3)) * 2) / 2.0 + a * 0.03 + (s > 0 ? 0.015 : 0), in = Math.max(0, out - 2.6);
                 double[] m = c.clone(), w = new double[3];
@@ -383,10 +402,10 @@ final class Coils {
                 block(p, hair, m[0], m[1], m[2], w[0], w[1], w[2], (f, x, y, z, g, h) -> coil(f, y, top, low, g, h, k));
                 if ((i * 2 + j) % 3 != 0) continue;
                 double[] m2 = m.clone(), w2 = new double[3];
-                m2[a] = c[a] + s * (out - 0.2);
+                m2[a] = c[a] + s * (out - 0.35);
                 m2[u] += (i % 2 == 0 ? 0.25 : -0.25) * size;
                 m2[v] += (j % 2 == 0 ? -0.25 : 0.25) * size;
-                w2[u] = w2[v] = 1;
+                w2[u] = w2[v] = 1 + seed % 7 * 0.012;
                 w2[a] = 1.2;
                 if (!face(m2, w2)) block(p, hair, m2[0], m2[1], m2[2], w2[0], w2[1], w2[2], (f, x, y, z, g, h) -> coil(f, y, top, low, g, h, k + 1) + 0.05).small();
             }
@@ -479,13 +498,13 @@ final class Coils {
     }
 
     private static void locsShoulder(Paint p, int hair, double w) {
-        cap(p, hair, 13);
+        cap(p, hair, 16);
         part(p, 0, 4);
         fall(p, Kind.LOC, hair, w, 0.12, 0, 0.9, -0.2, 0.35, w > 1 ? 2.5 : 3, (r, i) -> { });
     }
 
     private static void fauxLocs(Paint p, int hair, int tip) {
-        cap(p, hair, 13);
+        cap(p, hair, 16);
         part(p, 1, 4);
         fall(p, Kind.LOC, hair, 1, 0.14, 1, 9, 6.5, 0.5, 4, (r, i) -> {
             if (i % 5 == 2 && r.shade == 0) r.bead(1.3, 0.5, Math.max(1, (r.y + 6) * 0.3), GOLD);
@@ -504,10 +523,10 @@ final class Coils {
             loc(p, hair, 1.5).go(s * 4.75, y, -4 + i * 0.5, s * 4.85, y, 3.6, s * 4.3, y, 4.75, s * (1 + Math.abs(i - 2) * 0.4), y, 4.75);
         }
         for (int i = 0; i < 3; i++) loc(p, hair, 1.5).shade(0.06).go((i - 1) * 2, -1.6, 4.6, (i - 1) * 2, -3.6, 4.6);
-        tie(p, 0, -4.2, 6, 3, 1, PLUM);
+        thing(p, PLUM, 0, -4.2, 6, 3.5, 1.5, 1.5);
         for (int i = 0; i < 9; i++) {
             double x = (i % 5 - 2) * 1.55 + (i > 4 ? 0.77 : 0), z = i > 4 ? 5.9 : 4.9;
-            loc(p, hair, 1.5).shade(i > 4 ? 0 : 0.1).hang(0.55).piece(3).go(x * 0.4, -4.4, z + 0.4, x * 0.55, -3, z + 0.7, x, 1, z, x, of(i, 7.2, 8.4, 9, 8, 6.8, 6.6, 7.6, 7.2, 6), z - 0.9);
+            loc(p, hair, 1.5).shade(i > 4 ? 0 : 0.1).hang(0.55).piece(3).go(x * 0.35, -3.9, z + 0.8 + i * 0.03, x * 0.45, -2.6, z + 0.9 + i * 0.03, x * 0.75, -1, z + 0.6, x, 1, z, x, of(i, 7.2, 8.4, 9, 8, 6.8, 6.6, 7.6, 7.2, 6), z - 0.9);
         }
         for (int s = -1; s <= 1; s += 2) loc(p, hair, 1).hang(0.3).go(s * 3.3, -8.9, -4, s * 4.4, -8.6, -4.9, s * 4.5, -1.4, -4.9);
     }
@@ -516,8 +535,8 @@ final class Coils {
         cap(p, hair, 13);
         half(p, Kind.LOC, hair, 1.5, 0.1, 1.9, -0.6, (r, i) -> { });
         gather(p, Kind.LOC, hair, 1.5, 1.6, 1, 0.75, -6, -6);
-        tie(p, 0, -9.3, 1, 3, 1, TEAL);
-        bun(p, Kind.LOC, hair, 0, -9.6, 1, 2.2, 1.5);
+        tie(p, 0, -9.6, 1, 3.5, 1, TEAL);
+        bun(p, Kind.LOC, hair, 0, -10, 1, 2.2, 1.5);
         loc(p, hair, 1).go(1.5, -11, 2, 3, -11.1, 2, 3.6, -10.6, 2, 3.6, -8.7, 2);
         loc(p, hair, 1).go(-1, -11.4, 1.6, -1, -11.6, 3.4, -1, -10.8, 4, -1, -8.6, 4);
     }
@@ -540,11 +559,13 @@ final class Coils {
     private static void locsHighTop(Paint p, int hair, int tip) {
         fade(p, hair, 2, 9, false);
         pad(p, hair, 0.14, 1.6, -7);
-        for (int i = 0; i < 5; i++) for (int s = -1; s <= 1; s += 2) { // a wall of them, up and over the edge
-            double a = (i - 2) * 1.65, h = of(i + s, -12.2, -12.8, -12.4, -13);
+        block(p, hair, 0, -11, 0, 6.4, 3.2, 6.4, (f, x, y, z, i, j) -> 0.2);
+        for (int i = 0; i < 6; i++) for (int s = -1; s <= 1; s += 2) { // a wall of them, up and over the edge
+            double a = (i - 2.5) * 1.65, h = of(i + s, -12.2, -12.8, -12.4, -13);
             boolean front = s < 0;
-            loc(p, hair, 1.5).go(a, -8.1, s * 3.6, a, h, s * 3.6, a, h - 0.3, s * 4.4, a, h + 0.3, s * 5.2, a, front ? of(i, -9, -8.2, -9.4, -8.6, -9.2) : of(i, -8.2, -8.8, -7.8), s * 5.2);
-            loc(p, hair, 1.5).go(s * 3.7, -8.1, a, s * 3.7, h - 0.2, a, s * 4.5, h - 0.4, a, s * 5.3, h + 0.2, a, s * 5.3, of(i, -8.4, -9, -8, -8.7), a);
+            loc(p, hair, 1.5).go(a, -8.1, s * 3.6, a, h, s * 3.6, a, h - 0.3, s * 4.4, a, h + 0.3, s * 5.2, a, front ? of(i, -7.4, -6.7, -7.7, -6.9, -7.2) : of(i, -7, -7.6, -6.6), s * 5.2);
+            a += 0.82;
+            if (i < 5) loc(p, hair, 1.5).go(s * 3.7, -8.1, a, s * 3.7, h - 0.2, a, s * 4.5, h - 0.4, a, s * 5.3, h + 0.2, a, s * 5.3, of(i, -7.2, -7.8, -6.8, -7.5), a);
         }
         for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
             double x = (i - 1.5) * 1.75, z = (j - 1.5) * 1.75;
@@ -555,11 +576,11 @@ final class Coils {
 
     /** One that stands up by itself: blocks that get narrower, each stepped a little further out. */
     private static void spike(Paint p, Kind kind, int hair, double x, double y, double z, double h, double w, double dx, double dy, double dz) {
-        double[] share = {0.42, 0.34, 0.3};
+        double[] share = {0.45, 0.33, 0.27};
         double at = 0;
-        boolean up = Math.abs(dy) >= Math.max(Math.abs(dx), Math.abs(dz)), along = Math.abs(dx) > Math.abs(dz);
+        boolean up = dy == -1, along = Math.abs(dx) > Math.abs(dz);
         for (int i = 0; i < 3; i++) {
-            double l = h * share[i], m = at + l / 2, ww = w * (1 - i * 0.3), lean = i * 0.42;
+            double l = h * share[i], m = at + l / 2, ww = w * (1 - i * 0.24), lean = i * 0.42;
             int s = i;
             block(p, hair, x + (up ? dx * lean : dx * m), y + (up ? dy * m : dy * lean * 1.3), z + (up ? dz * lean : dz * m), !up && along ? l + 0.08 : ww, up ? l + 0.08 : ww, !up && !along ? l + 0.08 : ww, (f, a, b, c, g, j) -> {
                 double k = f == TOP ? 0.62 : f == BOTTOM ? 0.16 : 0.42 + s * 0.06;
@@ -575,15 +596,15 @@ final class Coils {
         pad(p, hair, 0.55, 0.7, -6.9);
         for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) {
             double x = (i - 2) * 1.8, z = (j - 2) * 1.8, e = Math.max(Math.abs(x), Math.abs(z)) / 3.6;
-            spike(p, Kind.LOC, hair, x, -8.5, z, of(i * 3 + j * 2, 3.4, 4.3, 3.8, 4.7, 3.1) - e * 0.5, 1.5, x * 0.42, -1, z * 0.42);
+            spike(p, Kind.LOC, hair, x, -8.5, z, of(i * 3 + j * 2, 3.2, 4, 3.6, 4.4, 3) - e * 0.8, 1.5, x * 0.3, -1, z * 0.3);
         }
         for (int i = 0; i < 5; i++) {
             double a = (i - 2) * 1.75;
-            spike(p, Kind.LOC, hair, a, -7.6, 4.2, of(i, 2.4, 3, 2.6), 1.5, 0, -0.5, 1);
-            spike(p, Kind.LOC, hair, a * 0.95, -5.3, 4.1, of(i, 2, 1.6, 2.2), 1.5, 0, 0.2, 1);
+            spike(p, Kind.LOC, hair, a, -7.5 + of(i, 0, 0.6, -0.4), 4.2, of(i, 2, 2.5, 2.2), 1.5, 0, -0.3, 1);
+            spike(p, Kind.LOC, hair, a * 0.95, -5.3 + of(i, 0.3, -0.4, 0.2), 4.1, of(i, 2, 1.6, 2.2), 1.5, 0, 0.2, 1);
             for (int s = -1; s <= 1; s += 2) {
-                spike(p, Kind.LOC, hair, s * 4.2, -7.6, a, of(i + s, 2.8, 2.3, 3.1), 1.5, s, -0.5, 0);
-                if (i != 1) spike(p, Kind.LOC, hair, s * 4, -5.9, a, of(i, 1.8, 1.5, 2), 1.5, s, 0.2, 0);
+                spike(p, Kind.LOC, hair, s * 4.2, -7.5 + of(i, 0.5, -0.4, 0.1), a, of(i + s, 2.2, 1.8, 2.5), 1.5, s, -0.3, 0);
+                if (i != 1) spike(p, Kind.LOC, hair, s * 4, -5.9 + of(i, 0.1, 0.5, -0.3), a, of(i, 1.8, 1.5, 2), 1.5, s, 0.2, 0);
             }
             loc(p, hair, 1.5).go(a, -8.8, -3.4, a, -8.3, -4.9, a, of(i, -6.3, -5.4, -6, -5.2, -6.4), -4.9);
         }
@@ -591,13 +612,13 @@ final class Coils {
 
     private static void butterfly(Paint p, int hair, int tip) {
         cap(p, hair, 13);
-        half(p, Kind.LOC, hair, 1, 0.55, 5.6, 2.6, (r, i) -> loops(p, hair, r, i));
+        half(p, Kind.LOC, hair, 1, 0.33, 5.6, 2.6, (r, i) -> loops(p, hair, r, i));
         gather(p, Kind.LOC, hair, 1.5, 1.6, 1.4, 0.75, -6, -6);
         tie(p, 0, -9.5, 1.4, 3, 1, GOLD);
         for (int i = 0; i < 8; i++) { // the top half: up out of the tie, and over all round
-            double x = new double[] {-1, 1, -1, 1, 0, 0, -1, 1}[i], z = new double[] {-0.4, -0.4, 1, 1, 1, 0.2, 0.3, 0.3}[i], h = of(i, -11.8, -12.4, -12.1), m = i == 4 ? -0.8 : 0.8;
+            double x = new double[] {-1, 1, -1, 1, 0, 0, -1, 1}[i], z = new double[] {-0.4, -0.4, 1, 1, 1, 0.2, 0.3, 0.3}[i], h = of(i, -11.1, -11.6, -11.3), m = i == 4 ? -0.8 : 0.8;
             Rope r = loc(p, hair, 1).hang(0.3);
-            if (i < 4 || i > 5) r.go(x * 0.8, -9.6, 1.4 + z, x * 0.9, h, 1.4 + z, x * 2.4, h - 0.2, 1.4 + z * 1.6, x * 3.5, h + 0.5, 1.4 + z * 1.9, x * 3.5, of(i, -8.6, -9.2, -7.4, -8), 1.4 + z * 1.9);
+            if (i < 4 || i > 5) r.go(x * 0.8, -9.6, 1.4 + z, x * 0.9, h, 1.4 + z, x * 1.9, h - 0.2, 1.4 + z * 1.6, x * 2.7, h + 0.5, 1.4 + z * 1.9, x * 2.7, of(i, -8.6, -9.2, -7.4, -8), 1.4 + z * 1.9);
             else r.go(m, -9.6, 2, m, h, 2, m, h - 0.2, 4.4, m, h + 0.6, 5.3, m, -7, 5.3);
             loops(p, hair, r, i);
         }
@@ -660,13 +681,13 @@ final class Coils {
         pad(p, hair, 0.14, 0.5, -7);
         for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) {
             double x = (i - 2.5) * 1.5, z = (j - 2.5) * 1.5, e = Math.max(Math.abs(x), Math.abs(z)) / 3.75;
-            spike(p, Kind.TWIST, hair, x, -8.2, z, of(i * 2 + j * 3, 3.6, 2.9, 4.2, 3.3, 3.9) - e * 1.1, 1.25, x * 0.5, -1, z * 0.5);
+            spike(p, Kind.TWIST, hair, x, -8.2, z, of(i * 2 + j * 3, 3.4, 2.8, 4, 3.1, 3.7) - e * 1.1, 1.25, x * 0.28, -1, z * 0.28);
         }
         for (int i = 0; i < 5; i++) {
             double a = (i - 2) * 1.55;
-            spike(p, Kind.TWIST, hair, a, -7.9, -3.9, of(i, 1.9, 2.4), 1.25, 0, -0.35, -1);
-            spike(p, Kind.TWIST, hair, a, -7.9, 3.9, of(i, 2.4, 1.9), 1.25, 0, -0.35, 1);
-            for (int s = -1; s <= 1; s += 2) spike(p, Kind.TWIST, hair, s * 3.9, -7.9, a, of(i + s, 2, 2.5), 1.25, s, -0.35, 0);
+            spike(p, Kind.TWIST, hair, a, -7.9, -3.9, of(i, 1.2, 1.6), 1.25, 0, -0.35, -1);
+            spike(p, Kind.TWIST, hair, a, -7.9, 3.9, of(i, 1.6, 1.2), 1.25, 0, -0.35, 1);
+            for (int s = -1; s <= 1; s += 2) spike(p, Kind.TWIST, hair, s * 3.9, -7.9, a, of(i + s, 1.3, 1.7), 1.25, s, -0.35, 0);
         }
     }
 
@@ -732,14 +753,14 @@ final class Coils {
     }
 
     private static void braidsLong(Paint p, int hair, double w) {
-        cap(p, hair, 13);
+        cap(p, hair, 16);
         part(p, 0, 4);
         edges(p, hair);
-        fall(p, Kind.BRAID, hair, w, 0.1, 0, w > 1 ? 8.4 : 9.6, w > 1 ? 6.4 : 7.8, 0.5, w > 1 ? 3 : 4, (r, i) -> { });
+        fall(p, Kind.BRAID, hair, w, 0.3, 0, w > 1 ? 8.4 : 9.4, w > 1 ? 6.4 : 7.8, 0.5, w > 1 ? 3 : 4, (r, i) -> { });
     }
 
     private static void braidsBeads(Paint p, int hair, int tip) {
-        cap(p, hair, 13);
+        cap(p, hair, 16);
         part(p, -1.5, 4);
         edges(p, hair);
         int[][] set = {{IVORY, WOOD, IVORY}, {WOOD, GOLD, WOOD}, {TEAL, IVORY, TEAL}};
@@ -750,21 +771,21 @@ final class Coils {
 
     private static void braidsBob(Paint p, int hair, int tip) {
         cap(p, hair, 12);
-        fall(p, Kind.BRAID, hair, 1, 0.12, 0, -0.9, -0.9, 0.15, 3.5, (r, i) -> { });
+        fall(p, Kind.BRAID, hair, 1, 0.28, 0, -0.9, -0.9, 0.15, 3.5, (r, i) -> { });
         for (int i = 0; i < 8; i++) { // a full fringe, cut straight above the eyes
-            double x = (i - 3.5) * 1.08;
+            double x = (i - 3.5) * 1.1;
             braid(p, hair, 1).piece(4).go(x, -9.5, 0.4, x, -9.6, -3.6, x, -9, -4.6, x, -8.2, -5.1, x, -4.9, -5.1);
         }
     }
 
     private static void braidsPony(Paint p, int hair, int tip) {
         bare(p, hair, true);
-        gather(p, Kind.BRAID, hair, 0.95, 1.18, 1.2, 0.35, -5.1, -2.2);
+        gather(p, Kind.BRAID, hair, 0.95, 1.3, 1.2, 0.35, -5.1, -2.2);
         tie(p, 0, -9.4, 1.2, 2.5, 1.5, GOLD);
         for (int i = 0; i < 15; i++) { // up out of the tie, over, and down behind
             int c = i % 5 - 2, l = i / 5;
-            double x = c * 1.1 + (l == 1 ? 0.3 : 0), h = -11.1 - l * 0.85 + Math.abs(c) * 0.3, z = 4.9 + l, low = of(i, 5, 6.2, 7.2, 6.6, 5.4);
-            braid(p, hair, 1).shade(l == 0 ? 0.1 : 0).hang(0.5).piece(3.6).go(c * 0.5, -10, 0.4 + (2 - l) * 0.8, c * 0.5, h, 0.4 + (2 - l) * 0.8, x * 0.9, h - 0.1, z - 1.1, x, h + 0.6, z, x, 0.3, z, x, low, z - 0.9);
+            double x = c * 1.25 + (l == 1 ? 0.4 : l * 0.05), h = -11.1 - l * 0.85 + Math.abs(c) * 0.3, z = 4.9 + l * 0.9, low = of(i, 5, 6.2, 7.2, 6.6, 5.4);
+            braid(p, hair, 1).shade(l == 0 ? 0.1 : 0).hang(0.5).piece(3.6).go(c * 0.5 + l * 0.05, -10, 0.4 + (2 - l) * 0.8, c * 0.5 + l * 0.05, h, 0.4 + (2 - l) * 0.8, x * 0.9, h - 0.1, z - 1.1, x, h + 0.6, z, x, 0.3, z, x, low, z - 1.3);
         }
         for (int s = -1; s <= 1; s += 2) braid(p, hair, 0.85).hang(0.3).go(s * 3.6, -7.4, -4.4, s * 4.5, -7, -4.75, s * 4.5, 0.6, -4.75).bead(1.1, 0.5, 0.8, GOLD);
     }
@@ -773,8 +794,8 @@ final class Coils {
         bare(p, hair, true);
         for (int s = -1; s <= 1; s += 2) {
             twoSides(p, Kind.BRAID, hair, 0.95, s, 0.35);
-            tie(p, s * 3.1, -8.9, 0.4, 2.5, 1, TEAL);
-            bun(p, Kind.BRAID, hair, s * 3.1, -9.2, 0.4, 1.95, 1);
+            tie(p, s * 3.1, -9.1, 0.4, 3, 1, TEAL);
+            bun(p, Kind.BRAID, hair, s * 3.1, -9.45, 0.4, 1.95, 1);
             for (int i = 0; i < 2; i++) braid(p, hair, 1).hang(0.4).go(s * 4.2, -9.4, 1.4 + i * 1.1, s * (5.3 + i * 0.1), -9.1, 1.4 + i * 1.1, s * (5.3 + i * 0.1), of(i, -2.2, -1.2), 1.4 + i * 1.1);
             braid(p, hair, 0.85).hang(0.3).go(s * 3.6, -7.4, -4.4, s * 4.5, -7, -4.75, s * 4.5, -0.6, -4.75);
         }
@@ -788,7 +809,7 @@ final class Coils {
             rope(p, kind, hair, w).go(x, -6.5, -o, x, top + 0.45, -o, x, top, z0 - in);
             rope(p, kind, hair, w).go(x, -2.3 - (i == 1 ? 0.3 : 0), o, x, top + 0.45, o, x, top, z0 + in);
         }
-        for (double z = -3.4; z <= 3.6; z += step) rope(p, kind, hair, w).go(s * o, z < -2 || z > 2 ? -4.6 : -5.1, z, s * o, top + 0.45, z, s * 3.2, top + 0.02, z);
+        for (double z = -3.4; z <= 3.6; z += step) rope(p, kind, hair, w).go(s * o, z > 1.8 ? -2.7 : z < -2 ? -4.6 : -5.1, z, s * o, top + 0.45, z, s * 3.2, top + 0.02, z);
     }
 
     // ---- afros, puffs, curls ----
@@ -810,7 +831,7 @@ final class Coils {
         edges(p, hair);
         // from a parting on the left: low on that side, high and full over the other, loose curls down to the jaw
         mass(p, hair, -1.1, -6.2, 0.6, 6.4, 5.4, 5.6, 2, -2.6);
-        mass(p, hair, 4.1, -5, 0.6, 2.7, 4.3, 5.2, 1.5, -2.4);
+        mass(p, hair, 4.1, -5, 0.6, 2.7, 4.3, 5.2, 2, -2.4);
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 4; i++) rope(p, Kind.CURL, hair, 1.5).hang(0.15).go(s * (s < 0 ? 6.1 : 5.7), -5, 3.9 - i * 2, s * (s < 0 ? 6.1 : 5.7), of(i + s, -0.9, -0.3, -1.3), 3.9 - i * 2);
         for (int i = 0; i < 5; i++) rope(p, Kind.CURL, hair, 1.5).hang(0.15).go((i - 2) * 2, -5, 5.7, (i - 2) * 2, of(i, 0.1, 0.7, -0.3), 5.5);
         double[] low = {-3.6, -4.9, -5.6, -6.2, -6.7};
@@ -831,8 +852,8 @@ final class Coils {
         edges(p, hair);
         for (int s = -1; s <= 1; s += 2) {
             twoSides(p, Kind.LOC, hair, 1.15, s, 0.65);
-            tie(p, s * 3.9, -9.1, 0.4, 3, 1, PLUM);
-            mass(p, hair, s * 5.3, -11.2, 0.4, 3.6, 3.3, 3.5, 1.5, 0);
+            tie(p, s * 3.7, -9.3, 0.4, 3.5, 1.5, PLUM);
+            mass(p, hair, s * 4.9, -12, 0.4, 3.7, 3.2, 3.5, 2, 0);
         }
     }
 
@@ -840,8 +861,8 @@ final class Coils {
         cap(p, hair, 13);
         edges(p, hair);
         gather(p, Kind.LOC, hair, 1.15, 1.2, 0.6, 0.6, -5, -1.9);
-        tie(p, 0, -9.3, 0.6, 4.5, 1, GOLD);
-        mass(p, hair, 0, -13, 0.6, 5.4, 4.1, 4.8, 1.5, 0);
+        tie(p, 0, -9.6, 0.6, 5.5, 1.5, GOLD);
+        mass(p, hair, 0, -13.5, 0.6, 5.4, 3.9, 4.8, 2, 0);
     }
 
     private static void flatTop(Paint p, int hair, int high) {
@@ -892,16 +913,14 @@ final class Coils {
     private static void taperCurls(Paint p, int hair, int tip) {
         fade(p, hair, 7, 12.5, false);
         pad(p, hair, 0.14, 0, -6.5);
-        pad(p, hair, 0.45, 0.9, -7.4);
-        for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) {
-            double x = (i - 2) * 1.7, z = (j - 2) * 1.7, e = Math.max(Math.abs(i - 2), Math.abs(j - 2));
-            curl(p, hair, x, -8.5, z, of(i * 3 + j * 2, 2.6, 3.1, 2.3, 2.8, 3.3) - e * 0.45, 1.5, x * 0.25, z * 0.25, i * 2 + j);
+        mass(p, hair, 0, -8.3, 0, 5.2, 2.7, 5.2, 1.5, -6.9);
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+            double x = (i - 1.5) * 1.8 + (j % 2 - 0.5) * 0.4, z = (j - 1.5) * 1.8;
+            curl(p, hair, x, -10, z, of(i * 3 + j * 2, 1.8, 2.4, 1.5, 2.1), 1.5, x * 0.3, z * 0.3, i * 2 + j);
         }
-        for (int i = 0; i < 5; i++) for (int s = -1; s <= 1; s += 2) { // the ones round the edge drop over it
-            double a = (i - 2) * 1.75;
-            rope(p, Kind.CURL, hair, 1.5).go(a, -9.1, s * 3.6, a, -8.9, s * 4.8, a, s < 0 ? of(i, -6.2, -5.6, -6.6, -5.9, -5.4) : of(i, -6.2, -6.8), s * 5);
-            rope(p, Kind.CURL, hair, 1.5).go(s * 3.6, -9.1, a, s * 4.8, -8.9, a, s * 5, of(i + s, -6.6, -6, -6.9), a);
-        }
+        curl(p, hair, 0, -10.4, 0, 2.4, 1.5, 0.4, -0.3, 1);
+        for (int i = 0; i < 5; i++) // and the ones that drop over the brow
+            rope(p, Kind.CURL, hair, 1.5).go((i - 2) * 1.75, -9.2, -4, (i - 2) * 1.75, -8.6, -5.2, (i - 2) * 1.75 + 0.2, of(i, -6.4, -5.3, -6.1, -5.7, -6.7), -5.4);
     }
 
     private static void burstMohawk(Paint p, int hair, int tip) {
@@ -985,11 +1004,11 @@ final class Coils {
             double out = layer == 0 ? 0.9 : 2.1, shade = layer == 0 ? 0.1 : 0;
             for (int i = 0; i < 6 - layer; i++) {
                 double x = (i - (5 - layer) / 2.0) * 1.9;
-                rope(p, Kind.CURL, hair, 2).piece(1.5).shade(shade).hang(0.25).go(back(x, out, layer == 0 ? of(i, 1.1, 0.6, 1.3) : of(i, -1.4, -0.7, -1.9)));
+                rope(p, Kind.CURL, hair, 2).piece(2).shade(shade).hang(0.25).go(back(x, out, layer == 0 ? of(i, 1.1, 0.6, 1.3) : of(i, -1.4, -0.7, -1.9)));
             }
             for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 5 - layer; i++) {
                 double z = 3.5 - (i + layer * 0.5) * 1.8;
-                rope(p, Kind.CURL, hair, 2).piece(1.5).shade(shade).hang(0.2).go(side(s, z, 0, out, layer == 0 ? of(i, -0.4, -0.8, -0.3, -0.6, 0.2) : of(i + s, -2.4, -1.8, -3)));
+                rope(p, Kind.CURL, hair, 2).piece(2).shade(shade).hang(0.2).go(side(s, z, 0, out, layer == 0 ? of(i, -0.4, -0.8, -0.3, -0.6, 0.2) : of(i + s, -2.4, -1.8, -3)));
             }
         }
         for (int s = -1; s <= 1; s += 2) {
