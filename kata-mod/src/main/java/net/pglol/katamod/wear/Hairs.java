@@ -78,6 +78,7 @@ final class Hairs {
         Rail.hair(id, name, tags, (p, root, tip) -> {
             cut.cut(p, root, tip);
             plain(p);
+            brim(p);
         });
     }
 
@@ -170,6 +171,33 @@ final class Hairs {
             int n = b.across(f), m = b.down(f);
             for (int j = 0; j < m; j++) for (int i = 0; i < n; i++) b.faces[f][j * n + i] = b.faces[f][j / 2 * 2 * n + i / 2 * 2];
         }
+    }
+
+    /** Long columns in two where a hat's edge comes, so a hat presses away the top of them and leaves the rest hanging below it. */
+    private static void brim(Paint p) {
+        for (int i = p.boxes.size() - 1; i >= 0; i--) {
+            Box b = p.boxes.get(i);
+            if (!b.hair || b.limb != Limb.HEAD || b.free != null || b.taper != 1 || b.taperDeep != 1 || b.y > -5.5 || b.y + b.h < -3) continue;
+            int rows = Math.round((-4.5f - b.y) * 2);
+            float h = rows / 2f;
+            Box up = part(p, b, b.y, h, 0), down = part(p, b, b.y + h, b.h - h, rows);
+            p.boxes.set(i, down);
+            p.boxes.add(i, up);
+        }
+    }
+
+    /** As much of a column as this, painted and turned as it was. */
+    private static Box part(Paint p, Box b, float y, float h, int from) {
+        Box c = p.box(b.limb, b.x, y, b.z, b.w, h, b.d);
+        p.boxes.remove(p.boxes.size() - 1);
+        for (int f = 0; f < 6; f++) {
+            int n = b.across(f), m = c.down(f);
+            for (int j = 0; j < m; j++) for (int i = 0; i < n; i++) c.faces[f][j * n + i] = b.faces[f][(f < TOP ? Math.min(b.ph - 1, j + from) : j) * n + i];
+        }
+        c.about(b.px, b.py, b.pz).turn(b.rx, b.ry, b.rz).hang(b.hang);
+        c.hair = true;
+        c.small = b.small;
+        return c;
     }
 
     /** The same layer on both sides of the head, its ends from the front (u: where it starts, back from the face) to the back. lean: 1 back, -1 forward. */
@@ -1080,8 +1108,8 @@ final class Hairs {
         for (int s = -1; s <= 1; s += 2) {
             p.strands(p.box(Limb.HEAD, s < 0 ? -5.4 : 3.4, -8.8, 0.2, 2, 2.8, 2.8), t, -9.4, -5, 2);
             tie(p, s * 5.7, -7.4, 1.6, 1, 2.6, 2.6, 0x2F7377);
-            spikes(p, t, new double[] {s * 6, -7.9, 1.6, 2.5, 4.4, -4, s * 42, 0, 20 * s}, new double[] {s * 6, -7.4, 1.6, 2.5, 5, 0, s * 82, 0, 16 * s}, new double[] {s * 6, -6.8, 1.6, 2.5, 4.8, 0, s * 122, 0, 20 * s},
-                new double[] {s * 6, -7.2, 0.9, 2, 3.8, 42, s * 84, 0, 20 * s}, new double[] {s * 6, -7.2, 2.3, 2, 3.8, -46, s * 84, 0, 20 * s}, new double[] {s * 6, -6.4, 1.6, 2, 4.2, -14, s * 156, 0, 10 * s});
+            spikes(p, t, new double[] {s * 6, -7.9, 1.6, 2.5, 4.4, -4, s * 42, 0, 20 * s}, new double[] {s * 6, -7.4, 1.6, 2.5, 5, 0, s * 82, 0, 16 * s}, new double[] {s * 6, -7, 1.6, 2.5, 4.4, 0, s * 108, 0, 14 * s},
+                new double[] {s * 6, -7.2, 0.9, 2, 3.8, 42, s * 84, 0, 20 * s}, new double[] {s * 6, -7.2, 2.3, 2, 3.8, -46, s * 84, 0, 20 * s}, new double[] {s * 6, -6.8, 1.6, 2, 3.4, -14, s * 128, 0, 10 * s});
         }
         comb(p, t, FRONT, 0.7, -8, -0.6, 1, -1, 0, 0.1, 0);
         comb(p, t, FRONT, 0.7, -8, 7.6, 1, 1, 0, 0.1, 0);
