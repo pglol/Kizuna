@@ -364,6 +364,7 @@ final class Residents {
         var shape = w.getBlockState(b).getCollisionShape(w, b);
         Vec3d p = new Vec3d(b.getX() + .5, b.getY() + (shape.isEmpty() ? 0 : Math.min(1, shape.getMax(net.minecraft.util.math.Direction.Axis.Y))), b.getZ() + .5);
         Dummy d = People.make(w, p, at.yaw(), r.who);
+        d.setLook(dressed(r, w));
         Townsfolk.Folk f = new Townsfolk.Folk(role(r), null, 0, false, (x, by) -> says(r, by), r.seed);
         Routine go = new Routine(r);
         f.routine = go;
@@ -374,6 +375,48 @@ final class Residents {
         w.spawnEntity(d);
         r.body = d;
         if (there) go.arrive(d);
+    }
+
+    /** What they've put on today: for the work they're at (or a job they're known by), for an evening in, or for the rain. */
+    private static int dressed(Resident r, ServerWorld w) {
+        int look = r.who.look(), age = Looks.hairColour(look) == Looks.GREY ? Folk.OLD : student(r) ? Folk.YOUNG : Folk.GROWN, job = Folk.NONE;
+        Entry e = r.now;
+        double h = hour(w);
+        if (e != null) switch (e.what) {
+            case "work" -> job = job(e.where);
+            case "teach" -> job = Folk.TEACHER;
+            case "desk" -> job = Folk.OFFICE;
+            case "home" -> job = h < 6.5 || h >= 22 ? Folk.BEDTIME : h >= 19 ? Folk.AT_HOME : Folk.NONE;
+            case "visit" -> {
+                if (e.where.equals("festival")) job = Folk.FESTIVAL;
+                else if (e.from < 8.5) job = job(e.where); // (they're at work there, by the look of them)
+            }
+            default -> {
+                if (w.isRaining() && r.seed % 3 == 0 && List.of("hang", "visit", "walk").contains(e.what)) job = Folk.RAIN;
+            }
+        }
+        return Folk.with(look, job, age, Folk.EITHER);
+    }
+
+    private static boolean student(Resident r) {
+        for (Entry e : r.week) if (e.what.equals("class") || e.what.equals("away") && e.where.contains("school")) return true;
+        return false;
+    }
+
+    private static int job(String zone) {
+        return switch (zone) {
+            case "ramen", "noodles" -> Folk.RAMEN;
+            case "curry", "burger", "izakaya" -> Folk.CHEF;
+            case "crepe" -> Folk.BARISTA;
+            case "mart" -> Folk.KONBINI;
+            case "sora", "roku", "tako" -> Folk.SHOP;
+            case "bikes", "works" -> Folk.MECHANIC;
+            case "soko" -> Folk.DELIVERY;
+            case "building_site" -> Folk.BUILDER;
+            case "harbour" -> Folk.FISHER;
+            case "station_yard" -> Folk.STATION;
+            default -> Folk.NONE;
+        };
     }
 
     private static String role(Resident r) {
