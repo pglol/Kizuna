@@ -577,8 +577,8 @@ public final class WakingView {
         if (at == At.SCENE || at == At.FREE) put(m, to, box, Waking.BOX, 12, true);
         if (boxIn) put(m, to, box, Waking.DOWN, 0, true);
         if (at != At.HOME || since < 4) { // the two that are staying in the van
-            put(m, to, other, Cast.at(216.8, 5.41, 233.5), -6, false);
-            put(m, to, third, Cast.at(217.35, 5.41, 233.75), 9, false);
+            put(m, to, other, Cast.at(216.81, 5.45, 233.33), -6, false);
+            put(m, to, third, Cast.at(217.39, 5.45, 233.4), 7, false);
         }
         if (at == At.CARRY) corners(m, to, Waking.DOWN);
         m.pop();

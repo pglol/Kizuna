@@ -287,7 +287,9 @@ public final class CarMesh {
         slab(PAINT, -w, d - .01, ws, w, d, l, "Y", 1);
         now = BODY;
         if (l - ws > .3) slab(DARK, -w + .05, d - .16, ws, w - .05, d - .15, l - .05, "Y", .8);
+        if (lifts) now = BOOT;
         if (!s.bed && rw + l > .01) slab(PAINT, -w, d - .01, -l, w, d, rw, "Y", 1);
+        now = BODY;
         if (near && l - ws > .6) slab(BLACK, -w + .06, d, ws + .02, w - .06, d + .003, ws + .04, "Y", 1);
         // front and back
         double nose = d - y0, y = y0 + nose * .56;
@@ -376,7 +378,9 @@ public final class CarMesh {
         V f = v(0, 0, 0);
         quad(DARK, flat(v(-x, y0, zf), f), flat(v(x, y0, zf), f), flat(v(x, y0, zb), f), flat(v(-x, y0, zb), f));
         both(DARK, v(x, y0, zf).facing(-1, 0, 0), v(x, y0, zb).facing(-1, 0, 0), v(x, y1, zb).facing(-1, 0, 0), v(x, y1, zf).facing(-1, 0, 0));
+        if (s.name.equals("van")) now = BOOT; // (the lining of it goes up with it)
         quad(DARK, v(-x, y0, zb).facing(0, 0, 1), v(x, y0, zb).facing(0, 0, 1), v(x, y1, zb).facing(0, 0, 1), v(-x, y1, zb).facing(0, 0, 1));
+        now = BODY;
         box(DARK, 0, y1 - .02, zf - .17, x, .07, .15, .03, .95);
         double z = seatZ();
         for (int i = -1; i <= 1; i += 2) seat(i * .34, z);
