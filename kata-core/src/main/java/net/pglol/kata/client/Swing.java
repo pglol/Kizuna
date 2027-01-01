@@ -256,9 +256,16 @@ final class Swing {
 
     private static final double SEG = 0.5;
 
+    private static boolean loaded(BlockState s) {
+        return s.getBlock() instanceof net.pglol.kata.api.OnLine;
+    }
+
     /** One chain being swung on (or still swinging after): its links, a point every half block. */
     private static final class Rope {
         final Chain c;
+        /** What hangs on the end of it (a punching bag), part of it: the lowest block of it then. */
+        final boolean load;
+        final BlockPos low;
         final BlockState[] was;
         final Vec3d[] x, px, shown;
         int by, free, heard;
@@ -267,9 +274,11 @@ final class Swing {
 
         Rope(World w, Chain c) {
             this.c = c;
-            int n = (int) Math.round(c.length());
+            load = loaded(w.getBlockState(c.low.down()));
+            low = load ? c.low.down() : c.low;
+            int n = (int) Math.round(c.length()) + (load ? 1 : 0);
             was = new BlockState[n];
-            for (int i = 0; i < n; i++) was[i] = w.getBlockState(c.low.up(i));
+            for (int i = 0; i < n; i++) was[i] = w.getBlockState(low.up(i));
             x = new Vec3d[(int) Math.round(n / SEG) + 1];
             px = new Vec3d[x.length];
             shown = new Vec3d[x.length];
@@ -278,7 +287,7 @@ final class Swing {
 
         void hide(World w) {
             for (int i = 0; i < was.length; i++)
-                if (link(w, c.low.up(i))) w.setBlockState(c.low.up(i), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+                if (link(w, low.up(i)) || load && i == 0 && loaded(w.getBlockState(low))) w.setBlockState(low.up(i), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
         }
 
         void restore(World w) {
@@ -286,7 +295,7 @@ final class Swing {
             back = true;
             free = 0;
             for (int i = 0; i < was.length; i++)
-                if (w.getBlockState(c.low.up(i)).isAir()) w.setBlockState(c.low.up(i), was[i], Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+                if (w.getBlockState(low.up(i)).isAir()) w.setBlockState(low.up(i), was[i], Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
         }
 
         void tick(World w) {
@@ -305,7 +314,7 @@ final class Swing {
             // Loose, it loses its swing over a couple of seconds and hangs straight again.
             double keep = by >= 0 ? 0.97 : free > 40 ? 0.86 : 0.975;
             for (int i = 1; i < x.length; i++) {
-                Vec3d vel = x[i].subtract(px[i]).multiply(keep);
+                Vec3d vel = x[i].subtract(px[i]).multiply(load && i >= x.length - 3 ? keep * 0.9 : keep); // (a weight on the end doesn't whip about)
                 if (vel.length() > 1.2) vel = vel.normalize().multiply(1.2);
                 px[i] = x[i];
                 x[i] = x[i].add(vel).add(0, -0.08, 0);
@@ -344,11 +353,16 @@ final class Swing {
                 for (int i = 0; i < at.length; i++) at[i] = i <= h ? c.pivot().lerp(hand, i / (double) h) : at[i].add(off.multiply(Math.max(0, 1 - (i - h) / 4.0)));
             }
             var blocks = MinecraftClient.getInstance().getBlockRenderManager();
-            BlockState link = was[0].getBlock() instanceof net.pglol.kata.api.Hanging h ? h.still(was[0]) : was[0];
+            BlockState one = was[was.length - 1], link = one.getBlock() instanceof net.pglol.kata.api.Hanging h ? h.still(one) : one;
             int per = (int) Math.round(1 / SEG);
             for (int i = 0; i + per < at.length; i += per) {
                 // (Two halves to a block of it: each bent its own way would break the links; the pair goes as one.)
                 Vec3d a = at[i], b = at[i + per], e = b.subtract(a);
+                if (load && i + per == at.length - 1 && i >= per) { // (too heavy to fold up on the end: it hangs on mostly the way the chain goes)
+                    e = e.multiply(0.4).add(a.subtract(at[i - per]).multiply(0.6));
+                    e = e.lengthSquared() < 1e-4 ? new Vec3d(0, -1, 0) : e.normalize();
+                    b = a.add(e);
+                }
                 double l = e.length();
                 if (l < 1e-4) continue;
                 Vec3d mid = a.lerp(b, 0.5);
@@ -356,6 +370,12 @@ final class Swing {
                 ms.translate(mid.x - cam.x, mid.y - cam.y, mid.z - cam.z);
                 org.joml.Vector3f dn = new org.joml.Vector3f((float) (e.x / l), (float) (e.y / l), (float) (e.z / l));
                 ms.multiply(new org.joml.Quaternionf().rotationTo(new org.joml.Vector3f(0, -1, 0), dn));
+                if (load && i + per == at.length - 1) { // what's on the end: as it is, made fast to the last link
+                    ms.translate(-0.5, (l - 1) / 2 - 0.5, -0.5);
+                    blocks.getModelRenderer().render(ms.peek(), vc.getBuffer(net.minecraft.client.render.RenderLayer.getCutout()), was[0], blocks.getModel(was[0]), 1, 1, 1, WorldRenderer.getLightmapCoordinates(w, BlockPos.ofFloored(mid)), OverlayTexture.DEFAULT_UV);
+                    ms.pop();
+                    continue;
+                }
                 ms.scale(1, (float) l * 1.01f, 1);
                 ms.translate(-0.5, -0.5, -0.5);
                 blocks.renderBlockAsEntity(link, ms, vc, WorldRenderer.getLightmapCoordinates(w, BlockPos.ofFloored(mid)), OverlayTexture.DEFAULT_UV);

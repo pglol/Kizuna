@@ -139,6 +139,7 @@ final class HungView implements BlockEntityRenderer<Hung> {
         World w = e.getWorld();
         if (w == null) return;
         BlockState s = e.getCachedState();
+        if (!w.getBlockState(e.getPos()).isOf(s.getBlock())) return; // (somebody's on it: it's drawn with them now)
         if (e.top == null || w.getTime() - e.looked > 40 || w.getTime() < e.looked) {
             e.top = top(w, e.getPos());
             e.looked = w.getTime();

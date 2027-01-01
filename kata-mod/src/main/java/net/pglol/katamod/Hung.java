@@ -70,7 +70,7 @@ public final class Hung extends BlockEntity {
     }
 
     /** A punching bag: what's there to run into and to hit is the bag itself (see Kata Core's Bag), wherever somebody's near. */
-    static final class PunchBag extends CityKit.Thing implements BlockEntityProvider {
+    static final class PunchBag extends CityKit.Thing implements BlockEntityProvider, net.pglol.kata.api.OnLine {
         PunchBag(Settings s, double[] b) {
             super(s, b, true);
         }
