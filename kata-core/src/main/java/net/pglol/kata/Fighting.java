@@ -1538,8 +1538,12 @@ public final class Fighting {
         knockdown(e, v, 0.34, 0.3);
     }
 
+    /** Which way a body knocked down really goes (a fight that's kept off the walls). */
+    public static java.util.function.BiFunction<Entity, Vec3d, Vec3d> sent = (e, v) -> v;
+
     /** As knockdown, with its own limits (a throw sends a body further than a blow does). */
     public static void knockdown(Entity e, Vec3d v, double across, double up) {
+        v = sent.apply(e, v);
         if (e.getServer() != null) DOWNED_AT.put(e.getId(), e.getServer().getTicks());
         if (DOWNED_AT.size() > 1024) DOWNED_AT.clear();
         if (e instanceof LivingEntity le) SLIDES.remove(le);

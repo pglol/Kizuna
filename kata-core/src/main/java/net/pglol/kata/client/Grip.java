@@ -220,7 +220,7 @@ public final class Grip {
         var pos = p.getPos();
         java.util.List<Entity> near = new java.util.ArrayList<>();
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(4)))
-            if (e instanceof LivingEntity && e.isAlive() && !(e instanceof net.minecraft.entity.decoration.ArmorStandEntity)) near.add(e);
+            if (e instanceof LivingEntity && e.isAlive() && !Fight.sitsOut(e) && !(e instanceof net.minecraft.entity.decoration.ArmorStandEntity)) near.add(e);
         Hitbox.Contact c = Hitbox.sweep(near, 1, Ragdoll.toWorld(j[Ragdoll.RS], pos, yaw), Ragdoll.toWorld(j[Ragdoll.RH], pos, yaw), 0.2);
         if (c == null) c = Hitbox.sweep(near, 1, Ragdoll.toWorld(j[Ragdoll.LS], pos, yaw), Ragdoll.toWorld(j[Ragdoll.LH], pos, yaw), 0.2);
         if (c != null) {

@@ -2273,7 +2273,7 @@ public final class Fight {
         if (best != null) return best;
         double bestD = Fighting.REACH + 2.2;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(bestD))) {
-            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator()) continue;
+            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || sitsOut(e)) continue;
             Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1);
             double d = to.length();
             if (d > bestD || d < 1e-3 || to.dotProduct(look) / d < 0.5) continue; // within 60 degrees
@@ -2290,7 +2290,7 @@ public final class Fight {
         Entity best = null;
         double bestScore = 1e9;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(5))) {
-            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator()) continue;
+            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || sitsOut(e)) continue;
             Vec3d to = e.getPos().add(0, e.getHeight() * 0.6, 0).subtract(eye);
             double d = to.length();
             if (d > 5 || d < 1e-3) continue;
@@ -3155,7 +3155,7 @@ public final class Fight {
         Entity best = null;
         double bd = 1e9;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(range + 1))) {
-            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || Corpses.is(e.getId()) || mates.contains(e.getId())) continue;
+            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || sitsOut(e) || Corpses.is(e.getId()) || mates.contains(e.getId())) continue;
             if (e.getPos().subtract(p.getPos()).horizontalLength() > range || Math.abs(e.getY() - p.getY()) > 2.2) continue;
             var met = e.getBoundingBox().expand(0.12, 0.3, 0.12).raycast(eye, to);
             if (met.isEmpty()) continue;
@@ -3176,7 +3176,7 @@ public final class Fight {
         if (meant < 0 && inView(p, Fighting.REACH + 1.2) instanceof Entity v) meant = v.getId();
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(Fighting.REACH + 1))) {
             if (meant >= 0 && e.getId() != meant && (e instanceof net.pglol.kata.Bag || peaceful(p, e))) continue;
-            if (e instanceof LivingEntity && e.isAlive() && !(e instanceof ArmorStandEntity) && !e.isSpectator() && !Corpses.is(e.getId())) out.add(e);
+            if (e instanceof LivingEntity && e.isAlive() && !(e instanceof ArmorStandEntity) && !e.isSpectator() && !sitsOut(e) && !Corpses.is(e.getId())) out.add(e);
         }
         return out;
     }
@@ -3202,6 +3202,11 @@ public final class Fight {
     /** The best opponent to lock: alive, in range, nearest the middle of the view. */
     private static int pick(ClientPlayerEntity p, double range, double cone) {
         return pick(p, range, cone, false);
+    }
+
+    /** Beaten and out of it: no strike or hold is for them any more. */
+    static boolean sitsOut(Entity e) {
+        return e instanceof net.pglol.kata.Dummy d && d.out();
     }
 
     /** Someone with no quarrel with you: a friend, or a person you could talk to, not fighting. */
