@@ -194,6 +194,15 @@ public final class Dream {
         /** Who puts whom out, and when. */
         final ArrayDeque<Dummy[]> plan = new ArrayDeque<>();
         int planAt, helped;
+
+        /** Clean hits of the player's on each of them; the friends are out and those left feel it; the last one's run at them; caught at it. */
+        final Map<Dummy, Integer> hits = new HashMap<>();
+        boolean alone, caught;
+        Dummy rush;
+        int rushAt;
+
+        /** Straight to just before this (see skip). */
+        Stage skip;
         Blow blow;
 
         /** Beaten, in the middle of a finisher: out once that's been seen through. */
@@ -293,6 +302,16 @@ public final class Dream {
             Run r = of(e);
             return r == null ? soft.applyAsDouble(e) : softness(r, e);
         };
+        Fighting.LANDED.add((by, t, m, part, power, downs) -> {
+            if (!(by instanceof ServerPlayerEntity) || !(t instanceof Dummy d)) return;
+            Run r = of(by);
+            if (r != null && r.stage == Stage.FIGHT && r.enemy(d) && !d.out()) r.hits.merge(d, 1, Integer::sum);
+        });
+        var sent = Fighting.sent;
+        Fighting.sent = (e, v) -> {
+            Run r = of(e);
+            return r == null ? sent.apply(e, v) : turned(r, e, v);
+        };
         var may = Finisher.may;
         Finisher.may = (by, t) -> {
             Run r = of(t);
@@ -354,6 +373,14 @@ public final class Dream {
         RUNS.put(r.who, r);
         stage(p, r, Stage.FALLING);
         scene(p, FALLING);
+    }
+
+    /** From the start of it, but only to look at the fight again (or, ending: the end of it): there a couple of seconds before. */
+    static void skip(ServerPlayerEntity p, boolean ending) {
+        stop(p);
+        begin(p);
+        Run r = RUNS.get(p.getUuid());
+        if (r != null) r.skip = ending ? Stage.ENDING : Stage.FIGHT;
     }
 
     private static boolean slotTaken(int n) {
@@ -601,6 +628,24 @@ public final class Dream {
             }
             case HAZE -> {
                 for (Dummy d : r.all) look(d, r.enemy(d) ? p : r.kid);
+                if (r.skip != null && t >= 15) {
+                    scene(p, YOURS);
+                    if (r.skip == Stage.FIGHT) {
+                        stage(p, r, Stage.TIPS);
+                        r.next = TIPS;
+                        r.lookAt = now + 50;
+                    } else {
+                        // (only the boy left, and about to come running)
+                        fight(p, r, now);
+                        for (Dummy d : new Dummy[] {r.second, r.left, r.right, r.big}) {
+                            Vec3d at = r.enemy(d) ? r.at(d == r.big ? 9 : -9, -7) : seat(r, d);
+                            d.refreshPositionAndAngles(at.x, at.y, at.z, d.getYaw(), 0);
+                            down(r, p, d, d == r.second ? r.left : null);
+                        }
+                        r.since = now - RUSHES + 40;
+                    }
+                    return;
+                }
                 if (t < 44) return;
                 stage(p, r, Stage.FACEOFF);
                 scene(p, FACING);
@@ -638,6 +683,9 @@ public final class Dream {
                     r.later.remove(e.getKey());
                     down(r, p, e.getKey(), e.getValue());
                 }
+                if (p.getHealth() < p.getMaxHealth() * LEAST) p.setHealth(p.getMaxHealth() * LEAST);
+                inwards(r);
+                if (won(p, r, t, now)) return;
                 blows(p, r, now);
                 if (Grapple.phaseOf(p) == 0) r.held = false;
             }
@@ -660,23 +708,23 @@ public final class Dream {
         }
     }
 
-    private static final Ready KNUCKLES = new Ready("kata:knuckles", 4.7f, 0.35f, 1.05f, 2.35f), STRETCH = new Ready("kata:stretch", 5.6f, 0.35f, 1.5f), ONE_TWO = new Ready("kata:one_two", 4.6f, 0.35f);
+    private static final Ready KNUCKLES = new Ready("kata:knuckles", 3.6f, 0.35f, 0.95f, 1.75f), STRETCH = new Ready("kata:stretch", 5.8f, 0.35f, 1.5f), ONE_TWO = new Ready("kata:one_two", 4.6f, 0.35f);
     private static final Ready SET = new Ready("kata:set", 3.6f, 0.35f), READY = new Ready("kata:ready", 3.4f, 0.35f);
 
     /** What the biggest does while the boy talks, and the other one: any of KNUCKLES, STRETCH, ONE_TWO. */
     private static final Ready BIG_DOES = KNUCKLES, SECOND_DOES = STRETCH;
 
     /** When it starts (ticks into it): the biggest first, and the others so long after him. */
-    private static final int GO = 136, LEFT_GOES = 3, SECOND_GOES = 5, RIGHT_GOES = 9;
-    /** When each thing's said, and when the boy's back between the other two. */
-    private static final int WHY = 12, HURT = 59, OURS = 101, THUMB = 70, BACK = 104, FOLD = 132;
+    private static final int GO = 165, LEFT_GOES = 3, SECOND_GOES = 5, RIGHT_GOES = 9;
+    /** When each thing's said, and when the boy's back between the other two. (The camera goes by the same times: see DreamView's RAIL. The biggest's hands meet as he answers.) */
+    private static final int WHY = 12, HURT = 59, OURS = 102, THUMB = 70, BACK = 104, FOLD = 142;
 
     private static void faceoff(ServerPlayerEntity p, Run r, int t) {
         if (t == WHY) say(p, r.kid, Rival.WHY, HURT - WHY - 2);
         if (t == WHY - 2) KataApi.play(r.kid, "kata:point");
         if (t == HURT) say(p, r.kid, Rival.HURT, OURS - HURT - 2);
         if (t == THUMB) KataApi.play(r.kid, "kata:thumb");
-        if (t == OURS) say(p, r.big, Rival.OURS, GO - OURS - 2);
+        if (t == OURS) say(p, r.big, Rival.OURS, GO - OURS - 8);
         if (t == FOLD) KataApi.play(r.kid, "kata:fold");
         ready(r.big, BIG_DOES, t, GO);
         ready(r.second, SECOND_DOES, t, GO + SECOND_GOES);
@@ -736,7 +784,7 @@ public final class Dream {
      */
     private static void hang(Run r, ServerPlayerEntity p, int now) {
         Dummy k = r.kid;
-        if (k.out() || r.later.containsKey(k) || r.blow != null && (r.blow.by == k || r.blow.on == k) || r.stage != Stage.FIGHT && k == r.striker || !free(k)) return;
+        if (k.out() || r.later.containsKey(k) || r.blow != null && (r.blow.by == k || r.blow.on == k) || r.stage != Stage.FIGHT && k == r.striker || k == r.rush || !free(k)) return;
         LivingEntity near = p;
         for (Dummy d : r.up(false)) if (k.squaredDistanceTo(d) < k.squaredDistanceTo(near)) near = d;
         double far = k.distanceTo(near);
@@ -775,7 +823,7 @@ public final class Dream {
         if (far < 4.2 || far > 8) {
             Vec3d off = k.getPos().subtract(near.getPos()).multiply(1, 0, 1).normalize(), to = near.getPos().add(off.multiply(6));
             Vec3d mid = r.at(0, 0);
-            double x = MathHelper.clamp(to.x - mid.x, -DreamYard.W + 2.5, DreamYard.W - 2.5), z = MathHelper.clamp(to.z, -DreamYard.D + 3, DreamYard.D - 4);
+            double x = MathHelper.clamp(to.x - mid.x, -DreamYard.W + 4, DreamYard.W - 4), z = MathHelper.clamp(to.z, -DreamYard.D + 4, DreamYard.D - 4);
             // (no more room behind him: round the side of them)
             if (far < 4.2 && Math.abs(x + mid.x - to.x) + Math.abs(z - to.z) > 2) {
                 Vec3d side = new Vec3d(-off.z, 0, off.x), in = mid.subtract(near.getPos());
@@ -793,7 +841,7 @@ public final class Dream {
         if (r.stage != Stage.FIGHT || now < r.goadAt) return;
         r.goadAt = now + 170 + n.nextInt(130);
         KataApi.play(k, "kata:taunt");
-        p.sendMessage(Text.literal(Rival.NAME + "  ").withColor(0x8E887C).append(Text.literal(Rival.GOADS[n.nextInt(Rival.GOADS.length)]).withColor(0xF2ECE0)), false);
+        say(p, k, Rival.GOADS[n.nextInt(Rival.GOADS.length)], 52);
     }
 
     /** Who's fighting whom, looked at again now and then. (The boy sees to himself: see hang.) */
@@ -955,8 +1003,121 @@ public final class Dream {
     private static double softness(Run r, LivingEntity e) {
         if (r.stage == Stage.TIPS || r.stage == Stage.RUSH) return e instanceof ServerPlayerEntity ? 0.25 : 0.3;
         if (r.stage != Stage.FIGHT) return 0.01;
-        if (e instanceof ServerPlayerEntity) return 0.6;
+        if (e instanceof ServerPlayerEntity p) return p.getHealth() <= p.getMaxHealth() * LEAST + 0.1f ? 0.01 : 0.6;
         return r.enemy(e) ? 1 : 0.4;
+    }
+
+    /** So many clean hits of the player's and they're down; the health (of 1) nobody takes the player under. */
+    private static final int ENOUGH = 4, ENOUGH_BIG = 5;
+    private static final float LEAST = 0.25f;
+    /** Ticks into the fight: the friends are hurried out of it; whoever's hit next is the last; whoever's nearest comes running, and is caught. */
+    private static final int HURRY = 560, READY_BY = 700, RUSHES = 880;
+    /** The player can be beaten in it. (Off: it's their first. On, it ends out of their own eyes instead.) */
+    private static final boolean CAN_LOSE = false;
+
+    /** A blow that would take somebody fighting into a wall takes them along it instead, towards the middle. */
+    private static Vec3d turned(Run r, Entity e, Vec3d v) {
+        if (r.stage != Stage.FIGHT && r.stage != Stage.TIPS || e instanceof Dummy d && (d.out() || !r.enemy(d))) return v;
+        Vec3d at = e.getPos().subtract(r.at(0, 0));
+        double x = v.x, z = v.z;
+        if (Math.abs(at.x) > DreamYard.W - NEAR_WALL && x * at.x > 0) {
+            z -= Math.signum(at.z) * Math.abs(x) * 0.8;
+            x = -0.25 * x;
+        }
+        if (Math.abs(at.z) > DreamYard.D - NEAR_WALL && z * at.z > 0) {
+            x -= Math.signum(at.x) * Math.abs(z) * 0.8;
+            z = -0.25 * z;
+        }
+        return new Vec3d(x, v.y, z);
+    }
+
+    private static final double NEAR_WALL = 4;
+
+    /** And nobody left on their feet backs off any further into one. */
+    private static void inwards(Run r) {
+        for (Dummy d : r.up(true)) {
+            if (d.acting() || d.down() > 0 || Grapple.busy(d)) continue;
+            Vec3d at = d.getPos().subtract(r.at(0, 0)), v = d.getVelocity();
+            boolean x = Math.abs(at.x) > DreamYard.W - NEAR_WALL && v.x * at.x > 0, z = Math.abs(at.z) > DreamYard.D - NEAR_WALL && v.z * at.z > 0;
+            if (x || z) d.setVelocity(x ? -0.06 * Math.signum(at.x) : v.x, v.y, z ? -0.06 * Math.signum(at.z) : v.z);
+        }
+    }
+
+    /** Nobody's to be put down yet: that would leave only the one, with the friends having had none of them. */
+    private static boolean early(Run r) {
+        return r.helped == 0 && !r.up(false).isEmpty() && r.up(true).size() <= 2;
+    }
+
+    /**
+     * It gets won, whoever's playing: a few clean hits put anybody down; with the friends out, those left are nearly done for and come one
+     * at a time; after a while the next hit or hold is the end of it; and for somebody who does nothing at all, the one that's nearest
+     * comes running at them and has his fist caught. True: it's over.
+     */
+    private static boolean won(ServerPlayerEntity p, Run r, int t, int now) {
+        List<Dummy> up = r.up(true);
+        if (up.isEmpty()) return false; // (the last of them still in a finisher: a moment yet)
+        if (!r.alone && r.up(false).isEmpty()) {
+            r.alone = true;
+            for (Dummy d : up) {
+                d.setHealth(Math.min(d.getHealth(), d.getMaxHealth() / 3));
+                d.together = 1;
+                d.skill = 1;
+            }
+            log(p, "on their own now, " + up.size() + " left, nearly done for");
+        }
+        boolean last = r.alone && up.size() == 1 && r.later.isEmpty(), any = t >= READY_BY;
+        if (t == READY_BY) {
+            r.hits.clear();
+            log(p, "the next hit's the last");
+        }
+        if ((last || any) && !Finisher.busy(p)) {
+            if (Grapple.phaseOf(p) != 0) for (Dummy d : up) if (Grapple.busy(d) && Grapple.phaseOf(d) == 0 && d.distanceTo(p) < 3) {
+                log(p, "got hold of " + d.getName().getString());
+                end(p, r, p, d);
+                return true;
+            }
+            for (Dummy d : up) if (r.hits.getOrDefault(d, 0) >= (any ? 1 : d == r.big ? ENOUGH_BIG : ENOUGH)) {
+                end(p, r, p, d);
+                return true;
+            }
+        } else if (!last) for (Dummy d : up) {
+            if (r.hits.getOrDefault(d, 0) < (d == r.big ? ENOUGH_BIG : ENOUGH)) continue;
+            if (early(r)) { // (a friend sees to the other one first)
+                r.planAt = Math.min(r.planAt, now);
+                break;
+            }
+            if (r.blow != null && r.blow.by == d) over(r, now, p);
+            if (Finisher.busy(d)) r.later.put(d, p);
+            else down(r, p, d, p);
+            break;
+        }
+        if (t < RUSHES) return false;
+        if (r.rush == null || r.rush.out()) {
+            if (r.blow != null) over(r, now, p);
+            r.rush = nearest(r, p);
+            if (r.rush == null) return false;
+            r.rushAt = now;
+            for (Dummy d : r.up(true)) if (d != r.rush) {
+                d.calm();
+                d.direct(true);
+            }
+            r.rush.direct(true);
+            log(p, r.rush.getName().getString() + " comes running");
+        }
+        Dummy d = r.rush;
+        int in = d.strikeIn();
+        if (in >= 0 && in <= 2 && d.distanceTo(p) < 3 || now - r.rushAt > 90) {
+            r.caught = true;
+            log(p, "caught it");
+            Fighting.stagger(d, 20);
+            r.w.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1, 0.65f);
+            end(p, r, p, d);
+            return true;
+        }
+        if (in >= 0 || d.down() > 0 || d.staggered() > 0 || Fighting.limp(p, 1000)) return false;
+        if (d.distanceTo(p) > 2.6) d.actGo(p.getPos(), 0.33);
+        else d.actStrike(p, move("overhand"), 1);
+        return false;
     }
 
     private static void fight(ServerPlayerEntity p, Run r, int now) {
@@ -964,28 +1125,20 @@ public final class Dream {
         stage(p, r, Stage.FIGHT);
         r.big.skill = r.second.skill = 2;
         r.kid.skill = r.left.skill = r.right.skill = 1;
-        // How it goes for the two friends: one of the upperclassmen put down by them, as often as not; now and then both, now and then none; and
-        // then they're beaten. Never the boy, he's not near enough to it; but he'll finish one of them off from behind.
+        for (Dummy d : r.up(true)) d.ring = new Box(r.at(-DreamYard.W + 3, -DreamYard.D + 3).add(0, -2, 0), r.at(DreamYard.W - 3, DreamYard.D - 3).add(0, 8, 0));
+        // How it goes for the two friends: one of the upperclassmen put down by them, now and then both (never none); and then they're
+        // beaten. Never the boy, he's not near enough to it; but he'll finish one of them off from behind.
         Random n = p.getRandom();
-        int k = n.nextInt(20), helps = k < 5 ? 0 : k < 16 ? 1 : 2;
+        int helps = n.nextInt(20) < 13 ? 1 : 2;
         boolean flip = n.nextBoolean();
         Dummy one = flip ? r.left : r.right, two = flip ? r.right : r.left;
-        if (helps == 0) {
-            plan(r, r.second, one);
-            plan(r, r.kid, two);
-        } else if (helps == 1) {
-            plan(r, one, r.second);
-            plan(r, r.big, two);
-            plan(r, r.kid, one);
-        } else {
-            plan(r, one, r.second);
-            plan(r, r.big, two);
-            plan(r, one, r.big);
-            plan(r, r.kid, one);
-        }
+        plan(r, one, r.second);
+        plan(r, r.big, two);
+        if (helps == 2) plan(r, one, r.big);
+        plan(r, r.kid, one);
         r.inNext = now + 60;
         r.goadAt = now + 50;
-        r.planAt = now + 50 + n.nextInt(60);
+        r.planAt = now + 30 + n.nextInt(40);
         log(p, "the friends put down " + helps + " of them this time");
     }
 
@@ -997,9 +1150,15 @@ public final class Dream {
     private static void blows(ServerPlayerEntity p, Run r, int now) {
         List<Dummy> friends = r.up(false), enemies = r.up(true);
         boolean late = enemies.size() == 1 && !friends.isEmpty(); // (only the last one left, and somebody of yours still up: now, then)
+        if (r.rush != null) return;
+        if (now - r.since > HURRY && !friends.isEmpty()) late = true;
         if (r.blow == null) {
             if (now < r.planAt && !(late && now > r.planAt - 200 && now % 20 == 0)) return;
             Dummy by = null, on = null;
+            if (r.helped == 0 && !friends.isEmpty() && enemies.size() > 1) { // (they always get one of them: whoever the player's had least to do with, the boy last)
+                by = friends.get(p.getRandom().nextInt(friends.size()));
+                for (Dummy d : new Dummy[] {r.second, r.big, r.kid}) if (enemies.contains(d) && (on == null || on != r.kid && r.hits.getOrDefault(d, 0) + (d == r.kid ? 9 : 0) < r.hits.getOrDefault(on, 0))) on = d;
+            }
             while (on == null && !r.plan.isEmpty()) {
                 Dummy[] q = r.plan.poll();
                 if (q[1].out() || r.enemy(q[1]) && (q[0].out() || enemies.size() < 2)) continue;
@@ -1013,7 +1172,7 @@ public final class Dream {
             if (by == null || by.out()) by = nearest(r, on);
             if (by == null) return;
             if (!free(by) || !free(on)) { // (not out of the middle of something: a moment, and the same again)
-                r.plan.addFirst(new Dummy[] {by, on});
+                if (r.helped > 0) r.plan.addFirst(new Dummy[] {by, on});
                 r.planAt = now + 10;
                 return;
             }
@@ -1035,7 +1194,7 @@ public final class Dream {
             over(r, now, p);
             return;
         }
-        if (t > (r.up(true).size() < 2 ? 100 : 200)) { // (never got there: it's whoever's nearest that did it)
+        if (t > (r.up(true).size() < 2 || now - r.since > HURRY ? 70 : 120)) { // (never got there: it's whoever's nearest that did it)
             down(r, p, b.on, b.by);
             over(r, now, p);
             return;
@@ -1069,7 +1228,7 @@ public final class Dream {
     private static void over(Run r, int now, ServerPlayerEntity p) {
         for (Dummy d : new Dummy[] {r.blow.by, r.blow.on}) if (!d.out()) d.direct(false);
         r.blow = null;
-        r.planAt = now + (r.up(true).size() < 2 ? 40 : 90 + p.getRandom().nextInt(80));
+        r.planAt = now + (r.up(true).size() < 2 ? 30 : 50 + p.getRandom().nextInt(50));
     }
 
     /** Put down for good: a friend to sit it out, one of the others to lie there. */
@@ -1128,6 +1287,10 @@ public final class Dream {
             return;
         }
         if (e == p) {
+            if (!CAN_LOSE) {
+                p.setHealth(p.getMaxHealth() * LEAST);
+                return;
+            }
             p.setHealth(1);
             Dummy w = by instanceof Dummy d && r.enemy(d) && !d.out() ? d : nearest(r, p);
             if (w != null) end(p, r, w, p);
@@ -1137,7 +1300,13 @@ public final class Dream {
         d.setHealth(1);
         if (d.out() || r.later.containsKey(d)) return;
         boolean last = r.enemy(d) && r.up(true).size() == 1;
-        if (!r.enemy(d)) down(r, p, d, by); // (a friend)
+        if (!r.enemy(d)) { // (a friend: not before they've had one of the others)
+            if (r.helped == 0) d.setHealth(6);
+            else down(r, p, d, by);
+        } else if (!last && early(r) && by != r.left && by != r.right) { // (beaten; he goes down in a moment: see won)
+            d.setHealth(2);
+            r.hits.put(d, 9);
+        }
         else if (!last) {
             // (the friends don't do it all, and never the biggest or the boy)
             if (by != p && (r.helped >= 2 || d == r.big || d == r.kid)) d.setHealth(4);
@@ -1155,6 +1324,8 @@ public final class Dream {
         r.blow = null;
         log(p, winner == p ? "won" : "lost to " + winner.getName().getString());
         KataApi.stop(r.kid);
+        Grapple.letGo(p);
+        Grapple.letGo(winner == p ? loser : winner);
         stage(p, r, Stage.ENDING);
         scene(p, OVER);
     }
@@ -1166,8 +1337,9 @@ public final class Dream {
             d.calm();
             if (!d.acting()) d.direct(true);
         }
-        if (r.loser instanceof Dummy d) d.keepDown(30);
-        if (t < 9) return;
+        // (hit, he's down; caught at it, he's held there by his fist till he's picked up)
+        if (r.loser instanceof Dummy d && !r.caught) d.keepDown(30);
+        if (t < (r.caught ? 6 : 9)) return;
         boolean busy = Finisher.busy(r.winner) || Finisher.busy(r.loser) || Fighting.limp(r.winner, 1000) || r.winner instanceof Dummy d && (d.down() > 0 || d.staggered() > 0);
         if (busy && t < 70) return;
         if (r.winner instanceof Dummy d && (d.down() > 0 || d.out()) && nearest(r, p) instanceof Dummy o) r.winner = o;

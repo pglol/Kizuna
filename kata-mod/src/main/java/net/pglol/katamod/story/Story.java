@@ -175,7 +175,13 @@ public final class Story {
                 Dream.stop(p);
                 Dream.begin(p);
                 return 1;
-            }))
+            }).then(literal("fight").executes(c -> {
+                Dream.skip(c.getSource().getPlayerOrThrow(), false);
+                return 1;
+            })).then(literal("ending").executes(c -> {
+                Dream.skip(c.getSource().getPlayerOrThrow(), true);
+                return 1;
+            })))
             .then(literal("waking").executes(c -> {
                 ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
                 Dream.stop(p);

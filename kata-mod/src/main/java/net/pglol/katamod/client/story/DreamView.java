@@ -176,6 +176,7 @@ public final class DreamView {
         doneIn = -1;
         cut = null;
         gaze = null;
+        backAt = 0;
         line = null;
         struckAt = 0;
         pace(1, 1, 0);
@@ -420,6 +421,8 @@ public final class DreamView {
     /** Face to face: which way your own head's turned, and what the camera's on. */
     private static float headYaw, headPitch;
     private static Vec3d gaze;
+    /** When it started back to behind your shoulder (0: not yet). */
+    private static long backAt;
 
     private static boolean ending() {
         return what == Dream.SLAMMED || what == Dream.MOUNTED || what == Dream.BLACK;
@@ -428,7 +431,7 @@ public final class DreamView {
     /** How near it's drawn in (see KataClientApi.wide). */
     private static float wide() {
         return switch (what) {
-            case Dream.FACING -> 1 - 0.38f * ease(secs(since) / 3.4f) + 0.2f * ease((secs(since) - 5.2f) / 1.5f);
+            case Dream.HAZY, Dream.FACING, Dream.COMING -> MathHelper.lerp(back(), (float) rail(along())[6] - 0.035f * press(along()), 1);
             case Dream.MOUNTED, Dream.BLACK -> 1.14f;
             default -> 1;
         };
@@ -436,6 +439,11 @@ public final class DreamView {
 
     /** Nobody else in the picture at the end: not whoever's under (it's out of their eyes), nor anybody near. */
     private static boolean unseen(LivingEntity e) {
+        // (face to face, whoever the camera goes by too close to)
+        if (cut != null && (what == Dream.HAZY || what == Dream.FACING || what == Dream.COMING)) {
+            double x = e.getX() - cut.x(), z = e.getZ() - cut.z();
+            return e.getZ() > 2 && x * x + z * z < 0.62 * 0.62 && cut.y() < e.getY() + e.getHeight() + 0.45;
+        }
         if (!ending() || e.getId() == top) return false;
         if (e.getId() == under) return what != Dream.SLAMMED;
         var mc = MinecraftClient.getInstance();
@@ -448,12 +456,10 @@ public final class DreamView {
         var mc = MinecraftClient.getInstance();
         float dt = MathHelper.clamp(secs(cutAt), 0.001f, 0.1f);
         cutAt = System.nanoTime();
-        if (what == Dream.FACING && mc.player != null) return cut = facing(mc.player, td, dt, was);
-        if (what == Dream.COMING && cut != null && was != null) { // (back to behind your shoulder, where it very nearly was)
-            float k = ease(secs(since) / 0.7f);
-            if (k >= 1) cut = null;
-            else return new KataCam.Cam(MathHelper.lerp(k, cut.x(), was.x()), MathHelper.lerp(k, cut.y(), was.y()), MathHelper.lerp(k, cut.z(), was.z()),
-                MathHelper.lerpAngleDegrees(k, cut.yaw(), was.yaw()), MathHelper.lerp(k, cut.pitch(), was.pitch()));
+        if (mc.player != null && (what == Dream.HAZY || what == Dream.FACING || what == Dream.COMING)) {
+            if (what == Dream.COMING && backAt == 0) backAt = System.nanoTime();
+            cut = facing(mc.player, td, dt, was);
+            return cut == null ? was : cut;
         }
         if (!ending()) return was;
         if (mc.world == null || !(mc.world.getEntityById(top) instanceof LivingEntity a)) return cut != null ? cut : was;
@@ -517,35 +523,96 @@ public final class DreamView {
     }
 
     /**
-     * Face to face: from just behind your shoulder, past it at the three of them, slowly in and out again, drawn towards whoever's
-     * talking. Your own head's turned to them as well.
+     * Face to face, the one long move: when (seconds into it; the haze is before 0), where from, what at, and how near it's drawn in.
+     * Over your shoulder with you at the left of the picture; past you, between you and your friend; the three of them with the boy in the
+     * middle; in on the biggest for his knuckles; across to the other one and his arm. (Blocks from the middle of the yard and off the ground;
+     * the times are Dream's: 102 ticks the biggest answers, 119 and 135 his knuckles go, 148 to 162 the other one's pulling his arm across.)
      */
-    private static KataCam.Cam facing(net.minecraft.client.network.ClientPlayerEntity me, float td, float dt, KataCam.Cam was) {
-        float t = secs(since);
-        LivingEntity on = line != null && MinecraftClient.getInstance().world.getEntityById(line.who()) instanceof LivingEntity l ? l : null;
-        double x = middle(me.getX());
-        Vec3d mid = new Vec3d(x, me.getY() + 1.2, -2.3), want = on == null ? mid : mid.lerp(on.getLerpedPos(td).add(0, on.getStandingEyeHeight() * 0.8, 0), 0.6);
-        if (gaze == null) {
-            gaze = mid;
-            headYaw = me.getYaw();
-            headPitch = me.getPitch();
+    private static final double[][] RAIL = {
+        {-2.2, 1.32, 1.96, 7.4, 0.85, 1.35, -2.3, 1}, {0.2, 1.24, 1.9, 6.8, 0.65, 1.35, -2.3, 1}, {1.6, 1.12, 1.78, 4.4, 0.08, 1.35, -2.3, 0.93},
+        {2.9, 0.42, 1.68, 1.1, 0, 1.3, -2.4, 0.83}, {4.9, 0.2, 1.63, 0.6, 0.06, 1.35, -2.5, 0.8}, {5.75, 1.02, 1.58, -0.5, 1.32, 1.45, -2.6, 0.8},
+        {6.95, 1.1, 1.56, -0.62, 1.34, 1.44, -2.6, 0.77}, {7.72, -0.9, 1.55, -0.7, -1.33, 1.48, -2.8, 0.78}, {8.4, -1.08, 1.54, -0.84, -1.34, 1.48, -2.8, 0.76}};
+    /** It starts back, and how long that takes: behind you before the punch is thrown. */
+    private static final float BACK = 8.05f, BACK_FOR = 1.05f;
+    /** His knuckles. */
+    private static final float[] PRESSES = {5.95f, 6.75f};
+
+    private static float along() {
+        return what == Dream.HAZY ? Math.min(0, secs(since) - 2.2f) : backAt != 0 ? Math.min(8.4f, BACK + secs(backAt)) : what == Dream.FACING ? secs(since) : BACK;
+    }
+
+    private static float back() {
+        return backAt == 0 ? 0 : ease(secs(backAt) / BACK_FOR);
+    }
+
+    /** A small push in as they go, let out again slowly. */
+    private static float press(float t) {
+        float k = 0;
+        for (float at : PRESSES) k = Math.max(k, t < at - 0.12f ? 0 : t < at + 0.06f ? ease((t - at + 0.12f) / 0.18f) : 1 - ease((t - at - 0.06f) / 0.6f));
+        return k;
+    }
+
+    /** Where along it: one smooth line through all of them, never past any. */
+    private static double[] rail(float t) {
+        double[] out = new double[7];
+        int n = RAIL.length, i = 0;
+        while (i < n - 2 && t > RAIL[i + 1][0]) i++;
+        double h = RAIL[i + 1][0] - RAIL[i][0], u = MathHelper.clamp((t - RAIL[i][0]) / h, 0, 1);
+        for (int c = 0; c < 7; c++) {
+            double a = RAIL[i][c + 1], b = RAIL[i + 1][c + 1], ma = slope(i, c + 1) * h, mb = slope(i + 1, c + 1) * h;
+            out[c] = (1 + 2 * u) * (1 - u) * (1 - u) * a + u * (1 - u) * (1 - u) * ma + u * u * (3 - 2 * u) * b + u * u * (u - 1) * mb;
         }
-        gaze = gaze.lerp(want, 1 - Math.exp(-dt * 1.8));
-        // (your head: a little after they've started)
-        Vec3d to = on == null ? want.subtract(me.getEyePos()) : on.getEyePos().subtract(me.getEyePos());
-        float k = 1 - (float) Math.exp(-dt * 4);
-        headYaw += MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - headYaw) * k;
-        headPitch += ((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())) - headPitch) * k;
-        me.setYaw(headYaw);
-        me.setPitch(headPitch);
-        float in = ease(t / 4.6f), out = ease((t - 4.9f) / 1.8f);
-        Vec3d eye = new Vec3d(x + 0.95 + 0.3 * in - 0.35 * out, me.getY() + 1.95 - 0.2 * in + 0.15 * out, me.getZ() + 3.2 - 0.85 * in + 0.75 * out);
-        Vec3d d = gaze.subtract(eye);
+        return out;
+    }
+
+    private static double slope(int i, int c) {
+        if (i == 0 || i == RAIL.length - 1) return 0;
+        double h = RAIL[i][0] - RAIL[i - 1][0], g = RAIL[i + 1][0] - RAIL[i][0], d = (RAIL[i][c] - RAIL[i - 1][c]) / h, e = (RAIL[i + 1][c] - RAIL[i][c]) / g;
+        if (d * e <= 0) return 0;
+        double a = 2 * g + h, b = g + 2 * h;
+        return (a + b) / (a / d + b / e);
+    }
+
+    /** Along that line, and then back over everybody to behind your shoulder as they run. You're turned to whoever's talking, all of you. */
+    private static KataCam.Cam facing(net.minecraft.client.network.ClientPlayerEntity me, float td, float dt, KataCam.Cam was) {
+        var mc = MinecraftClient.getInstance();
+        float t = along();
+        double x = middle(me.getX());
+        if (backAt == 0 && t >= BACK) backAt = System.nanoTime();
+        if (what != Dream.COMING) {
+            LivingEntity on = line != null && mc.world.getEntityById(line.who()) instanceof LivingEntity l ? l : null;
+            if (gaze == null) {
+                gaze = new Vec3d(x, me.getY() + 1.5, -2);
+                headYaw = 180;
+                headPitch = 0;
+            }
+            // (a little after they've started)
+            Vec3d to = (on == null ? gaze : on.getEyePos()).subtract(me.getEyePos());
+            float k = 1 - (float) Math.exp(-dt * 4);
+            headYaw += MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - headYaw) * k;
+            headPitch += ((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalLength())) - headPitch) * k;
+            me.setYaw(headYaw);
+            me.setPitch(headPitch);
+            // (stood still, the body keeps whichever way it last walked: it's them you're facing)
+            me.headYaw = me.prevHeadYaw = headYaw;
+            me.bodyYaw = me.prevBodyYaw = 180 + MathHelper.wrapDegrees(headYaw - 180) * 0.4f;
+        }
+        float k = back();
+        if (was != null && k >= 1) {
+            cut = null;
+            return null;
+        }
+        // (from where it was on the line as it started back, still going on along it a little)
+        double[] p = rail(t);
+        float in = press(t);
+        Vec3d look = new Vec3d(x + p[3], me.getY() + p[4] - 0.12 * in, p[5]), eye = new Vec3d(x + p[0], me.getY() + p[1], p[2]);
+        eye = eye.add(look.subtract(eye).normalize().multiply(0.14 * in));
+        Vec3d d = look.subtract(eye);
         KataCam.Cam c = new KataCam.Cam(eye.x, eye.y, eye.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalLength())));
-        float over = ease(t / 1.3f); // (from wherever it was, while the haze clears)
-        if (over >= 1 || was == null) return c;
-        return new KataCam.Cam(MathHelper.lerp(over, was.x(), c.x()), MathHelper.lerp(over, was.y(), c.y()), MathHelper.lerp(over, was.z(), c.z()),
-            MathHelper.lerpAngleDegrees(over, was.yaw(), c.yaw()), MathHelper.lerp(over, was.pitch(), c.pitch()));
+        if (k <= 0 || was == null) return c;
+        double over = 3.6 * k * (1 - k); // (up over the heads of whoever's in the way)
+        return new KataCam.Cam(MathHelper.lerp(k, c.x(), was.x()), MathHelper.lerp(k, c.y(), was.y()) + over, MathHelper.lerp(k, c.z(), was.z()),
+            MathHelper.lerpAngleDegrees(k, c.yaw(), was.yaw()), MathHelper.lerp(k, c.pitch(), was.pitch()) + (float) over * 9);
     }
 
     private static float side;
@@ -591,7 +658,9 @@ public final class DreamView {
 
     /** What's being said, face to face: as people's talk is anywhere (see TalkScreen), with nothing to answer. */
     private static void said(DrawContext c) {
-        if (line == null || what != Dream.FACING) return;
+        if (line == null) return;
+        if (what == Dream.YOURS) called(c);
+        if (what != Dream.FACING) return;
         float t = secs(saidAt), all = line.ticks() / 20f, a = ease(t / 0.16f) * (1 - ease((t - all + 0.05f) / 0.16f));
         if (a <= 0.03f) return;
         var tr = MinecraftClient.getInstance().textRenderer;
@@ -617,6 +686,23 @@ public final class DreamView {
             from += n[0];
             y += 11;
         }
+        c.getMatrices().pop();
+    }
+
+    /** Called out in the middle of the fight: the same, small, up at the top out of the way of it. */
+    private static void called(DrawContext c) {
+        float t = secs(saidAt), a = ease(t / 0.16f) * (1 - ease((t - line.ticks() / 20f + 0.25f) / 0.25f));
+        if (a <= 0.03f) return;
+        var tr = MinecraftClient.getInstance().textRenderer;
+        int w = Math.max(tr.getWidth(line.text()), tr.getWidth(line.name())) + 20;
+        float s = 0.85f;
+        c.getMatrices().push();
+        c.getMatrices().translate(c.getScaledWindowWidth() / 2f - w * s / 2, c.getScaledWindowHeight() * 0.13f - 6 * (1 - ease(t / 0.16f)), 290);
+        c.getMatrices().scale(s, s, 1);
+        c.fill(0, 0, w, 31, Ui.alpha(0xFF0F1012, 0.72f * a));
+        c.fill(0, 0, 2, 31, Ui.alpha(0xFFE0A64A, a));
+        c.drawText(tr, line.name(), 10, 5, Ui.alpha(0xFFB9B2A2, a), false);
+        c.drawText(tr, line.text().substring(0, Math.min(line.text().length(), (int) (t * 42))), 10, 17, Ui.alpha(0xFFF2ECE0, a), false);
         c.getMatrices().pop();
     }
 
