@@ -12,5 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
     @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/GameRenderer;Lnet/minecraft/client/render/LightmapTextureManager;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
-    private void kata$weather(RenderTickCounter t, CallbackInfo ci) { WeatherView.after(); }
+    private void kata$weather(RenderTickCounter t, CallbackInfo ci) {
+        WeatherView.after();
+        net.pglol.katamod.client.story.DreamView.after();
+    }
 }

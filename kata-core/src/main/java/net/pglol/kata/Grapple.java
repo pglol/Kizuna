@@ -191,6 +191,25 @@ public final class Grapple {
         announce(h2);
     }
 
+    /** In a scene, whatever state they're in: straight up into a drag, for the one slam that drives them into the ground (then hit: see SLAM_LAND). */
+    public static void seize(LivingEntity by, LivingEntity t) {
+        letGo(by);
+        letGo(t);
+        NO_GRAB.remove(by.getId());
+        NO_GRAB.remove(t.getId());
+        int now = by.getServer().getTicks();
+        Hold h = new Hold(by, t, 0.3f, now);
+        h.phase = DRAG;
+        h.slams = 1;
+        HOLDS.put(by.getId(), h);
+        Fighting.settle(t);
+        Fighting.knockdown(t, new Vec3d(0, 0.05, 0));
+        Vec3d fw = Vec3d.fromPolar(0, by.getYaw()), at = by.getPos().add(fw.multiply(-0.8)).add(new Vec3d(-fw.z, 0, fw.x).multiply(0.7));
+        t.requestTeleport(at.x, by.getY(), at.z);
+        sound(t, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), 1.0f);
+        announce(h);
+    }
+
     /** Left click holding: a strike to the side or leg (the grip drops); in a drag, a slam. */
     public static void hit(LivingEntity p, int part) {
         Hold h = holding(p);
@@ -232,7 +251,7 @@ public final class Grapple {
     }
 
     /** Ticks from the slam's start to the body hitting the ground (the client's arc lands then too). */
-    static final int SLAM_LAND = 13;
+    public static final int SLAM_LAND = 13;
 
     private static void slamLands(Hold h) {
         LivingEntity by = h.by, t = h.held;
@@ -501,7 +520,7 @@ public final class Grapple {
         if (BOWLED.size() > 512) BOWLED.clear();
         boolean any = false;
         for (LivingEntity o : sw.getEntitiesByClass(LivingEntity.class, new net.minecraft.util.math.Box(at, at.add(0, 1, 0)).expand(reach), e -> e.isAlive() && e != by && e != body)) {
-            if (!(o instanceof ServerPlayerEntity || o instanceof Dummy)) continue;
+            if (!(o instanceof ServerPlayerEntity || o instanceof Dummy) || Meditation.untouchable(o)) continue;
             if (o instanceof ServerPlayerEntity sp && (sp.isCreative() || sp.isSpectator())) continue;
             if (o.squaredDistanceTo(at) > reach * reach) continue;
             if (now - BOWLED.getOrDefault(o.getId(), -100) < 10) continue; // (already sent flying in this pile-up)
