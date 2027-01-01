@@ -46,7 +46,7 @@ All three end in the same place, so nobody misses the story by the way they took
 
 **Waking up.** In the drive of the new house, on their feet by the van. Mum calls them by their name, the dog runs out and round them, everyone goes in, and there's one box left to carry to the living room. What comes next is still to be decided.
 
-In the code: `Story` and `Quest` (what there is to do, big and small, kept with each character), `Dream`, `Waking`, and their views in `client/story`. To try them: `/kata story dream`, `waking`, `stop`, `reset`.
+In the code: `Story` and `Quest` (what there is to do, big and small, kept with each character), `Dream`, `Waking`, and their views in `client/story`. To try them: `/kata story dream`, `dream fight`, `dream ending`, `waking`, `stop`, `reset`. Nobody in the town picks a fight with someone while the waking scene is on.
 
 ## The first chapter
 

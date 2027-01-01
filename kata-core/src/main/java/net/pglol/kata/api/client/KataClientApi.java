@@ -21,6 +21,9 @@ public final class KataClientApi {
     /** On while somebody's drawn to be looked at in a menu: what they carry isn't drawn, and they don't stand as if they carried it. */
     public static boolean mirror;
 
+    /** Whose weapon isn't to be seen for now, by entity id (their hands are full of something else). */
+    public static java.util.function.IntPredicate bare = id -> false;
+
     /** Add a pose layer (see {@link PoseLayer}). */
     public static void layer(PoseLayer l) {
         LAYERS.add(l);

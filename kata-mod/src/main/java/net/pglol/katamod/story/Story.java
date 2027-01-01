@@ -190,7 +190,7 @@ public final class Story {
                 Waking.begin(p);
                 return 1;
             }))
-            .then(literal("stop").executes(c -> say(c.getSource(), Dream.stop(c.getSource().getPlayerOrThrow()) ? "Out of the dream." : "You're not dreaming.")))
+            .then(literal("stop").executes(c -> say(c.getSource(), Dream.stop(c.getSource().getPlayerOrThrow()) ? "Out of the dream." : Waking.stop(c.getSource().getPlayerOrThrow()) ? "Left it there." : "There's nothing going on to stop.")))
             .then(literal("reset").executes(c -> {
                 ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
                 Dream.stop(p);

@@ -93,7 +93,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
 
     /** As it's to be drawn: in a mirror nobody has anything on them but their clothes. */
     private static Has seen(int id) {
-        return net.pglol.kata.api.client.KataClientApi.mirror ? null : ALL.get(id);
+        return net.pglol.kata.api.client.KataClientApi.mirror || net.pglol.kata.api.client.KataClientApi.bare.test(id) ? null : ALL.get(id);
     }
 
     /** You've gone for something (or put it away): it starts now. If the server never agrees, it goes back. */

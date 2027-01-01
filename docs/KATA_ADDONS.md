@@ -21,7 +21,7 @@ folder, rename the mod id and the package, and build with `gradle build`.
 | Fighting styles (combat mods) | `kata/styles/index.json` + `kata/styles/<name>.json` | Same format as Kata Core's own. They join the **Combat Deck**, not Arts. A move's `"anim"` gives it its own look. |
 | Combat settings | `kata/module.json` → `"combat"` | `replace_core_styles`: take Kata Core's own schools out. `learn`: `start` (known from the start) or `granted` (only once you call `KataApi.teach`); `learn_each` per style. |
 | Code, both sides | entrypoint `"kata"` → `KataAddon` | `onLanded`, `onUse`, `onLearned`, `play`, `teach`, `grant`... |
-| Code, client | entrypoint `"kata_client"` → `KataClientAddon` | `KataClientApi.layer(...)`, `knock(...)`, `shove(...)`, `toward(...)` |
+| Code, client | entrypoint `"kata_client"` → `KataClientAddon` | `KataClientApi.layer(...)`, `bare`, `mirror`, `knock(...)`, `shove(...)`, `toward(...)` |
 
 The Arts tab is only for powers and skills. Kata Core's own fighting, and any combat mod's styles, live
 in the Combat Deck.

@@ -148,6 +148,19 @@ public final class Waking {
         KataCore.LOG.info("[waking] {}: over, {}", p.getName().getString(), why);
     }
 
+    /** In the middle of it, till the box is in the house: nobody's to pick a fight with them. */
+    public static boolean in(ServerPlayerEntity p) {
+        Play y = ON.get(p.getUuid());
+        return y != null && y.stage < DONE;
+    }
+
+    /** Out of it, wherever they've got to (it starts again the next time they come). */
+    static boolean stop(ServerPlayerEntity p) {
+        if (!in(p)) return false;
+        end(p, "stopped");
+        return true;
+    }
+
     private static void beat(ServerPlayerEntity p, String what) {
         Play y = ON.get(p.getUuid());
         if (y == null || y.mum == null) return;

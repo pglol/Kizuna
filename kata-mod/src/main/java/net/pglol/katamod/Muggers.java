@@ -103,7 +103,7 @@ final class Muggers {
 
     /** Someone a fight can be picked with, just now. */
     static boolean fair(ServerPlayerEntity p) {
-        if (!p.isAlive() || p.isCreative() || p.isSpectator() || p.age < 20 * 40 || Tutorial.in(p) || p.isSleeping() || p.hasVehicle()) return false;
+        if (!p.isAlive() || p.isCreative() || p.isSpectator() || p.age < 20 * 40 || Tutorial.in(p) || net.pglol.katamod.story.Waking.in(p) || p.isSleeping() || p.hasVehicle()) return false;
         if (p.server.getTicks() - PICKED.getOrDefault(p.getUuid(), -99999) < BREATHER) return false;
         return p.getWorld().getEntitiesByClass(Dummy.class, p.getBoundingBox().expand(24), d -> d.foe() == p).isEmpty();
     }
@@ -349,7 +349,7 @@ final class Muggers {
                 if (Talk.with(with, d)) Talk.end(with);
                 with = null;
             }
-            if (on != null && (on.isRemoved() || !on.isAlive() || on.isCreative() || on.isSpectator()) && what != RUN) go(BACK, null);
+            if (on != null && (on.isRemoved() || !on.isAlive() || on.isCreative() || on.isSpectator() || on instanceof ServerPlayerEntity q && net.pglol.katamod.story.Waking.in(q)) && what != RUN) go(BACK, null);
             switch (what) {
                 case STROLL -> stroll(d);
                 case RUSH -> {

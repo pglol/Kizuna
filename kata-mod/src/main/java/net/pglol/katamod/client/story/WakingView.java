@@ -117,6 +117,8 @@ public final class WakingView {
             if (renderer instanceof PlayerEntityRenderer r) helper.register(new Held(r));
         });
         KataClientApi.layer(WakingView::pose);
+        // (a staff in the hands that have the box in them: no)
+        KataClientApi.bare = id -> at != At.NONE && at != At.HOME && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.getId() == id;
     }
 
     // ---- how it goes ----
@@ -426,7 +428,7 @@ public final class WakingView {
             yaw += MathHelper.wrapDegrees(c.getYaw() - yaw) * back;
             pitch = MathHelper.lerp(back, pitch, c.getPitch());
         }
-        return new Shot(cam, yaw, pitch, roll, cam.squaredDistanceTo(head) > 0.4);
+        return new Shot(cam, yaw, pitch, roll, cam.squaredDistanceTo(head) > 1.1);
     }
 
     /** As far out as there's nothing between. */
