@@ -4694,10 +4694,6 @@ walllamp_ma96d8 prop 14 4.0 1.0 4.0 12.0 5.0 16
 wire_m0a687 walk 0 0 5.0 4.0 11.0 12.0 12.0
 wire_mfb654 walk 0 5.0 5.0 4.0 16 12.0 12.0
 borders_walkway_bust_me39e5 prop 0 0 13 0 4 16 16
-line_chain_m0b1ee line 0
-line_chain_m398ca line 0
-line_chain_m54951 line 0
-line_chain_mbba9f line 0
 rail_wood_m15871 prop 0 0 0 6 16 14 10
 rail_wood_m22b11 prop 0 0 0 6 16 14 10
 wire_m0b79e walk 0 0 5 4 16 12 12
@@ -4852,6 +4848,7 @@ grate_step_m60978 prop 0 0 0 0 16 16 8 0 0 8 16 8 16
 line_cable_m985b6 line 0
 line_chain_m2a355 line 0
 line_chain_m2d9a2 line 0
+line_chain_m398ca line 0
 line_chain_m8cdc1 line 0
 line_chain_mbf263 line 0
 rail_steel_m139d0 prop 0 0 0 14 16 16 16
@@ -5280,6 +5277,7 @@ schoolgrounds_target_2_m93e8b prop 0 2.0 1.0 13.0 14.0 13.0 16
 schoolgrounds_tube_madc0f prop 15 6 12 0 10 16 16
 schoolgrounds_tube_mb5fdd prop 15 6 12 0 10 16 16
 schoolmain_punchbag_mb06c4 bag 0 4.0 0 4.0 12.0 16 12.0
+line_chain_m0b1ee line 0
 schoolwing_cabinet_top_m87391 prop 0 0 0 7.0 16 6.0 16
 schoolwing_drape_m7e898 walk 0 0 0 6 16 16 10
 schoolwing_drape_mee123 walk 0 0 0 6.0 16 15.0 10.0
@@ -5337,6 +5335,7 @@ line_cable_m2d036 line 0
 line_cable_m4efcf line 0
 line_cable_me0f78 line 0
 pole_m31787 hold 0 5 0 5 11 16 11
+pole_m519f9 hold 0 5 0 5 11 16 11
 pole_mdeb67 hold 0 5 0 5 11 16 11
 pole_mdef4e hold 0 5 0 5 11 16 11
 rail_steel_m192b2 prop 0 0 0 14 16 16 16

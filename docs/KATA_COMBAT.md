@@ -114,14 +114,43 @@ Players and NPCs alike, with two or more on them.
   flashing once it's in the counter's window. Out of view: large outlined chevrons at the screen's edge,
   sized to the screen.
 
+## Clash battles (`Duel`, client `Duels`)
+Two heavies that meet lock the two of them up (always with a player in it, now and then between NPCs); so may two or more ordinary
+clashes in a row with a player in them. Then it's between the two: nobody else can touch either.
+- A **round** is three blows. One throws, the other gets out of the way. Each blow has a way it goes, one of the movement keys, the same
+  key for both: forward is high (ducked under), left and right go to the thrower's left and right (slipped away from), back is low
+  (hopped back off). All three are shown from the start of the round; the next one has an edge closing in on it. One press a blow.
+- Pressed right and dodged wrong, it lands. Both right, it goes past. Thrown wrong, it's wide, and they stumble after it.
+- **Won** by whoever has all three when the other missed at least two: a last punch or kick that sends them flying (always the kick with a
+  weapon in the hands). Anything else is a stalemate: the sides change over and the next round's quicker (`Duel.PACE`, ticks a blow).
+- From the sixth round being the better of the two at all is enough; after nine, or two rounds with nothing right from either, they
+  shove off each other. The same two can't lock up again for 14 seconds.
+- An NPC gets a blow right 60% of the time and 7.5% more for each step of skill, less as it quickens.
+- With a weapon the blows are the weapon's own (`"clash"` in its moves file: high, left, low, right).
+- To look at: `/kata clash <who> <whom>`, `/kata clash goes first|second|nobody|any`.
+
 ## What's carried (`Kit.CARRY`, `Arms`, `Worn`, `Wheel`)
+- **Drawing** (`Worn.Way`): the hand goes to where it's worn, takes the grip, and has it from there on: slid clear along its own length,
+  then swung round, a long one outside the arm. Put back the same way. Sat meditating, it lies across the knees.
+- **Never through the one holding it** (`ArmsForm.clear`): a weapon whose line would go through the body or head is brought round the near side.
+- **Found** (`Finds`, kata): one of each in every sort of place it belongs to (`"found"`), 32 about the town; `/kata finds` says where.
 - Four things, ready to hand: healing (up), a weapon (right), an extra (down), a tool (left). They're filled in the menu, and there are no quick slots. The cross of them is always at the bottom left.
-- **Tab held**: the wheel. The mouse is pushed towards one, Tab's let go, and it's out. **Tab tapped**: the list of who's on, and tapped again, away.
+- **Tab held**: the wheel. The mouse is pushed towards one, Tab's let go, and it's out. Pushed towards what's already out, it's put away. **Tab tapped**: the list of who's on, and tapped again, away.
 - **X**: the last one chosen comes out (the weapon, if that place is empty), or what's out goes back. **X held**: whatever heals comes out.
 - **Healing**: out, then left click held. A bandage goes round what's worst hurt, stood still (down on a knee for a leg) or on the move at three quarters of the pace; let go and it's not done. It stays on them a minute and a half.
 - Everything comes out from where it's worn, by its category: over the shoulder, across from the hip, from behind the belt, out of a pocket. What's worn shows, and what's out is shown to everybody.
-- Arm strikes swing what's in the hand, and take its category's reach and weight. The strikes are the style's own: a weapon has no moves of its own yet.
+- With a weapon out it's the weapon you fight with, not your deck: see below.
 - Nothing comes out while hanging, sat down or knocked flat.
+
+## Weapon moves (`WeaponMoves`, `ArmsForm`)
+- **Every weapon has a whole set of its own**, and nothing else is thrown while it's out: a front right string and a front left one (three lights and a held heavy each), three in the air, one off a run, a launcher, a guard, a stance and two finishers (a long one and a quick one). Your deck is untouched, and back when the weapon's put away.
+- Only the two front stances: nobody turns their back with a weapon up.
+- The sets: **Kenjutsu** (blades), **Batter up** (bats), **Oni's club** (big two-handers), **Long staff**, **Iron hands** (knuckles), **Loose links** (chains). Each kind of weapon says which it fights with (`moves`).
+- NPCs with a weapon fight with the same sets, stance and finishers.
+- **The stance** is stood in still; walking, the legs are the walk's and the top of the body keeps the weapon up. Hands are solved onto the grip and the weapon lies where the pose points it, so they can't come apart.
+- One pose always runs into the next from where the body has got to: no jump between a strike and the one after it.
+- The menu's deck has a **WEAPONS** page showing every set. It's to look at: weapon moves can't be swapped or mixed.
+- The files are `kata_core/weapon_moves/*.json`; `tools/weapons/look.py` draws them as stick figures without the game.
 
 ## Weapons change hands (`Disarm`)
 - **Found**, never sold and never made. One picked up (F) goes straight to the weapon's place if that's empty.

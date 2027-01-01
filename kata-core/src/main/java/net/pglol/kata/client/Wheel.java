@@ -89,9 +89,7 @@ public final class Wheel {
 
     private static void pick(MinecraftClient mc, int i) {
         chosen = i;
-        Worn.Has h = Worn.of(mc.player.getId());
-        if (h != null && h.out == i) return; // (it's out)
-        KitClient.draw(i);
+        KitClient.draw(i); // (what's out already goes back)
     }
 
     private static float ease(float x) {
@@ -136,12 +134,12 @@ public final class Wheel {
         return o;
     }
 
-    private static void plate(DrawContext c, float x, float y, float r, int col) {
+    static void plate(DrawContext c, float x, float y, float r, int col) {
         Ui.tri(c, x, y - r, x - r, y, x + r, y, col);
         Ui.tri(c, x - r, y, x, y + r, x + r, y, col);
     }
 
-    private static void line(DrawContext c, float x0, float y0, float x1, float y1, float w, int col) {
+    static void line(DrawContext c, float x0, float y0, float x1, float y1, float w, int col) {
         float dx = x1 - x0, dy = y1 - y0, l = MathHelper.sqrt(dx * dx + dy * dy);
         if (l < 0.01f) return;
         float nx = -dy / l * w / 2, ny = dx / l * w / 2;
@@ -149,7 +147,7 @@ public final class Wheel {
         Ui.tri(c, x1 + nx, y1 + ny, x0 - nx, y0 - ny, x1 - nx, y1 - ny, col);
     }
 
-    private static void rim(DrawContext c, float x, float y, float r, int col, float a) {
+    static void rim(DrawContext c, float x, float y, float r, int col, float a) {
         int k = Ui.alpha(col, a);
         line(c, x, y - r, x + r, y, 0.9f, k);
         line(c, x + r, y, x, y + r, 0.9f, k);
@@ -251,7 +249,7 @@ public final class Wheel {
         float room = in * 1.5f, sc = Math.min(1, room / Math.max(1, tr.getWidth(name)));
         middle(c, tr, name, -16 + 4 * (1 - sc), sc, Ui.alpha(s.isEmpty() ? FAINT : PAPER, a));
         c.fill(-13, -3, 13, -2, Ui.alpha(VERMILION, 0.9f * a));
-        String[] says = says(s, look, mc.player);
+        String[] says = over >= 0 && over == out && !s.isEmpty() ? new String[] {"Let go to put it away"} : says(s, look, mc.player);
         for (int i = 0; i < says.length; i++) middle(c, tr, says[i], 4 + i * 9, Math.min(0.65f, room / Math.max(1, tr.getWidth(says[i]))), Ui.alpha(i == 0 ? PAPER : SOFT, a));
         // Where the mouse has it pushed to.
         if (open) plate(c, mx * (in - 7) / 46, my * (in - 7) / 46, 2.2f, Ui.alpha(VERMILION, a));

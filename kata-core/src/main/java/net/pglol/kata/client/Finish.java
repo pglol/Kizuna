@@ -85,8 +85,9 @@ final class Finish {
         return Finisher.KINDS[s.which].stays() > 0 ? 0.22f : 0.09f;
     }
 
+    /** In a scene of some sort: a finisher, or a clash battle. */
     static boolean on(int id) {
-        return of(id) != null;
+        return of(id) != null || Duels.on(id);
     }
 
     /** The way the last blow sends the one it finishes (blocks a tick), or null. */
@@ -157,8 +158,11 @@ final class Finish {
             return;
         }
         boolean on = e.getId() == s.on;
-        float t = s.s(), len = FinishForm.length(s.which), w = smooth(t / enter(s)) * (on ? 1 : 1 - smooth((t - len + 0.1f) / 0.1f));
-        FinishForm.pose(out, s.which, on, t, w);
+        float t = s.s(), len = FinishForm.length(s.which), in = smooth(t / enter(s)), w = in * (on ? 1 : 1 - smooth((t - len + 0.24f) / 0.24f));
+        // (With a weapon it isn't let go of at the end: the weapon's own stance goes on from the last of it.)
+        float[] v = FinishForm.value(s.which, on, t);
+        boolean kept = !on && ArmsForm.scene(e, v, in);
+        FinishForm.pose(out, v, kept ? in : w, false);
         float[] at = FinishForm.place(s.which, on, t);
         Hold grip = FinishForm.held(s.which) ? hold(s, t) : null;
         Finisher.Kind k = Finisher.KINDS[s.which];
@@ -306,7 +310,7 @@ final class Finish {
         return across.multiply(Math.sin(a) * far * s.side).add(s.way.multiply(-Math.cos(a) * far)).add(0, up, 0);
     }
 
-    private static double room(ClientPlayerEntity p, Vec3d from, Vec3d off) {
+    static double room(ClientPlayerEntity p, Vec3d from, Vec3d off) {
         var hit = p.getWorld().raycast(new RaycastContext(from, from.add(off), RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
         return hit.getType() == HitResult.Type.MISS ? off.length() : Math.max(0.2, hit.getPos().distanceTo(from) - 0.3);
     }

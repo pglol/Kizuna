@@ -769,20 +769,31 @@ public class MeditationScreen extends Screen implements Stash.Host {
         for (Fighting.Style s : Deck.known()) {
             String nm = s.name().toUpperCase();
             int sw = (int) Ui.width(textRenderer, nm, 0.65f) + 14;
-            boolean sel = s == st, on = over(sx, y, sw, 14);
+            boolean sel = s == st && !weapons && !looks, on = over(sx, y, sw, 14);
             float hv = hover("style" + s.id(), on || sel, dt);
             int col = 0xFF000000 | s.color();
             c.fill(sx, y, sx + sw, y + 14, Ui.alpha(sel ? col : 0xF0E9DC, (sel ? 0.85f : 0.05f + 0.08f * hv) * a));
             if (!sel) c.fill(sx, y + 13, sx + (int) (sw * hv), y + 14, Ui.alpha(col, a));
             Ui.text(c, textRenderer, nm, sx + 7, y + 4, 0.65f, Ui.alpha(PAPER, a));
             hots.add(new Hot(sx, y, sw, 14, () -> {
-                looks = false;
+                looks = weapons = false;
                 Deck.show(s);
                 deckRow = deckSlot = -1;
             }));
             sx += sw + 4;
         }
         // How it all looks is the player's own, whatever the style.
+        int ww = (int) Ui.width(textRenderer, "WEAPONS", 0.65f) + 14;
+        boolean won = over(sx, y, ww, 14);
+        float wh = hover("weapons", won || weapons, dt);
+        c.fill(sx, y, sx + ww, y + 14, Ui.alpha(0xF0E9DC, (weapons && !looks ? 0.8f : 0.05f + 0.08f * wh) * a));
+        if (!weapons) c.fill(sx, y + 13, sx + (int) (ww * wh), y + 14, Ui.alpha(PAPER, a));
+        Ui.text(c, textRenderer, "WEAPONS", sx + 7, y + 4, 0.65f, Ui.alpha(weapons && !looks ? 0xFF17181B : PAPER, a));
+        hots.add(new Hot(sx, y, ww, 14, () -> {
+            looks = false;
+            weapons = true;
+        }));
+        sx += ww + 4;
         int lw = (int) Ui.width(textRenderer, "YOUR LOOK", 0.65f) + 14, lx = Math.max(sx + 6, x + w - lw - 4);
         boolean lon = over(lx, y, lw, 14);
         float lh = hover("look", lon || looks, dt);
@@ -793,6 +804,10 @@ public class MeditationScreen extends Screen implements Stash.Host {
         int listW = Math.min(250, (int) (w * 0.6f));
         if (looks) {
             look(c, mc, x, y, w, h, listW, a, dt);
+            return;
+        }
+        if (weapons) {
+            weapons(c, mc, x, y, w, h, listW, a, dt);
             return;
         }
         var base = Fighting.base(st);
@@ -892,8 +907,110 @@ public class MeditationScreen extends Screen implements Stash.Host {
         c.disableScissor();
     }
 
-    private boolean looks;
+    private boolean looks, weapons;
+    private String weapon;
     private int lookPart;
+
+    /** What each kind of weapon fights with: its own moves, all of them, always. Nothing here to change, only to look at. */
+    private void weapons(DrawContext c, MinecraftClient mc, int x, int y, int w, int h, int listW, float a, float dt) {
+        var has = net.pglol.kata.WeaponMoves.of(Worn.weapon(mc.player));
+        if (weapon == null) weapon = has != null ? has.id() : "blade";
+        var set = net.pglol.kata.WeaponMoves.named(weapon);
+        if (set == null) set = net.pglol.kata.WeaponMoves.all().iterator().next();
+        int sx = x, sy = y + 19;
+        for (var s : net.pglol.kata.WeaponMoves.all()) {
+            String nm = s.style().name().toUpperCase();
+            int sw = (int) Ui.width(textRenderer, nm, 0.55f) + 10;
+            if (sx + sw > x + listW) {
+                sx = x;
+                sy += 14;
+            }
+            boolean sel = s == set, on = over(sx, sy, sw, 12);
+            float hv = hover("ws" + s.id(), on || sel, dt);
+            int col = 0xFF000000 | s.style().color();
+            c.fill(sx, sy, sx + sw, sy + 12, Ui.alpha(sel ? col : 0xF0E9DC, (sel ? 0.8f : 0.05f + 0.08f * hv) * a));
+            if (s == has) c.fill(sx, sy + 11, sx + sw, sy + 12, Ui.alpha(GOLD, a)); // (the one on you)
+            Ui.text(c, textRenderer, nm, sx + 5, sy + 4, 0.55f, Ui.alpha(PAPER, a));
+            hots.add(new Hot(sx, sy, sw, 12, () -> weapon = s.id()));
+            sx += sw + 3;
+        }
+        int yy = sy + 17, lead = 18, slotW = (listW - lead - 6) / 4;
+        for (String line : wrap(set.style().blurb(), listW, 0.5f)) {
+            Ui.text(c, textRenderer, line, x, yy, 0.5f, Ui.alpha(SOFT, a));
+            yy += 7;
+        }
+        yy += 2;
+        int[] rows = {Fighting.TR, Fighting.TL, Fighting.AIR};
+        Fighting.Move show = null;
+        for (int r = 0; r < rows.length; r++, yy += 24) {
+            float in = stagger(0.3f, r, 0.05f) * a;
+            if (rows[r] < 4) Ui.diamond(c, x + 7, yy + 9, 6, rows[r], -1, in);
+            else {
+                Ui.diamond(c, x + 7, yy + 10, 5, -1, -1, in * 0.6f);
+                Ui.tri(c, x + 7, yy, x + 4, yy + 4, x + 10, yy + 4, Ui.alpha(GOLD, in));
+            }
+            for (int i = 0; i < Fighting.SLOTS; i++) {
+                int at = set.style().starter()[rows[r]][i];
+                if (at < 0) continue;
+                Fighting.Move m = set.style().move(at);
+                if (one(c, m, x + lead + i * (slotW + 2), yy + 2, slotW, i == Fighting.HEAVY_SLOT, set.style().color(), in, dt)) hoverMove = m;
+                if (show == null) show = m;
+            }
+        }
+        float in = stagger(0.45f, 0, 0) * a;
+        if (set.run() != null) {
+            Ui.text(c, textRenderer, "RUNNING", x, yy + 1, 0.5f, Ui.alpha(SOFT, in));
+            if (one(c, set.run(), x + 46, yy - 4, slotW + 24, false, set.style().color(), in, dt)) hoverMove = set.run();
+            yy += 19;
+        }
+        Ui.text(c, textRenderer, "FINISHERS", x, yy + 1, 0.5f, Ui.alpha(SOFT, in));
+        int fx = x + 46;
+        for (var k : net.pglol.kata.Finisher.KINDS) if (k.style().equals(set.id())) {
+            Ui.text(c, textRenderer, k.name(), fx, yy, 0.65f, Ui.alpha(GOLD, in));
+            fx += (int) Ui.width(textRenderer, k.name(), 0.65f) + 12;
+        }
+        int dx = x + listW + 14, dw = w - listW - 14;
+        c.fill(dx - 7, y + 18, dx - 6, y + h - 10, Ui.alpha(0xF0E9DC, 0.1f * a));
+        if (dw < 80) return;
+        if (hoverMove != null && net.pglol.kata.WeaponMoves.of(hoverMove) == set) weaponShown = hoverMove;
+        else if (net.pglol.kata.WeaponMoves.of(weaponShown) != set) weaponShown = show;
+        hoverMove = null;
+        preview(c, mc, weaponShown, dx, y + 18, dw, 124, a, dt);
+        Ui.text(c, textRenderer, String.format("%.1f dmg", weaponShown.damage()) + (weaponShown.heavy() ? "  ·  hold" : "") + (weaponShown.knockdown() ? "  ·  puts them down" : ""), dx, y + 148, 0.5f, Ui.alpha(SOFT, a));
+        int ty = y + 160;
+        for (String line : wrap("With a weapon out these are your moves. Put it away and your own deck is back.", dw, 0.5f)) {
+            Ui.text(c, textRenderer, line, dx, ty, 0.5f, Ui.alpha(FAINT, a));
+            ty += 7;
+        }
+    }
+
+    private Fighting.Move weaponShown;
+
+    private boolean one(DrawContext c, Fighting.Move m, int bx, int by, int bw, boolean heavy, int col, float in, float dt) {
+        boolean on = over(bx, by, bw, 15);
+        float hv = hover("w" + m.id(), on || m == weaponShown, dt);
+        c.fill(bx, by, bx + bw, by + 15, Ui.alpha(0xF0E9DC, (0.06f + 0.06f * hv) * in));
+        c.fill(bx, by, bx + bw, by + 1, Ui.alpha(0xFF000000 | col, 0.8f * in));
+        c.fill(bx, by + 14, bx + (int) (bw * hv), by + 15, Ui.alpha(heavy ? GOLD : VERMILION, in));
+        if (heavy) c.fill(bx, by, bx + 1, by + 15, Ui.alpha(GOLD, in));
+        float ts = Math.min(0.6f, 0.6f * (bw - 6) / Math.max(1, Ui.width(textRenderer, m.name(), 0.6f)));
+        Ui.text(c, textRenderer, m.name(), bx + 4, by + 5, ts, Ui.alpha(PAPER, in));
+        return on;
+    }
+
+    private List<String> wrap(String s, int w, float size) {
+        List<String> l = new ArrayList<>();
+        String line = "";
+        for (String word : s.split(" ")) {
+            String next = line.isEmpty() ? word : line + " " + word;
+            if (Ui.width(textRenderer, next, size) > w && !line.isEmpty()) {
+                l.add(line);
+                line = word;
+            } else line = next;
+        }
+        l.add(line);
+        return l;
+    }
 
     private static boolean lets() {
         for (int i = 0; i < Spirit.FORMS.length; i++) if (Spirit.it.may(i)) return true;

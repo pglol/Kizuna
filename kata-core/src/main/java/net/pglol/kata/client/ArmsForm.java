@@ -1,0 +1,354 @@
+package net.pglol.kata.client;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.MathHelper;
+import net.pglol.kata.Fighting.Move;
+import net.pglol.kata.KataCore;
+import net.pglol.kata.WeaponMoves;
+import net.pglol.kata.api.Arms;
+import net.pglol.kata.rig.Bone;
+import net.pglol.kata.rig.Pose;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A body fighting with a weapon: the stance it's stood in, its block, and every move thrown with it, all out of the weapon's own file
+ * (see WeaponMoves). The poses are FinishForm's words, and three more: g where the right hand has the grip (the chest's own frame: x to the
+ * body's left, y down, z behind, pixels), d which way the weapon points from there, o how far along it the left hand is. The hands are solved
+ * onto the grip, and the weapon lies along d, so the two never come apart. One shape runs into the next from wherever the body has got to.
+ */
+final class ArmsForm {
+    private ArmsForm() {}
+
+    private static final int F = 0, U = 1, T = 3, Y = 5, C = 6, H = 9, A = 11, L = 15, R = 19, K = 23, G = FinishForm.G, D = FinishForm.D, O = FinishForm.O, G_ON = FinishForm.G_ON, O_ON = FinishForm.O_ON;
+
+    // ---- the shapes, out of the files
+
+    private static final class Forms {
+        final Map<String, FinishForm.At[]> keys = new HashMap<>();
+        float[] stand, guard;
+        boolean grips;
+    }
+
+    private static final Map<String, Forms> FORMS = new HashMap<>();
+
+    private static Forms forms(WeaponMoves.Set set) {
+        return FORMS.computeIfAbsent(set.id(), id -> {
+            JsonObject poses = set.json().getAsJsonObject("poses");
+            Forms f = new Forms();
+            f.stand = FinishForm.at(0, "", poses.get("stand").getAsString()).v();
+            f.guard = poses.has("guard") ? FinishForm.at(0, "", poses.get("guard").getAsString()).v() : f.stand;
+            f.grips = f.stand[G_ON] > 0;
+            for (JsonElement e : set.json().getAsJsonArray("moves")) {
+                JsonObject m = e.getAsJsonObject();
+                f.keys.put(id + ":" + m.get("id").getAsString(), keys(set, m.get("keys").getAsString()));
+            }
+            return f;
+        });
+    }
+
+    /** "0.1 pose word word | 0.3 other": the set's own poses, or any a finisher has. */
+    static FinishForm.At[] keys(WeaponMoves.Set set, String is) {
+        JsonObject poses = set.json().getAsJsonObject("poses");
+        List<FinishForm.At> l = new ArrayList<>();
+        for (String k : is.split("\\|")) {
+            String[] w = k.trim().split("\\s+");
+            String[] but = java.util.Arrays.copyOfRange(w, 2, w.length);
+            if (!poses.has(w[1])) l.add(FinishForm.at(Double.parseDouble(w[0]), w[1], but));
+            else {
+                String[] all = new String[but.length + 1];
+                all[0] = poses.get(w[1]).getAsString();
+                System.arraycopy(but, 0, all, 1, but.length);
+                l.add(FinishForm.at(Double.parseDouble(w[0]), "", all));
+            }
+        }
+        return l.toArray(new FinishForm.At[0]);
+    }
+
+    // ---- the bodies
+
+    private static final class Body {
+        float[] shown, from;
+        Object doing;
+        long since, last, seen, ended;
+        float w, walk, over, s, wind, aim;
+        /** This frame's strike, as Fight has it. */
+        Move move;
+        WeaponMoves.Set set;
+        Vector3f dir;
+    }
+
+    private static final Map<Integer, Body> BODIES = new HashMap<>();
+
+    static void forget() {
+        BODIES.clear();
+    }
+
+    private static int key(LivingEntity e) {
+        return preview(e) ? ~e.getId() : e.getId();
+    }
+
+    private static boolean preview(LivingEntity e) {
+        return Fight.previewing && e == net.minecraft.client.MinecraftClient.getInstance().player;
+    }
+
+    /** What they're fighting with, if it's a weapon with moves of its own and it's in their hand to use. */
+    static WeaponMoves.Set set(LivingEntity e) {
+        if (preview(e)) return WeaponMoves.of(Fight.previewMove);
+        return Worn.handsFree(e) ? WeaponMoves.of(Worn.inHand(e)) : null;
+    }
+
+    /** Stood, or moving, as the weapon has them: nothing of the bare hands' stance shows. */
+    static boolean on(LivingEntity e) {
+        Body b = BODIES.get(key(e));
+        return set(e) != null || b != null && b.w > 0.5f && b.set != null && !preview(e);
+    }
+
+    /** How far the body's turned, stood ready with it. */
+    static float turn(LivingEntity e) {
+        WeaponMoves.Set s = set(e);
+        return s == null ? 0 : forms(s).stand[Y];
+    }
+
+    /** This frame they're throwing this, so far into it (wind: only winding it up); aim: how far down it's going (degrees). */
+    static void strike(LivingEntity e, Move m, float s, float wind, float aim) {
+        Body b = BODIES.computeIfAbsent(key(e), k -> new Body());
+        b.move = m;
+        b.s = s;
+        b.wind = wind;
+        b.aim = aim;
+    }
+
+    /** Which way it points (the chest's frame) while it's held to fight, or null; and how much it's held so. */
+    static Vector3f dir(LivingEntity e) {
+        Body b = BODIES.get(key(e));
+        return b == null || b.dir == null || b.w < 0.004f ? null : b.dir;
+    }
+
+    static float held(LivingEntity e) {
+        Body b = BODIES.get(key(e));
+        return b == null ? 0 : b.w;
+    }
+
+    /** The end of it, in the model, as the body's drawn now (null: nothing long in the hand). */
+    static Vector3f tip(LivingEntity e, Pose out, Vector3f hand) {
+        Vector3f d = dir(e);
+        if (d == null) return null;
+        Body b = BODIES.get(key(e));
+        float far = b.set.json().has("tip") ? b.set.json().get("tip").getAsFloat() : 14;
+        return Animator.armFrame(out).transformDirection(new Vector3f(d)).mul(far * (b.shown != null && b.shown[D + 2] > 0.5f && b.doing instanceof Move && b.set.json().has("both_ends") ? -1 : 1)).add(hand);
+    }
+
+    private static float ease(float x) {
+        x = MathHelper.clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
+    /** Over the body as it's got to so far. fighting: squared up; guard: blocking; walk: on its feet and going somewhere. */
+    static void apply(LivingEntity e, float td, Pose out, boolean fighting, boolean guard, boolean walk) {
+        int id = key(e);
+        Body b = BODIES.get(id);
+        WeaponMoves.Set set = set(e);
+        if (b == null) {
+            if (set == null || !fighting) return;
+            if (BODIES.size() > 256) BODIES.clear();
+            BODIES.put(id, b = new Body());
+        }
+        boolean still = Fight.previewFixed >= 0;
+        long now = Clock.now();
+        float dt = b.last == 0 ? 0 : MathHelper.clamp((now - b.last) / 1e9f, 0, 0.1f);
+        boolean fresh = b.last == 0 || (now - b.last) / 1e9f > 0.25f || still;
+        b.last = now;
+        Move m = b.move != null && WeaponMoves.of(b.move) == set ? b.move : null;
+        b.move = null;
+        if (set != null) {
+            if (b.set != set) b.shown = null;
+            b.set = set;
+        } else set = b.set;
+        if (set == null) return;
+        boolean slow = b.ended != 0 && (now - b.ended) / 1e9f < 0.9f; // (a finisher just done: up out of it, no hurry)
+        boolean want = set(e) != null && (fighting || m != null);
+        b.w += ((want ? 1 : 0) - b.w) * (fresh ? 1 : 1 - (float) Math.exp(-dt * (m != null ? 40 : slow ? 5 : want ? 13 : 8)));
+        if (b.w < 0.004f) {
+            b.w = 0;
+            b.shown = null;
+            b.dir = null;
+            return;
+        }
+        Forms f = forms(set);
+        // Where it should be now.
+        float[] to;
+        Object doing;
+        float take;
+        float t = (e.age + td) / 20f;
+        if (m != null) {
+            float s = b.wind > 0 ? 0.6f * m.contact() * ease(b.wind) : b.s;
+            to = FinishForm.value(f.keys.get(m.id()), s).clone();
+            // Met by a guard: it stops there, and comes back off it the way it went.
+            float past = s - m.contact();
+            if (past > 0 && Contact.stopK(e.getId(), 1, Contact.guardNear(e, false)) < 0.99f) to = FinishForm.value(f.keys.get(m.id()), m.contact() * (1 - 0.34f * ease(past / 0.22f))).clone();
+            to[C] += b.aim * 0.7f * ease(s / m.contact()) * (1 - ease((s - m.contact() - 0.12f) / 0.2f));
+            doing = m;
+            take = b.wind > 0 || m.heavy() ? 0.14f : 0.085f;
+            if (b.doing == m && s < b.over - 0.05f) b.doing = null; // (the same one again)
+            b.over = s;
+        } else {
+            to = (guard ? f.guard : f.stand).clone();
+            doing = guard ? "guard" : "stand";
+            take = guard ? 0.09f : slow ? 0.55f : 0.2f;
+            if (!guard) { // alive: a breath in it, the weight going from one foot to the other
+                float br = MathHelper.sin(t * 2.1f), way = MathHelper.sin(t * 1.15f);
+                to[C] += 1.3f * br;
+                to[C + 2] += 1.2f * way;
+                to[G + 1] += 0.25f * br;
+                to[R] += 1.5f * way;
+                to[K] += 1.5f * way;
+                to[D] += 0.03f * way;
+            }
+        }
+        if (b.shown == null) {
+            b.shown = to.clone();
+            b.doing = doing;
+        }
+        if (doing != b.doing) {
+            b.from = b.shown.clone();
+            b.from[Y] += 360 * Math.round((to[Y] - b.from[Y]) / 360); // (a whole turn round is no turn at all)
+            b.since = now;
+            b.doing = doing;
+        }
+        float a = b.from == null || still ? 1 : ease((now - b.since) / 1e9f / take);
+        for (int i = 0; i < to.length; i++) b.shown[i] = a >= 1 ? to[i] : MathHelper.lerp(a, b.from[i], to[i]);
+        float[] v = b.shown.clone();
+        clear(set, v);
+        // On the move with nothing being thrown: the legs are the walk's, and the hips go with them.
+        b.walk += ((walk && m == null ? 1 : 0) - b.walk) * (fresh ? 1 : 1 - (float) Math.exp(-dt * 14));
+        put(out, v, b.w, b.walk, e.isOnGround() || m != null && m.from() != net.pglol.kata.Fighting.From.AIR);
+        b.dir = v[G_ON] > 0.5f ? new Vector3f(v[D], v[D + 1], v[D + 2]).normalize() : null;
+        if (b.dir != null && !b.dir.isFinite()) b.dir = new Vector3f(0, -1, 0);
+        if (!still) Fluid.own(id);
+        b.seen = now;
+    }
+
+    /**
+     * Never through whoever's holding it: where the line of it would go through the body or the head, it's brought round the near side of
+     * them (some of that the hands moving over, some of it the weapon turning in them).
+     */
+    private static void clear(WeaponMoves.Set set, float[] v) {
+        if (v[G_ON] < 0.5f) return;
+        float fore = set.json().has("tip") ? set.json().get("tip").getAsFloat() : 14, aft = set.json().has("both_ends") ? fore : 4;
+        Vector3f g = new Vector3f(v[G], v[G + 1], v[G + 2]), d = new Vector3f(v[D], v[D + 1], v[D + 2]);
+        if (d.lengthSquared() < 1e-6f || !d.isFinite()) return;
+        d.normalize();
+        for (int i = 0; i < 4; i++) {
+            // The body: wide one way and flat the other, so measured with its depth drawn out to its width.
+            float deep = 4.7f / 2.8f, from = -aft, to = fore;
+            if (Math.abs(d.y) > 1e-3f) { // (only as much of it as is between the hips and the neck)
+                float a = (-0.5f - g.y) / d.y, b = (12.5f - g.y) / d.y;
+                from = Math.max(from, Math.min(a, b));
+                to = Math.min(to, Math.max(a, b));
+            } else if (g.y < -0.5f || g.y > 12.5f) to = from - 1;
+            if (from < to) {
+                float dx = d.x, dz = d.z * deep, gx = g.x, gz = g.z * deep, l2 = dx * dx + dz * dz;
+                float t = l2 < 1e-4f ? (from + to) / 2 : MathHelper.clamp(-(gx * dx + gz * dz) / l2, from, to);
+                push(g, d, t, new Vector3f(gx + dx * t, 0, gz + dz * t), 4.7f, deep, dx, dz);
+            }
+            // And the head.
+            float t = MathHelper.clamp(new Vector3f(0, -4.2f, 0).sub(g).dot(d), -aft, fore);
+            Vector3f p = new Vector3f(d).mul(t).add(g).sub(0, -4.2f, 0);
+            push(g, d, t, p, 5.4f, 1, d.x, d.z);
+        }
+        v[G] = g.x;
+        v[G + 1] = g.y;
+        v[G + 2] = g.z;
+        v[D] = d.x;
+        v[D + 1] = d.y;
+        v[D + 2] = d.z;
+    }
+
+    /** p: the nearest it comes (t along it) to the middle of something this big. */
+    private static void push(Vector3f g, Vector3f d, float t, Vector3f p, float big, float deep, float dx, float dz) {
+        float far = p.length();
+        if (far >= big) return;
+        // Right through the middle there's no nearer side: out past the right arm then, or the front.
+        Vector3f side = new Vector3f(dz, 0, -dx);
+        if (side.lengthSquared() < 1e-4f) side.set(-1, 0, 0);
+        side.normalize();
+        if (side.x + side.z * 0.5f > 0) side.negate();
+        Vector3f way = new Vector3f(p).mul(1 / Math.max(far, 1e-3f)).lerp(side, MathHelper.clamp(1 - far / 1.2f, 0, 1));
+        if (way.lengthSquared() < 1e-4f) way.set(side);
+        way.normalize().mul(big - far);
+        way.z /= deep;
+        if (Math.abs(t) < 5) g.add(way);
+        else {
+            g.add(way.x * 0.5f, way.y * 0.5f, way.z * 0.5f);
+            d.add(way.x * 0.5f / t, way.y * 0.5f / t, way.z * 0.5f / t).normalize();
+        }
+    }
+
+    /** The striker of a finisher, as the scene has them: what's in their hand goes with it. */
+    static boolean scene(LivingEntity e, float[] v, float w) {
+        WeaponMoves.Set set = WeaponMoves.of(Worn.inHand(e));
+        if (set == null) return false;
+        Body b = BODIES.computeIfAbsent(key(e), k -> new Body());
+        clear(set, v);
+        b.set = set;
+        b.w = Math.max(b.w, w);
+        b.ended = b.last = Clock.now();
+        b.shown = v.clone();
+        b.doing = "scene";
+        b.dir = v[G_ON] > 0.5f ? new Vector3f(v[D], v[D + 1], v[D + 2]).normalize() : null;
+        return true;
+    }
+
+    /** How the head goes with a body turning under it: left looking where it was, till it can't be, then round after it and on again first. */
+    private static float head(float turn) {
+        float whole = 360 * (float) Math.floor((turn + 180) / 360), d = turn - whole;
+        return whole + (Math.abs(d) < 70 ? 0 : Math.signum(d) * (Math.abs(d) - 70) * 180 / 110);
+    }
+
+    private static void put(Pose out, float[] v, float w, float walk, boolean grounded) {
+        float legs = w * (1 - walk), was = out.get(Bone.ROOT, Pose.YAW);
+        float root = MathHelper.lerp(legs, was, v[Y]);
+        out.set(Bone.ROOT, MathHelper.lerp(legs, out.get(Bone.ROOT, Pose.PITCH), 0), root, MathHelper.lerp(legs, out.get(Bone.ROOT, Pose.ROLL), 0));
+        Fluid.toward(out, Bone.CHEST, w, v[C], v[C + 1] + (v[Y] - root) * walk, v[C + 2]);
+        out.set(Bone.HEAD, out.get(Bone.HEAD, Pose.PITCH) * (1 - w) + v[H] * w, out.get(Bone.HEAD, Pose.YAW) * (1 - w) + (v[H + 1] + head(v[Y])) * w, out.get(Bone.HEAD, Pose.ROLL) * (1 - w));
+        limb(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, w, v, A);
+        limb(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, w, v, L);
+        limb(out, Bone.RIGHT_LEG, Bone.RIGHT_SHIN, legs, v, R);
+        limb(out, Bone.LEFT_LEG, Bone.LEFT_SHIN, legs, v, K);
+        out.offset[0] *= 1 - legs;
+        out.offset[1] = MathHelper.lerp(legs, out.offset[1], grounded ? FinishForm.hips(v) - v[U] * 16 : 0);
+        out.offset[2] = MathHelper.lerp(legs, out.offset[2], -v[F] * 16);
+        FinishForm.grip(out, v, w);
+    }
+
+    private static void limb(Pose out, Bone upper, Bone lower, float w, float[] v, int at) {
+        Fluid.toward(out, upper, w, v[at], v[at + 1], v[at + 2]);
+        Fluid.toward(out, lower, w, Math.max(0, v[at + 3]), 0, 0);
+    }
+
+    /** One of the weapons a set's for, to show it with (the first there is). */
+    static ItemStack sample(WeaponMoves.Set set) {
+        if (set == null) return ItemStack.EMPTY;
+        for (var e : Arms.all().entrySet())
+            if (e.getKey().charAt(0) != '#' && set.id().equals(e.getValue().moves())) return new ItemStack(net.minecraft.registry.Registries.ITEM.get(net.minecraft.util.Identifier.of(e.getKey())));
+        return ItemStack.EMPTY;
+    }
+
+    /** Every move read through once, so a slip in a file is found at the start and not in a fight. */
+    static void check() {
+        for (WeaponMoves.Set s : WeaponMoves.all()) try {
+            forms(s);
+        } catch (Exception e) {
+            KataCore.LOG.error("The {} weapon moves have a mistake in them", s.id(), e);
+        }
+    }
+}

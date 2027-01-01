@@ -11,6 +11,7 @@ from plan import Plan, OUT, SIDES
 from kit import H, BLOCKS
 B, L = 'borders_', 64
 smooth = lambda t: (t := min(1, max(0, t))) * t * (3 - 2 * t)
+def rim_(x, z): return x % L < 5 or x % L >= L - 5 or z >= 29
 def noise(x, z, cell, seed):
     """Soft rises and falls, -1 to 1, the same at both ends of a piece (cell goes into 64)."""
     n = L // cell; u, v = (x % L) / cell, z / cell; i, j = int(u), math.floor(v); a, b = smooth(u - i), smooth(v - j); g = lambda p, q: H(p % n, q + 50, seed)
@@ -22,6 +23,7 @@ class Edge(Plan):
     def b(self, x, y, z, n, f='north', half=None): self.set(x, y, z, B + n, f, half)
     def land(self, x, z, h, top, under='soil', deep=5, foot=0, layer=True):
         """Ground whose surface is `h` up, to the nearest quarter; under it only as much as could ever show."""
+        if rim_(x, z): deep = 99 # (what's next to it isn't as high: the hill's whole there, and the land outside comes up to meet it)
         n = round(h * 4) if layer else round(h) * 4; full, rest = divmod(n, 4); y = full if rest else full - 1
         for yy in range(max(foot, y - deep), y): self.set(x, yy, z, under)
         self.set(x, foot, z, under); self.set(x, y, z, f'{top}_l{rest}' if rest else top)
@@ -229,6 +231,7 @@ def cliff():
     wet = lambda x, z: 27 <= x <= 38 and z < 25
     for (x, z), h in top.items():
         n = min([top.get(((x + a) % L, z + b), h) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))] + ([1] if z < 20 and any(z + b < rim((x + a) % L) for a, b in ((1, 0), (-1, 0), (0, -1))) else []))
+        if rim_(x, z): n = 1 # (nothing's beside it to hide behind)
         for y in range(max(0, min(n - 1, h - 3)), h): p.set(x, y, z, W if wet(x, z) else M if H(x // 2, y // 2, z // 2, 8) > .78 or y == h - 1 and H(x, z, 6) > .5 else C)
         p.set(x, 0, z, C)
         if h >= 20 and z > rim(x) + 4 and not wet(x, z): p.set(x, h - 1, z, 'turf' if noise(x, z, 8, 5) > -.35 else M)
@@ -246,6 +249,7 @@ def cliff():
     # the fall: over the top, onto a shelf half way, over that, and into the pool; behind the lower half, a hollow
     for x in range(31, 35):
         for z in range(23, 34): p.set(x, 24, z, 'water'); p.set(x, 25, z, None); p.set(x, 23, z, W)
+        for z in (32, 33): [p.set(x, y, z, W) for y in range(20, 26 - (z == 33 and x % 2))] # (where it comes out of the rock)
         p.set(x, 24, 22, B + 'fall_lip'); [p.b(x, y, 22, 'fall') for y in range(13, 24)]
         for z in (19, 20, 21): p.set(x, 12, z, 'water'); p.set(x, 11, z, W)
         p.set(x, 12, 22, 'water'); p.set(x, 11, 22, W)

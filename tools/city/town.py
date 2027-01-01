@@ -68,7 +68,7 @@ def lowest(p):
     for c, col in cols.items():
         y = min(col); lo = y
         while y in col and tall(col[y]) > .9: y += 1
-        out[c] = lo, min(24, y - 1 + (tall(col[y]) if y in col and tall(col[y]) > .2 and kind(col[y][0]) == 'prop' and '_l' in col[y][0] else 0))
+        out[c] = lo, min(32, y - 1 + (tall(col[y]) if y in col and tall(col[y]) > .2 and kind(col[y][0]) == 'prop' and '_l' in col[y][0] else 0))
     return out
 def turned(x, z, t):
     for _ in range(t): x, z = -z, x

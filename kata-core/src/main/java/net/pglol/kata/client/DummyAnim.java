@@ -474,17 +474,20 @@ public final class DummyAnim {
             if (s.stepping > 0.8f) Fluid.striding(d.getId());
         }
         s.prev = out.copy();
+        if (!Daily.off(d) && d.down() <= 0 && d.splatted() <= 0) ArmsForm.apply(d, td, out, d.inFight(), d.guarding(), s.stepping > 0.2f);
         Clips.pose(d, out); // authored animations an addon plays on it
         net.pglol.kata.api.client.KataClientApi.runLayers(d, td, out);
         Fight.react(d, out); // a hit landing on it
-        Contact.track(d, td, out); // guard up: the arm out to what's coming in
-        Contact.apply(d, td, out); // a block: met where the strike really is
+        boolean armed = ArmsForm.dir(d) != null; // (their guard's the weapon's, not the arms')
+        if (!armed) Contact.track(d, td, out); // guard up: the arm out to what's coming in
+        if (!armed) Contact.apply(d, td, out); // a block: met where the strike really is
         Contact.deflect(d, out); // its own strike met: pushed off its line
         Contact.slip(d, td, out); // a slip: off the line of what's coming
         Grip.pose(d, out); // caught in a hold
         Bow.pose(d, out);
         Finish.pose(d, td, out);
         Pummels.pose(d, td, out);
+        Duels.pose(d, td, out);
         if (!Finish.on(d.getId()) && !Pummels.giving(d.getId())) Physique.apply(d, td, out); // its weight: sway, blows, contact
         Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Daily.off(d) && !Fight.kicking(d) && !Finish.on(d.getId()) && !Pummels.giving(d.getId())); // its feet on the real ground under them
         Fluid.settle(d.getId(), out); // last: nothing jumps from one frame to the next
@@ -668,6 +671,13 @@ public final class DummyAnim {
         if (id < 0 || id >= Fighting.MOVES.length) return;
         Move m = Fighting.MOVES[id];
         float s = (d.moveAge() + td) / 20f;
+        if (net.pglol.kata.WeaponMoves.of(m) != null) { // (its weapon's: drawn from the weapon's own shapes, over all of this)
+            float x = s / m.contact(), glow = x < 1 ? 0.35f + 0.65f * x : 1 - MathHelper.clamp((s - m.contact()) / 0.25f, 0, 1);
+            StrikeGlow.set(d.getId(), m.lead() ? StrikeGlow.LEFT_ARM : StrikeGlow.RIGHT_ARM, m.heavy(), glow, 0, 1);
+            ArmsForm.strike(d, m, s + 0.055f, 0, 0); // (word of the blow landing gets here a tick ahead of the swing: a hair early, and they meet)
+            Fight.weaponTrail(d, m, s);
+            return;
+        }
         int hit = m.hits() > 1 && m.interval() > 0 ? Math.min(m.hits() - 1, (int) (s / m.interval())) : 0;
         float u = s - hit * m.interval();
         float end = hit < m.hits() - 1 ? m.interval() : m.length() - hit * m.interval();

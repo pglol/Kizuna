@@ -1,0 +1,53 @@
+{
+  "id": "fists", "name": "Iron hands", "color": "#C96A3D", "blurb": "Chin down, elbows in, all day in the pocket. The brass does the talking.",
+  "poses": {
+    "stand": "y24 c17,0,0 a-58,-12,10,122 l-66,10,-8,104 r20,0,6,30 k-26,0,-6,32",
+    "guard": "y14 c22,0,0 a-84,-16,4,128 l-86,16,-4,126 r18,0,6,34 k-24,0,-6,36",
+    "load": "y34 c18,14,0 a-40,-4,22,126 l-70,8,-6,100 r16,0,6,40 k-26,0,-6,40",
+    "jab": "f.15 y30 c14,20,-4 a-60,-14,6,126 l-78,-45,-25,13 r30,0,6,12 k-36,0,-6,38",
+    "cross": "f.25 y-14 c18,-40,0 a-59,51,55,14 l-64,12,-6,122 r42,0,6,10 k-46,0,-6,48",
+    "hookLoadL": "y-6 c18,-28,4 a-62,-14,8,122 l-50,-10,-40,92 r26,0,6,24 k-26,0,-6,40",
+    "hookL": "f.15 y40 c12,34,-4 a-64,-14,6,122 l43,-27,-99,114 r22,0,6,34 k-34,0,-6,34",
+    "bodyLoad": "y40 c36,24,8 a10,-4,30,112 l-70,10,-6,108 r-6,0,8,66 k-44,0,-8,72",
+    "bodyR": "f.2 y-10 c34,-36,-8 a-11,29,32,121 l-66,12,-6,120 r26,0,8,44 k-58,0,-8,76",
+    "upLoad": "y-14 c34,-22,6 a-62,-12,8,120 l14,0,-20,100 r18,0,8,56 k-34,0,-8,68",
+    "upL": "f.18 u.0 y34 c-4,26,0 a-60,-12,8,122 l-48,-47,-39,97 r26,0,6,10 k-26,0,-6,20",
+    "overLoad": "y40 c8,32,0 a-10,10,64,104 l-74,8,-6,96 r8,0,6,44 k-26,0,-6,40",
+    "over": "f.3 y-20 c34,-44,-6 a30,7,119,72 l-50,10,-14,116 r44,0,6,16 k-58,0,-6,66",
+    "overEnd": "f.3 y-26 c46,-50,-8 a36,13,90,101 l-44,10,-16,112 r44,0,6,26 k-60,0,-6,72",
+    "riseLoad": "y34 c44,30,6 a26,0,24,84 l-64,10,-6,110 r-20,0,10,92 k-54,0,-8,98",
+    "rise": "f.3 u.12 y-22 c-12,-30,0 a-77,33,38,79 l14,0,-22,64 r26,0,6,8 k-60,0,-5,86",
+    "airR": "y20 c10,24,0 a-24,6,40,112 l-70,10,-6,96 r-34,0,8,74 k-8,0,-8,78",
+    "airHitR": "y-16 c24,-36,0 a-49,32,72,3 l-50,10,-14,110 r10,0,10,40 k-50,0,-8,70",
+    "airL": "y-10 c10,-24,0 a-64,-12,8,118 l-50,-10,-44,92 r-10,0,8,70 k-36,0,-8,76",
+    "airHitL": "y32 c18,34,0 a-60,-12,8,120 l19,-25,-89,95 r-40,0,8,70 k10,0,-8,44",
+    "airBoth": "y0 c-28,0,0 a-172,14,0,50 l-172,-14,0,50 r-34,0,8,84 k-12,0,-8,90",
+    "airDown": "y0 c46,0,0 a-62,10,0,6 l-62,-10,0,6 r-8,0,12,60 k18,0,-12,62",
+    "shake": "y16 c4,0,0 h10,0 a-20,-10,14,60 l-10,0,-12,34 r10,0,6,10 k-12,0,-6,14"
+  },
+  "clash": ["check_hook", "cross", "body_shot", "jab"],
+  "moves": [
+    {"id": "jab", "name": "Brass jab", "path": "straight", "hand": "lead", "kind": "light", "contact": 0.17, "length": 0.36, "damage": 2.2, "push": 0.2, "keys": "0.05 stand | 0.09 stand y14 c18,-8,0 | 0.17 jab | 0.22 jab | 0.36 load"},
+    {"id": "cross", "name": "Brass cross", "path": "straight", "hand": "rear", "kind": "light", "contact": 0.21, "length": 0.44, "damage": 3.2, "push": 0.35, "keys": "0.07 load | 0.11 load | 0.21 cross | 0.28 cross | 0.44 hookLoadL"},
+    {"id": "check_hook", "name": "Check hook", "path": "hook", "hand": "lead", "kind": "light", "contact": 0.22, "length": 0.6, "damage": 4.6, "push": 0.4, "keys": "0.06 hookLoadL | 0.12 hookLoadL | 0.22 hookL | 0.29 hookL y48 | 0.40 hookL y48 | 0.60 stand"},
+    {"id": "haymaker", "name": "Knuckle sandwich", "path": "overhand", "hand": "rear", "kind": "heavy", "contact": 0.44, "length": 0.98, "damage": 10, "push": 1.0, "knockdown": true, "keys": "0 stand | 0.15 overLoad | 0.29 overLoad f-.08 y48 c6,42,0 | 0.44 over | 0.53 overEnd | 0.72 overEnd | 0.98 stand"},
+    {"id": "body_shot", "name": "Liver shot", "path": "hook", "hand": "rear", "kind": "light", "contact": 0.24, "length": 0.48, "damage": 3.4, "push": 0.25, "low": true, "keys": "0.08 bodyLoad | 0.14 bodyLoad | 0.24 bodyR | 0.31 bodyR | 0.48 upLoad"},
+    {"id": "short_upper", "name": "Short upper", "path": "upper", "hand": "lead", "kind": "light", "contact": 0.22, "length": 0.46, "damage": 3.4, "push": 0.25, "keys": "0.06 upLoad | 0.12 upLoad | 0.22 upL | 0.29 upL | 0.46 overLoad"},
+    {"id": "overhand", "name": "Overhand brass", "path": "overhand", "hand": "rear", "kind": "light", "contact": 0.25, "length": 0.66, "damage": 4.8, "push": 0.45, "keys": "0.08 overLoad | 0.14 overLoad | 0.25 over | 0.32 overEnd | 0.45 overEnd | 0.66 stand"},
+    {"id": "lift_off", "name": "Lift off", "path": "upper", "hand": "rear", "kind": "heavy", "contact": 0.44, "length": 0.98, "damage": 9.6, "push": 0.5, "lift": 0.6, "knockdown": true, "keys": "0 stand | 0.15 riseLoad | 0.29 riseLoad c50,36,8 | 0.44 rise | 0.58 rise u.2 | 0.74 rise u0 a-120,0,0,60 k-30,0,-5,40 | 0.98 stand"},
+    {"id": "air_cross", "name": "Diving cross", "path": "straight", "hand": "rear", "kind": "light", "from": "air", "contact": 0.18, "length": 0.38, "damage": 2.6, "push": 0.25, "keys": "0.06 airR | 0.10 airR | 0.18 airHitR | 0.25 airHitR | 0.38 airR"},
+    {"id": "air_hook", "name": "Hanging hook", "path": "hook", "hand": "lead", "kind": "light", "from": "air", "contact": 0.19, "length": 0.4, "damage": 2.8, "push": 0.3, "keys": "0.06 airL | 0.10 airL | 0.19 airHitL | 0.26 airHitL | 0.40 airL"},
+    {"id": "air_hammer", "name": "Twin hammers", "path": "overhand", "hand": "rear", "kind": "heavy", "from": "air", "contact": 0.29, "length": 0.75, "damage": 7.8, "push": 0.6, "knockdown": true, "keys": "0.10 airBoth | 0.19 airBoth c-36,0,0 | 0.29 airDown | 0.37 airDown c56,0,0 a-40,10,0,10 l-40,-10,0,10 | 0.75 airDown c50,0,0"},
+    {"id": "run_blitz", "name": "Blitz", "path": "straight", "hand": "rear", "kind": "light", "run": true, "contact": 0.28, "length": 0.8, "damage": 5.4, "push": 0.8, "keys": "0.09 overLoad f.1 | 0.17 overLoad f.2 | 0.28 cross f.45 | 0.42 cross f.45 | 0.80 stand"}
+  ],
+  "starter": {"top_right": ["jab", "cross", "check_hook", "haymaker"], "top_left": ["body_shot", "short_upper", "overhand", "lift_off"], "air": ["air_cross", "air_hook", null, "air_hammer"]},
+  "finishers": [
+    {"id": "twelfth_round", "name": "TWELFTH ROUND", "quick": false, "length": 42, "hits": [4, 7, 10, 13, 16, 28], "gap": 1.2, "along": 0.85, "up": 0.4,
+      "by": "0 stand | .10 bodyLoad | .20 bodyR | .27 upLoad | .35 upL | .42 load | .50 cross | .57 hookLoadL | .65 hookL | .72 bodyLoad | .80 bodyR | .92 bodyR | 1.08 overLoad f.05 | 1.26 overLoad f-.04 y50 c4,46,0 | 1.40 over f.4 | 1.49 overEnd f.4 | 1.72 overEnd f.35 | 1.9 shake | 2.1 shake",
+      "on": "0 out | .17 out | .22 folded | .37 headBack | .52 jolt1 f.08 | .67 headL f.1 | .82 folded f.12 | 1.05 outL f.1 | 1.37 out f.06 | 1.43 blown | 1.8 blown",
+      "left": [1, 3]},
+    {"id": "goodnight", "name": "GOODNIGHT", "quick": true, "length": 22, "hits": [9], "gap": 1.15, "along": 0.2, "up": 0.95,
+      "by": "0 stand | .14 riseLoad | .32 riseLoad c50,36,8 | .45 rise | .60 rise u.2 | .80 rise u0 a-120,0,0,60 k-30,0,-5,40 | 1.1 stand",
+      "on": "0 out | .30 outL | .42 out | .48 chin | 1.0 tossed"}
+  ]
+}

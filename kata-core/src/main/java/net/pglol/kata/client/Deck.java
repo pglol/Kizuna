@@ -214,10 +214,18 @@ public final class Deck {
         save();
     }
 
+    /** The moves of the weapon in your hand, if it has its own: they're what you fight with then, not the deck. */
+    static net.pglol.kata.WeaponMoves.Set armed() {
+        var p = MinecraftClient.getInstance().player;
+        return p == null ? null : net.pglol.kata.WeaponMoves.of(Worn.handsFree(p) ? Worn.inHand(p) : net.minecraft.item.ItemStack.EMPTY);
+    }
+
     /** The move a press throws from this stance: the heavy, or step `step` of the light chain (skipping empty slots). */
     public static Move pick(int stance, boolean heavy, int step) {
         load();
         if (stance < 0 || stance >= slots.length) return null;
+        var armed = armed();
+        if (armed != null) return armed.pick(stance, heavy, step); // (the weapon's own, all of them)
         int[] q = slots[stance];
         if (heavy) {
             Move h = move(q[Fighting.HEAVY_SLOT]);

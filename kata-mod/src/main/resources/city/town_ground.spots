@@ -108,6 +108,9 @@ dojo_shirasagi floor 59 5 258 east 0.16 60 5 258
 dojo_shirasagi floor 59 5 261 east 0.16 60 5 261
 dojo_shirasagi floor 59 5 264 east 0.16 60 5 264
 old_slope floor 59 9 13 east 0.16 59 9 14
+border_cliff seat 59 29 485 east 0.46 60 29 485
+border_cliff seat 59 29 486 east 0.46 60 29 486
+border_cliff seat 59 29 487 east 0.46 60 29 487
 old_slope floor 60 5 17 east 0.16 60 5 18
 bath_park seat 60 8 91 north 0.4 60 8 90
 dojo_tengu seat 60 8 163 east 0.46 61 8 163
@@ -138,6 +141,7 @@ home_ume cook 64 5 235 north 0 64 5 235
 home_ume seat 64 5 237 north 0.52 63 5 237
 home_kaede seat 64 5 285 south 0.52 65 5 285
 home_kaede cook 64 5 287 south 0 64 5 287
+border_cliff seat 64 24 442 south 0.4 64 24 443
 border_rail seat 65 1 -40 east 0.46 66 1 -40
 border_rail seat 65 1 -39 east 0.46 66 1 -39
 home_ume cook 65 5 235 north 0 65 5 235
@@ -1443,6 +1447,7 @@ office_block stand 145 1 20 north 0 145 1 20
 forest_road browse 264 8 353 north 0 264 8 353
 dojo_chikurin browse 92 5 506 north 0 92 5 506
 forest_road browse 278 8 360 east 0 278 8 360
+home_tsuta browse 57 5 339 west 0 57 5 339
 school_corner browse 197 5 265 south 0 197 5 265
 forest_arena stand 204 5 504 west 0 204 5 504
 office_block browse 141 1 -5 north 0 141 1 -5
@@ -1940,6 +1945,7 @@ dojo_lake browse 327 7 145 north 0 327 7 145
 forest_road stand 247 5 299 west 0 247 5 299
 works_higashi browse 215 1 69 east 0 215 1 69
 old_slope stand 36 11 45 north 0 36 11 45
+dojo_chikurin browse 72 5 514 west 0 72 5 514
 old_slope browse 44 1 7 east 0 44 1 7
 harbour stand 398 1 99 south 0 398 1 99
 office_block browse 122 5 33 east 0 122 5 33
@@ -1974,7 +1980,6 @@ forest_road browse 248 5 247 south 0 248 5 247
 station_yard browse 216 1 -25 north 0 216 1 -25
 forest_arena stand 302 5 427 south 0 302 5 427
 dojo_lake browse 317 4 133 east 0 317 4 133
-home_tsuta stand 58 5 338 south 0 58 5 338
 home_lanes browse 185 5 174 north 0 185 5 174
 harbour browse 426 1 88 north 0 426 1 88
 building_site stand 233 5 21 north 0 233 5 21
@@ -2028,6 +2033,7 @@ dojo_lake stand 308 -1 176 south 0 308 -1 176
 forest_road stand 252 12 326 east 0 252 12 326
 dojo_lake stand 347 6 175 south 0 347 6 175
 forest_road stand 281 4 287 south 0 281 4 287
+dojo_chikurin browse 72 5 526 west 0 72 5 526
 neon_gate stand 135 1 73 north 0 135 1 73
 bath_park browse 58 1 124 north 0 58 1 124
 building_site stand 235 9 28 west 0 235 9 28
@@ -2271,10 +2277,10 @@ school_grounds browse 191 5 302 west 0 191 5 302
 forest_road browse 271 11 277 north 0 271 11 277
 festival browse 332 1 49 south 0 332 1 49
 forest_arena browse 318 10 504 south 0 318 10 504
-dojo_chikurin stand 79 5 527 south 0 79 5 527
 forest_arena browse 303 7 501 north 0 303 7 501
 neon_gate stand 130 1 101 north 0 130 1 101
 station_yard browse 141 1 -36 west 0 141 1 -36
+dojo_chikurin browse 73 5 534 south 0 73 5 534
 office_block stand 104 17 23 west 0 104 17 23
 office_block stand 104 49 23 west 0 104 49 23
 office_block stand 104 9 23 west 0 104 9 23
@@ -2799,7 +2805,6 @@ town pave 360 1 14 north 0 360 1 14
 town pave 141 5 207 north 0 141 5 207
 town pave 254 5 206 north 0 254 5 206
 town pave 237 1 124 north 0 237 1 124
-town pave 75 5 494 north 0 75 5 494
 town pave 226 1 -21 north 0 226 1 -21
 town pave 97 5 209 north 0 97 5 209
 town pave 96 1 2 north 0 96 1 2
@@ -2822,6 +2827,7 @@ town pave 77 1 87 north 0 77 1 87
 town pave 77 5 309 north 0 77 5 309
 town pave 248 1 126 north 0 248 1 126
 town pave 249 5 206 north 0 249 5 206
+town pave 76 5 493 north 0 76 5 493
 town pave 76 1 82 north 0 76 1 82
 town pave 278 1 44 north 0 278 1 44
 town pave 96 5 226 north 0 96 5 226
@@ -2910,7 +2916,6 @@ town walk 317 5 118 north 0 317 5 118
 town walk 272 27 323 north 0 272 27 323
 town walk 257 5 267 north 0 257 5 267
 town walk 243 5 264 north 0 243 5 264
-town walk 55 5 329 north 0 55 5 329
 town walk 222 1 -52 north 0 222 1 -52
 town walk 129 1 57 north 0 129 1 57
 town walk 115 1 56 north 0 115 1 56
@@ -2955,6 +2960,7 @@ town walk 69 5 273 north 0 69 5 273
 town walk 189 5 331 north 0 189 5 331
 town walk 140 5 438 north 0 140 5 438
 town walk 70 1 -19 north 0 70 1 -19
+town walk 54 6 334 north 0 54 6 334
 town walk 192 5 291 north 0 192 5 291
 town walk 217 5 232 north 0 217 5 232
 town walk 156 5 419 north 0 156 5 419
@@ -2983,7 +2989,6 @@ town walk 244 5 321 north 0 244 5 321
 town walk 196 1 66 north 0 196 1 66
 town walk 236 5 254 north 0 236 5 254
 town walk 214 5 250 north 0 214 5 250
-town walk 54 5 234 north 0 54 5 234
 town walk 350 1 39 north 0 350 1 39
 town walk 309 5 379 north 0 309 5 379
 town walk 250 1 31 north 0 250 1 31
@@ -3004,7 +3009,7 @@ town walk 286 6 254 north 0 286 6 254
 town walk 146 1 -44 north 0 146 1 -44
 town walk 246 1 38 north 0 246 1 38
 town walk 276 5 245 north 0 276 5 245
-town walk 53 5 322 north 0 53 5 322
+town walk 53 6 322 north 0 53 6 322
 town walk 2 2 44 north 0 2 2 44
 town walk 274 8 362 north 0 274 8 362
 town walk 118 5 470 north 0 118 5 470
@@ -3056,7 +3061,6 @@ town walk 195 5 270 north 0 195 5 270
 town walk 245 1 44 north 0 245 1 44
 town walk 15 2 -18 north 0 15 2 -18
 town walk 152 5 339 north 0 152 5 339
-town walk 71 5 523 north 0 71 5 523
 town walk 253 1 22 north 0 253 1 22
 town walk 211 6 -41 north 0 211 6 -41
 town walk 196 1 77 north 0 196 1 77
@@ -3069,7 +3073,6 @@ town walk 152 5 423 north 0 152 5 423
 town walk 223 2 -28 north 0 223 2 -28
 town walk 187 7 -33 north 0 187 7 -33
 town walk 151 1 -50 north 0 151 1 -50
-town walk 52 5 294 north 0 52 5 294
 town walk 160 5 414 north 0 160 5 414
 town walk 147 1 -65 north 0 147 1 -65
 town walk 95 5 497 north 0 95 5 497
@@ -3113,7 +3116,6 @@ town walk 310 5 115 north 0 310 5 115
 town walk 171 5 405 north 0 171 5 405
 town walk 193 1 70 north 0 193 1 70
 town walk 223 1 51 north 0 223 1 51
-town walk 54 5 336 north 0 54 5 336
 town walk 355 2 78 north 0 355 2 78
 town walk 163 1 -33 north 0 163 1 -33
 town walk 101 5 329 north 0 101 5 329
@@ -3126,7 +3128,6 @@ town walk 196 5 303 north 0 196 5 303
 town walk 238 3 145 north 0 238 3 145
 town walk 179 1 -50 north 0 179 1 -50
 town walk 278 5 285 north 0 278 5 285
-town walk 50 5 268 north 0 50 5 268
 town walk 344 4 65 north 0 344 4 65
 town walk 279 8 364 north 0 279 8 364
 town walk 228 1 133 north 0 228 1 133
@@ -3134,7 +3135,6 @@ town walk 193 1 81 north 0 193 1 81
 town walk 109 5 325 north 0 109 5 325
 town walk 347 3 61 north 0 347 3 61
 town walk 216 2 -58 north 0 216 2 -58
-town walk 58 5 352 north 0 58 5 352
 town walk 222 5 249 north 0 222 5 249
 town walk 216 6 -48 north 0 216 6 -48
 town walk 196 5 236 north 0 196 5 236
@@ -3151,11 +3151,13 @@ town walk 309 4 126 north 0 309 4 126
 town walk 101 5 337 north 0 101 5 337
 town walk 341 4 126 north 0 341 4 126
 town walk 202 5 393 north 0 202 5 393
+town walk 40 26 391 north 0 40 26 391
 town walk 281 1 112 north 0 281 1 112
 town walk 245 5 257 north 0 245 5 257
 town walk 254 5 263 north 0 254 5 263
 town walk 197 1 88 north 0 197 1 88
 town walk 216 5 303 north 0 216 5 303
+town walk 52 9 347 north 0 52 9 347
 town walk 183 5 160 north 0 183 5 160
 town walk 192 5 276 north 0 192 5 276
 town walk 100 5 295 north 0 100 5 295
@@ -3166,9 +3168,7 @@ town walk 362 1 66 north 0 362 1 66
 town walk 183 5 173 north 0 183 5 173
 town walk 193 4 149 north 0 193 4 149
 town walk 243 5 238 north 0 243 5 238
-town walk 50 5 303 north 0 50 5 303
 town walk 90 5 500 north 0 90 5 500
-town walk 53 5 348 north 0 53 5 348
 town walk 245 5 233 north 0 245 5 233
 town walk 71 5 295 north 0 71 5 295
 town walk 275 5 293 north 0 275 5 293
@@ -3220,7 +3220,6 @@ town walk 129 1 -28 north 0 129 1 -28
 town walk 201 5 407 north 0 201 5 407
 town walk 229 5 255 north 0 229 5 255
 town walk 260 8 363 north 0 260 8 363
-town walk 48 5 235 north 0 48 5 235
 town walk 69 5 247 north 0 69 5 247
 town walk 299 1 40 north 0 299 1 40
 town walk 344 4 75 north 0 344 4 75
@@ -3234,7 +3233,6 @@ town walk 159 1 -36 north 0 159 1 -36
 town walk 220 5 243 north 0 220 5 243
 town walk 247 4 291 north 0 247 4 291
 town walk 213 5 289 north 0 213 5 289
-town walk 56 5 342 north 0 56 5 342
 town walk 56 5 312 north 0 56 5 312
 town walk 230 1 51 north 0 230 1 51
 town walk 163 1 -53 north 0 163 1 -53
@@ -3300,6 +3298,7 @@ town walk 223 5 303 north 0 223 5 303
 town walk 70 2 51 north 0 70 2 51
 town walk 243 5 273 north 0 243 5 273
 town walk 335 7 442 north 0 335 7 442
+town walk 75 5 499 north 0 75 5 499
 town walk 172 2 -31 north 0 172 2 -31
 town walk 258 5 377 north 0 258 5 377
 town walk 148 2 156 north 0 148 2 156
@@ -3318,6 +3317,7 @@ town walk 274 5 508 north 0 274 5 508
 town walk 265 28 306 north 0 265 28 306
 town walk 214 6 -53 north 0 214 6 -53
 town walk 287 3 130 north 0 287 3 130
+town walk 55 6 342 north 0 55 6 342
 town walk 325 1 38 north 0 325 1 38
 town walk 331 5 449 north 0 331 5 449
 town walk 201 5 251 north 0 201 5 251
@@ -3339,6 +3339,7 @@ town walk 253 5 293 north 0 253 5 293
 town walk 4 2 49 north 0 4 2 49
 town walk 197 1 60 north 0 197 1 60
 town walk 249 1 132 north 0 249 1 132
+town walk 62 6 352 north 0 62 6 352
 town walk 250 4 149 north 0 250 4 149
 town walk 180 5 169 north 0 180 5 169
 town walk 201 5 433 north 0 201 5 433
@@ -3382,6 +3383,7 @@ town walk 240 5 333 north 0 240 5 333
 town walk 101 5 320 north 0 101 5 320
 town walk 356 0 190 north 0 356 0 190
 town walk 259 5 225 north 0 259 5 225
+town walk 54 5 297 north 0 54 5 297
 town walk 286 5 150 north 0 286 5 150
 town walk 284 10 296 north 0 284 10 296
 town walk 382 1 -24 north 0 382 1 -24
@@ -3432,17 +3434,18 @@ town walk 176 5 340 north 0 176 5 340
 town walk 100 5 286 north 0 100 5 286
 town walk 357 1 10 north 0 357 1 10
 town walk 56 6 52 north 0 56 6 52
+town walk 59 5 336 north 0 59 5 336
 town walk 245 1 12 north 0 245 1 12
 town walk 263 6 251 north 0 263 6 251
 town walk 75 5 340 north 0 75 5 340
 town walk 275 27 328 north 0 275 27 328
 town walk 1 2 -17 north 0 1 2 -17
 town walk 283 6 250 north 0 283 6 250
+town walk 52 5 268 north 0 52 5 268
 town walk 247 6 376 north 0 247 6 376
 town walk 227 2 142 north 0 227 2 142
 town walk 362 1 53 north 0 362 1 53
 town walk 288 6 145 north 0 288 6 145
-town walk 76 5 500 north 0 76 5 500
 town walk 74 1 -10 north 0 74 1 -10
 town walk 199 2 137 north 0 199 2 137
 town walk 281 4 163 north 0 281 4 163
@@ -3483,6 +3486,7 @@ town alley 110 5 168 west 0 110 5 168
 town alley 197 2 -47 east 0 197 2 -47
 town alley 50 6 0 north 0 50 6 0
 town alley 187 1 25 west 0 187 1 25
+town alley 443 9 531 west 0 443 9 531
 town alley 432 2 130 south 0 432 2 130
 town alley 68 5 293 south 0 68 5 293
 town alley -1 3 -53 west 0 -1 3 -53

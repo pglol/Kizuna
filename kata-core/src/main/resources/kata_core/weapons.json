@@ -1,5 +1,5 @@
 {"weapons": [
-  {"item": "kata_core:bo_staff", "category": "staff"},
+  {"item": "kata_core:bo_staff", "category": "staff", "scale": 0.74},
   {"item": "kata_core:bat", "category": "bat"},
   {"item": "kata_core:brass_knuckles", "category": "knuckles"},
   {"item": "kata_core:bokken", "category": "bokken"},

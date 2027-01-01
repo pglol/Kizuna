@@ -58,6 +58,12 @@ public final class Meditate {
         return STATE.containsKey(p.getId()) || (local && mc.player != null && p.getId() == mc.player.getId());
     }
 
+    /** How far they've settled into it (0..1). */
+    static float weight(int id) {
+        float w = WEIGHT.getOrDefault(id, 0f);
+        return w * w * (3 - 2 * w);
+    }
+
     /** The pose, over whatever the body was doing (eased in over half a second, out faster). */
     static void pose(PlayerEntity p, float dt, Pose out) {
         if (Fight.previewing && p == MinecraftClient.getInstance().player) return; // the menu's move preview shows the move, not the sitting

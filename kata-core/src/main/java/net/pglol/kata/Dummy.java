@@ -594,6 +594,7 @@ public class Dummy extends PathAwareEntity {
         int id = dataTracker.get(FOE);
         return id >= 0 && getWorld().getEntityById(id) instanceof LivingEntity l ? l : null;
     }
+    private int calmTill; // (no fight up to then)
     private int calmAt, guardAt = -999, guardUntil, raiseAt = -1, cooldown = 40, contactAt = -1;
     private Fighting.Move swing;
     private int stuck, string, airCooldown, dodgeAt = -1, dodgeDir;
@@ -923,7 +924,7 @@ public class Dummy extends PathAwareEntity {
         cancelSwing();
         reelUntil = age;
         begin(on, m, distanceTo(on), power);
-        lungeLeft = MathHelper.clamp(distanceTo(on) - (m.leg() ? 1.35 : 1.0), 0, 3);
+        lungeLeft = MathHelper.clamp(distanceTo(on) - (m.leg() ? 1.35 : 1.0 + (WeaponMoves.of(m) == null ? 0 : 0.6 * net.pglol.kata.api.Arms.reach(this, true))), 0, 3);
     }
 
     void actGuard(LivingEntity by, int ticks, int side) {
@@ -1249,6 +1250,7 @@ public class Dummy extends PathAwareEntity {
         }
         if (airCooldown > 0) airCooldown--;
 
+        if (foe == null) calmTill = age;
         // Its own strike: carried in behind it through the startup, then contact, then done.
         if (swing != null && lungeTicks > 0 && foe != null && isOnGround() && !busy) {
             Vec3d to = foe.getPos().subtract(getPos()).multiply(1, 0, 1);
@@ -1869,10 +1871,11 @@ public class Dummy extends PathAwareEntity {
     /** Not blocked, not got out of the way of: hit into. True if it has something that would get there when theirs does. */
     private boolean meet(Fighting.Move theirs, int in) {
         Fighting.Style s = Fighting.style("taijutsu");
+        WeaponMoves.Set armed = WeaponMoves.of((LivingEntity) this);
         int from = random.nextInt(MEETING.length);
         for (int i = 0; i < MEETING.length; i++) {
-            Fighting.Move m = s.move(s.index(MEETING[(from + i) % MEETING.length]));
-            if (m == null || m.leg() != theirs.leg() && i < MEETING.length - 2) continue;
+            Fighting.Move m = armed == null ? s.move(s.index(MEETING[(from + i) % MEETING.length])) : armed.pick(i < 3 ? Fighting.TR : Fighting.TL, false, from + i);
+            if (m == null || armed == null && m.leg() != theirs.leg() && i < MEETING.length - 2) continue;
             int wait = in - Math.max(1, Math.round(m.contact() * 20)) + 1;
             if (wait < 0 || wait > 7) continue;
             meet = m;
@@ -2175,11 +2178,17 @@ public class Dummy extends PathAwareEntity {
                 cooldown = 3;
                 return;
             }
+        // Its weapon's still coming out.
+        var own = net.pglol.kata.api.Arms.of(getMainHandStack());
+        if (own != null && age - calmTill < own.seconds() * 20 + 1) {
+            cooldown = 2;
+            return;
+        }
         Fighting.Style s = Fighting.style("taijutsu");
         String[] picks;
         boolean breaker = !air && Flow.count(this) >= Flow.FULL; // (full: the heavy that goes through all of them)
         if (!air && Fighting.lying(foe, 40, 8)) { // on the floor: a kick down at them, or it waits for them to get up
-            if (random.nextFloat() < 0.35f + 0.1f * skill && Pummel.begin(this, foe)) return;
+            if (WeaponMoves.of((LivingEntity) this) == null && random.nextFloat() < 0.35f + 0.1f * skill && Pummel.begin(this, foe)) return;
             if (random.nextFloat() < 0.75f) {
                 cooldown = 6;
                 return;
@@ -2194,13 +2203,15 @@ public class Dummy extends PathAwareEntity {
         else if (guardHolds >= 1 && skill >= 1) picks = new String[] {"low_kick", "front_kick", "uppercut"}; // round the guard
         else if (d > 1.9) picks = new String[] {"straight", "front_kick", "roundhouse", "jab"}; // long ones from the edge
         else picks = new String[] {"jab", "jab", "straight", "one_two", "lead_hook", "rear_hook", "uppercut", "low_kick"};
-        Fighting.Move m = s.move(s.index(picks[random.nextInt(picks.length)]));
+        // With a weapon in its hand: that weapon's moves, a row of them in order, and nothing else.
+        WeaponMoves.Set armed = WeaponMoves.of((LivingEntity) this);
+        Fighting.Move m = armed == null ? s.move(s.index(picks[random.nextInt(picks.length)])) : armed(armed, air, breaker || Fighting.byId("taijutsu:" + picks[0]) instanceof Fighting.Move f && f.heavy(), Fighting.lying(foe, 40, 8));
         if (m == null) return;
-        if (!air && brawl(foe)) m = Fighting.planted(m, random.nextInt(6));
+        if (!air && armed == null && brawl(foe)) m = Fighting.planted(m, random.nextInt(6));
         swing = m;
         Fighting.setPoise(this, Fighting.poise(this) - (m.heavy() ? 0.14f : m.from() == Fighting.From.AIR ? 0.04f : 0.05f));
         if (!air && isOnGround()) {
-            double stop = m.leg() ? 1.45 : 1.15, max = (m.heavy() ? 1.6 : 0.9) * Fighting.lungeScale(m);
+            double stop = m.leg() ? 1.45 : 1.15 + 0.6 * net.pglol.kata.api.Arms.reach(this, true), max = (m.heavy() ? 1.6 : 0.9) * Fighting.lungeScale(m);
             lungeLeft = MathHelper.clamp(d - stop, 0, max);
             lungeTicks = Math.max(2, Math.round(m.contactOf(0) * 20 * 0.7f));
         }
@@ -2217,6 +2228,15 @@ public class Dummy extends PathAwareEntity {
         cooldown = hold + Math.round(m.length() * 20) + (string > 0 ? 1 + random.nextInt(2) : 4);
     }
 
+    /** Where it is in a row of its weapon's moves, and which row. */
+    private int armedStep, armedRow;
+
+    private Fighting.Move armed(WeaponMoves.Set set, boolean air, boolean heavy, boolean floor) {
+        if (floor) for (Fighting.Move o : set.style().pool()) if (o.path() == Fighting.Path.OVERHAND && !o.heavy() && o.from() != Fighting.From.AIR) return o; // (straight down at them)
+        if (armedStep % 3 == 0) armedRow = random.nextBoolean() ? Fighting.TR : Fighting.TL;
+        return set.pick(air ? Fighting.AIR : armedRow, heavy, armedStep++);
+    }
+
     /** Thrown: this, at them, with so much behind it. */
     private void begin(LivingEntity foe, Fighting.Move m, double d, float power) {
         getNavigation().stop();
@@ -2224,7 +2244,7 @@ public class Dummy extends PathAwareEntity {
         raiseAt = dodgeAt = -1;
         swing = m;
         Fighting.setPoise(this, Fighting.poise(this) - 0.05f);
-        lungeLeft = MathHelper.clamp(d - (m.leg() ? 1.45 : 1.15), 0, 0.9 * Fighting.lungeScale(m));
+        lungeLeft = MathHelper.clamp(d - (m.leg() ? 1.45 : 1.15 + 0.6 * net.pglol.kata.api.Arms.reach(this, true)), 0, 0.9 * Fighting.lungeScale(m));
         lungeTicks = Math.max(2, Math.round(m.contactOf(0) * 20 * 0.7f));
         swingPower = power;
         dataTracker.set(MOVE, Fighting.id(m));
@@ -2354,7 +2374,7 @@ public class Dummy extends PathAwareEntity {
         Vec3d from = getPos().add(0, (m.leg() ? 0.8 : 1.4) * getScale(), 0).add(fwd.multiply(0.1));
         // (Down, their body's what's lying there, not the space they stood in.)
         Vec3d to = Fighting.nearest(foe, from).subtract(from);
-        double limb = (m.leg() ? 1.38 : 1.05) * getScale(); // a touch past the drawn limb: a strike that visibly meets counts
+        double limb = (m.leg() ? 1.38 : 1.05 + net.pglol.kata.api.Arms.reach(this, !m.lead())) * getScale(); // a touch past the drawn limb: a strike that visibly meets counts
         if (to.length() > limb) {
             Fighting.missedBy(this, foe, m); // (stepped clear of it: as good as slipped)
             return;
@@ -2363,7 +2383,7 @@ public class Dummy extends PathAwareEntity {
         if (flat.lengthSquared() > 0.04 && flat.normalize().dotProduct(fwd) < 0.2) return;
         // Struck where its aim was: the head for hooks, straights and high kicks, the body for the rest,
         // the legs for a low kick.
-        Fighting.Part part = m.path() == Fighting.Path.LOW_KICK ? Fighting.Part.LEG
+        Fighting.Part part = m.path() == Fighting.Path.LOW_KICK || WeaponMoves.low(m) ? Fighting.Part.LEG
             : m.path() == Fighting.Path.FRONT_KICK || m.path() == Fighting.Path.KNEE ? Fighting.Part.TORSO
             : random.nextFloat() < 0.6f ? Fighting.Part.HEAD : Fighting.Part.TORSO;
         Vec3d look = foe.getPos().subtract(getPos()).multiply(1, 0, 1);

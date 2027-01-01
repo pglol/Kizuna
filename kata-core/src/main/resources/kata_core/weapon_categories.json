@@ -2,24 +2,24 @@
   "weapon": {"name": "Weapon", "found": ["alley", "roof"], "often": 1, "hands": 1, "stance": "side", "draw": "hip", "seconds": 0.5, "grab": 0.42, "damage": 1.1, "reach": 0.3,
     "hold": {"pos": [0, 0, 0], "rot": [0, 0, 0]}, "worn": {"on": "hip", "pos": [4.7, 9.6, -3.2], "rot": [-112, 0, 6]}},
 
-  "blade": {"parent": "weapon", "name": "Sword", "found": ["dojo", "roof"], "often": 0.4, "hands": 2, "stance": "blade", "draw": "hip", "seconds": 0.55, "damage": 1.12, "reach": 0.6},
+  "blade": {"parent": "weapon", "name": "Sword", "moves": "blade", "found": ["dojo", "roof"], "often": 0.4, "hands": 2, "stance": "blade", "draw": "hip", "seconds": 0.75, "grab": 0.34, "damage": 1.12, "reach": 0.6},
   "bokken": {"parent": "blade", "name": "Wooden sword", "found": ["dojo", "school", "park"], "often": 1.2, "damage": 1.1},
-  "greatsword": {"parent": "blade", "name": "Greatsword", "draw": "shoulder", "seconds": 0.95, "damage": 1.35, "reach": 0.9, "sound": "minecraft:item.armor.equip_iron",
+  "greatsword": {"parent": "blade", "name": "Greatsword", "draw": "shoulder", "seconds": 1.1, "damage": 1.35, "reach": 0.9, "sound": "minecraft:item.armor.equip_iron",
     "worn": {"on": "back", "pos": [-5.2, -1.5, 3.2], "rot": [0, 0, 152]}},
 
-  "bat": {"parent": "weapon", "name": "Club", "found": ["alley", "school", "station", "works", "roof"], "often": 1.6, "hands": 2, "stance": "shoulder", "draw": "shoulder", "seconds": 0.6, "damage": 1.2, "reach": 0.5,
+  "bat": {"parent": "weapon", "name": "Club", "moves": "bat", "found": ["alley", "school", "station", "works", "roof"], "often": 1.6, "hands": 2, "stance": "shoulder", "draw": "shoulder", "seconds": 0.8, "grab": 0.36, "damage": 1.2, "reach": 0.5,
     "worn": {"on": "back", "pos": [-4.6, 0.2, 3.1], "rot": [0, 0, 148]}},
-  "heavy": {"parent": "bat", "name": "Heavy club", "found": ["forest", "harbour", "roof"], "often": 0.35, "seconds": 1.05, "grab": 0.5, "damage": 1.4, "reach": 0.6, "sound": "minecraft:item.armor.equip_iron",
+  "heavy": {"parent": "bat", "name": "Heavy club", "moves": "heavy", "found": ["forest", "harbour", "roof"], "often": 0.35, "seconds": 1.2, "grab": 0.42, "damage": 1.4, "reach": 0.6, "sound": "minecraft:item.armor.equip_iron",
     "worn": {"pos": [-5.2, -1.2, 3.6], "rot": [0, 0, 150]}},
 
-  "staff": {"parent": "weapon", "name": "Long weapon", "found": ["dojo", "works", "park", "forest"], "often": 1, "hands": 2, "stance": "staff", "draw": "shoulder", "seconds": 0.7, "damage": 1.05, "reach": 0.8,
-    "worn": {"on": "back", "pos": [0, 4.5, 2.9], "rot": [0, 0, -30]}},
+  "staff": {"parent": "weapon", "name": "Long weapon", "moves": "staff", "found": ["dojo", "works", "park", "forest"], "often": 1, "hands": 2, "stance": "staff", "draw": "shoulder", "seconds": 0.85, "grab": 0.36, "damage": 1.05, "reach": 0.8,
+    "worn": {"on": "back", "pos": [0, 4.5, 3.7], "rot": [0, 0, -30]}},
   "spear": {"parent": "staff", "name": "Spear", "damage": 1.2, "reach": 1.0},
 
-  "knuckles": {"parent": "weapon", "name": "Fist weapon", "found": ["alley", "night", "harbour"], "often": 1, "stance": "fists", "both": true, "draw": "pocket", "seconds": 0.6, "grab": 0.5, "damage": 1.15, "reach": 0.05, "sound": "minecraft:item.armor.equip_chain",
+  "knuckles": {"parent": "weapon", "name": "Fist weapon", "moves": "fists", "found": ["alley", "night", "harbour"], "often": 1, "stance": "fists", "both": true, "draw": "pocket", "seconds": 0.6, "grab": 0.5, "damage": 1.15, "reach": 0.05, "sound": "minecraft:item.armor.equip_chain",
     "hold": {"rot": [90, 0, 0]}, "worn": {"on": "pocket", "pos": [-4.4, 11.4, -0.6], "rot": [0, 0, 0]}},
 
-  "chain": {"parent": "weapon", "name": "Chain", "found": ["night", "dojo", "roof"], "often": 0.9, "stance": "chain", "draw": "belt", "seconds": 0.5, "damage": 1.08, "reach": 0.45, "sound": "minecraft:item.armor.equip_chain",
+  "chain": {"parent": "weapon", "name": "Chain", "moves": "chain", "found": ["night", "dojo", "roof"], "often": 0.9, "stance": "chain", "draw": "belt", "seconds": 0.65, "grab": 0.38, "damage": 1.08, "reach": 0.45, "sound": "minecraft:item.armor.equip_chain",
     "worn": {"on": "belt", "pos": [-3.4, 10.4, 2.7], "rot": [0, 0, 100]}},
   "nunchucks": {"parent": "chain", "name": "Chain weapon"}
 }

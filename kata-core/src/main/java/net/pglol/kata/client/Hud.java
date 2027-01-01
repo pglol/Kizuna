@@ -291,7 +291,8 @@ public final class Hud {
         int acc = Ui.accent();
         // The diamond and the style.
         Ui.diamond(c, x + 9, y + 9, 8, Fight.stance(), -1, 0.95f);
-        String name = Ui.caps(Deck.style().name());
+        var armed = Deck.armed();
+        String name = Ui.caps(armed != null ? armed.style().name() : Deck.style().name());
         Ui.text(c, tr, name, x + 22, y + 4, 0.6f, Ui.TEXT);
         c.fill(x + 22, y + 11, x + 22 + 14, y + 12, acc);
         if (engage < 0.02f) return;

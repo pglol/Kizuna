@@ -18,7 +18,9 @@ import java.util.Map;
 final class FinishForm {
     private FinishForm() {}
 
-    private static final int F = 0, U = 1, Z = 2, T = 3, W = 4, Y = 5, C = 6, H = 9, A = 11, L = 15, R = 19, K = 23, N = 27;
+    private static final int F = 0, U = 1, Z = 2, T = 3, W = 4, Y = 5, C = 6, H = 9, A = 11, L = 15, R = 19, K = 23, N = 36;
+    /** What's in their hands (see ArmsForm): the grip, which way it points, the other hand along it; and whether each is held there. */
+    static final int G = 27, D = 30, O = 33, G_ON = 34, O_ON = 35;
 
     private static final Map<String, float[]> SHAPES = new HashMap<>();
 
@@ -31,11 +33,16 @@ final class FinishForm {
             if (s.isEmpty()) continue;
             int at = switch (s.charAt(0)) {
                 case 'f' -> F; case 'u' -> U; case 'z' -> Z; case 't' -> T; case 'w' -> W; case 'y' -> Y;
-                case 'c' -> C; case 'h' -> H; case 'a' -> A; case 'l' -> L; case 'r' -> R; case 'k' -> K;
+                case 'c' -> C; case 'h' -> H; case 'a' -> A; case 'l' -> L; case 'r' -> R; case 'k' -> K; case 'g' -> G; case 'd' -> D; case 'o' -> O;
                 default -> throw new IllegalArgumentException(s);
             };
             String[] n = s.substring(1).split(",");
             for (int i = 0; i < n.length; i++) v[at + i] = Float.parseFloat(n[i]);
+            if (at == G) v[G_ON] = 1;
+            if (at == O) {
+                v[O_ON] = v[O] < -90 ? 0 : 1; // (let go of)
+                if (v[O] < -90) v[O] = -3;
+            }
         }
         return v;
     }
@@ -142,7 +149,8 @@ final class FinishForm {
     record At(float t, float[] v) { }
 
     static At at(double t, String shape, String... but) {
-        float[] v = SHAPES.get(shape).clone();
+        if (!shape.isEmpty() && !SHAPES.containsKey(shape)) throw new IllegalArgumentException("no pose called " + shape);
+        float[] v = shape.isEmpty() ? new float[N] : SHAPES.get(shape).clone();
         for (String b : but) words(v, b);
         return new At((float) t, v);
     }
@@ -215,9 +223,22 @@ final class FinishForm {
         return o;
     }
 
+    /** A weapon's finishers are in its own file, with the rest of it. */
+    private static At[][] scene(int which) {
+        Finisher.Kind k = Finisher.KINDS[which];
+        return SCENES.computeIfAbsent(k.id(), id -> {
+            var set = net.pglol.kata.WeaponMoves.named(k.style());
+            for (var e : set.json().getAsJsonArray("finishers")) {
+                var o = e.getAsJsonObject();
+                if (o.get("id").getAsString().equals(id)) return new At[][] {ArmsForm.keys(set, o.get("by").getAsString()), ArmsForm.keys(set, o.get("on").getAsString())};
+            }
+            throw new IllegalStateException(id);
+        });
+    }
+
     /** Every channel of one of the two, s seconds in. */
-    private static float[] value(int which, boolean on, float s) {
-        At[] run = SCENES.get(Finisher.KINDS[which].id())[on ? 1 : 0];
+    static float[] value(int which, boolean on, float s) {
+        At[] run = scene(which)[on ? 1 : 0];
         if (!held(which)) return value(run, s);
         // A body isn't one piece: the legs go first and the rest follows up through it (whoever's being thrown about: the limbs last of
         // all), and nothing starts or stops dead. But what lands, lands: all of that's drawn in to nothing as it does.
@@ -290,12 +311,38 @@ final class FinishForm {
         limb(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, w, v, L);
         limb(out, Bone.RIGHT_LEG, Bone.RIGHT_SHIN, w, v, R);
         limb(out, Bone.LEFT_LEG, Bone.LEFT_SHIN, w, v, K);
+        grip(out, v, w);
         // On the floor, the hips are as high as the legs under them hold them (worked out, so nobody floats or sinks).
         float ground = 1 - MathHelper.clamp(v[U] / 0.35f, 0, 1);
         out.offset[1] += w * ground * (12 - Math.max(under(v[R], v[R + 3], kneeling), under(v[K], v[K + 3], kneeling)));
         if (v[T] != 0) Fight.tipAboutWaist(out, new Vector3f(1, 0, 0), v[T] * w);
         if (v[W] != 0) Fight.tipAboutWaist(out, new Vector3f(0, 0, 1), v[W] * w);
         out.headFollow = w;
+    }
+
+    /** How far the hips come down (pixels) for the legs under them. */
+    static float hips(float[] v) {
+        return (1 - MathHelper.clamp(v[U] / 0.35f, 0, 1)) * (12 - Math.max(under(v[R], v[R + 3], false), under(v[K], v[K + 3], false)));
+    }
+
+    private static final Vector3f RIGHT = new Vector3f(-5, 2, 0), LEFT = new Vector3f(5, 2, 0);
+
+    /** The hands onto what they're holding: the right on the grip, the left on it further along, as near as it gets. */
+    static void grip(Pose out, float[] v, float w) {
+        float r = w * v[G_ON];
+        if (r < 0.005f) return;
+        Vector3f at = new Vector3f(v[G], v[G + 1], v[G + 2]).sub(RIGHT), dir = new Vector3f(v[D], v[D + 1], v[D + 2]);
+        if (at.length() > 12.8f) at.normalize(12.8f);
+        at.add(RIGHT);
+        if (dir.lengthSquared() < 1e-6f) dir.set(0, -1, 0);
+        dir.normalize();
+        var none = new org.joml.Matrix4f();
+        Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, RIGHT, at, none, r, new Vector3f(-0.5f, 1, 0.3f));
+        if (v[O_ON] * w < 0.005f) return;
+        float o = v[O], best = new Vector3f(LEFT).sub(at).dot(dir);
+        Vector3f to = new Vector3f(dir).mul(o).add(at);
+        for (int i = 1; i <= 8 && to.distance(LEFT) > 12.8f; i++) to.set(dir).mul(MathHelper.lerp(i / 8f, o, MathHelper.clamp(best, Math.min(o, -3), Math.max(o, 3)))).add(at);
+        Animator.reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, LEFT, to, none, w * v[O_ON], new Vector3f(0.5f, 1, 0.3f));
     }
 
     private static void limb(Pose out, Bone upper, Bone lower, float w, float[] v, int at) {
@@ -308,13 +355,23 @@ final class FinishForm {
         return Math.max(kneeling ? down : 0, 6 * MathHelper.cos((float) Math.toRadians(thigh)) + 6 * MathHelper.cos((float) Math.toRadians(thigh + knee)));
     }
 
+    private static boolean left(int which, int hit) {
+        Finisher.Kind k = Finisher.KINDS[which];
+        var set = net.pglol.kata.WeaponMoves.named(k.style());
+        if (set != null) for (var e : set.json().getAsJsonArray("finishers")) {
+            var o = e.getAsJsonObject();
+            if (o.get("id").getAsString().equals(k.id()) && o.has("left")) for (var n : o.getAsJsonArray("left")) if (n.getAsInt() == hit) return true;
+        }
+        return false;
+    }
+
     /** Which limb is landing it, for its light: the leg or the arm, by finisher and hit. */
     static int limb(int which, int hit) {
         return switch (Finisher.KINDS[which].id()) {
             case "skyline" -> hit == 0 ? StrikeGlow.LEFT_ARM : StrikeGlow.RIGHT_ARM;
             case "thousand_palms" -> hit % 2 == 0 ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM;
             case "moonfall", "heavens_gate", "flash_kick" -> StrikeGlow.RIGHT_LEG;
-            default -> StrikeGlow.RIGHT_ARM;
+            default -> left(which, hit) ? StrikeGlow.LEFT_ARM : StrikeGlow.RIGHT_ARM;
         };
     }
 }

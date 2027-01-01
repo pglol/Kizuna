@@ -14,6 +14,7 @@ import net.pglol.kata.Flow;
 import net.pglol.kata.Fighting.Move;
 import net.pglol.kata.Fighting.Path;
 import net.pglol.kata.KataNet;
+import net.pglol.kata.WeaponMoves;
 import net.pglol.kata.rig.Bone;
 import net.pglol.kata.rig.Pose;
 import org.joml.Matrix4f;
@@ -294,6 +295,8 @@ public final class Fight {
      * through them for the kicking styles. Planted: it never leaves the ground.
      */
     private static Move launcherMove() {
+        var arms = Deck.armed();
+        if (arms != null) return arms.launcher();
         String st = Deck.style() == null ? "" : Deck.style().id();
         String[] want = switch (st) {
             case "tenkyaku" -> new String[] {"tenkyaku", "skyward_kick"};
@@ -1196,6 +1199,7 @@ public final class Fight {
             WINDED.clear();
         }
         ClientPlayerEntity p = mc.player;
+        if (p != null && cur == null && !Fighting.top(stance) && Deck.armed() != null) stanceTo(WeaponMoves.front(stance));
         if (p == null) {
             target = -1;
             cur = null;
@@ -1491,7 +1495,7 @@ public final class Fight {
                 else if (pressFired && cur != null && cur.turns()) queuedStance = curStance;
                 pressFired = false;
                 charging = true;
-                runHold = p.isSprinting() && p.isOnGround();
+                runHold = p.isSprinting() && p.isOnGround() && Deck.armed() == null; // (that one's a fist's)
                 pendingLight = false;
                 chargeAt = clock();
                 strikeNote(p, "heavy charging" + (cur != null ? " (during " + cur.id() + ")" : ""));
@@ -1839,7 +1843,8 @@ public final class Fight {
             thrustReadyAt = clock() + 1_500_000_000L;
             runThrustSpeed = p.getVelocity().horizontalLength();
             chain = 0;
-            begin(p, Fighting.RUN_THRUST, 1);
+            var arms = Deck.armed();
+            begin(p, arms != null && arms.run() != null ? arms.run() : Fighting.RUN_THRUST, 1);
             pendingLight = false;
             return;
         }
@@ -1951,7 +1956,7 @@ public final class Fight {
         // A ground heavy: the hold was its wind-up (the load shown while charging), so it goes from
         // there straight through to the hit, not winding up all over again.
         // (A spinning one keeps its whole turn: the spin is timed from the start; other kicks skip less.)
-        if (m.heavy() && m.from() != Fighting.From.AIR && !m.turns()) curStart -= (long) (m.contact() * (m.leg() ? 0.3f : m.path() == Path.UPPER ? 0.35f : 0.6f) * 1e9); // (an uppercut's scoop is most of it, and it has to step in under them)
+        if (m.heavy() && m.from() != Fighting.From.AIR && !m.turns()) curStart -= (long) (m.contact() * (m.leg() ? 0.3f : m.path() == Path.UPPER && WeaponMoves.of(m) == null ? 0.35f : 0.6f) * 1e9); // (an uppercut's scoop is most of it, and it has to step in under them)
         nextHit = 0;
         passGap = Double.MAX_VALUE;
         limbNow = limbPrev = limbMid = limbMidPrev = limbRoot = null;
@@ -2075,8 +2080,10 @@ public final class Fight {
         // A dropkick is a leap: the whole body thrown at them, as far as it takes to go through them.
         boolean leap = m.path() == Path.DROPKICK && Fighting.hop(m) > 0;
         if (leap) max = 2.6;
+        var arms = WeaponMoves.of(m);
+        if (arms != null && m == arms.run()) max = 2.4; // (the run goes on into it)
         lungeTurn = Math.min(1.4f, Fighting.lungeScale(m));
-        double stop = m.path() == Path.DROPKICK ? 0.8 : m.path() == Path.KNEE || m.path() == Path.ELBOW ? 0.85 : Fighting.takedown(m) != null ? KickForm.close(m) : m.leg() ? Fighting.flip(m) != 0 || m.turns() && m.heavy() ? 0.95 : 1.2 : m.path() == Path.UPPER ? 0.9 : 1.05; // centre to centre where the limb lands at full extension
+        double stop = m.path() == Path.DROPKICK ? 0.8 : m.path() == Path.KNEE || m.path() == Path.ELBOW ? 0.85 : Fighting.takedown(m) != null ? KickForm.close(m) : m.leg() ? Fighting.flip(m) != 0 || m.turns() && m.heavy() ? 0.95 : 1.2 : (m.path() == Path.UPPER && arms == null ? 0.9 : 1.05) + (arms == null ? 0 : 0.6 * net.pglol.kata.api.Arms.reach(p, true)); // centre to centre where the limb lands at full extension
         if (tg != null) {
             Vec3d to = tg.getPos().subtract(p.getPos()).multiply(1, 0, 1);
             double d = to.length();
@@ -3243,6 +3250,7 @@ public final class Fight {
         boolean top = Fighting.top(stance), right = Fighting.rightSide(stance);
         if (Math.abs(flickX) > mag * 0.45) right = flickX > 0;
         if (Math.abs(flickY) > mag * 0.45) top = flickY < 0;
+        if (Deck.armed() != null) top = true; // (nobody turns their back with a weapon up)
         int want = top ? (right ? Fighting.TR : Fighting.TL) : (right ? Fighting.BR : Fighting.BL);
         flickX = flickY = 0;
         // Mid-strike: kept, and taken the moment the strike ends (so a drag down during a spin from the back
@@ -3568,6 +3576,10 @@ public final class Fight {
      * stance; on the move, the upper body's (the legs walk) and the kicker's bounce.
      */
     static void styleLayer(PlayerEntity p, float td, float dt, Pose out) {
+        if (ArmsForm.on(p)) { // (a weapon has its own)
+            STANCE_W.put(mine(p) && previewing ? ~p.getId() : p.getId(), 0f);
+            return;
+        }
         boolean busy = mine(p) ? cur != null || charging || guard : (MOVES.containsKey(p.getId()) && secs(MOVES.get(p.getId()).start) < MOVES.get(p.getId()).move.length()) || GUARDS.getOrDefault(p.getId(), false);
         Parkour.View rv = Parkour.view(p);
         boolean over = rv.mode() == Parkour.Mode.LAND && Parkour.landKind(rv.side()) != Parkour.LAND_CAUGHT && rv.progress() < 0.72f; // (rolling: no squaring up in the middle of it)
@@ -4098,6 +4110,17 @@ public final class Fight {
         TRAIL.put(id, new int[] {joint, m.heavy() ? 1 : 0, m.heavy() || m.from() == Fighting.From.AIR || whirlwind(m) ? 1 : 0});
     }
 
+    /** The same for a weapon: behind the end of it, for as long as it's swinging. */
+    static void weaponTrail(LivingEntity e, Move m, float s) {
+        if (s < m.contact() * 0.6f || s > m.contact() + 0.1f) return;
+        TRAIL.put(e.getId(), new int[] {m.lead() ? Ragdoll.LH : Ragdoll.RH, m.heavy() ? 1 : 0, 1});
+    }
+
+    /** On their feet and going somewhere (a nudge isn't a step). */
+    static boolean walking(PlayerEntity p) {
+        return Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) > 0.02 || p.limbAnimator.getSpeed() > 0.14;
+    }
+
     /** The trail's point, from the pose as it's drawn (after everything, joins smoothed). */
     static void drawTrail(LivingEntity e, Pose out, float td) {
         int[] t = TRAIL.remove(e.getId());
@@ -4105,7 +4128,8 @@ public final class Fight {
         int look = Look.of(e, Look.TRAIL);
         Vector3f[] jj = Ragdoll.joints(out);
         float before = Animator.sized(e);
-        Vec3d tip = Ragdoll.toWorld(jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw));
+        Vector3f end = t[0] == Ragdoll.RH ? ArmsForm.tip(e, out, jj[t[0]]) : null;
+        Vec3d tip = Ragdoll.toWorld(end != null ? end : jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw));
         Animator.size = before;
         Frames.strike(e.getId(), tip, t[0] >= Ragdoll.RHIP);
         Spirit.it.struck(e.getId(), tip);
@@ -4203,6 +4227,7 @@ public final class Fight {
     }
 
     public static float bodyTurn(PlayerEntity p, float dt) {
+        if (ArmsForm.set(p) != null && (mine(p) && previewing || engaged(p))) return ArmsForm.turn(p);
         if (mine(p) && previewing) return previewTurn();
         float want = 0;
         if (engaged(p)) {
@@ -4528,7 +4553,7 @@ public final class Fight {
             if (ch != null && (a == null || secs(a.start) >= a.move.length())) {
                 // Someone else winding up a heavy: we don't know which yet, so it's their back-stance-free
                 // heavy from where they stand (the load-up reads the same).
-                m = p.isSprinting() ? Fighting.RUN_HAYMAKER : Fighting.MOVES.length > 0 ? heavyFor(STANCES.getOrDefault(p.getId(), Fighting.TR)) : null;
+                m = p.isSprinting() && ArmsForm.set(p) == null ? Fighting.RUN_HAYMAKER : Fighting.MOVES.length > 0 ? heavyFor(p, STANCES.getOrDefault(p.getId(), Fighting.TR)) : null;
                 st = STANCES.getOrDefault(p.getId(), Fighting.TR);
                 wind = Math.min(1, secs(ch) / Fighting.FULL_CHARGE);
                 s = 0;
@@ -4544,6 +4569,18 @@ public final class Fight {
         if (m == null) return;
         moveS = s;
         moveWind = wind;
+        if (WeaponMoves.of(m) != null) { // drawn after everything, out of the weapon's own shapes (see ArmsForm)
+            float x = s / m.contact(), lit = x < 1 ? x * x : 1 - MathHelper.clamp((s - m.contact()) / 0.25f, 0, 1), down = 0;
+            if (!(mine(p) && previewing)) {
+                Vec3d from = origin(p, td, m), d = aimPoint(p, td, m).subtract(from);
+                down = MathHelper.clamp((float) Math.toDegrees(Math.atan2(-d.y, d.horizontalLength())), -40, 40) - 6;
+            }
+            StrikeGlow.set(p.getId(), Fighting.rightLimb(m, st, 0) ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM, m.heavy(), lit, wind, power);
+            ArmsForm.strike(p, m, s, wind, down);
+            if (wind <= 0) weaponTrail(p, m, s);
+            if (mine(p) && cur != null) limbTd = td;
+            return;
+        }
 
         // Which hit of the move is going (a combo throws several), and how far out it is: 0 at the guard,
         // 1 at full extension. Speeding up all the way into contact, a beat held there, then drawn back.
@@ -5243,7 +5280,9 @@ public final class Fight {
     }
 
     /** The heavy someone would throw from this stance with the starter deck (for showing their wind-up). */
-    private static Move heavyFor(int stance) {
+    private static Move heavyFor(PlayerEntity p, int stance) {
+        var arms = ArmsForm.set(p);
+        if (arms != null) return arms.pick(stance, true, 0);
         Fighting.Style s = Fighting.STYLES[0];
         int[] row = s.starter()[Math.max(0, Math.min(3, stance))];
         return s.move(row[Fighting.HEAVY_SLOT]);

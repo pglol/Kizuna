@@ -1,0 +1,52 @@
+{
+  "tip": 15, "id": "bat", "name": "Batter up", "color": "#D9A441", "blurb": "Shoulder it, walk up, swing for the fence. Nobody taught it and nobody has to.",
+  "poses": {
+    "stand": "y26 c4,8,0 r18,0,8,16 k-20,0,-8,24 g-6,1,-3 d-.12,-.62,.78 l-34,6,-10,64",
+    "guard": "y14 c12,0,0 r16,0,8,30 k-22,0,-8,36 g-6,0,-9 d.99,-.12,-.05 o10",
+    "load": "y34 c2,30,0 r10,0,8,34 k-14,0,-8,34 g-5,0,-3 d-.18,-.84,.5 o-3",
+    "swing": "f.18 y-18 c10,-28,-4 r28,0,8,14 k-40,0,-6,42 g-1,4,-12 d-.06,0,-1 o-3",
+    "swingEnd": "f.18 y-46 c4,-56,-4 r32,0,8,24 k-38,0,-8,38 g5,0,-6 d.62,-.5,.6 o-3",
+    "backLoad": "y-34 c4,-44,0 r22,0,8,22 k-30,0,-8,32 g5,2,-5 d.55,-.35,.75 l-30,0,-20,60",
+    "backSwing": "f.12 y14 c10,10,4 r24,0,8,16 k-34,0,-8,36 g-2,3,-12 d.05,-.04,-1 l16,0,-34,40",
+    "backEnd": "f.12 y30 c6,34,6 r18,0,8,22 k-30,0,-8,34 g-9,3,-4 d-.9,-.15,.4 l24,0,-36,40",
+    "over": "y16 c-14,8,0 r14,0,8,24 k-24,0,-8,24 g-2,-7,-4 d0,-.5,.87 o-3",
+    "smash": "f.2 y-4 c26,-10,0 r34,0,8,14 k-46,0,-7,52 g-1,3,-13 d0,-.05,-1 o-3",
+    "smashEnd": "f.2 y-6 c46,-10,0 r34,0,8,30 k-56,0,-8,72 g-1,11,-10 d0,.72,-.7 o-3",
+    "pokeLoad": "y34 c6,20,0 r14,0,8,24 k-18,0,-8,30 g-6,6,1 d.15,-.06,-1 l-44,0,-8,70",
+    "poke": "f.25 y-24 c14,-28,0 r38,0,8,8 k-44,0,-6,46 g-2,3,-13 d0,-.02,-1 l24,0,-26,50",
+    "kneeLoad": "y34 c26,24,0 r6,0,10,60 k-30,0,-10,62 g-7,8,-1 d-.6,-.1,.8 o-3",
+    "knee": "f.15 y-14 c36,-26,0 r26,0,12,50 k-56,0,-10,78 g-1,10,-12 d-.05,.42,-.9 o-3",
+    "kneeEnd": "f.15 y-40 c30,-46,0 r24,0,12,54 k-52,0,-10,74 g6,9,-6 d.9,.3,.3 o-3",
+    "golf": "f.18 y-8 c4,-14,0 r30,0,8,10 k-36,0,-6,34 g-1,2,-12 d.05,-.5,-.85 o-3",
+    "golfEnd": "f.18 u.0 y-26 c-14,-36,0 r24,0,8,14 k-26,0,-6,20 g3,-6,-6 d.4,-.75,.5 o-3",
+    "airLoad": "y24 c-8,26,0 r-30,0,10,76 k-10,0,-10,80 g-5,-2,-4 d-.2,-.7,.7 o-3",
+    "airHit": "y-16 c18,-28,0 r-6,0,12,50 k18,0,-12,56 g-1,4,-12 d0,.04,-1 o-3",
+    "airEnd": "y-36 c16,-46,0 r-4,0,12,56 k18,0,-12,60 g5,3,-6 d.8,-.1,.55 o-3",
+    "point": "y14 c-4,0,0 h2,0 r10,0,8,8 k-12,0,-8,10 g-3,-1,-11 d0,-.45,-.9 l6,0,-24,70",
+    "admire": "y8 c-8,-10,0 h-18,0 r8,0,8,8 k-10,0,-8,12 g-6,0,-2 d-.1,-.5,.86 l-120,30,-10,60"
+  },
+  "clash": ["home_run", "swing", "kneecap", "backhand"],
+  "moves": [
+    {"id": "swing", "name": "Line drive", "path": "hook", "kind": "light", "contact": 0.3, "length": 0.6, "damage": 3.8, "push": 0.45, "keys": "0.11 load | 0.18 load | 0.30 swing | 0.39 swingEnd | 0.60 backLoad"},
+    {"id": "backhand", "name": "Backhand", "path": "backfist", "kind": "light", "contact": 0.27, "length": 0.55, "damage": 3.4, "push": 0.4, "keys": "0.08 backLoad | 0.15 backLoad | 0.27 backSwing | 0.35 backEnd | 0.55 backEnd g-6,-1,-4 d-.3,-.8,.5"},
+    {"id": "smash", "name": "Fly swatter", "path": "overhand", "kind": "light", "contact": 0.32, "length": 0.78, "damage": 5.4, "push": 0.4, "keys": "0.12 over | 0.20 over | 0.32 smash | 0.40 smashEnd | 0.56 smashEnd | 0.78 stand"},
+    {"id": "home_run", "name": "Home run", "path": "hook", "kind": "heavy", "contact": 0.52, "length": 1.1, "damage": 11, "push": 1.4, "lift": 0.35, "knockdown": true, "keys": "0 stand | 0.17 load | 0.33 load f-.12 y48 c0,40,0 k-50,0,-8,70 | 0.42 load f.05 y20 c4,16,0 k-30,0,-8,24 | 0.52 swing f.3 d-.05,-.1,-1 | 0.62 swingEnd f.3 | 0.86 swingEnd f.25 | 1.1 stand"},
+    {"id": "poke", "name": "Bunt", "path": "straight", "kind": "light", "contact": 0.23, "length": 0.48, "damage": 2.8, "push": 0.5, "keys": "0.08 pokeLoad | 0.14 pokeLoad | 0.23 poke | 0.30 poke | 0.48 kneeLoad"},
+    {"id": "kneecap", "name": "Kneecapper", "path": "hook", "kind": "light", "contact": 0.29, "length": 0.58, "damage": 3.6, "push": 0.2, "low": true, "keys": "0.09 kneeLoad | 0.17 kneeLoad | 0.29 knee | 0.38 kneeEnd | 0.58 kneeEnd d.7,.6,.3"},
+    {"id": "golf", "name": "Tee off", "path": "upper", "kind": "light", "contact": 0.3, "length": 0.74, "damage": 5.2, "push": 0.4, "keys": "0.11 kneeLoad d-.4,.6,.7 | 0.19 kneeLoad d-.4,.6,.7 | 0.30 golf | 0.39 golfEnd | 0.54 golfEnd | 0.74 stand"},
+    {"id": "nailer", "name": "Nail driver", "path": "overhand", "kind": "heavy", "contact": 0.54, "length": 1.15, "damage": 11.5, "push": 0.6, "knockdown": true, "keys": "0 stand | 0.19 over | 0.34 over f-.05 c-24,10,0 | 0.44 over f.1 c4,0,0 g-1,-6,-9 d0,-1,-.2 | 0.54 smash | 0.62 smashEnd | 0.90 smashEnd | 1.15 stand"},
+    {"id": "air_swing", "name": "Pop fly", "path": "hook", "kind": "light", "from": "air", "contact": 0.21, "length": 0.44, "damage": 3, "push": 0.3, "keys": "0.08 airLoad | 0.12 airLoad | 0.21 airHit | 0.30 airEnd | 0.44 airEnd"},
+    {"id": "air_chop", "name": "Chopper", "path": "overhand", "kind": "light", "from": "air", "contact": 0.21, "length": 0.44, "damage": 3, "push": 0.25, "keys": "0.08 airLoad c-14,0,0 g-1,-7,-4 d0,-.4,.9 | 0.12 airLoad c-14,0,0 g-1,-7,-4 d0,-.4,.9 | 0.21 airHit c30,-8,0 | 0.29 airHit c44,-8,0 g-1,11,-9 d0,.8,-.6 | 0.44 airHit c44,-8,0 g-1,11,-9 d0,.8,-.6"},
+    {"id": "air_slam", "name": "Meteor", "path": "overhand", "kind": "heavy", "from": "air", "contact": 0.31, "length": 0.8, "damage": 8.5, "push": 0.6, "knockdown": true, "keys": "0.10 airLoad c-18,0,0 g-1,-7,-4 d0,-.2,1 | 0.21 airLoad c-28,0,0 g-1,-7,-4 d0,-.1,1 | 0.31 airHit c34,-8,0 | 0.39 airHit c50,-8,0 g-1,11,-9 d0,.8,-.6 | 0.80 airHit c50,-8,0 g-1,11,-9 d0,.8,-.6"},
+    {"id": "run_swing", "name": "Stolen base", "path": "hook", "kind": "light", "run": true, "contact": 0.32, "length": 0.88, "damage": 6, "push": 0.8, "keys": "0.10 load f.1 | 0.20 load f.2 y42 | 0.32 swing f.4 | 0.42 swingEnd f.4 | 0.64 swingEnd f.3 | 0.88 stand"}
+  ],
+  "starter": {"top_right": ["swing", "backhand", "smash", "home_run"], "top_left": ["poke", "kneecap", "golf", "nailer"], "air": ["air_swing", "air_chop", null, "air_slam"]},
+  "finishers": [
+    {"id": "grand_slam", "name": "GRAND SLAM", "quick": false, "length": 46, "hits": [6, 13, 30], "gap": 1.4, "along": 1.45, "up": 0.62,
+      "by": "0 stand | .10 kneeLoad | .18 kneeLoad | .30 knee | .38 kneeEnd | .50 kneeLoad d-.4,.6,.7 | .65 golf | .73 golfEnd | .92 point | 1.12 point | 1.24 load | 1.38 load f-.12 y48 c0,40,0 k-60,0,-8,80 | 1.44 load f.05 y20 c4,16,0 | 1.50 swing f.3 d-.05,-.1,-1 | 1.60 swingEnd f.3 | 1.78 swingEnd f.3 | 1.98 admire | 2.3 admire",
+      "on": "0 out | .27 out | .34 buckled | .60 buckled | .68 headBack2 | .95 out f.1 | 1.2 outL f.08 | 1.47 out f.06 | 1.53 blown | 1.8 blown"},
+    {"id": "strike_three", "name": "STRIKE THREE", "quick": true, "length": 22, "hits": [9], "gap": 1.45, "along": 0.75, "across": -0.75, "up": 0.4,
+      "by": "0 stand | .14 load | .30 load f-.1 y46 c0,38,0 | .37 load f.05 y16 c4,10,0 | .45 swing f.25 | .55 swingEnd f.25 | .80 swingEnd f.2 | 1.1 stand",
+      "on": "0 out | .42 out | .49 spunL | 1.0 spunL"}
+  ]
+}

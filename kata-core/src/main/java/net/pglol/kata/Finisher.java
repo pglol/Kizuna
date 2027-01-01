@@ -42,7 +42,7 @@ public final class Finisher {
     }
 
     /** Hits and lengths in ticks. (How each is drawn: client FinishForm, by id.) */
-    public static final Kind[] KINDS = {
+    private static final Kind[] OWN = {
         new Kind("skyline", "SKYLINE", "taijutsu", false, 28, new int[] {4, 9, 19}, 1.15, 0, 0, 0.16, 0, 0.95, false),
         new Kind("headcrack", "LIGHTS OUT", "taijutsu", false, 29, new int[] {7, 12, 22}, 1.05, 0, 0, 0.12, 0, -0.6, true),
         new Kind("last_word", "LAST WORD", "taijutsu", true, 14, new int[] {6}, 1.35, 0, 0, 1.05, 0, 0.34, false),
@@ -57,6 +57,8 @@ public final class Finisher {
         new Kind("faceplant", "GROUNDED", "any", false, 54, new int[] {6, 26}, 1.05, 0, 0, 0.04, 0, 0.16, true, 30, 0.1),
         new Kind("lariat", "CLOTHESLINE", "any", true, 34, new int[] {12}, 1.35, 9, 1.05, -0.06, 0, 0.1, false, 24, -0.85),
     };
+    /** Those, and then every weapon's (see WeaponMoves). */
+    public static final Kind[] KINDS = java.util.stream.Stream.concat(java.util.Arrays.stream(OWN), WeaponMoves.finishers().stream()).toArray(Kind[]::new);
     private static final int WALL = 9;
 
     /** Whether this one may be finished by that one here (a server's rules: a bout not yet at its end, the same side). */
@@ -89,13 +91,40 @@ public final class Finisher {
     /** The blow that ends it is being dealt right now: nothing turns it away. */
     private static boolean ending;
 
+    /** In a scene of any sort (a clash battle's one too): nobody else's business. */
     public static boolean busy(LivingEntity e) {
+        if (Duel.on(e)) return true;
         for (Scene s : SCENES) if (s.by == e && now(e) - s.start < s.k.length || s.t == e) return true;
         return false;
     }
 
     private static int now(LivingEntity e) {
         return e.getServer() == null ? 0 : e.getServer().getTicks();
+    }
+
+    /** Hurt by a scene that has the two of them to itself. */
+    static void deal(LivingEntity by, LivingEntity t, float dmg) {
+        if (dmg <= 0) return;
+        var src = by instanceof ServerPlayerEntity p ? t.getDamageSources().playerAttack(p) : by instanceof Dummy d ? d.strikeSource() : t.getDamageSources().mobAttack(by);
+        t.timeUntilRegen = 0;
+        float was = t.getHealth();
+        ending = true;
+        boolean hit;
+        try {
+            hit = t.damage(src, dmg);
+        } finally {
+            ending = false;
+        }
+        // (The game's own PvP rules don't get a say in a fight: see Fighting.land.)
+        if (!hit && t instanceof ServerPlayerEntity p && by instanceof ServerPlayerEntity && !p.isCreative() && !p.isSpectator() && p.isAlive() && p.getHealth() == was) {
+            if (was > dmg) p.setHealth(was - dmg);
+            else if (Fighting.spare.test(p)) p.setHealth(1);
+            else {
+                p.setHealth(0);
+                p.onDeath(src);
+            }
+            p.getWorld().sendEntityDamage(p, src);
+        }
     }
 
     static boolean ending() {
@@ -137,8 +166,11 @@ public final class Finisher {
         if (!(by.getWorld() instanceof ServerWorld w)) return;
         Fighting.Style of = Fighting.styleOf(m);
         String style = of == null ? "" : of.id();
+        // With a weapon in the hands it's the weapon's own, always.
+        WeaponMoves.Set armed = WeaponMoves.of(m);
+        if (armed != null) style = armed.id();
         // A wall to one side of them, or behind: into it.
-        if (forced < 0 && LAST.getOrDefault(by.getId(), -1) != WALL && w.random.nextFloat() < 0.6f && wall(w, by, t) != null) {
+        if (forced < 0 && armed == null && LAST.getOrDefault(by.getId(), -1) != WALL && w.random.nextFloat() < 0.6f && wall(w, by, t) != null) {
             begin(by, t, WALL);
             return;
         }
@@ -147,7 +179,7 @@ public final class Finisher {
         List<Integer> can = new ArrayList<>();
         for (int pass = 0; pass < 3 && can.isEmpty(); pass++)
             for (int i = 0; i < KINDS.length; i++)
-                if (i != WALL && (pass > 1 || KINDS[i].style.equals(style) || KINDS[i].style.equals("any")) && (pass > 0 || KINDS[i].quick == quick && LAST.getOrDefault(by.getId(), -1) != i)) can.add(i);
+                if (i != WALL && (pass > 1 && WeaponMoves.named(KINDS[i].style) == null || KINDS[i].style.equals(style) || armed == null && KINDS[i].style.equals("any")) && (pass > 0 || KINDS[i].quick == quick && LAST.getOrDefault(by.getId(), -1) != i)) can.add(i);
         begin(by, t, forced >= 0 ? forced : can.get(w.random.nextInt(can.size())));
     }
 
@@ -163,7 +195,9 @@ public final class Finisher {
         Vec3d way = to.lengthSquared() < 1e-4 ? Vec3d.fromPolar(0, by.getYaw()) : to.normalize();
         // Going through them and out past: only with the room for it.
         if (k.pass > 0 && !room(w, by, floor(w, by, t), way, k.pass + 0.5)) {
-            begin(by, t, k.stays > 0 ? WALL + 1 : 3);
+            int or = k.stays > 0 ? WALL + 1 : 3;
+            if (WeaponMoves.named(k.style) != null) for (int i = 0; i < KINDS.length; i++) if (KINDS[i].style.equals(k.style) && KINDS[i].pass == 0) or = i;
+            begin(by, t, or);
             return;
         }
         Vec3d at = floor(w, by, t);

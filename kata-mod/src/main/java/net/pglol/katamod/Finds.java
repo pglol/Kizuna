@@ -36,7 +36,7 @@ final class Finds {
     private Finds() {}
 
     /** How many lie about at once; ticks till a taken one's made up for (and as much again, by luck); how near somebody has to be for it to be there. */
-    private static final int MOST = 18, AGAIN = 20 * 60 * 8, NEAR = 56, GONE = 72;
+    private static final int MOST = 32, AGAIN = 20 * 60 * 8, NEAR = 56, GONE = 72;
     private static final String TAG = "kata_find";
 
     private static final class Find {
@@ -92,7 +92,10 @@ final class Finds {
     private static void tick(ServerWorld w, int now) {
         if (!begun) {
             begun = true;
-            for (int i = 0; i < MOST; i++) add(w);
+            // Every weapon in every sort of place it belongs, to begin with; the rest as they fall.
+            for (var e : Arms.all().entrySet())
+                if (e.getKey().charAt(0) != '#' && e.getValue().often() > 0) for (String kind : e.getValue().found()) if (ALL.size() < MOST) put(w, e.getKey(), kind);
+            while (ALL.size() < MOST && add(w)) { }
         }
         DUE.removeIf(at -> now >= at && add(w));
         ALL.removeIf(f -> {
@@ -132,17 +135,24 @@ final class Finds {
 
     /** One more, somewhere nobody is and no other's near. */
     private static boolean add(ServerWorld w) {
-        Map<String, List<Vec3d>> of = places();
         Random r = w.random;
         for (int tries = 0; tries < 60; tries++) {
             Map.Entry<String, Weapon> e = any(r, null);
             if (e == null) return true;
             String kind = e.getValue().found().get(r.nextInt(e.getValue().found().size()));
-            List<Vec3d> at = of.getOrDefault(kind, List.of());
-            if (at.isEmpty()) continue;
-            Vec3d v = at.get(r.nextInt(at.size()));
-            if (begun && near(w, v, NEAR + 8) && !ALL.isEmpty() && !DUE.isEmpty() || ALL.stream().anyMatch(f -> f.at.squaredDistanceTo(v) < 34 * 34)) continue;
-            ALL.add(new Find(new ItemStack(Registries.ITEM.get(Identifier.of(e.getKey()))), kind, v));
+            if (put(w, e.getKey(), kind)) return true;
+        }
+        return false;
+    }
+
+    /** This one, somewhere of this sort. */
+    private static boolean put(ServerWorld w, String item, String kind) {
+        List<Vec3d> at = places().getOrDefault(kind, List.of());
+        for (int i = 0; i < 12 && !at.isEmpty(); i++) {
+            Vec3d v = at.get(w.random.nextInt(at.size()));
+            // (Small places have room for a couple of different things; the same thing twice is never close by. And not in front of anybody.)
+            if (!DUE.isEmpty() && near(w, v, NEAR + 8) || ALL.stream().anyMatch(f -> f.at.squaredDistanceTo(v) < (Registries.ITEM.getId(f.what.getItem()).toString().equals(item) ? 60 * 60 : 12 * 12))) continue;
+            ALL.add(new Find(new ItemStack(Registries.ITEM.get(Identifier.of(item))), kind, v));
             return true;
         }
         return false;

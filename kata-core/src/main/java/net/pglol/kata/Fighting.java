@@ -299,6 +299,8 @@ public final class Fighting {
         all.add(RUN_THRUST);
         all.add(RUN_HAYMAKER);
         for (Style st : STYLES) for (Move m : st.pool()) if (LATE.contains(m.id())) all.add(m);
+        all.addAll(WeaponMoves.load()); // (after everything there was before them)
+        if (all.size() > 256) KataCore.LOG.error("{} moves: only 256 can be told apart over the network", all.size());
         MOVES = all.toArray(new Move[0]);
     }
 
@@ -371,6 +373,8 @@ public final class Fighting {
     /** The style a move belongs to. */
     public static Style styleOf(Move m) {
         if (m == null) return STYLES[0];
+        WeaponMoves.Set set = WeaponMoves.of(m);
+        if (set != null) return set.style();
         String sid = m.id().contains(":") ? m.id().substring(0, m.id().indexOf(':')) : "";
         for (Style s : STYLES) if (s.id().equals(sid)) return s;
         return STYLES[0];
@@ -397,6 +401,7 @@ public final class Fighting {
     /** The limb (hand or foot) hit i of a move is thrown with from a stance: true = right. */
     public static boolean rightLimb(Move m, int stance, int hit) {
         boolean right;
+        if (WeaponMoves.of(m) != null) return !m.lead(); // (a weapon's in the right hand, however they stand)
         if (m.from() == From.BACK) right = rightSide(stance); // turned away: the limb on the side you're turned
         else {
             boolean leadRight = !rightSide(stance); // top-right is orthodox (left lead)
@@ -729,15 +734,23 @@ public final class Fighting {
             if (u == null) return false;
             left = u - 2 - t.getServer().getTicks();
         } else return false;
-        if (left < -1 || left > 3) return false; // (only strikes meeting together, not one that's barely started)
+        if (left < -1 || left > (m.heavy() && loaded(t) ? 7 : 3)) return false; // (only strikes meeting together, not one that's barely started; two heavies have more to them)
         Vec3d to = by.getPos().subtract(t.getPos()).multiply(1, 0, 1);
         if (to.lengthSquared() < 1e-6) return false;
         return Vec3d.fromPolar(0, t.getYaw()).dotProduct(to.normalize()) > 0.45;
     }
 
+    /** What they've coming is a heavy. */
+    private static boolean loaded(LivingEntity t) {
+        return t instanceof Dummy d ? d.move() >= 0 && d.move() < MOVES.length && MOVES[d.move()].heavy() : LOADED.contains(t.getUuid());
+    }
+
+    private static final java.util.Set<UUID> LOADED = new java.util.HashSet<>();
+
     /** The two strikes meet: both turned back, both bodies thrown apart a step, both a beat to recover. */
     private static void clash(LivingEntity by, LivingEntity t, Move m) {
         int now = t.getServer().getTicks();
+        boolean heavies = m.heavy() && loaded(t);
         WINDING.remove(t.getUuid());
         CLASHED.put(t.getUuid(), now + 8);
         CLASHED.put(by.getUuid(), now + 4);
@@ -750,6 +763,14 @@ public final class Fighting {
         if (RALLY.size() > 512) RALLY.clear();
         RALLY.put(by.getUuid(), new int[] {n, t.getId(), now});
         RALLY.put(t.getUuid(), new int[] {n, by.getId(), now});
+        if (Duel.starts(by, t, heavies, n)) { // locked up: it's settled between them (see Duel)
+            RALLY.remove(by.getUuid());
+            RALLY.remove(t.getUuid());
+            relayAround(by, KataNet.CLASH, t.getId());
+            t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.minecraft.sound.SoundEvents.ITEM_SHIELD_BLOCK, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 0.45f);
+            Duel.begin(by, t);
+            return;
+        }
         float who = Tempo.command(by, t) + (by.getRandom().nextFloat() - 0.5f) * 0.5f;
         if (n >= 4 || n >= 2 && (Math.abs(who) > 0.5f || by.getRandom().nextFloat() < 0.2f * (n - 1))) {
             LivingEntity won = who >= 0 ? by : t, lost = won == by ? t : by;
@@ -1568,6 +1589,8 @@ public final class Fighting {
         // Winding up: open to a counter until the strike goes out.
         WINDING.put(p.getUuid(), p.getServer().getTicks() + Math.round(m.contact() * 20) + 2);
         if (WINDING.size() > 1024) WINDING.clear();
+        if (m.heavy()) LOADED.add(p.getUuid());
+        else LOADED.remove(p.getUuid());
         Entity e = target >= 0 ? p.getWorld().getEntityById(target) : null;
         if (!(e instanceof Dummy)) {
             // Whoever's in front, in reach.

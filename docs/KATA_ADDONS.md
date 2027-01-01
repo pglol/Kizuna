@@ -70,7 +70,21 @@ Stances: `side`, `blade`, `shoulder`, `staff`, `fists`, `chain`. Draws: `hip`, `
 `roof`) is where it turns up in the Kizuna town, `often` how often against the others (1 is usual, 0 never). It comes with the category; say it for one weapon to change it.
 NPCs who wait in alleys carry whatever's found there. It's lost when whoever has it is killed, and can be got off them in a fight.
 
-With a weapon out you throw your style's own strikes: arm strikes swing it, reach further and hit harder by the category's numbers.
+**How it fights**: a category's `moves` names a set of moves (`blade`, `bat`, `heavy`, `staff`, `fists`, `chain`), and with the weapon out those are the only ones thrown.
+They reach further and hit harder by the category's numbers. A category without `moves` swings the style's own arm strikes.
+
+A set of your own is `kata/weapon_moves/NAME.json`, named in your category as `"moves": "NAME"`. Copy the core's `kata_core/weapon_moves/blade.json` and change it:
+- `id`, `name`, `color`, `blurb`; `tip`: how far the end of it is from the hand (pixels), for the trail.
+- `poses`: named poses. `stand` (the stance) and `guard` are needed. A pose is words: a letter, then numbers with commas between.
+  `f` forward, `z` to the side, `u` up (blocks); `y` turned (degrees); `c` chest, `h` head (pitch, yaw, roll); `a` right arm, `l` left arm, `r` right leg, `k` left leg (pitch, yaw, roll, bend);
+  `g` where the right hand holds it (pixels in the chest's frame: x to the body's left, y down, z behind); `d` which way it points from there; `o` how far along it the left hand is (`o-99`: off it).
+- `moves`: `id`, `name`, `path` (what the blow is like to take: `hook`, `straight`, `upper`...), `kind` (`light`, `heavy`), `contact` and `length` (seconds), `damage`, `push`, and if wanted `lift`, `knockdown`, `low` (at the legs),
+  `from` (`air`), `run` (the one off a run), `hand` (`lead`: the left). `keys`: `"0.10 pose | 0.27 pose word word | ..."`, seconds, a pose, and any words that are different this time.
+- `starter`: which moves are thrown from where: `top_right`, `top_left` (three lights, then the heavy), `air`.
+- `both_ends`: true for one held in the middle. `clash`: the moves it uses in a clash battle, for high, left, low and right.
+- `finishers`: `by` and `on` are the keys of the one doing it and the one it's done to; `hits` when it lands (ticks); `quick` for a short one.
+
+`python tools/weapons/look.py out.png NAME [move ...]` draws a set as stick figures, and says how far off the blow is.
 
 ## The four carried
 

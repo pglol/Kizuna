@@ -281,6 +281,23 @@ public final class KataNet {
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Server -> everyone near: a clash battle (see Duel): who's throwing, who's getting out of the way, what it's about (a round, a blow, won, off), and where. */
+    public record DuelOf(int by, int on, int kind, int round, int what, double x, double y, double z, float yaw) implements CustomPayload {
+        public static final Id<DuelOf> ID = new Id<>(Identifier.of(KataCore.ID, "duel_of"));
+        public static final PacketCodec<RegistryByteBuf, DuelOf> CODEC = PacketCodec.of((v, b) -> {
+            b.writeVarInt(v.by);
+            b.writeVarInt(v.on);
+            b.writeByte(v.kind);
+            b.writeByte(v.round);
+            b.writeVarInt(v.what);
+            b.writeDouble(v.x);
+            b.writeDouble(v.y);
+            b.writeDouble(v.z);
+            b.writeFloat(v.yaw);
+        }, b -> new DuelOf(b.readVarInt(), b.readVarInt(), b.readByte(), b.readByte(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat()));
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Server -> everyone near: a finisher begins (see Finisher): who, on whom, which, from where and which way. */
     public record FinishOf(int by, int on, int which, double x, double y, double z, float yaw) implements CustomPayload {
         public static final Id<FinishOf> ID = new Id<>(Identifier.of(KataCore.ID, "finish_of"));
@@ -393,6 +410,8 @@ public final class KataNet {
     public static final int WRAP = 88;
     /** A weapon out of their hand (0: on to the ground, else whose hand it's in now); or, less than nothing, they've got it off that one (-id). */
     public static final int DISARM = 89;
+    /** A way pressed in a clash battle (a: the round << 2 | which blow, b: the way; see Duel). */
+    public static final int CLASH_KEY = 90;
 
     /** Tell them what there is for them to find, as it stands. */
     public static void sense(net.minecraft.server.network.ServerPlayerEntity p) {
@@ -442,6 +461,7 @@ public final class KataNet {
         });
         PayloadTypeRegistry.playS2C().register(FinishOf.ID, FinishOf.CODEC);
         PayloadTypeRegistry.playS2C().register(PummelOf.ID, PummelOf.CODEC);
+        PayloadTypeRegistry.playS2C().register(DuelOf.ID, DuelOf.CODEC);
         PayloadTypeRegistry.playS2C().register(Dent.ID, Dent.CODEC);
         PayloadTypeRegistry.playS2C().register(Shatter.ID, Shatter.CODEC);
         PayloadTypeRegistry.playC2S().register(Through.ID, Through.CODEC);
@@ -515,6 +535,7 @@ public final class KataNet {
                 case FOCUS -> sense(p);
                 case CLINCH -> Grapple.clinch(p, payload.a());
                 case PUMMEL -> Pummel.ask(p, payload.a());
+                case CLASH_KEY -> Duel.press(p, payload.a(), payload.b());
                 case CLINCH_HIT -> Grapple.hit(p, payload.a());
                 case CLINCH_THROW -> Grapple.throwThem(p, payload.a(), payload.b());
                 case STRUGGLE -> Grapple.struggle(p, payload.a());

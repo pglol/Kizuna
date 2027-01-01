@@ -210,6 +210,19 @@ public final class KataCore implements ModInitializer {
                     for (int i = 0; i < Finisher.KINDS.length; i++) if (Finisher.KINDS[i].id().equals(which)) Finisher.begin(by, t, i);
                     return 1;
                 }))))
+            // A clash battle, now, between these two (the first throws first); or how every one is to go, to look at.
+            .then(CommandManager.literal("clash")
+                .then(CommandManager.argument("by", net.minecraft.command.argument.EntityArgumentType.entity()).then(CommandManager.argument("on", net.minecraft.command.argument.EntityArgumentType.entity()).executes(c -> {
+                    boolean ok = net.minecraft.command.argument.EntityArgumentType.getEntity(c, "by") instanceof net.minecraft.entity.LivingEntity by && net.minecraft.command.argument.EntityArgumentType.getEntity(c, "on") instanceof net.minecraft.entity.LivingEntity on
+                        && Duel.can(by, on) && Duel.begin(by, on);
+                    if (!ok) c.getSource().sendError(Text.literal("They can't, not from here (close together, on their feet, and not just out of one)."));
+                    return ok ? 1 : 0;
+                })))
+                .then(CommandManager.literal("goes").then(CommandManager.argument("how", com.mojang.brigadier.arguments.StringArgumentType.word())
+                    .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(new String[] {"any", "first", "second", "nobody"}, b)).executes(c -> {
+                        Duel.forced = Math.max(0, java.util.List.of("any", "first", "second", "nobody").indexOf(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "how")));
+                        return 1;
+                    }))))
             // Everyone close by off balance for ten seconds, to look at being caught like that.
             .then(CommandManager.literal("stumble").executes(c -> {
                 var at = c.getSource().getPosition();
@@ -270,6 +283,9 @@ public final class KataCore implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(Grapple::tick);
         ServerTickEvents.END_SERVER_TICK.register(Finisher::tick);
         ServerTickEvents.END_SERVER_TICK.register(Pummel::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Duel::later);
+        ServerTickEvents.END_SERVER_TICK.register(Duel::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(s -> Duel.forget());
         ServerTickEvents.END_SERVER_TICK.register(Dummy::comeBack);
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((h, s, server) -> Kit.sync(h.getPlayer()));
         Awareness.register();
