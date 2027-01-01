@@ -72,6 +72,8 @@ public final class WearView {
             String j = WHO.get(e.getId());
             return j == null ? null : dress(j, null);
         }
+        String as = WHO.get(e.getId()); // (somebody in a scene, dressed as a character is: see Cast)
+        if (as != null) return dress(as, null);
         if (e instanceof Dummy d && d.look() != 0) {
             String k = "look" + d.look();
             Dress g = DRAWN.get(k);

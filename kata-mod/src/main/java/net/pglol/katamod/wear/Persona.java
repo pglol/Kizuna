@@ -18,8 +18,9 @@ public final class Persona {
     public static final int[] EYES = {0x3A2A20, 0x5B3A22, 0x8A5A2B, 0xB98A2E, 0x3E6B45, 0x3B6EA5, 0x5A6B7A, 0x7A3E8C, 0xB03A3A, 0x2A2A30};
 
     public String name = "";
-    /** face: which eyes (Looks2D.EYES); eyes: their colour. */
+    /** face: which eyes (Looks2D.EYES); eyes: their colour; mark: what else there is on it (Looks2D.MARKS). */
     public int build, skin = 1, face, eyes, brows, mouth;
+    public int mark;
     /** 0 the shortest .. 1 the tallest. */
     public float height = 0.3f;
     public String hair = "";
@@ -62,17 +63,47 @@ public final class Persona {
         int flesh = pick(SKINS, skin), dark = pick(HAIRS, hairColour);
         Paint p = new Paint(flesh, dark, 97L * hair.hashCode() + 31L * skin + 7L * hairColour + 5);
         for (Paint.Area a : Paint.Area.values()) p.wrap(a, Paint.UNDER, 0, 23, flesh);
-        Looks2D.face(p, face, pick(EYES, eyes), brows, mouth);
+        Looks2D.face(p, face, pick(EYES, eyes), brows, mouth, mark);
         Rail.Hair h = Rail.hairOf(hair);
         if (h != null) {
             h.cut().cut(p, dark, dark);
             if (tip >= 0) Dye.dye(p, dye, dark, pick(HAIRS, tip));
         }
         Looks2D.under(p);
+        java.util.List<Box> socks = java.util.List.of(), bottom = java.util.List.of();
         for (Slot s : Slot.values()) {
             Garment g = garment(s);
-            if (g != null) g.maker().make(p, g.colour(colour(s)));
+            if (g == null) continue;
+            java.util.Set<Box> was = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            was.addAll(p.boxes);
+            g.maker().make(p, g.colour(colour(s)));
+            java.util.List<Box> put = p.boxes.stream().filter(b -> !was.contains(b)).toList();
+            switch (s) {
+                case SOCKS -> socks = put;
+                case BOTTOM -> {
+                    bottom = put;
+                    under(p, socks, put);
+                }
+                case TOP -> untuck(p, bottom, put);
+                default -> {
+                }
+            }
         }
         return p;
+    }
+
+    /** Whoever made them: the part of the socks that's inside a trouser leg isn't there to come through it. */
+    private static void under(Paint p, java.util.List<Box> socks, java.util.List<Box> legs) {
+        for (Box k : socks) {
+            float mid = k.y + k.h / 2;
+            if (legs.stream().anyMatch(b -> b.limb == k.limb && b.w >= 4 && mid > b.y && mid < b.y + b.h)) p.boxes.removeIf(b -> b == k);
+        }
+    }
+
+    /** And a belt isn't there to come through a top that hangs over it (a bib over the chest stays as it is). */
+    private static void untuck(Paint p, java.util.List<Box> bottom, java.util.List<Box> top) {
+        if (bottom.stream().anyMatch(b -> b.limb == Limb.CHEST)) return;
+        if (top.stream().noneMatch(b -> b.limb == Limb.HIPS && b.w >= 7 && b.y + b.h >= 10.6)) return;
+        for (Box k : bottom) if (k.limb == Limb.HIPS && k.y < 10.6 && k.y + k.h < 12.6) p.boxes.removeIf(b -> b == k);
     }
 }

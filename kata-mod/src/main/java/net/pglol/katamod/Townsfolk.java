@@ -434,7 +434,7 @@ final class Townsfolk {
                     "Who are the Kaze?", "Runners. They think everything above the third floor is theirs. Every crew in town has a bit they think is theirs. Learn which, or learn to run.", "Let's go."));
                 case 2 -> put(People.MIO, "Student", s, says("One second. Okay. Saved. Hi.",
                     "What are you working on?", "A map of every camera in town. For school. Mostly.", "I'll leave you to it."));
-                case 3 -> put(new Person("Shimizu Kaori", Looks.of(0, Looks.BOB, 1, 0, Looks.BLOUSE, Looks.SLATE), 1.0f, 0, null), "Teacher", s,
+                case 3 -> put(new Person("Shimizu Kaori", net.pglol.katamod.Folk.with(Looks.of(0, Looks.BOB, 1, 0, Looks.BLOUSE, Looks.SLATE), net.pglol.katamod.Folk.TEACHER, net.pglol.katamod.Folk.GROWN, net.pglol.katamod.Folk.GIRLS), 1.0f, 0, null), "Teacher", s,
                     says("Good morning. No fighting on school grounds, please.", "And off school grounds?", "Then I didn't see it. But I will hear about it.", "Yes, sensei."));
                 default -> put(People.anyone(r, true), "Student", s, (f, p) -> new Line(line, bye("See you in class.")));
             }
