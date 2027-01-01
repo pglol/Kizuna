@@ -279,7 +279,7 @@ public final class Town {
             if (p.getWorld().getRegistryKey() != WORLD || !p.getCommandTags().contains(SEEN)) bring(p);
             else adventure(p);
         } else if (building) {
-            p.sendMessage(Text.literal("The town is being built (" + percent() + "%). You'll be taken there when it's done.").formatted(Formatting.GRAY), false);
+            Spoken.note(p, "The town is being built (" + percent() + "%). You'll be taken there when it's done.");
         }
     }
 

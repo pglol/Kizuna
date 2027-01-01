@@ -41,6 +41,12 @@ public abstract class ChatLookMixin {
         c.fill(2, top, w, top + 1, 0x55E0A64A);
     }
 
+    /** Only what players say and what commands answer (see ChatOnly). */
+    @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V")
+    private void kata$only(Text message, MessageSignatureData signature, MessageIndicator indicator, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> add) {
+        if (net.pglol.katamod.client.ChatOnly.shows(message, signature != null)) add.call(message, signature, indicator);
+    }
+
     @ModifyVariable(method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
     private Text kata$handle(Text message) {
         try {

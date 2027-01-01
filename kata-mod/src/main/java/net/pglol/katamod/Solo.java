@@ -154,7 +154,7 @@ final class Solo {
 
     /** It's done with, one way or the other: back to whatever each of them does. */
     private static void letGo(Bout b, String says) {
-        if (says != null && b.one.getServer() != null) b.p.sendMessage(net.minecraft.text.Text.literal(b.one.getName().getString() + "  ").formatted(net.minecraft.util.Formatting.GRAY).append(net.minecraft.text.Text.literal(says).withColor(0xF2ECE0)), false);
+        if (says != null && b.one.getServer() != null) Spoken.say(b.p, b.one, says);
         for (Watcher w : b.round) w.d.over = null;
     }
 

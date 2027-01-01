@@ -132,7 +132,7 @@ final class TownFocus {
                 int n = Integer.bitCount(have);
                 taken = p;
                 p.sendMessage(Text.literal(all[i].name).withColor(KIZUNA).append(Text.literal("  " + n + " of " + all.length).withColor(0x8E887C)), true);
-                p.sendMessage(Text.literal("形見  ").withColor(RED).append(Text.literal(all[i].note).withColor(0xF2ECE0)), false);
+                Spoken.tell(p, "形見", all[i].note);
             }
             // (gone from what they see, there and then)
             if (taken != null) net.pglol.kata.KataNet.sense(taken);

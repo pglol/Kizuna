@@ -17,6 +17,11 @@ public abstract class ChatInputMixin {
         return 0xE00F1012;
     }
 
+    @Inject(method = "sendMessage", at = @At("HEAD"))
+    private void kata$asked(String text, boolean keep, CallbackInfo ci) {
+        if (text.strip().startsWith("/")) net.pglol.katamod.client.ChatOnly.asked();
+    }
+
     @Inject(method = "render", at = @At("TAIL"), require = 0)
     private void kata$edge(DrawContext c, int mx, int my, float d, CallbackInfo ci) {
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();

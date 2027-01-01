@@ -142,8 +142,7 @@ public final class Tutorial {
         if (!in(p)) BACK.put(p.getUuid(), new Back(p.getWorld().getRegistryKey(), p.getPos(), p.getYaw(), p.getPitch()));
         p.teleport(w, SPAWN.getX() + 0.5, SPAWN.getY(), SPAWN.getZ() + 0.5, 180f, 0f);
         if (pending != null && buildAt < 0) buildAt = src.getServer().getTicks() + 40; // (once the ground round them has loaded)
-        p.sendMessage(Text.literal("Training. Red is what you can use. ").formatted(Formatting.WHITE)
-            .append(Text.literal("/tutorial leave").formatted(Formatting.RED)).append(Text.literal(" to go back.").formatted(Formatting.WHITE)), false);
+        Spoken.note(p, "Training. Red is what you can use. /tutorial leave to go back.");
         return 1;
     }
 

@@ -24,6 +24,16 @@ import java.util.Map;
 public final class Nametags {
     private Nametags() {}
 
+    /** Whoever's words are up over their head, name and all (the game's subtitles): the plate under them keeps its bar and leaves the name out. */
+    public static final java.util.Set<Integer> SPEAKING = new java.util.HashSet<>();
+
+    /** Just over somebody's bar, where it is or would be. */
+    public static Vec3d over(net.minecraft.entity.Entity e, float td) {
+        Vec3d lies = e instanceof net.pglol.kata.Dummy d ? DummyAnim.lyingAt(d, td) : null, feet = lies != null ? lies : e.getLerpedPos(td);
+        double far = feet.add(0, e.getHeight(), 0).distanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos());
+        return feet.add(0, e.getHeight() + 0.42 + 8 * 0.016 * Math.max(1, far / 12), 0);
+    }
+
     private static final Map<Integer, Float> SHOWN = new HashMap<>(), BARS = new HashMap<>();
     private static final Map<Integer, Long> HURT_AT = new HashMap<>();
     private static long last;
@@ -125,7 +135,7 @@ public final class Nametags {
             float nx = -(tw + mw) / 2f;
             if (!mk.isEmpty() && a >= 0.03f)
                 tr.draw(mk, nx, 0, argb(a * (0.45f + 0.55f * MathHelper.clamp(aware, 0, 1)), AwarenessFx.colorOf(e.getId())), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
-            if (a >= 0.03f) tr.draw(name, nx + mw, 0, argb(a * 0.95f, Fight.nameColour(e.getId(), e.inFight() || AwarenessFx.alerted(e.getId()) ? 0xFFD6A0 : 0xF4ECE2)), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
+            if (a >= 0.03f && !SPEAKING.contains(e.getId())) tr.draw(name, nx + mw, 0, argb(a * 0.95f, Fight.nameColour(e.getId(), e.inFight() || AwarenessFx.alerted(e.getId()) ? 0xFFD6A0 : 0xF4ECE2)), true, m, vcp, TextRenderer.TextLayerType.POLYGON_OFFSET, 0, LIGHT);
             if (bw0 > 0.03f) {
                 // A slim bar under the name (no numbers): health, and breath as a hairline under it.
                 float ba = a * bw0;

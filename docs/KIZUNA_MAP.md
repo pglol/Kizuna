@@ -136,6 +136,10 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
 - **One on one** (`Solo`; `/kata muggers solo` makes the next lot do it if they can): half the time there's one with an aura among them, he
   wants you for himself. The rest stand round and watch. Beat him and they run; about one time in three one of them stays and has a go.
   Hit the ones watching twice and they're all in it.
+- **What they say** (`Spoken`, `client/Subtitles`): over their head when they're within 13 blocks and in view, name and then the line, above
+  their bar; at the foot of the screen when they aren't. Nothing behind it but its shadow, each speaker in a soft colour of their own, up for as
+  long as it takes to read. Chat (`client/ChatOnly`) is only what players say and what commands answer; whatever else would have gone there is
+  in the log as `[not chat]`.
 - **Nobody disappears in front of you** (`Walks.mayGo`, the one rule for taking anybody out of the town): never in a fight or within
   10 seconds of one, never within 32 blocks, never where a player has a clear line to them, whichever way they're looking.
 - **An ally** (`/kata ally`; `Dummy.keepUp`): beside you and a little ahead, where you can see them, at whatever pace you go; if you

@@ -496,17 +496,10 @@ public final class WakingView {
     /** Whoever's talking, as the town's people do it: their name, and the words as they come. */
     private static void said(DrawContext c, int w, int h) {
         if (linesAt < 0) return;
-        var tr = MinecraftClient.getInstance().textRenderer;
         for (Said s : lines) {
             double k = linesAt - s.at;
             if (k < 0 || k > s.lasts) continue;
-            float in = ease(0, 0.22, k) * (1 - ease(s.lasts - 0.3, s.lasts, k));
-            int wide = Math.max(tr.getWidth(s.text), tr.getWidth(s.who)) + 24, x = w / 2 - wide / 2, y = h - 74 + Math.round((1 - in) * 6);
-            c.fill(x, y, x + wide, y + 32, Ui.alpha(0xFF0F1012, 0.82f * in));
-            c.fill(x, y, x + 2, y + 32, Ui.alpha(GOLD, in));
-            if (in < 0.05f) continue;
-            c.drawText(tr, s.who, x + 12, y + 6, Ui.alpha(GOLD, in), false);
-            c.drawText(tr, s.text.substring(0, (int) MathHelper.clamp(k * 42, 0, s.text.length())), x + 12, y + 18, Ui.alpha(PAPER, in), false);
+            net.pglol.katamod.client.Subtitles.draw(c, s.who, s.text, (float) k, ease(0, 0.4, k) * (1 - ease(s.lasts - 0.5, s.lasts, k)), w / 2f, h - 62, 260, net.pglol.katamod.client.Subtitles.big());
         }
     }
 

@@ -78,6 +78,8 @@ public final class KataModClient implements ClientModInitializer {
         MeditationScreen.systemSide = new SocialPanel();
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) SocialPanel.hud(c); });
         Prompts.init();
+        Subtitles.init();
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> Subtitles.hud(c, tick.getTickDelta(false))); // (in a replay too: it's what was said)
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) Prompts.hud(c); });
         ClientTickEvents.END_CLIENT_TICK.register(Prompts::tick);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {

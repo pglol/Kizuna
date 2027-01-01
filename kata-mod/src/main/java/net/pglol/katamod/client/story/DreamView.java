@@ -731,48 +731,20 @@ public final class DreamView {
         if (line == null) return;
         if (what == Dream.YOURS) called(c);
         if (what != Dream.FACING) return;
-        float t = secs(saidAt), all = line.ticks() / 20f, a = ease(t / 0.16f) * (1 - ease((t - all + 0.05f) / 0.16f));
-        if (a <= 0.03f) return;
-        var tr = MinecraftClient.getInstance().textRenderer;
-        int w = Math.min(360, c.getScaledWindowWidth() - 40), x = c.getScaledWindowWidth() / 2 - w / 2, h = c.getScaledWindowHeight();
-        String text = line.text().substring(0, Math.min(line.text().length(), (int) (t * 42)));
-        var whole = tr.wrapLines(net.minecraft.text.Text.literal(line.text()), w - 24);
-        int foot = h - Math.round(h * 0.11f) - 8 + Math.round((1 - ease(t / 0.16f)) * 10), head = foot - 28 - whole.size() * 11;
+        float t = secs(saidAt), all = line.ticks() / 20f, a = ease(t / 0.4f) * (1 - ease((t - all + 0.4f) / 0.4f));
+        int h = c.getScaledWindowHeight();
         c.getMatrices().push();
         c.getMatrices().translate(0, 0, 460);
-        c.fill(x, head, x + w, foot, Ui.alpha(0xFF0F1012, 0.88f * a));
-        c.fill(x, head, x + 2, foot, Ui.alpha(0xFFE0A64A, a));
-        c.drawText(tr, line.name(), x + 12, head + 7, Ui.alpha(0xFFF2ECE0, a), false);
-        int y = head + 22, from = 0;
-        for (var l : whole) { // (broken where the whole line will be, so no word jumps down as it's said)
-            int[] n = {0};
-            l.accept((i, s, cp) -> {
-                n[0] += Character.charCount(cp);
-                return true;
-            });
-            while (from < line.text().length() && line.text().charAt(from) == ' ') from++;
-            int to = Math.min(text.length(), from + n[0]);
-            if (to > from) c.drawText(tr, text.substring(from, to), x + 12, y, Ui.alpha(0xFFF2ECE0, a * 0.94f), false);
-            from += n[0];
-            y += 11;
-        }
+        net.pglol.katamod.client.Subtitles.draw(c, line.name(), line.text(), t, a, c.getScaledWindowWidth() / 2f, h - Math.round(h * 0.11f) - 12, 260, net.pglol.katamod.client.Subtitles.big());
         c.getMatrices().pop();
     }
 
     /** Called out in the middle of the fight: the same, small, up at the top out of the way of it. */
     private static void called(DrawContext c) {
-        float t = secs(saidAt), a = ease(t / 0.16f) * (1 - ease((t - line.ticks() / 20f + 0.25f) / 0.25f));
-        if (a <= 0.03f) return;
-        var tr = MinecraftClient.getInstance().textRenderer;
-        int w = Math.max(tr.getWidth(line.text()), tr.getWidth(line.name())) + 20;
-        float s = 0.85f;
+        float t = secs(saidAt), a = ease(t / 0.3f) * (1 - ease((t - line.ticks() / 20f + 0.4f) / 0.4f));
         c.getMatrices().push();
-        c.getMatrices().translate(c.getScaledWindowWidth() / 2f - w * s / 2, c.getScaledWindowHeight() * 0.13f - 6 * (1 - ease(t / 0.16f)), 290);
-        c.getMatrices().scale(s, s, 1);
-        c.fill(0, 0, w, 31, Ui.alpha(0xFF0F1012, 0.72f * a));
-        c.fill(0, 0, 2, 31, Ui.alpha(0xFFE0A64A, a));
-        c.drawText(tr, line.name(), 10, 5, Ui.alpha(0xFFB9B2A2, a), false);
-        c.drawText(tr, line.text().substring(0, Math.min(line.text().length(), (int) (t * 42))), 10, 17, Ui.alpha(0xFFF2ECE0, a), false);
+        c.getMatrices().translate(0, 0, 290);
+        net.pglol.katamod.client.Subtitles.draw(c, line.name(), line.text(), t, a, c.getScaledWindowWidth() / 2f, c.getScaledWindowHeight() * 0.13f + 24, 300, 1);
         c.getMatrices().pop();
     }
 

@@ -127,7 +127,7 @@ final class Muggers {
 
     /** Said to one person, by someone near them. */
     static void say(ServerPlayerEntity to, Dummy by, String what) {
-        to.sendMessage(Text.literal(by.getName().getString() + "  ").formatted(Formatting.GRAY).append(Text.literal(what).withColor(0xF2ECE0)), false);
+        Spoken.say(to, by, what);
     }
 
     // ---- who's down there

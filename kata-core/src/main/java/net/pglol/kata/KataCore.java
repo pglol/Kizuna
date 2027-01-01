@@ -106,7 +106,7 @@ public final class KataCore implements ModInitializer {
             p.getWorld().spawnEntity(d);
             d.engage(p, 20 * 120);
         }
-        p.sendMessage(Text.literal(count + " sparring partner" + (count == 1 ? "" : "s") + " on you. Watch for the marks; tap guard in time to counter. /kata spar stop to end it."), false);
+        p.sendMessage(Text.literal(count + " sparring partner" + (count == 1 ? "" : "s") + " on you. /kata spar stop to end it."), false);
         return count;
     }
 
