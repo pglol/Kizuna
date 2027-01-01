@@ -1005,7 +1005,7 @@ public final class Fighting {
      * Caught in a hold: whatever the last blows still owed this body (a push waiting out its hit-stop, an air
      * string's float) is dropped, and it stops where it's caught; the hold moves it from here.
      */
-    static void settle(LivingEntity t) {
+    public static void settle(LivingEntity t) {
         AFTER_STOP.removeIf(l -> l.e() == t);
         release(t);
         t.setVelocity(0, Math.min(0, t.getVelocity().y), 0);
@@ -1481,7 +1481,7 @@ public final class Fighting {
     }
 
     /** Limp right now, or no more than this far (of 1000) through getting up. */
-    static boolean limp(LivingEntity e, int up) {
+    public static boolean limp(LivingEntity e, int up) {
         Lying l = fresh(e);
         return l != null && l.up <= up;
     }

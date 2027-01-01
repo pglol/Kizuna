@@ -4,7 +4,7 @@
   "package": "net.pglol.katamod.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "TownEditMixin", "ByHandMixin", "PlacedMixin", "ByFillMixin", "BySetBlockMixin", "ByCloneMixin"
+    "TownEditMixin", "ByHandMixin", "PlacedMixin", "ByFillMixin", "BySetBlockMixin", "ByCloneMixin", "DreamTimeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -19,6 +19,8 @@
     "GameRendererMixin",
     "PlayerListMixin",
     "ChatLookMixin",
-    "ChatInputMixin"
+    "ChatInputMixin",
+    "DreamPaceMixin",
+    "DreamKeysMixin"
   ]
 }

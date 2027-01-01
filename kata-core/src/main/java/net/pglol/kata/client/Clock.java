@@ -26,12 +26,30 @@ public final class Clock {
 
     /** Nanoseconds, only to be compared with one another. */
     public static long now() {
-        return replaying ? time : System.nanoTime();
+        return replaying ? time : paced(System.nanoTime());
+    }
+
+    private static double pace = 1;
+    private static long paceAt, paceFrom;
+    private static boolean slowed;
+
+    private static long paced(long real) {
+        return slowed ? paceFrom + (long) ((real - paceAt) * pace) : real;
+    }
+
+    /** From now on time here runs at this rate (1 as it is, 0 stood still). It never jumps: what it's fallen behind by it stays behind. */
+    public static void pace(double to) {
+        if (to == pace) return;
+        long real = System.nanoTime();
+        paceFrom = paced(real);
+        paceAt = real;
+        pace = to;
+        slowed = true;
     }
 
     /** Milliseconds, the same way. */
     public static long millis() {
-        return replaying ? time / 1_000_000L : System.currentTimeMillis();
+        return replaying ? time / 1_000_000L : System.currentTimeMillis() - (slowed ? (System.nanoTime() - paced(System.nanoTime())) / 1_000_000L : 0);
     }
 
     /** Watching a replay, not playing. */

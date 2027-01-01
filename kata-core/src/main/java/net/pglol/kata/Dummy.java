@@ -57,7 +57,7 @@ public class Dummy extends PathAwareEntity {
     /** Reactions shown on the client: 1 blocked from the right, 2 from the left, 3 parried, 4 caught a kick, 5 guard broken. */
     public static final int BLOCK_R = 1, BLOCK_L = 2, PARRY = 3, CATCH = 4, BROKEN = 5;
 
-    public static final int SIT = 1, EAT = 2, FLOOR = 3, LIE = 4, WORK = 5, BROWSE = 6, PHONE = 7, TRAIN = 8, POCKETS = 9;
+    public static final int SIT = 1, EAT = 2, FLOOR = 3, LIE = 4, WORK = 5, BROWSE = 6, PHONE = 7, TRAIN = 8, POCKETS = 9, DAZED = 10;
     private Vec3d seat, seatFrom;
     private float seatYaw;
     /** What they look like (see Looks; 0 the plain gi), and 1: has something to say, 2: comes and goes quietly. */
@@ -135,7 +135,25 @@ public class Dummy extends PathAwareEntity {
     }
 
     public void ways(boolean talks, boolean quiet) {
-        dataTracker.set(WAYS, (talks ? 1 : 0) | (quiet ? 2 : 0));
+        dataTracker.set(WAYS, dataTracker.get(WAYS) & 12 | (talks ? 1 : 0) | (quiet ? 2 : 0));
+    }
+
+    /** Beaten, and out of it for good: nobody goes for them, and nothing touches them. */
+    public boolean out() {
+        return (dataTracker.get(WAYS) & 4) != 0;
+    }
+
+    /** Out cold: laid out, they stay down. */
+    public boolean cold() {
+        return (dataTracker.get(WAYS) & 8) != 0;
+    }
+
+    public void out(boolean on, boolean cold) {
+        dataTracker.set(WAYS, dataTracker.get(WAYS) & 3 | (on ? 4 : 0) | (on && cold ? 8 : 0));
+        if (on) {
+            setGuard(false);
+            calm();
+        }
     }
 
     /** At this one's side: keeps near them, and fights whoever fights them. (null: on their own again) */
@@ -233,7 +251,7 @@ public class Dummy extends PathAwareEntity {
     @Override
     protected float turnHead(float body, float head) {
         int what = doing();
-        if (what != SIT && what != EAT && what != FLOOR && what != LIE) return super.turnHead(body, head);
+        if (what != SIT && what != EAT && what != FLOOR && what != LIE && what != DAZED) return super.turnHead(body, head);
         bodyYaw = prevBodyYaw = getYaw();
         headYaw = bodyYaw + MathHelper.clamp(MathHelper.wrapDegrees(headYaw - bodyYaw), -65, 65);
         return head;
@@ -854,6 +872,7 @@ public class Dummy extends PathAwareEntity {
 
     @Override
     public boolean damage(DamageSource source, float amount) {
+        if (!getWorld().isClient && out() && !source.isOf(DamageTypes.GENERIC_KILL) && !source.isOf(DamageTypes.OUT_OF_WORLD)) return false;
         if (!getWorld().isClient && doing() != 0) rise();
         if (source.isOf(DamageTypes.GENERIC_KILL) || source.isOf(DamageTypes.OUT_OF_WORLD)) return super.damage(source, amount);
         if (!getWorld().isClient && source.getAttacker() instanceof LivingEntity f && f != this && friendly(f)) return false; // (a friend's stray blow)
@@ -901,7 +920,7 @@ public class Dummy extends PathAwareEntity {
 
     // ---- on a set (see Stage): it does what it's told on the tick it's told, and nothing of its own ----
 
-    private boolean acting;
+    private boolean acting, directed;
     private Vec3d goTo;
     private double goPace;
 
@@ -909,8 +928,20 @@ public class Dummy extends PathAwareEntity {
         return acting;
     }
 
+    /** Told what to do in the middle of a real fight (and let go again): as on a set, but it can be hurt. */
+    public void direct(boolean on) {
+        acting = directed = on;
+        goTo = null;
+        if (on) setGuard(false);
+    }
+
+    /** Ticks till the strike it's throwing lands, or -1. */
+    public int strikeIn() {
+        return swing == null || contactAt < age ? -1 : contactAt - age;
+    }
+
     /** Thrown, now: this, at them, stepping in from as far off as it has to. */
-    void actStrike(LivingEntity on, Fighting.Move m, float power) {
+    public void actStrike(LivingEntity on, Fighting.Move m, float power) {
         if (swing != null && foe != null && contactAt == age + 1) hit(foe, swing); // (the one before lands this very tick)
         rise();
         goTo = null;
@@ -948,7 +979,7 @@ public class Dummy extends PathAwareEntity {
     }
 
     /** Over to there, at so many blocks a tick (a run from 0.2 on). */
-    void actGo(Vec3d to, double pace) {
+    public void actGo(Vec3d to, double pace) {
         if (pace >= 0.2) rise();
         goTo = to;
         goPace = pace;
@@ -956,7 +987,7 @@ public class Dummy extends PathAwareEntity {
 
     private void act() {
         if (!isAlive()) return; // (finished: it stays that way)
-        setHealth(getMaxHealth());
+        if (!directed) setHealth(getMaxHealth());
         if (goTo != null) {
             if (goTo.subtract(getPos()).horizontalLength() < Math.max(0.25, goPace)) goTo = null;
             else if (goPace < 0.2) stroll(goTo, goPace);
@@ -984,7 +1015,7 @@ public class Dummy extends PathAwareEntity {
     }
 
     private void provoke(LivingEntity by) {
-        if (friendly(by)) return;
+        if (out() || friendly(by)) return;
         if (life != null && !life.provoked(this, by)) return;
         foughtAt = age;
         // Its own side sees it happen: they're in it too.
@@ -1115,7 +1146,7 @@ public class Dummy extends PathAwareEntity {
     private int unanswered;
 
     /** Its blow went through nothing and it's gone on after it: no strike, no guard, no step out for that long. */
-    void opened(int ticks) {
+    public void opened(int ticks) {
         cancelSwing();
         setGuard(false);
         raiseAt = dodgeAt = meetAt = -1;
@@ -1195,7 +1226,7 @@ public class Dummy extends PathAwareEntity {
         super.tick();
         if (getWorld().isClient) return;
         if (seat != null || doing() != 0) {
-            if (foe != null || down() > 0 || staggered() > 0 || Grapple.busy(this)) rise();
+            if (foe != null || (down() > 0 || staggered() > 0) && doing() != DAZED || Grapple.busy(this)) rise();
             else if (seat != null) hold();
         }
         if (home == null) home = getBlockPos();
