@@ -30,6 +30,14 @@ are the floor for quality, not the ceiling.
   floor, not the ceiling). Don't use `lock` for it (only, sparingly, for a hanging tail). Columns 1 to 2 wide; not one big slab, not
   hundreds of slivers, not loose chips at odd angles. Each style must be told from the others by its outline alone.
 - Keep hair off the eyes themselves unless that's the style: a fringe may cross an eye with a tip or two, not cover both.
+- One world: it all has to look as if Minecraft had made it. The owner on the first eyes: "a bit too round and away from minecraft's
+  universe, make sure to keep the consistency and hold variants for alternatives for all stuff". So the whole Minecraft pixel (two of
+  ours each way) is the unit things are drawn in: big flat square areas, straight edges, few tones; half pixels only for an accent (a
+  glint, a stitch, a thin edge). No rounding off, no soft shading, no fine texture. Faces, hair, clothes, shoes and bags must look like
+  one set by one hand.
+- Variants: of every kind of thing keep two or three real alternatives (another cut, another way of doing the same idea, plainer and
+  bolder), each its own id, so the owner can choose and nothing that was liked is lost. Don't replace a thing when asked for another
+  take on it: add one beside it.
 - Eyes, whatever their kind, keep to one place and size (see Looks2D): nothing else may be drawn there.
 - Nothing may stick out far behind the upper back or the right hip: weapons are carried there (swords at the left hip, long
   ones across the back). Long coats and skirts: SKIRT_* limbs below the hips, so that legs never come through when walking.
