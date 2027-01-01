@@ -70,7 +70,7 @@ public final class Persona {
             if (tip >= 0) Dye.dye(p, dye, dark, pick(HAIRS, tip));
         }
         Looks2D.under(p);
-        java.util.List<Box> socks = java.util.List.of(), bottom = java.util.List.of();
+        java.util.List<Box> socks = java.util.List.of(), bottom = java.util.List.of(), head = java.util.List.copyOf(p.boxes);
         for (Slot s : Slot.values()) {
             Garment g = garment(s);
             if (g == null) continue;
@@ -85,11 +85,31 @@ public final class Persona {
                     under(p, socks, put);
                 }
                 case TOP -> untuck(p, bottom, put);
+                case HEAD -> ties(p, head);
                 default -> {
                 }
             }
         }
         return p;
+    }
+
+    /** What held the hair that a hat's pressed away isn't left in the air: a tie, a band or a bead goes with the lock it was on. */
+    private static void ties(Paint p, java.util.List<Box> head) {
+        java.util.Set<Box> left = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        left.addAll(p.boxes);
+        for (Box k : head) {
+            if (k.hair || k.limb != Limb.HEAD || !left.contains(k)) continue;
+            Box on = null;
+            double least = 1e9;
+            for (Box b : head) if (b.hair && b.limb == Limb.HEAD) {
+                double x = Math.max(0, Math.abs(b.x + b.w / 2 - k.x - k.w / 2) - b.w / 2), y = Math.max(0, Math.abs(b.y + b.h / 2 - k.y - k.h / 2) - b.h / 2), z = Math.max(0, Math.abs(b.z + b.d / 2 - k.z - k.d / 2) - b.d / 2), d = x * x + y * y + z * z;
+                if (d < least) {
+                    least = d;
+                    on = b;
+                }
+            }
+            if (on != null && !left.contains(on)) p.boxes.removeIf(b -> b == k);
+        }
     }
 
     /** Whoever made them: the part of the socks that's inside a trouser leg isn't there to come through it. */

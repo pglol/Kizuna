@@ -643,14 +643,17 @@ abstract class CharacterUi extends Screen {
         ms.scale(s, s, -s);
         ms.multiply(new Quaternionf().rotateZ(MathHelper.PI).rotateX((float) Math.toRadians(tilt)).rotateY((float) Math.toRadians(turn)));
         ms.translate(0, -focusY * p.getScale() / size, 0);
-        DiffuseLighting.method_34742();
+        // (from the front and above, and a little from the other side: enough to see dark clothes by)
+        RenderSystem.setShaderLights(new org.joml.Vector3f(0.35f, -0.6f, 1).normalize(), new org.joml.Vector3f(-0.6f, -0.5f, 0.55f).normalize());
         var all = MinecraftClient.getInstance().getEntityRenderDispatcher();
         all.setRenderShadows(false);
+        net.pglol.kata.api.client.KataClientApi.mirror = true;
         try {
             float td = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true);
             all.render(p, 0, 0, 0, 0, td, ms, c.getVertexConsumers(), 0xF000F0);
             c.draw();
         } finally {
+            net.pglol.kata.api.client.KataClientApi.mirror = false;
             all.setRenderShadows(true);
             ms.pop();
             DiffuseLighting.enableGuiDepthLighting();

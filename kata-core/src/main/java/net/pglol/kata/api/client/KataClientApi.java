@@ -18,6 +18,9 @@ public final class KataClientApi {
 
     private static final List<PoseLayer> LAYERS = new ArrayList<>();
 
+    /** On while somebody's drawn to be looked at in a menu: what they carry isn't drawn, and they don't stand as if they carried it. */
+    public static boolean mirror;
+
     /** Add a pose layer (see {@link PoseLayer}). */
     public static void layer(PoseLayer l) {
         LAYERS.add(l);

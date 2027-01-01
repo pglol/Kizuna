@@ -107,7 +107,7 @@ final class CharacterCreator extends CharacterUi {
         if (!all.isEmpty()) shown.hair = all.get(r.nextInt(all.size())).id();
         // (mostly the colours people are born with)
         shown.hairColour = r.nextInt(r.nextInt(5) == 0 ? Persona.HAIRS.length : Math.min(7, Persona.HAIRS.length));
-        shown.dye = r.nextInt(4) == 0 ? 1 + r.nextInt(Dye.WAYS.length - 1) : 0;
+        shown.dye = r.nextInt(6) == 0 ? 1 + r.nextInt(Dye.WAYS.length - 1) : 0;
         shown.tip = shown.dye == 0 ? -1 : (shown.hairColour + 1 + r.nextInt(Persona.HAIRS.length - 1)) % Persona.HAIRS.length;
     }
 

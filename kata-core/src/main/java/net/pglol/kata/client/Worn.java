@@ -91,6 +91,11 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         return ALL.get(id);
     }
 
+    /** As it's to be drawn: in a mirror nobody has anything on them but their clothes. */
+    private static Has seen(int id) {
+        return net.pglol.kata.api.client.KataClientApi.mirror ? null : ALL.get(id);
+    }
+
     /** You've gone for something (or put it away): it starts now. If the server never agrees, it goes back. */
     static void guess(int id, int out) {
         Has h = ALL.get(id);
@@ -340,13 +345,13 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
 
     /** The weapon they have on them, out or not. */
     static ItemStack weapon(LivingEntity e) {
-        Has h = ALL.get(e.getId());
+        Has h = seen(e.getId());
         return h == null ? ItemStack.EMPTY : h.four[WEAPON];
     }
 
     /** The weapon in their hand to fight with, once they have it out (nothing while it's coming out, or going away). */
     static ItemStack inHand(LivingEntity e) {
-        Has h = ALL.get(e.getId());
+        Has h = seen(e.getId());
         if (h == null || h.out != WEAPON) return ItemStack.EMPTY;
         Now n = now(h);
         return n.slot == WEAPON && n.reach < 0.3f && h.wrapW < 0.3f ? n.stack : ItemStack.EMPTY;
@@ -383,7 +388,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     /** Under the fight: how they have it, walking about. */
     static void carry(LivingEntity p, float td, Pose out) {
         if (p instanceof Dummy d) theirs(d);
-        Has h = ALL.get(p.getId());
+        Has h = seen(p.getId());
         if (h == null) return;
         unguess(p.getId(), h);
         long now = Clock.now();
@@ -431,7 +436,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
 
     /** Over it: squared up with it in both hands; the hand going for it, or putting it back; a bandage going on. */
     static void over(LivingEntity p, float td, Pose out) {
-        Has h = ALL.get(p.getId());
+        Has h = seen(p.getId());
         if (h == null) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         Now n = now(h);
@@ -762,7 +767,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             held(ms, vcp, light, e, show, new Now(WEAPON, s, 1, 0, -1, ItemStack.EMPTY), getContextModel(), body.peek().getPositionMatrix());
             return;
         }
-        Has h = ALL.get(e.getId());
+        Has h = seen(e.getId());
         if (h == null) return;
         PlayerEntityModel<T> model = getContextModel();
         // The chest's own frame (blocks): what's worn goes with it.
