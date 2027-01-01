@@ -232,7 +232,9 @@ public final class WakingView {
         ClientPlayerEntity p = mc.player;
         if (locked()) {
             mc.options.hudHidden = true;
-            if (mc.currentScreen == null && mc.getOverlay() == null) mc.setScreen(new WakingScreen());
+            // (a menu left open as the dark came down is put away: it can't be seen in the dark, and nothing would ever wake them behind it)
+            boolean left = at == At.DARK && since > 0.3 && mc.currentScreen != null && !(mc.currentScreen instanceof WakingScreen) && !(mc.currentScreen instanceof GameMenuScreen);
+            if ((mc.currentScreen == null || left) && mc.getOverlay() == null) mc.setScreen(new WakingScreen());
             if (at == At.DARK && since > 0.3 && mc.currentScreen instanceof WakingScreen) DreamView.black = false; // (this dark takes over from the dream's)
             if (at == At.DARK && set && mc.currentScreen instanceof WakingScreen && inTown(mc) && p.getPos().squaredDistanceTo(Waking.WAKE) < 16) {
                 boolean drawn = mc.worldRenderer.isRenderingReady(BlockPos.ofFloored(Waking.WAKE)) && mc.worldRenderer.isRenderingReady(BlockPos.ofFloored(Waking.DOOR)) && mc.world.getEntityById(mum) != null;
