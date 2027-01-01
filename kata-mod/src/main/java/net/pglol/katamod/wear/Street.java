@@ -48,21 +48,17 @@ final class Street {
         return b;
     }
 
-    /** Folds as they're drawn in an anime: long and soft, from a side seam inwards and down, a lit edge over each. how: how many. */
+    /** Folds, in whole pixels: two or three steps down and inwards from a side seam, in one darker tone. how: how many. */
     private static void creases(Box b, int rgb, double how) {
-        int low = mul(rgb, 0.87f), mid = mul(rgb, 0.93f), lit = mul(rgb, 1.06f), turn = (int) Math.round((b.x + b.y * 3 + b.limb.ordinal() * 5) * 2);
+        int low = mul(rgb, 0.9f), turn = (int) Math.round((b.x + b.y * 3 + b.limb.ordinal() * 5) * 2);
         for (int f = 0; f < 4; f++) {
-            int n = b.across(f), m = b.down(f), many = (int) Math.round(how * m / 5.5);
-            if (n < 5 || m < 6) continue;
+            int n = b.across(f) / 2, m = b.down(f) / 2, many = (int) Math.round(how * m / 4.0);
+            if (n < 3 || m < 3) continue;
             for (int q = 0; q < many; q++) {
-                boolean left = (q + f + turn & 1) == 0;
-                int y = 1 + over(turn + f * 3 + q * (m / Math.max(1, many) + 1), m - 3), long_ = Math.min(n * 2 / 3, 3 + over(turn + q * 5 + f, 4));
-                for (int k = 0; k < long_; k++) {
-                    int x = left ? k : n - 1 - k, j = y + k * 2 / 3;
-                    if (j > m - 2) break;
-                    b.px(f, x, j, k > long_ - 2 ? mid : low);
-                    if (k < long_ - 1) b.px(f, x, j + 1, mid);
-                    if (k > 0 && j > 0) b.px(f, x, j - 1, lit);
+                int y = 1 + over(turn + f * 3 + q * 3, m - 2), run = 2 + over(turn + q + f, 2);
+                for (int k = 0; k < run && y + k / 2 < m - 1; k++) {
+                    int x = (q + f + turn & 1) == 0 ? k : n - 1 - k;
+                    b.rect(f, x * 2, (y + k / 2) * 2, x * 2 + 1, (y + k / 2) * 2 + 1, low);
                 }
             }
         }
@@ -91,62 +87,61 @@ final class Street {
         };
     }
 
-    /** Denim: a slanting twill, worn pale where it rubs. */
+    /** Denim: flat blue, with whole pixels worn paler here and there. */
     private static Weave denim(int rgb) {
-        int pale = mul(rgb, 1.13f), low = mul(rgb, 0.92f);
-        return (f, i, j) -> over(i + j, 4) == 0 ? pale : over(i + j, 4) == 2 && (i & 1) == 0 ? low : -1;
+        int pale = mul(rgb, 1.09f), low = mul(rgb, 0.93f);
+        return (f, i, j) -> {
+            int x = Math.floorDiv(i, 2), y = Math.floorDiv(j, 2), k = over(x * 3 + y * 5 + f * 2, 11);
+            return k == 0 || k == 3 ? pale : k == 7 ? low : -1;
+        };
     }
 
     /** Ribs that run down, for cuffs and hems and necks. */
     private static Weave rib(int rgb) {
-        int low = mul(rgb, 0.78f);
-        return (f, i, j) -> (i & 1) == 0 ? low : -1;
+        int low = mul(rgb, 0.84f);
+        return (f, i, j) -> over(i, 4) < 2 ? low : -1;
     }
 
     /** Little flowers set out in rows, each other row between the last, with a leaf to each. */
     private static Weave flowers(int petal, int other, int heart, int leaf) {
         return (f, i, j) -> {
-            int row = Math.floorDiv(j, 6), x = over(i + (row & 1) * 4, 8), y = over(j, 6), c = (row + Math.floorDiv(i + (row & 1) * 4, 8) & 1) == 0 ? petal : other;
-            if (x == 2 && y == 2) return heart;
-            if ((x == 1 || x == 3) && y == 2 || x == 2 && (y == 1 || y == 3)) return c;
-            if ((x == 1 || x == 3) && (y == 1 || y == 3)) return mul(c, 0.82f);
-            return x == 5 && (y == 3 || y == 4) || x == 6 && y == 2 ? leaf : -1;
+            int w = Math.floorDiv(i, 2), h = Math.floorDiv(j, 2), row = Math.floorDiv(h, 4), x = over(w + (row & 1) * 3, 6), y = over(h, 4);
+            if (x == 1 && y == 1) return heart;
+            if (x == 1 && (y == 0 || y == 2) || y == 1 && (x == 0 || x == 2)) return (row + Math.floorDiv(w + (row & 1) * 3, 6) & 1) == 0 ? petal : other;
+            return x == 3 && y == 2 ? leaf : -1;
         };
     }
 
     /** Big open flowers and broad leaves, for a holiday shirt. */
     private static Weave blooms(int petal, int heart, int leaf) {
-        String[] g = {"..11...2....", ".1441.22....", "114411.2....", ".1111...11..", "..11...1441.", ".2....114411", "222....1111.", ".22.....11..", "..........2.", ".....2...22."};
+        String[] g = {".11...2.", "1441..22", "1441....", ".11.2...", "....22.1", ".2.....1", "22......"};
         int[] c = {petal, leaf, 0, heart};
         return (f, i, j) -> {
-            char k = g[over(j, 10)].charAt(over(i, 12));
+            char k = g[over(Math.floorDiv(j, 2), 7)].charAt(over(Math.floorDiv(i, 2), 8));
             return k == '.' ? -1 : c[k - '1'];
         };
     }
 
     /** Waves that overlap like scales. */
     private static Weave waves(int line, int inner) {
-        String[] g = {"..1111..", ".1....1.", "1..22..1", "1.2..2.1"};
+        String[] g = {".11.", "1221"};
         return (f, i, j) -> {
-            int row = Math.floorDiv(j, 4);
-            char k = g[over(j, 4)].charAt(over(i + (row & 1) * 4, 8));
+            int y = Math.floorDiv(j, 2), row = Math.floorDiv(y, 2);
+            char k = g[over(y, 2)].charAt(over(Math.floorDiv(i, 2) + (row & 1) * 2, 4));
             return k == '1' ? line : k == '2' ? inner : -1;
         };
     }
 
-    /** Stitched crosses and bars, as a mended work jacket has. */
+    /** Rows of running stitch, as a mended work jacket has. */
     private static Weave sashiko(int thread) {
-        return (f, i, j) -> {
-            int x = over(i, 6), y = over(j, 6);
-            return y == 3 && x != 0 && x != 3 || x == 3 && y != 0 && y != 3 ? thread : -1;
-        };
+        return (f, i, j) -> over(j, 4) == 1 && over(i + (Math.floorDiv(j, 4) & 1) * 4, 8) < 4 ? thread : -1;
     }
 
     /** Arrow feathers, in columns. */
     private static Weave arrows(int rgb) {
         return (f, i, j) -> {
-            int x = over(i, 8), half = x < 4 ? x : 7 - x;
-            return over(j + half + (Math.floorDiv(i, 8) & 1) * 4, 8) < 4 ? rgb : -1;
+            int x = over(Math.floorDiv(i, 2), 4), half = x < 2 ? x : 3 - x;
+            return over(Math.floorDiv(j, 2) + half + (Math.floorDiv(i, 8) & 1) * 2, 4) < 2 ? rgb : -1;
         };
     }
 
@@ -154,29 +149,29 @@ final class Street {
     private static Weave camo(int a, int b) {
         String[] g = {"11....22....", "1111..222...", ".11....2..11", "....22...111", "22.2222...1.", "222..22.....", ".2......11..", "...11..1111.", "..1111..11..", "...11......2"};
         return (f, i, j) -> {
-            char k = g[over(j, 10)].charAt(over(i + f * 5, 12));
+            char k = g[over(Math.floorDiv(j, 2), 10)].charAt(over(Math.floorDiv(i, 2) + f * 5, 12));
             return k == '1' ? a : k == '2' ? b : -1;
         };
     }
 
-    /** Knitted: little slanting stitches in columns. */
+    /** Knitted: broad ribs, far apart. */
     private static Weave knit(int rgb) {
-        int low = mul(rgb, 0.87f), lit = mul(rgb, 1.07f);
-        return (f, i, j) -> over(i, 4) == 3 ? low : over(j + (over(i, 4) == 1 ? 1 : 0), 2) == 0 ? lit : -1;
+        int low = mul(rgb, 0.92f);
+        return (f, i, j) -> over(i, 8) < 2 ? low : -1;
     }
 
     /** Corduroy: fine cords. */
     private static Weave cord(int rgb) {
-        int low = mul(rgb, 0.84f);
-        return (f, i, j) -> over(i, 3) == 0 ? low : -1;
+        int low = mul(rgb, 0.9f);
+        return (f, i, j) -> over(i, 4) < 2 ? low : -1;
     }
 
     /** Deep fleece: tufts. */
     private static Weave tufts(int rgb) {
-        int low = mul(rgb, 0.88f), lit = mul(rgb, 1.08f);
+        int low = mul(rgb, 0.92f), lit = mul(rgb, 1.06f);
         return (f, i, j) -> {
-            int x = over(i + (Math.floorDiv(j, 3) & 1) * 2, 4), y = over(j, 3);
-            return y == 2 && x != 0 ? low : y == 0 && (x == 1 || x == 2) ? lit : -1;
+            int k = over(Math.floorDiv(i, 2) + Math.floorDiv(j, 2) * 2, 5);
+            return k == 0 ? low : k == 2 ? lit : -1;
         };
     }
 
@@ -234,8 +229,15 @@ final class Street {
         return tube(p, l, y0, y1, top, low, low);
     }
 
+    /** Worn outside the trousers: their belt's out of the way, so that it doesn't come through (but not what goes over a top, as dungarees do). */
+    private static void untuck(Paint p) {
+        for (Box b : p.boxes) if (!b.hair && b.limb == Limb.CHEST) return;
+        p.boxes.removeIf(b -> !b.hair && b.limb == Limb.HIPS && b.y < 10.6 && b.y + b.h < 12.6);
+    }
+
     /** The body of a top, down to this far (12 the hips' end), with its flat colours under it. */
     private static void torso(Paint p, int rgb, Weave w, double out, double low, double hem, double how) {
+        untuck(p);
         p.wrap(Area.BODY, UNDER, 0, 23, rgb);
         join(cover(p.shell(Limb.CHEST, out, -0.1, 8.1), rgb, how, w), false, true);
         join(cover(p.shell(Limb.HIPS, out + 0.05, 7.9, hem), rgb, how * 0.8, w), true, false).taper((float) ((4 + low) / (4 + out)), (float) ((2 + low) / (2 + out)));
@@ -347,6 +349,15 @@ final class Street {
         return b;
     }
 
+    /** The same in whole pixels, two of ours each way: how a print's drawn. */
+    private static Box print(Box b, int f, int x, int y, int[] c, String... rows) {
+        for (int j = 0; j < rows.length; j++) for (int i = 0; i < rows[j].length(); i++) {
+            char k = rows[j].charAt(i);
+            if (k != '.') b.rect(f, x + i * 2, y + j * 2, x + i * 2 + 1, y + j * 2 + 1, c[k - '1']);
+        }
+        return b;
+    }
+
     /** The last piece put on this limb: what a print goes on. */
     private static Box last(Paint p, Limb l) {
         for (int i = p.boxes.size() - 1; i >= 0; i--) if (p.boxes.get(i).limb == l) return p.boxes.get(i);
@@ -354,15 +365,13 @@ final class Street {
     }
 
     private static final String[][] DIGITS = {
-        {"11111", "11.11", "11.11", "11.11", "11.11", "11.11", "11111"}, {".111.", "1111.", ".111.", ".111.", ".111.", ".111.", "11111"},
-        {"11111", "...11", "...11", "11111", "11...", "11...", "11111"}, {"11111", "...11", "...11", ".1111", "...11", "...11", "11111"},
-        {"11.11", "11.11", "11.11", "11111", "...11", "...11", "...11"}, {"11111", "11...", "11...", "11111", "...11", "...11", "11111"},
-        {"11111", "11...", "11...", "11111", "11.11", "11.11", "11111"}, {"11111", "...11", "...11", "..11.", "..11.", ".11..", ".11.."},
-        {"11111", "11.11", "11.11", "11111", "11.11", "11.11", "11111"}, {"11111", "11.11", "11.11", "11111", "...11", "...11", "11111"}};
+        {"111", "1.1", "1.1", "1.1", "111"}, {".1.", "11.", ".1.", ".1.", "111"}, {"111", "..1", "111", "1..", "111"}, {"111", "..1", ".11", "..1", "111"}, {"1.1", "1.1", "111", "..1", "..1"},
+        {"111", "1..", "111", "..1", "111"}, {"111", "1..", "111", "1.1", "111"}, {"111", "..1", "..1", "..1", "..1"}, {"111", "1.1", "111", "1.1", "111"}, {"111", "1.1", "111", "..1", "111"}};
 
+    /** Two figures, seven pixels across and five down. */
     private static void number(Box b, int f, int x, int y, int n, int rgb) {
-        draw(b, f, x, y, new int[] {rgb}, DIGITS[n / 10]);
-        draw(b, f, x + 6, y, new int[] {rgb}, DIGITS[n % 10]);
+        print(b, f, x, y, new int[] {rgb}, DIGITS[n / 10]);
+        print(b, f, x + 8, y, new int[] {rgb}, DIGITS[n % 10]);
     }
 
     // ---- jackets: the parts of an open one ----
@@ -431,9 +440,9 @@ final class Street {
     }
 
     /** Lapels that fold back from the fronts, a notch in each, and the collar behind. */
-    private static void lapels(Paint p, int rgb, double out, double long_, double x) {
+    private static void lapels(Paint p, int rgb, double out, double tall, double x) {
         for (int s = -1; s <= 1; s += 2) {
-            on(p, Limb.CHEST, s, x, 0.75, -2.7 - out, 1.9, long_, 0.5).cloth(rgb, 0).taper(0.3f, 1).turn(0, s * 8, s * 9);
+            on(p, Limb.CHEST, s, x, 0.75, -2.7 - out, 1.9, tall, 0.5).cloth(rgb, 0).taper(0.3f, 1).turn(0, s * 8, s * 9);
             on(p, Limb.CHEST, s, x + 0.5, -0.3, -2.75 - out, 2.4, 1.15, 0.6).cloth(mul(rgb, 1.06f), 0).turn(0, s * 6, s * 20);
             on(p, Limb.CHEST, s, 2.7, -0.6, -2.2 - out, 1.8, 0.75, 4.3 + 2 * out).cloth(rgb, 0);
         }
@@ -493,6 +502,12 @@ final class Street {
         throw new IllegalStateException();
     }
 
+    /** The upper sleeve of that arm, as it was first put on. */
+    private static Box arm(Paint p, int s) {
+        for (Box b : p.boxes) if (b.limb == UPPER[i(s)] && b.ph > 9) return b;
+        throw new IllegalStateException();
+    }
+
     private static void pocketTee(Paint p, int[] c) {
         tee(p, c[0], null);
         on(p, Limb.CHEST, 1, 1, 2.7, -2.62, 2.4, 2.5, 0.35).cloth(mul(c[0], 1.05f), 0).rect(FRONT, 0, 0, 4, 0, mul(c[0], 0.8f));
@@ -505,8 +520,8 @@ final class Street {
     private static void blockTee(Paint p, int[] c) {
         tee(p, c[0], null);
         int[] k = {c[1], c[2], c[3], mix(c[1], c[2], 0.5f)};
-        draw(chest(p), FRONT, 3, 4, k, "....1111....", "..11111122..", ".1111111222.", ".1111114222.", "11111144222.", "111111442222", ".11133322222", ".13333332222", "..3333332222", "..33333.2222", "...333..222.");
-        draw(chest(p), BACK, 2, 3, k, "1111111.......", "1111111..33...", "1111111.3333..", "111144422333..", "111144422233..", "....22222.....", "....22222.3333", "....22222.3333", "..........3333");
+        print(chest(p), FRONT, 2, 4, k, "..11122", "1111122", "1114422", "1114422", ".133322");
+        print(chest(p), BACK, 2, 4, k, "111.33.", "111433.", ".24422.", ".222.33", ".222.33");
         // one shape's sewn on, and another on a sleeve
         p.box(Limb.CHEST, -2.3, 2.3, -2.55, 1.5, 1.5, 0.3).fill(c[1]).turn(0, 0, 14).small();
         p.box(Limb.CHEST, 1, 4.9, -2.55, 1.4, 1.9, 0.3).fill(c[2]).turn(0, 0, -6).small();
@@ -516,8 +531,8 @@ final class Street {
     private static void brushTee(Paint p, int[] c) {
         tee(p, c[0], null);
         int[] k = {c[1], c[2], mix(c[0], c[1], 0.5f)};
-        draw(chest(p), FRONT, 2, 3, k, "........111...", "......1111....", ".1...1111.....", "1111111111113.", ".3111111111111", "....1111...13.", "...1111.......", "..1111...111..", ".1111..3111113", "1113..1113.111", "13...113....1.");
-        draw(chest(p), BACK, 1, 2, k, "..........111...", "........11111...", "......111113....", "....111113......", "..1111113...11..", ".11111111111111.", "3.3.11111111113.", "....1111..1113..", "...1111...111...", "..1111...1113...", ".11113..1111....", ".1113..1111.....", "113...1113......");
+        print(chest(p), FRONT, 2, 4, k, "....1..", "...11..", "1111111", "..11..1", ".11.113", "13..1..");
+        print(chest(p), BACK, 2, 2, k, "....1..", "...11..", ".111...", "1111111", "..11.1.", ".11..1.", "13..11.");
         // the maker's red seal, sewn on
         p.box(Limb.CHEST, 2.1, 5.6, -2.6, 1.1, 1.4, 0.35).fill(c[2]).px(FRONT, 0, 1, c[1]).px(FRONT, 1, 0, c[1]).small();
         p.box(Limb.HIPS, -3.3, 11.2, -2.7, 0.9, 1.1, 0.35).fill(c[2]).small();
@@ -526,19 +541,19 @@ final class Street {
     private static void sunTee(Paint p, int[] c) {
         tee(p, c[0], null);
         int[] k = {c[1], c[2], c[3]};
-        String[] sun = {"....22222....", "..222222222..", ".22222222222.", ".22222222222.", "1111111111111", ".............", "1111111111111", ".............", ".11111111111.", ".............", "...1111111..."};
-        draw(chest(p), FRONT, 2, 3, k, sun);
-        draw(chest(p), BACK, 3, 3, k, sun);
+        String[] sun = {"..222..", ".22222.", ".22222.", "1111111", ".......", ".11111."};
+        print(chest(p), FRONT, 2, 4, k, sun);
+        print(chest(p), BACK, 2, 4, k, sun);
         Box hips = last(p, Limb.HIPS);
         for (int f = 0; f < 4; f++) for (int i = 0; i < hips.across(f); i++) {
-            int top = 4 + (int) Math.round(1.4 * Math.sin((i + f * 7) * 0.8));
-            hips.px(f, i, top, c[3]).px(f, i, top + 2, mix(c[0], c[3], 0.5f));
+            int top = 4 + (over(i / 2 + f, 4) < 2 ? 0 : 2);
+            hips.px(f, i, top, c[3]).px(f, i, top + 1, c[3]);
         }
-        for (int s = -1; s <= 1; s += 2) last(p, UPPER[i(s)]).band(7, c[1]).band(6, c[2]);
+        for (int s = -1; s <= 1; s += 2) last(p, UPPER[i(s)]).band(8, c[1]).band(7, c[1]).band(6, c[2]).band(5, c[2]);
     }
 
     private static void layerTee(Paint p, int[] c) {
-        sleeves(p, c[1], c[2] == 0x2E3446 ? stripes(4, 1, c[2]) : null, 0.2, 0.24, 0.3, 8.2, 0.8);
+        sleeves(p, c[1], c[2] == 0x2E3446 ? stripes(6, 2, c[2]) : null, 0.2, 0.24, 0.3, 8.2, 0.8);
         cuffs(p, c[1], rib(c[1]), 0.42, 7.5, 8.7);
         torso(p, c[0], null, 0.42, 0.5, 12.5, 0.5);
         for (int s = -1; s <= 1; s += 2) {
@@ -549,8 +564,8 @@ final class Street {
         crew(p, c[1], 0.42);
         cover(p.shell(Limb.HIPS, 0.3, 12.3, 13.3), c[1], 0, null);
         int[] k = {c[2], mix(c[0], c[2], 0.5f)};
-        draw(chest(p), FRONT, 4, 5, k, "1111111111", "1........1", "1.111111.1", "1.12..21.1", "1.1.22.1.1", "1.12..21.1", "1.111111.1", "1........1", "1111111111");
-        p.box(Limb.CHEST, -0.55, 4.05, -2.6, 1.1, 1.1, 0.35).fill(c[2]).turn(0, 0, 45).about(0, 4.6f, -2.4f).small();
+        print(chest(p), FRONT, 2, 4, k, "11111..", "1...1..", "1.22222", "1.2.1.2", "11211.2", "..2...2", "..22222");
+        p.box(Limb.CHEST, -0.5, 4, -2.6, 1, 1, 0.35).fill(c[2]).small();
     }
 
     private static void warmerTee(Paint p, int[] c) {
@@ -558,13 +573,13 @@ final class Street {
         for (int s = -1; s <= 1; s += 2) {
             p.px(ARMS[i(s)], UNDER, FRONT, 0, 0, c[0]);
             for (int f : ROUND) p.rect(ARMS[i(s)], UNDER, f, 0, 14, ARMS[0].across(f) - 1, 21, c[1]);
-            cover(tube(p, LOWER[i(s)], 4.7, 8.9, 0.34, 0.5), c[1], 0.3, (f, i, j) -> over(j, 4) == 0 ? c[0] : -1);
+            cover(tube(p, LOWER[i(s)], 4.7, 8.9, 0.34, 0.5), c[1], 0.3, (f, i, j) -> over(j, 6) < 2 ? c[0] : -1);
             cover(tube(p, LOWER[i(s)], 4.3, 5.2, 0.5, 0.45), c[1], 0, rib(c[1]));
             for (int k = 0; k < 3; k++) on(p, LOWER[i(s)], s, -0.8 + (k & 1) * 0.5, 5.6 + k, -2.65, 1.5, 0.3, 0.3).fill(c[2]).turn(0, 0, k % 2 == 0 ? 22 : -22).small();
         }
         int[] k = {c[1], c[2]};
-        draw(chest(p), FRONT, 3, 4, k, "1..........1", "11...22...11", ".11.2222.11.", "..11.22.11..", "...111111...", "....1111....", "...111111...", "..11.22.11..", ".11......11.", "11........11");
-        p.box(Limb.CHEST, -0.6, 3.9, -2.62, 1.2, 1.2, 0.35).fill(c[2]).turn(0, 0, 45).about(0, 4.5f, -2.4f).small();
+        print(chest(p), FRONT, 2, 4, k, "1.....1", ".1.2.1.", "..222..", ".1.2.1.", "1.....1");
+        p.box(Limb.CHEST, -0.5, 4, -2.62, 1, 1, 0.35).fill(mul(c[2], 1.1f)).small();
         // a chain from one shoulder
         for (int j = 0; j < 6; j++) p.box(Limb.CHEST, -3 + j * 0.55, 1.7 + Math.sin(j / 5.0 * Math.PI) * 0.9, -2.72, 0.42, 0.42, 0.3).fill(0xB9BDC6).small();
     }
@@ -599,12 +614,12 @@ final class Street {
         // the seam where the two are joined, sewn over and over
         for (int k = 0; k < 6; k++) p.box(k > 4 ? Limb.HIPS : Limb.CHEST, -0.5, 2.5 + k * 1.15, -2.62, 1, 0.3, 0.3).fill(c[2]).turn(0, 0, k % 2 == 0 ? 16 : -16).small();
         for (int s = -1; s <= 1; s += 2) {
-            last(p, LOWER[i(s)]);
             on(p, UPPER[i(s)], s, -0.6, 1.2, -2.6, 2.9, 0.7, 5.2).cloth(c[2], 0);
         }
     }
 
     private static void shortJumper(Paint p, int[] c) {
+        untuck(p);
         p.wrap(Area.BODY, UNDER, 0, 23, c[1]);
         // the shirt below, its tails cut round
         cover(p.shell(Limb.HIPS, 0.34, 7.6, 12.6), c[1], 0.7, null).taper(1.03f, 1.05f);
@@ -625,15 +640,15 @@ final class Street {
         // one broad zigzag across it
         Box b = chest(p);
         for (int f = 0; f < 4; f++) for (int i = 0; i < b.across(f); i++) {
-            int z = over(i, 6), y = 7 + (z < 3 ? z : 6 - z);
-            b.px(f, i, y, c[1]).px(f, i, y + 1, c[2]).px(f, i, y - 3, c[2]);
+            int z = over(i / 2, 4), y = 6 + (z == 3 ? 1 : z) * 2;
+            b.px(f, i, y, c[1]).px(f, i, y + 1, c[1]).px(f, i, y + 2, c[2]).px(f, i, y + 3, c[2]);
         }
     }
 
     private static void stripeKnit(Paint p, int[] c) {
-        Weave w = (f, i, j) -> over(j, 6) < 3 ? c[1] : knit(c[0]).at(f, i, j);
+        Weave w = (f, i, j) -> over(j, 8) < 4 ? c[1] : -1;
         torso(p, c[0], w, 0.45, 0.5, 12.6, 0.3);
-        for (int f : ROUND) for (int y = 0; y < 24; y++) if (y % 6 < 3) p.rect(Area.BODY, UNDER, f, 0, y, Area.BODY.across(f) - 1, y, c[1]);
+        for (int f : ROUND) for (int y = 0; y < 24; y++) if (y % 8 < 4) p.rect(Area.BODY, UNDER, f, 0, y, Area.BODY.across(f) - 1, y, c[1]);
         cover(p.shell(Limb.HIPS, 0.4, 12.4, 13.5), c[2], 0, rib(c[2]));
         sleeves(p, c[0], w, 0.38, 0.49, 0.5, 8, 0.4);
         cuffs(p, c[2], rib(c[2]), 0.44, 7.9, 9.3);
@@ -653,12 +668,12 @@ final class Street {
         // three thick cables, each twist of them its own piece
         for (int k = -1; k <= 1; k++) for (int j = 0; j < 7; j++) {
             double y = 1.5 + j * 1.55;
-            Box b = p.box(y > 7.6 ? Limb.HIPS : Limb.CHEST, k * 2.5 - 0.62, y, y > 7.6 ? -2.72 : -2.66, 1.24, 1.5, 0.45).fade(lit, mul(c[0], 0.9f)).turn(0, 0, (j & 1) == 0 ? 17 : -17);
-            b.rect(FRONT, 0, b.ph - 1, b.pw - 1, b.ph - 1, low).small = k != 0;
+            Box b = p.box(y > 7.6 ? Limb.HIPS : Limb.CHEST, k * 2.5 - ((j & 1) == 0 ? 1 : 0.5), y, y > 7.6 ? -2.72 : -2.66, 1.5, 1.5, 0.45).fill(lit);
+            b.rect(FRONT, 0, b.ph - 1, b.pw - 1, b.ph - 1, low);
         }
         for (int s = -1; s <= 1; s += 2) for (int j = 0; j < 6; j++) {
             double y = -1.3 + j * 1.5;
-            on(p, y > 3.5 ? LOWER[i(s)] : UPPER[i(s)], s, 2.1, y, -0.62, 0.55, 1.45, 1.24).fade(lit, mul(c[0], 0.9f)).turn((j & 1) == 0 ? 17 : -17, 0, 0);
+            on(p, y > 3.5 ? LOWER[i(s)] : UPPER[i(s)], s, 2.1, y, (j & 1) == 0 ? -1 : -0.5, 0.55, 1.45, 1.5).fill(lit).rect(out(s), 0, 2, 2, 2, low);
         }
         crew(p, c[0], 0.4);
         cover(p.box(Limb.CHEST, -3, -0.5, 1.9, 6, 1.1, 0.9), c[0], 0, rib(c[0]));
@@ -681,7 +696,7 @@ final class Street {
     }
 
     private static void polo(Paint p, int[] c) {
-        Weave w = (f, i, j) -> j == 8 || j == 11 ? c[1] : cord(c[0]).at(f, i, j);
+        Weave w = (f, i, j) -> j == 8 || j == 9 || j == 12 || j == 13 ? c[1] : cord(c[0]).at(f, i, j);
         torso(p, c[0], w, 0.34, 0.4, 12.2, 0.2);
         cover(p.shell(Limb.HIPS, 0.32, 12, 12.9), c[0], 0, rib(c[0]));
         for (int s = -1; s <= 1; s += 2) {
@@ -691,13 +706,12 @@ final class Street {
         p.box(Limb.CHEST, -0.65, 0.2, -2.62, 1.3, 3.5, 0.4).cloth(c[1], 0);
         buttons(p, 0, 1.3, 0.95, 2, -2.85, mul(c[0], 0.8f));
         collar(p, c[1], 0.36, 1.05);
-        for (int s = -1; s <= 1; s += 2) last(p, Limb.CHEST);
     }
 
     private static void rugby(Paint p, int[] c) {
-        Weave w = (f, i, j) -> over(j + 2, 10) < 5 ? c[1] : -1;
+        Weave w = (f, i, j) -> over(j + 2, 12) < 6 ? c[1] : -1;
         torso(p, c[0], w, 0.42, 0.48, 12.7, 0.5);
-        for (int y = 0; y < 24; y++) if (over(y + 2, 10) < 5) for (int f : ROUND) p.rect(Area.BODY, UNDER, f, 0, y, Area.BODY.across(f) - 1, y, c[1]);
+        for (int y = 0; y < 24; y++) if (over(y + 2, 12) < 6) for (int f : ROUND) p.rect(Area.BODY, UNDER, f, 0, y, Area.BODY.across(f) - 1, y, c[1]);
         sleeves(p, c[0], w, 0.34, 0.45, 0.48, 7.7, 0.6);
         cuffs(p, c[2], rib(c[2]), 0.34, 7.5, 8.7);
         p.box(Limb.CHEST, -0.8, 0.1, -2.72, 1.6, 4, 0.45).cloth(c[2], 0);
@@ -705,8 +719,8 @@ final class Street {
         collar(p, c[2], 0.46, 1.15);
         // elbows patched, a number on the back
         for (int s = -1; s <= 1; s += 2) on(p, LOWER[i(s)], s, -0.7, 4, 2.15, 1.9, 1.9, 0.5).cloth(mul(c[0], 0.8f), 0).small();
-        p.box(Limb.CHEST, -2.6, 2, 2.2, 5.2, 4.6, 0.4).cloth(c[2], 0);
-        number(last(p, Limb.CHEST), BACK, 0, 1, 15, c[0]);
+        p.box(Limb.CHEST, -4, 1, 2.2, 8, 6, 0.4).cloth(c[2], 0);
+        number(last(p, Limb.CHEST), BACK, 1, 1, 15, c[0]);
         p.box(Limb.CHEST, 1.6, 2.7, -2.66, 1.3, 1.5, 0.35).fill(c[2]).px(FRONT, 1, 1, c[0]).small();
     }
 
@@ -743,6 +757,7 @@ final class Street {
     }
 
     private static void tank(Paint p, int[] c) {
+        untuck(p);
         for (int f : ROUND) p.rect(Area.BODY, UNDER, f, 0, f == RIGHT || f == LEFT ? 6 : 4, Area.BODY.across(f) - 1, 23, c[0]);
         for (int f : new int[] {FRONT, BACK}) for (int x : new int[] {3, 11}) p.rect(Area.BODY, UNDER, f, x, 0, x + 1, 3, c[0]);
         join(cover(p.shell(Limb.CHEST, 0.3, 2.6, 8.1), c[0], 0, rib(mul(c[0], 1.02f))), false, true);
@@ -765,7 +780,7 @@ final class Street {
 
     private static void jersey(Paint p, int[] c) {
         for (int s = -1; s <= 1; s += 2) shortSleeve(p, s, c[2], null, 0.32, 0.47, 3.6, 0.6);
-        torso(p, c[0], (f, i, j) -> (f == RIGHT || f == LEFT) && i > 13 && i < 18 ? i == 14 || i == 17 ? c[1] : c[2] : (i + j) % 4 == 0 && (i & 1) == 0 ? mul(c[0], 0.9f) : -1, 0.48, 0.5, 13, 0.3);
+        torso(p, c[0], (f, i, j) -> (f == RIGHT || f == LEFT) && i > 13 && i < 18 ? c[2] : -1, 0.48, 0.5, 13, 0.3);
         Box b = last(p, Limb.HIPS);
         b.band(b.ph - 2, c[1]);
         // the tee at the neck and shoulders, and the wide armholes' piping
@@ -776,13 +791,10 @@ final class Street {
             on(p, Limb.CHEST, s, 0, 1.7, -2.75, 2.1, 0.45, 0.45).fill(c[1]).turn(0, 0, s * -38).about(0, 1.95f, -2.5f);
         }
         p.box(Limb.CHEST, -1.5, -0.1, -2.6, 3, 1, 0.4).cloth(c[2], 0).taper(0.45f, 1);
-        number(chest(p), FRONT, 4, 7, c[3], c[1]);
+        number(chest(p), FRONT, 2, 5, c[3], c[1]);
         // the number behind is sewn on
-        for (int k = 0; k < 2; k++) {
-            Box n = p.box(Limb.CHEST, 0.2 - k * 3.2, 1.9, 2.32, 2.5, 5, 0.4).fill(c[1]);
-            String[] d = DIGITS[k == 0 ? c[3] / 10 : c[3] % 10];
-            for (int f = 0; f < 6; f++) n.open(f);
-            for (int y = 0; y < 10; y++) for (int x = 0; x < 5; x++) if (d[Math.min(6, y * 7 / 10)].charAt(x) == '1') n.px(BACK, x, y, mul(c[1], 1 - y * 0.01f));
+        for (int k = 0; k < 2; k++) for (int y = 0; y < 5; y++) for (int x = 0; x < 3; x++) {
+            if (DIGITS[k == 0 ? c[3] / 10 : c[3] % 10][y].charAt(x) == '1') p.box(Limb.CHEST, (k == 0 ? 2.5 : -1.5) - x, 1.7 + y, 2.3, 1, 1, 0.45).fill(c[1]).rect(BACK, 0, 0, 1, 1, c[1]);
         }
     }
 
@@ -791,25 +803,24 @@ final class Street {
         sleeves(p, c[0], null, 0.34, 0.46, 0.5, 8.6, 1);
         crew(p, c[1], 0.42);
         int[] k = {c[1], c[2], c[3]};
-        draw(chest(p), FRONT, 1, 2, k, "111..........111", "12211......11221", "123221.11.122321", "1122221111222211", ".12232211223221.", "..112221122211..", "...1111111111...", "..122211112221..", "..123321123321..", "..12221..12221..", "...111....111...");
-        // its upper wings lift off the cloth, and its body
+        print(chest(p), FRONT, 0, 2, k, "11.....11", "121...121", "1221.1221", "122212221", ".1122211.", ".1231321.", ".11...11.");
         for (int s = -1; s <= 1; s += 2) {
-            Box b = on(p, Limb.CHEST, s, 0.35, 2.1, -2.62, 2.7, 1.9, 0.3).fill(c[2]).turn(0, s * 9, s * -14).taper(0.72f, 1);
-            b.band(0, c[1]).band(b.ph - 1, c[1]).rect(FRONT, s < 0 ? 0 : b.pw - 1, 0, s < 0 ? 0 : b.pw - 1, 3, c[1]).px(FRONT, 2, 1, c[3]);
-            Box q = on(p, Limb.CHEST, s, 0.35, 4.5, -2.58, 1.9, 1.7, 0.28).fill(mix(c[2], c[3], 0.35f)).turn(0, s * 7, s * 16).taper(0.7f, 1);
-            q.band(q.ph - 1, c[1]);
+            // its wings lift off the cloth in steps
+            on(p, Limb.CHEST, s, 0.5, 3, -2.6, 2, 1, 0.3).fill(c[2]);
+            on(p, Limb.CHEST, s, 2.5, 2, -2.75, 1, 2, 0.45).fill(mul(c[2], 1.08f)).px(FRONT, 0, 0, c[3]).px(FRONT, 1, 1, c[3]);
+            on(p, Limb.CHEST, s, 1.5, 5, -2.65, 1, 2, 0.35).fill(mix(c[2], c[3], 0.5f));
             on(p, Limb.CHEST, s, 0.15, 1.3, -2.62, 0.25, 1.3, 0.25).fill(c[1]).turn(0, 0, s * 24).small();
             // a small one to each sleeve
-            draw(p.boxes.get(s < 0 ? 2 : 4), out(s), 2, 4, k, "1...1", "12.21", "12121", ".212.", ".1.1.");
+            print(arm(p, s), out(s), 2, 4, k, "2.2", ".1.", "2.2");
             cuff(p, s, c[1]);
         }
         p.box(Limb.CHEST, -0.3, 2.6, -2.78, 0.6, 3.5, 0.4).fill(c[1]);
-        draw(chest(p), BACK, 6, 4, k, "1...1", "12.21", "12121", ".212.", ".1.1.");
+        print(chest(p), BACK, 4, 4, k, "22.22", "22122", ".212.", ".2.2.");
         last(p, Limb.HIPS).band(7, c[1]);
     }
 
     private static void cuff(Paint p, int s, int rgb) {
-        cover(tube(p, LOWER[i(s)], 7.9, 8.9, 0.5, 0.5), rgb, 0, rib(rgb));
+        cover(tube(p, LOWER[i(s)], 7.9, 8.9, 0.56, 0.56), rgb, 0, rib(rgb));
     }
 
     private static void blouse(Paint p, int[] c) {
@@ -841,7 +852,7 @@ final class Street {
 
     private static void halfShirt(Paint p, int[] c) {
         Weave tartan = check(c[0], c[1], c[2], 8);
-        Weave fine = (f, i, j) -> over(i, 4) == 0 ? c[3] : c[2];
+        Weave fine = (f, i, j) -> over(i, 6) < 2 ? c[3] : c[2];
         Weave w = (f, i, j) -> {
             if (f == LEFT || (f == BACK ? i < 16 : f != RIGHT && i >= 16)) return fine.at(f, i, j);
             return tartan.at(f, i, j);
@@ -865,13 +876,13 @@ final class Street {
             p.wrap(ARMS[i(s)], UNDER, 0, 15, c[0]);
             join(cover(tube(p, UPPER[i(s)], -2.25, 4.15, 0.34, 0.48), c[0], 0.9, null), false, true);
             join(cover(tube(p, LOWER[i(s)], 3.85, 6.6, 0.49, 0.5, 0.5), c[0], 0.8, null), true, false);
-            cover(tube(p, LOWER[i(s)], 6.1, 6.9, 0.5, 0.5), c[1], 0, null);
+            cover(tube(p, LOWER[i(s)], 6.1, 6.9, 0.56, 0.56), c[1], 0, null);
         }
         // the collar crosses left over right, and a second, pale one under it
         Box under = p.box(Limb.CHEST, -3.1, -0.3, -2.62, 1.15, 5.4, 0.4).cloth(mix(c[1], 0xFFFFFF, 0.35f), 0);
         under.turn(0, 0, -36).about(-2.5f, -0.2f, -2.4f);
         p.box(Limb.CHEST, -3.5, -0.3, -2.68, 1.15, 5.9, 0.4).cloth(c[1], 0).turn(0, 0, -36).about(-2.9f, -0.2f, -2.4f);
-        p.box(Limb.CHEST, 2.2, -0.35, -2.85, 1.25, 8.6, 0.5).cloth(c[1], 0).turn(0, 0, 37).about(2.8f, -0.2f, -2.5f);
+        p.box(Limb.CHEST, 2.2, -0.35, -2.85, 1.25, 10.3, 0.5).cloth(c[1], 0).turn(0, 0, 39).about(2.8f, -0.2f, -2.5f);
         Box throat = chest(p);
         for (int y = 0; y < 5; y++) for (int x = 5 + y; x < 13 - y; x++) throat.px(FRONT, x, y, y == 0 ? mul(p.flesh, 0.92f) : p.flesh);
         cover(p.box(Limb.CHEST, -3.3, -0.35, 1.9, 6.6, 1.1, 0.75), c[1], 0, null);
@@ -886,7 +897,7 @@ final class Street {
 
     private static void waistcoat(Paint p, int[] c) {
         boolean checked = c[0] == 0x7A5A42;
-        Weave w = checked ? check(c[0], mul(c[0], 0.78f), 0xC9A878, 8) : (f, i, j) -> over(i, 5) == 0 ? mul(c[0], 1.14f) : -1;
+        Weave w = checked ? check(c[0], mul(c[0], 0.78f), 0xC9A878, 8) : (f, i, j) -> over(i, 6) < 2 ? mul(c[0], 1.08f) : -1;
         for (int s = -1; s <= 1; s += 2) {
             // sleeves rolled to the elbow, in three folds
             p.wrap(ARMS[i(s)], UNDER, 0, 13, c[1]);
@@ -944,7 +955,615 @@ final class Street {
         on(p, Limb.HIPS, 1, 1.7, 9.8, -3.05, 2.1, 0.8, 0.5).cloth(mul(c[1], 1.15f), 0).small();
     }
 
-    private static void jackets() {}
+    // ---- jackets ----
+
+    private static void jackets() {
+        Rail.add("st_open_shirt", "Open check shirt", Slot.OUTER, 0, "street home outdoor starter", Street::openShirt, in("Blue", 0x3F639A, 0x22304F, 0xB9CBE0), in("Rust", 0xA5573A, 0x4A2C26, 0xE2BE8E), in("Grey", 0x7E8289, 0x36383F, 0xDCDCDA), in("Green", 0x56755A, 0x26362C, 0xD0D3A8));
+        Rail.add("st_zip_hoodie", "Zip hoodie, worn open", Slot.OUTER, 0, "street home sport starter", Street::zipHoodie, in("Charcoal", 0x45474F, 0x2C2D33, 0xE6E1D6), in("Plum", 0x67405F, 0x40263C, 0xE8D9DF), in("Sand", 0xC3AE8C, 0x8A7659, 0x4B3E31), in("Pine", 0x335347, 0x1F352D, 0xE0D7B9));
+        Rail.add("st_bomber", "Embroidered bomber", Slot.OUTER, 18800, "street night winter", (p, c) -> bomber(p, c, true), in("Olive and plum blossom", 0x59603F, 0x35392A, 0xE7A9B4, 0xC7CDB8), in("Midnight and gold", 0x28304A, 0x1B2032, 0xD9A548, 0xE9E2D2), in("Wine and silver", 0x6B2736, 0x2A2026, 0xC9CCD6, 0xE7A58A), in("Black and teal", 0x27282E, 0x1B1C21, 0x4FA39A, 0xE6D3A0));
+        Rail.add("st_flight", "Plain bomber", Slot.OUTER, 13800, "street outdoor winter", (p, c) -> bomber(p, c, false), in("Sage", 0x6F7A5E, 0x4A523F, 0xC8693A, 0xC9CCD2), in("Black", 0x2A2B31, 0x1D1E23, 0xB98C3F, 0xC9CCD2), in("Sand", 0xBCA67F, 0x86734F, 0x5B6C82, 0xE9E2D2));
+        Rail.add("st_varsity", "Varsity jacket", Slot.OUTER, 16800, "street sport school winter", Street::varsity, in("Navy and cream", 0x2C3A5C, 0xE9E0CC, 0xB8433B), in("Green and tan", 0x2F5443, 0xC79F68, 0xEFE6D0), in("Burgundy and white", 0x762C38, 0xE9E6E0, 0xD9A84A), in("Black and grey", 0x28292F, 0x9DA0A8, 0xE5E2DB));
+        Rail.add("st_denim_jacket", "Denim jacket", Slot.OUTER, 9800, "street outdoor", Street::denimJacket, in("Mid blue", 0x54749B, 0xD6A25A, 0xE9E0CF), in("Washed black", 0x4A4C53, 0x9A9CA3, 0x8C4A3C), in("Pale blue", 0x93ACC4, 0xC98F52, 0xF0EBE0), in("Ecru", 0xDCD0B6, 0xA47A4C, 0x6E7F62));
+        Rail.add("st_puffer", "Short puffer", Slot.OUTER, 21800, "street winter outdoor", (p, c) -> puffer(p, c, false), in("Tomato", 0xB9402F, 0x25262B, 0xE9E5DC), in("Black", 0x2B2C33, 0x1C1D22, 0xC9CCD3), in("Ice blue", 0xA9C4D4, 0x45586B, 0xEDF1F3), in("Ochre", 0xC28A33, 0x49382A, 0xF0E6CF));
+        Rail.add("st_puffer_long", "Long puffer", Slot.OUTER, 29800, "street winter night", (p, c) -> puffer(p, c, true), in("Black", 0x2B2C33, 0x1C1D22, 0xC9CCD3), in("Cocoa", 0x6B4A3A, 0x3C2A22, 0xE9DCC4), in("Stone", 0xCFC6B4, 0x86796A, 0x4B4A50));
+        Rail.add("st_puffer_vest", "Puffer waistcoat", Slot.OUTER, 12800, "street winter outdoor", Street::pufferVest, in("Forest", 0x3C5D4B, 0x26352D, 0xD9A548), in("Cream", 0xE4DAC3, 0x9A8567, 0x6E4A33), in("Violet", 0x5C4E86, 0x2C2742, 0xE3B9C8));
+        Rail.add("st_coach", "Coach jacket", Slot.OUTER, 9400, "street sport outdoor", Street::coach, in("Royal", 0x2F4C8F, 0xECE8DE, 0xD9533F), in("Black", 0x28292E, 0xE5DFD0, 0x6FA39A), in("Brick", 0x9E4634, 0xF0E5CF, 0x2E3B4C), in("Mint", 0x9CC2AE, 0x2D4A43, 0xF3EEE2));
+        Rail.add("st_shell", "Strapped storm shell", Slot.OUTER, 32800, "street night outdoor winter", Street::stormShell, in("Black", 0x26272D, 0x3D4048, 0xC9CED6), in("Ash", 0x8C9097, 0x3A3D45, 0xD0622F), in("Dark teal", 0x274548, 0x1A2629, 0xB8C7C4), in("Khaki", 0x7C7558, 0x38362C, 0xD9B35C));
+        Rail.add("st_rig", "Pocketed utility waistcoat", Slot.OUTER, 14800, "street night outdoor", Street::rig, in("Black", 0x2A2B31, 0x3F424A, 0xC9CED6), in("Olive", 0x626847, 0x3E432F, 0xC9B27A), in("Sand", 0xBBA67E, 0x7F6D4C, 0x3A3B42));
+        Rail.add("st_long_coat", "Long wool coat", Slot.OUTER, 36800, "street formal night winter", (p, c) -> longCoat(p, c, 19.4), in("Camel", 0xB48A5A, 0x5E412B), in("Charcoal", 0x42444C, 0x1F2025), in("Navy", 0x2B3550, 0x171B28), in("Grey check", 0x85878C, 0x3C3E45, 0xB9745A), in("Deep red", 0x7B2B30, 0x341619));
+        Rail.add("st_pea_coat", "Short wool coat", Slot.OUTER, 24800, "street formal school winter", (p, c) -> longCoat(p, c, 14.6), in("Navy", 0x2B3652, 0xC9A45A), in("Black", 0x2A2B30, 0x6D7078), in("Oat", 0xCBB995, 0x6B4A32));
+        Rail.add("st_duffle", "Duffle coat", Slot.OUTER, 28800, "street home winter outdoor school", Street::duffle, in("Navy", 0x2E3A57, 0xC9A06A, 0x8E3B3B), in("Oatmeal", 0xC9B896, 0x6B4A32, 0x55604A), in("Moss", 0x5A6447, 0xC9A06A, 0xA9603A), in("Red", 0x9E3431, 0xD9B98A, 0x2A3247));
+        Rail.add("st_biker", "Biker jacket", Slot.OUTER, 38000, "street night", (p, c) -> biker(p, c, true), in("Black", 0x25252A, 0xC6CAD2), in("Oxblood", 0x5D2328, 0xC6CAD2), in("Tan", 0x94623C, 0xD2B26A), in("White", 0xDEDAD2, 0x8E929B));
+        Rail.add("st_rider", "Collarless leather jacket", Slot.OUTER, 31800, "street night formal", (p, c) -> biker(p, c, false), in("Black", 0x28282D, 0xB9BDC6), in("Chestnut", 0x6E4430, 0xD2B26A), in("Dark green", 0x2F4238, 0xB9BDC6));
+        Rail.add("st_haori", "Patterned haori", Slot.OUTER, 19800, "street traditional night", (p, c) -> haori(p, c, 15.6), in("Indigo waves", 0x2E3D63, 0x8FA9C9, 0x5E7BA6, 0xD9533F, 0), in("Smoke waves", 0x3A3B42, 0x8D8F97, 0x5F6169, 0xC9A45A, 0), in("Rust arrows", 0x9C4A32, 0xE6CDA8, 0xE6CDA8, 0x2C3A4A, 1), in("Violet arrows", 0x54436F, 0xB7A6CF, 0xB7A6CF, 0xE0C07A, 1), in("Flowers on black", 0x27262C, 0xD98C9B, 0xE9DFCF, 0xA9333A, 2), in("Flowers on sage", 0x8CA287, 0xF1E6DC, 0xE0A0A0, 0x4C5E4A, 2));
+        Rail.add("st_haori_plain", "Plain haori", Slot.OUTER, 12800, "street traditional home", (p, c) -> haori(p, c, 14), in("Dark blue", 0x2F3A52, 0x1E2636, 0, 0xB9AE98, 3), in("Ink", 0x2D2D33, 0x1E1E23, 0, 0x8E3B3B, 3), in("Chalk", 0xDAD3C4, 0x8D8778, 0, 0x5A6B7A, 3), in("Moss", 0x66704F, 0x434B34, 0, 0xD9B98A, 3));
+        Rail.add("st_haori_long", "Long flowered haori", Slot.OUTER, 26800, "street traditional night winter", (p, c) -> haori(p, c, 19), in("Crimson", 0x8C2F35, 0xEBD9C2, 0xE7A65A, 0x2A2428, 2), in("Night green", 0x24423B, 0xDDE6CF, 0xE0A0A0, 0xC9A45A, 2), in("Pearl", 0xDDD6CC, 0xA95A6B, 0x6E86A6, 0x54436F, 2));
+        Rail.add("st_work_coat", "Mended work coat", Slot.OUTER, 15800, "street traditional outdoor work", Street::workCoat, in("Indigo", 0x35476C, 0xD9DCE0, 0x8AA0BF), in("Persimmon", 0xB05B34, 0xEED9B8, 0x6E3526), in("Ink", 0x2C2E36, 0xA9ADB6, 0x7D3B3B));
+        Rail.add("st_flower_shirt", "Open flower shirt", Slot.OUTER, 6800, "street summer outdoor", Street::flowerShirt, in("Green garden", 0x3F7A5B, 0xF0E3C6, 0xE8A04C, 0x234A3A), in("Night garden", 0x262A3A, 0xE58C8A, 0xF2CF7A, 0x4E7A6B), in("Coral", 0xD9755E, 0xF6EBDD, 0xEBB04C, 0x7A3A3C), in("Sky", 0x8DB6CC, 0xF7F3EA, 0xE9B44C, 0x3E6B7D));
+        Rail.add("st_track_top", "Zip track top", Slot.OUTER, 8800, "street sport", Street::trackTop, in("Green", 0x2D6149, 0xEFEAE0, 0xE0B04A), in("Red", 0xA9332F, 0xEFEAE0, 0x27304A), in("Black", 0x28292F, 0xC7B58E, 0x7E3B3E), in("Lilac", 0xA797C9, 0xF3EFF6, 0x47396B), in("Brown", 0x6A4836, 0xE3A95C, 0xEFE3CB));
+        Rail.add("st_patch_cardigan", "Patchwork cardigan", Slot.OUTER, 13800, "street home winter", (p, c) -> cardigan(p, c, true), in("Violet", 0x8A74AE, 0xD9C7E6, 0x4E5F8C, 0xE3A5B5, 0x3E3358), in("Autumn", 0xB0683A, 0xE2C48A, 0x5F6B46, 0x7C3434, 0x4A3226), in("Sea", 0x5A8A94, 0xDCE5DC, 0x35516B, 0xE0A376, 0x243847));
+        Rail.add("st_cardigan", "Big cardigan", Slot.OUTER, 7800, "street home school winter", (p, c) -> cardigan(p, c, false), in("Violet", 0x8E79B5, 0xEDE6F2, 0x7B66A3, 0x7B66A3, 0x6A5792), in("Beige", 0xC7B08C, 0x6B4E38, 0xB59D78, 0xB59D78, 0xA88F69), in("Navy", 0x33415F, 0xD9C9A6, 0x2A3650, 0x2A3650, 0x243047), in("Sage", 0x93A58A, 0xF0EADB, 0x7F9177, 0x7F9177, 0x6F8168));
+        Rail.add("st_windbreaker", "Colour-block windbreaker", Slot.OUTER, 11800, "street sport outdoor", Street::windbreaker, in("Teal, violet, sun", 0x2F8A86, 0x5C4A92, 0xE2A93C, 0xEDEAE2), in("Navy, red, white", 0x2B3A62, 0xB93B36, 0xE9E6DE, 0xE9E6DE), in("Black, sand, orange", 0x2A2B31, 0xC4B08A, 0xD9662F, 0x8D9098), in("Pink, mint, grey", 0xD98FA5, 0x8CC2AE, 0x6B7080, 0xF3EFEA));
+        Rail.add("st_poncho", "Poncho hoodie", Slot.OUTER, 16800, "street outdoor winter", Street::poncho, in("Desert", 0xC9AE86, 0x8F3B2E, 0x2F4F58, 0xEADFC8), in("Dusk", 0x3C4263, 0xD98A5A, 0x8E5A7A, 0xE6DCC8), in("Forest", 0x4C6250, 0xD9C188, 0x26352F, 0xA9573A));
+        Rail.add("st_fleece", "Deep-pile fleece", Slot.OUTER, 12800, "street home winter outdoor", Street::fleece, in("Cream and brown", 0xE6DAC0, 0x7A5138, 0x3F5A55), in("Rust and navy", 0xB0623C, 0x2B3853, 0xE6D6B4), in("Grey and lime", 0x9A9C9E, 0x3A3C42, 0xA9B54A));
+    }
+
+    private static void openShirt(Paint p, int[] c) {
+        Weave w = check(c[0], c[1], c[2], 8);
+        int plain = mul(c[0], 0.85f);
+        open(p, c[0], w, 0.66, 1.2, 2, 0.9, 12.9, 0);
+        arms(p, c[0], w, 0.56, 0.62, 0.62, 5.6, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            // sleeves rolled twice, the paler inside showing
+            for (int k = 0; k < 2; k++) cover(tube(p, LOWER[i(s)], 5.1 + k * 0.7, 6 + k * 0.7, 0.8 - k * 0.04, 0.76), mix(c[0], c[2], 0.35f), 0, null);
+            pocket(p, Limb.CHEST, s, 2.05, 2.6, 0.72, 2, 2.1, c[0], c[2]);
+            cover(on(p, Limb.HIPS, s, 0, 12.7, 2.4, 4, 1.2, 0.45), c[0], 0, w).taper(0.85f, 1);
+            on(p, Limb.CHEST, s, 1.15, -0.25, -3.35, 2.5, 1.6, 0.6).cloth(plain, 0).turn(-6, s * 8, s * 24).taper(0.7f, 1);
+            on(p, Limb.CHEST, s, 2.8, -0.45, -2.7, 1.6, 0.6, 5.2).cloth(plain, 0);
+            for (int k = 0; k < 4; k++) on(p, k > 2 ? Limb.HIPS : Limb.CHEST, s, 1.45 + k * 0.14, 2 + k * 2.3, -3.3, 0.5, 0.5, 0.3).fill(c[2]).small();
+        }
+        p.box(Limb.CHEST, -3.5, -0.4, 2.2, 7, 1.5, 0.6).cloth(plain, 0);
+    }
+
+    /** Half an open zip, down the edge of one front (out: the jacket's), slanting with it. */
+    private static void openZip(Paint p, int s, double top, double low, double out, double hem, int metal) {
+        for (int k = 0; k < 2; k++) {
+            double y0 = k == 0 ? 0.6 : 7.95, y1 = k == 0 ? 8.05 : hem, mid = (top + low) / 2;
+            Box z = on(p, k == 0 ? Limb.CHEST : Limb.HIPS, s, top, y0, -2.25 - out - k * 0.05, 0.5, y1 - y0, 0.4).fill(mul(metal, 0.6f));
+            for (int j = 0; j < z.ph; j += 2) z.px(FRONT, 0, j, metal);
+            float[][] c = z.corners();
+            for (int n = 0; n < 8; n++) c[n][0] += s * (((n & 2) == 0 ? k == 0 ? top : mid : k == 0 ? mid : low) - top);
+            z.free = c;
+            z.small();
+        }
+    }
+
+    private static void zipHoodie(Paint p, int[] c) {
+        open(p, c[0], null, 0.72, 0.9, 1.7, 0.85, 12.1, 0.6);
+        hem(p, c[0], rib(c[0]), 0.66, 1.75, 11.9, 13.1);
+        arms(p, c[0], null, 0.58, 0.74, 0.76, 7.7, 0.7);
+        cuffs(p, c[0], rib(c[0]), 0.55, 7.5, 8.8);
+        hood(p, c[0], c[1], null, 0.74, true, c[2]);
+        for (int s = -1; s <= 1; s += 2) {
+            openZip(p, s, 0.9, 1.7, 0.72, 13, 0xC9CCD2);
+            on(p, Limb.HIPS, s, 2.3, 8.6, -3.25, 2.4, 3, 0.5).cloth(mul(c[0], 1.06f), 0);
+            on(p, Limb.HIPS, s, 2.2, 8.4, -3.35, 0.5, 2.1, 0.45).cloth(c[1], 0).turn(0, 0, s * -18).small();
+        }
+        p.box(Limb.CHEST, 2.5, 3, -3.15, 1.5, 1, 0.3).fill(c[2]).small();
+    }
+
+    /** A blossom, sewn on: a square of petals round a heart, each petal its own piece. */
+    private static void blossom(Paint p, Limb l, double x, double y, double z, double size, int petal, int heart) {
+        double back = z > 0 ? 0 : -0.3;
+        for (int k = 0; k < 4; k++) {
+            double dx = k == 0 ? -1.5 : k == 1 ? 0.5 : -0.5, dy = k == 2 ? -1.5 : k == 3 ? 0.5 : -0.5;
+            p.box(l, x + dx * size, y + dy * size, z + back, size, size, 0.3).fill(k % 2 == 0 ? petal : mul(petal, 0.9f));
+        }
+        p.box(l, x - size * 0.5, y - size * 0.5, z + back - 0.12, size, size, 0.54).fill(heart);
+    }
+
+    private static void bomber(Paint p, int[] c, boolean sewn) {
+        open(p, c[0], null, 0.95, 1, 1.5, 1.1, 11.5, 0.7);
+        hem(p, c[1], rib(c[1]), 0.78, 1.4, 11.3, 12.9);
+        arms(p, c[0], null, 0.74, 1, 1, 7.4, 0.9);
+        cuffs(p, c[1], rib(c[1]), 0.6, 7.2, 8.8);
+        stand(p, c[1], rib(c[1]), 0.95, 1, 1);
+        for (int s = -1; s <= 1; s += 2) {
+            openZip(p, s, 1, 1.5, 0.95, 12.8, 0xC9B27A);
+            on(p, Limb.HIPS, s, 2.4, 8.8, -3.55, 0.6, 2.3, 0.5).cloth(c[1], 0).turn(0, 0, s * -24);
+        }
+        // the pocket on the sleeve, its zip
+        on(p, Limb.ARM_L, 1, 2.75, 0.2, -1, 0.5, 3, 2).cloth(mul(c[0], 1.08f), 0);
+        on(p, Limb.ARM_L, 1, 3.1, 0.7, -0.5, 0.3, 0.5, 1).fill(0xC9B27A).small();
+        if (!sewn) {
+            // the lining, turned out along both fronts, and seams that shape the back
+            for (int s = -1; s <= 1; s += 2) {
+                on(p, Limb.CHEST, s, 1.5, 0.9, -3.3, 0.8, 7.1, 0.4).cloth(c[2], 0);
+                on(p, Limb.HIPS, s, 1.7, 8, -3.35, 0.8, 3.4, 0.4).cloth(c[2], 0);
+                on(p, Limb.CHEST, s, 2.5, 1.4, 2.75, 0.5, 6.7, 0.4).cloth(mul(c[0], 0.86f), 0);
+            }
+            p.box(Limb.CHEST, -4.9, 1.2, 2.75, 9.8, 0.5, 0.4).cloth(mul(c[0], 0.86f), 0);
+            on(p, Limb.ARM_L, 1, 3, 3.3, -0.5, 0.3, 1.6, 0.5).fill(c[2]).hang(0.5f).small();
+            return;
+        }
+        int vine = mul(c[3], 0.8f);
+        // a branch up each front, in steps
+        for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 4; k++) on(p, Limb.CHEST, s, 2 + k * 0.5, 6 - k * 1.5, -3.25, 0.5, 2, 0.3).fill(vine).small();
+        blossom(p, Limb.CHEST, 3.5, 3.5, -3.1, 1, c[2], c[3]);
+        blossom(p, Limb.CHEST, 2.5, 6.4, -3.1, 0.75, mul(c[2], 0.9f), c[3]);
+        blossom(p, Limb.CHEST, -3.5, 5, -3.1, 1, c[2], c[3]);
+        // across the back: a square moon with its corners off, a bough over it, blossoms, falling petals
+        Box back = p.box(Limb.CHEST, -4, 1, 2.72, 8, 7, 0.4).cloth(c[0], 0);
+        print(back, BACK, 0, 0, new int[] {c[1], c[2], c[3]}, "..3333..", "13333332", "11333333", ".1113333", "33311133", ".3333111", "2.3333.1");
+        blossom(p, Limb.CHEST, 2, 3, 3.1, 1, c[2], c[1]);
+        blossom(p, Limb.CHEST, -1.5, 5, 3.1, 1, c[2], c[1]);
+    }
+
+    private static void varsity(Paint p, int[] c) {
+        Weave band = (f, i, j) -> over(j, 6) == 1 || over(j, 6) == 2 ? c[1] : rib(c[0]).at(f, i, j);
+        open(p, c[0], null, 0.9, 0.95, 1.4, 1, 11.7, 0.4);
+        hem(p, c[0], band, 0.84, 1.3, 11.5, 13);
+        arms(p, c[1], null, 0.7, 0.9, 0.9, 7.4, 0.7);
+        cuffs(p, c[0], band, 0.66, 7.2, 8.8);
+        stand(p, c[0], band, 0.9, 0.9, 0.95);
+        for (int s = -1; s <= 1; s += 2) {
+            for (int k = 0; k < 4; k++) on(p, k > 2 ? Limb.HIPS : Limb.CHEST, s, 1.25, 1.6 + k * 2.6, -3.3, 0.7, 0.7, 0.35).fill(c[1]).small();
+            on(p, Limb.HIPS, s, 2.3, 8.6, -3.5, 0.75, 2.5, 0.5).cloth(c[1], 0).turn(0, 0, s * -18);
+            // the seam where the leather sleeve's let in
+            on(p, UPPER[i(s)], s, -0.9, -2.5, -2.75, 0.5, 4.5, 5.5).cloth(mul(c[1], 0.85f), 0);
+        }
+        // a letter in felt on the chest, edged
+        p.box(Limb.CHEST, 1.7, 2.3, -3.15, 3, 4, 0.3).fill(c[2]);
+        p.box(Limb.CHEST, 1.95, 2.55, -3.3, 1, 3.5, 0.35).fill(c[1]);
+        for (int k = 0; k < 2; k++) p.box(Limb.CHEST, 2.9, 2.55 + k * 2.5, -3.3, 1.55, 1, 0.35).fill(c[1]);
+        // a badge on a sleeve, a star over a bar behind
+        on(p, Limb.ARM_R, -1, 2.75, 0, -1, 0.4, 2, 2).fill(c[2]).rect(RIGHT, 1, 1, 2, 2, c[0]).small();
+        Box b = p.box(Limb.CHEST, -3.5, 1.1, 2.65, 7, 7, 0.4).cloth(c[0], 0);
+        print(b, BACK, 0, 0, new int[] {c[1], c[2]}, "...1...", "..121..", "1122211", ".12221.", ".11.11.", ".......", "2222222");
+    }
+
+    private static void denimJacket(Paint p, int[] c) {
+        Weave w = denim(c[0]);
+        int seam = c[1], metal = 0xC8A66A;
+        open(p, c[0], w, 0.72, 0.9, 1.3, 0.72, 11.4, 0.3);
+        hem(p, c[0], w, 0.84, 1.15, 11.2, 12.3);
+        arms(p, c[0], w, 0.6, 0.72, 0.68, 7.6, 0.5);
+        for (Limb l : LOWER) {
+            cover(tube(p, l, 7.3, 8.7, 0.82, 0.8), c[0], 0, w).band(0, seam);
+            on(p, l, l == Limb.FOREARM_R ? -1 : 1, 0.9, 7.8, -3.05, 0.5, 0.5, 0.3).fill(metal).small();
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            // the yoke, a seam that runs in to the waist, pockets with their flaps, the button strip
+            on(p, Limb.CHEST, s, 1.2, 1.9, -3.02, 3.5, 0.4, 0.35).fill(seam).small();
+            on(p, Limb.CHEST, s, 2.7, 3.8, -3, 0.4, 4.3, 0.3).fill(seam).small();
+            cover(on(p, Limb.CHEST, s, 1.95, 2.3, -3.15, 2, 1.5, 0.45), mul(c[0], 1.1f), 0, null).band(0, seam);
+            on(p, Limb.CHEST, s, 2.7, 2.9, -3.3, 0.5, 0.5, 0.3).fill(metal).small();
+            on(p, Limb.CHEST, s, 0.95, 1, -3.1, 0.85, 7.1, 0.4).cloth(mul(c[0], 1.12f), 0).turn(0, 0, s * -1.5f);
+            on(p, Limb.HIPS, s, 1.15, 7.9, -3.15, 0.85, 4.4, 0.4).cloth(mul(c[0], 1.12f), 0).turn(0, 0, s * -1.5f);
+            for (int k = 0; k < 4; k++) on(p, k > 2 ? Limb.HIPS : Limb.CHEST, s, 1.15 + k * 0.08, 2 + k * 2.3, -3.25, 0.5, 0.5, 0.3).fill(metal).small();
+            on(p, Limb.HIPS, s, 2.6, 8.8, -3.1, 0.5, 2, 0.4).cloth(mul(c[0], 0.75f), 0).turn(0, 0, s * -16).small();
+            // the collar turned up, its pale lining out
+            on(p, Limb.CHEST, s, 1, -0.3, -3.4, 2.8, 1.75, 0.65).cloth(c[2], 0).turn(-8, s * 8, s * 22).taper(0.7f, 1);
+            on(p, Limb.CHEST, s, 3.1, -1, -2.9, 1.55, 1.35, 5.6).cloth(c[2], 0);
+            on(p, Limb.CHEST, s, 2.3, 2.3, 2.6, 0.4, 5.8, 0.3).fill(seam).small();
+        }
+        p.box(Limb.CHEST, -4.2, -1.1, 2.3, 8.4, 2.4, 0.75).cloth(c[2], 0);
+        p.box(Limb.CHEST, -4.5, 1.9, 2.6, 9, 0.4, 0.35).fill(seam).small();
+        // a patch on an elbow and two pins
+        on(p, Limb.FOREARM_L, 1, -0.6, 4, 2.55, 2, 2, 0.4).fill(c[2]).small();
+        p.box(Limb.CHEST, -4.2, 0.8, -3.1, 1, 1, 0.3).fill(0xC8553D).small();
+        p.box(Limb.CHEST, -3, 0.8, -3.1, 0.5, 1, 0.3).fill(0xE3B54A).small();
+    }
+
+    /** One quilted tube: lit along the top, dark along the seam it's sewn to. */
+    private static Box puff(Box b, int rgb) {
+        b.fill(rgb).band(0, mul(rgb, 1.14f));
+        if (b.ph > 3) b.band(b.ph - 1, mul(rgb, 0.74f));
+        return b;
+    }
+
+    /** Quilted tubes round the body, one under the other, each fatter in the middle. */
+    private static void quilt(Paint p, int rgb, double out, double gap, int rows, double y0, double high) {
+        for (int k = 0; k < rows; k++) {
+            double y = y0 + k * high;
+            Limb l = y + high / 2 < 8 ? Limb.CHEST : Limb.HIPS;
+            puff(p.box(l, -4 - out, y, -1.9 - out, 8 + 2 * out, high - 0.12, 3.95 + 2 * out), rgb).open(FRONT);
+            puff(p.box(l, -3.6 - out, y + 0.5, 1.85 + out, 7.2 + out * 2, high - 1, 0.5), rgb);
+            for (int s = -1; s <= 1; s += 2) {
+                puff(on(p, l, s, gap + k * 0.06, y, -2.45 - out, 4.05 + out - gap - k * 0.06, high - 0.12, 1), rgb);
+                on(p, l, s, gap + 0.4, y + 0.5, -2.7 - out, 3.3 + out - gap, high - 1, 0.5).fill(mul(rgb, 1.07f));
+            }
+        }
+    }
+
+    private static void downBody(Paint p, int[] c) {
+        open(p, c[0], null, 0.75, 1, 1.3, 0.75, 12.3, 0);
+        quilt(p, c[0], 1.1, 0.95, 4, 0, 2.95);
+        hem(p, c[1], null, 0.95, 1.2, 11.7, 12.7);
+        // a fat collar that stands open, its zip on both sides
+        for (int s = -1; s <= 1; s += 2) {
+            puff(on(p, Limb.CHEST, s, 3.4, -1.5, -3.4, 1.7, 2, 6.6), c[0]);
+            puff(on(p, Limb.CHEST, s, 1.1, -0.35, -3.9, 3.1, 1.5, 1.2), c[0]).turn(0, 0, s * -9);
+            on(p, Limb.CHEST, s, 0.75, 0.6, -3.55, 0.5, 7.5, 0.6).fill(c[1]).small();
+            on(p, Limb.HIPS, s, 0.9, 8, -3.55, 0.5, 4.5, 0.6).fill(c[1]).small();
+            on(p, Limb.HIPS, s, 2.5, 8.9, -3.95, 0.6, 2.4, 0.5).cloth(c[1], 0).turn(0, 0, s * -18);
+        }
+        puff(p.box(Limb.CHEST, -4.4, -1.5, 2.5, 8.8, 2, 1.3), c[0]);
+        p.box(Limb.CHEST, 2, 3.4, -3.95, 1.5, 1, 0.3).fill(c[2]).rect(FRONT, 1, 1, 1, 1, c[1]).small();
+    }
+
+    private static void puffer(Paint p, int[] c, boolean tall) {
+        downBody(p, c);
+        for (int s = -1; s <= 1; s += 2) {
+            p.wrap(ARMS[i(s)], OVER, 0, 19, c[0]);
+            for (int k = 0; k < 4; k++) {
+                double y = -2.5 + k * 2.65;
+                Limb l = y > 2.7 ? LOWER[i(s)] : UPPER[i(s)];
+                puff(tube(p, l, y, y + 2.6, 0.95, 1.05), c[0]);
+                on(p, l, s, 2.7, y + 0.5, -1.9, 0.7, 1.6, 3.8).fill(mul(c[0], 1.07f));
+            }
+            cover(tube(p, LOWER[i(s)], 7.9, 8.9, 0.75, 0.65), c[1], 0, rib(c[1]));
+        }
+        if (!tall) return;
+        // two rows more, which swing with the legs
+        for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 2; k++) {
+            double y = 11.6 + k * 2.7;
+            puff(on(p, Limb.SKIRT_FRONT, s, 1.2, y, -3.2, 3.9, 2.6, 0.9), c[0]).turn(-5, 0, 0).about(0, 11, -3);
+            puff(on(p, Limb.SKIRT_BACK, s, 0.04, y, 2.3, 5.05, 2.6, 0.9), c[0]).turn(5, 0, 0).about(0, 11, 3);
+            puff(on(p, Limb.SKIRT_SIDE, s, 4.3, y, -2.9, 0.9, 2.6, 5.8), c[0]).turn(0, 0, s * -5).about(s * 4.5f, 11, 0);
+        }
+        hood(p, c[0], c[1], null, 1.2, true, c[2]);
+    }
+
+    private static void pufferVest(Paint p, int[] c) {
+        downBody(p, c);
+        // the bound edge of the armhole, standing over the shoulder
+        for (int s = -1; s <= 1; s += 2) {
+            puff(on(p, Limb.CHEST, s, 3.7, -0.5, -3, 1.55, 1, 6), c[0]);
+            on(p, Limb.CHEST, s, 4.9, -0.2, -3, 0.5, 5, 0.7).cloth(c[1], 0);
+            on(p, Limb.CHEST, s, 4.9, -0.2, 2.4, 0.5, 5, 0.7).cloth(c[1], 0);
+        }
+    }
+
+    private static void coach(Paint p, int[] c) {
+        open(p, c[0], null, 0.76, 0.8, 1.5, 0.95, 13, 0.6);
+        arms(p, c[0], null, 0.62, 0.8, 0.82, 7.9, 0.8);
+        cuffs(p, c[0], rib(c[0]), 0.7, 7.8, 8.7);
+        int lit = mul(c[0], 1.1f);
+        for (int s = -1; s <= 1; s += 2) {
+            on(p, Limb.CHEST, s, 0.95, -0.25, -3.4, 2.7, 1.6, 0.6).cloth(lit, 0).turn(-6, s * 7, s * 22).taper(0.72f, 1);
+            on(p, Limb.CHEST, s, 2.8, -0.5, -2.8, 1.7, 0.7, 5.5).cloth(lit, 0);
+            for (int k = 0; k < 5; k++) on(p, k > 2 ? Limb.HIPS : Limb.CHEST, s, 1.15 + k * 0.13, 1.7 + k * 2.4, -3.1 - (k > 2 ? 0.12 : 0), 0.55, 0.55, 0.35).fill(c[1]).small();
+            on(p, Limb.HIPS, s, 2.5, 9, -3.25, 0.6, 2.6, 0.5).cloth(mul(c[0], 0.75f), 0).turn(0, 0, s * -16);
+            on(p, UPPER[i(s)], s, 2.45, -1.9, -0.5, 0.45, 5.9, 1).cloth(c[1], 0);
+            on(p, LOWER[i(s)], s, 2.6, 4, -0.5, 0.45, 3.9, 1).cloth(c[1], 0);
+            on(p, Limb.HIPS, s, 1.7, 12.9, -2.95, 0.3, 1.4, 0.3).fill(c[1]).hang(0.5f).small();
+        }
+        p.box(Limb.CHEST, -3.5, -0.45, 2.3, 7, 1.6, 0.65).cloth(lit, 0);
+        p.box(Limb.CHEST, 2.1, 3, -3.1, 1.5, 1.5, 0.35).fill(c[1]).rect(FRONT, 1, 1, 1, 1, c[2]).small();
+        // printed across the back: a sun over a stepped hill
+        Box b = p.box(Limb.CHEST, -3.5, 1.3, 2.5, 7, 6, 0.4).cloth(c[0], 0);
+        print(b, BACK, 0, 0, new int[] {c[1], c[2]}, "..22...", "..22...", "....11.", ".1.1111", "1111111", "1111111");
+    }
+
+    private static void stormShell(Paint p, int[] c) {
+        open(p, c[0], null, 0.84, 0.75, 1.5, 1.1, 12.9, 0.5);
+        arms(p, c[0], null, 0.66, 0.86, 0.74, 8, 0.6);
+        int strap = mul(c[1], 0.7f), lit = mul(c[0], 1.2f);
+        // a hood down, and a tall collar standing open
+        hood(p, c[0], mul(c[1], 0.8f), null, 0.84, false, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            on(p, Limb.CHEST, s, 0.8, -0.3, -3.75, 2.9, 2.3, 0.8).cloth(mul(c[0], 1.1f), 0).turn(-4, s * 6, s * 8).band(3, c[1]);
+            // the shoulders in the darker cloth, a taped seam under them
+            on(p, UPPER[i(s)], s, -0.95, -2.65, -2.8, 3.8, 2.7, 5.6).cloth(c[1], 0).band(4, lit);
+            on(p, Limb.CHEST, s, 1.6, 2.2, -3.15, 3.2, 0.5, 0.4).fill(c[2]).small();
+            on(p, LOWER[i(s)], s, 2.55, 4.4, -1, 0.5, 2.5, 2).cloth(c[1], 0);
+            cover(tube(p, LOWER[i(s)], 7.3, 7.9, 0.92, 0.9), strap, 0, null);
+            on(p, LOWER[i(s)], s, 2.75, 7.1, -0.5, 0.4, 1, 1).fill(c[2]).small();
+            cover(tube(p, UPPER[i(s)], 2.3, 2.95, 0.95, 0.95), strap, 0, null);
+            on(p, UPPER[i(s)], s, 2.1, 2.9, -2.95, 0.5, 2, 0.35).cloth(strap, 0).hang(0.4f).small();
+            bigPocket(p, s, 8.8, c[0], c[1], strap, c[2]);
+            // a strap down from the collar, its buckle and loose end
+            on(p, Limb.CHEST, s, 2.9, 0.6, -3.25, 1, 5, 0.4).cloth(strap, 0);
+            on(p, Limb.CHEST, s, 2.65, 3.6, -3.4, 1.5, 1, 0.35).fill(c[2]).rect(FRONT, 1, 1, 1, 1, strap).small();
+            on(p, Limb.CHEST, s, 3.15, 5.6, -3.2, 0.5, 2, 0.3).cloth(strap, 0).hang(0.35f).small();
+            on(p, Limb.CHEST, s, 1.9, 1.4, 2.65, 0.8, 6.5, 0.35).cloth(strap, 0);
+            // tails behind, cut away
+            cover(on(p, Limb.SKIRT_BACK, s, 0.1, 11.9, 2.45, 4.6, 2.7, 0.5), c[0], 0, null).turn(6, 0, 0).taper(0.75f, 1).band(4, c[1]);
+        }
+        openZip(p, -1, 0.75, 1.5, 0.84, 12.9, c[2]);
+        openZip(p, 1, 0.75, 1.5, 0.84, 12.9, c[2]);
+    }
+
+    /** A deep pocket on a jacket's hip: its box, its flap, a strap over it and the buckle. */
+    private static void bigPocket(Paint p, int s, double y, int rgb, int flap, int strap, int metal) {
+        on(p, Limb.HIPS, s, 2, y, -3.6, 2.8, 3, 0.8).cloth(mul(rgb, 1.06f), 0);
+        on(p, Limb.HIPS, s, 1.9, y - 0.1, -3.75, 3, 1.1, 0.6).cloth(flap, 0);
+        on(p, Limb.HIPS, s, 2.9, y, -3.9, 1, 2.4, 0.4).cloth(strap, 0).small();
+        on(p, Limb.HIPS, s, 2.9, y + 1, -4, 1, 0.5, 0.4).fill(metal).small();
+    }
+
+    /** Sleeveless, all pockets, open down the front, with webbing at the sides. */
+    private static void rig(Paint p, int[] c) {
+        open(p, c[0], null, 0.74, 0.9, 1.2, 0.8, 12.4, 0.3);
+        int strap = mul(c[1], 0.8f);
+        for (int s = -1; s <= 1; s += 2) {
+            openZip(p, s, 0.9, 1.2, 0.74, 12.4, c[2]);
+            bigPocket(p, s, 8.8, c[0], c[1], strap, c[2]);
+            on(p, Limb.CHEST, s, 1.9, 3.4, -3.4, 2.5, 3, 0.7).cloth(mul(c[0], 1.06f), 0);
+            on(p, Limb.CHEST, s, 1.8, 3.3, -3.55, 2.7, 1, 0.6).cloth(c[1], 0);
+            on(p, Limb.CHEST, s, 2.9, 3.8, -3.7, 0.5, 0.5, 0.3).fill(c[2]).small();
+            // padded straps over the shoulders, a ring on each
+            on(p, Limb.CHEST, s, 2.1, -0.5, -3.1, 2, 0.8, 6.2).cloth(c[1], 0);
+            on(p, Limb.CHEST, s, 2.1, 0.2, -3.25, 2, 2, 0.5).cloth(c[1], 0);
+            on(p, Limb.CHEST, s, 2.6, 2, -3.45, 1, 1, 0.3).fill(c[2]).rect(FRONT, 0, 1, 1, 1, strap).small();
+            for (int k = 0; k < 2; k++) on(p, k == 0 ? Limb.CHEST : Limb.HIPS, s, 4.6, 6 + k * 3.5, -2, 0.4, 1, 4).cloth(strap, 0);
+        }
+        // a big pocket and a loop behind
+        p.box(Limb.CHEST, -3, 3, 2.6, 6, 4.5, 0.6).cloth(mul(c[0], 1.06f), 0);
+        p.box(Limb.CHEST, -3.2, 2.9, 2.8, 6.4, 1.5, 0.55).cloth(c[1], 0);
+        p.box(Limb.CHEST, -0.5, 1, 2.7, 1, 1.5, 0.4).cloth(strap, 0).small();
+    }
+
+    private static void longCoat(Paint p, int[] c, double to) {
+        Weave w = c.length > 2 ? check(c[0], mul(c[0], 0.84f), c[2], 16) : null;
+        open(p, c[0], w, 0.84, 0.95, 1.1, 0.9, 11.6, 0.4);
+        arms(p, c[0], w, 0.66, 0.78, 0.8, 8.7, 0.5);
+        tails(p, c[0], w, 0.92, 0.95, to, to > 16 ? 5 : 7, 0.5, -1);
+        lapels(p, c.length > 2 ? mul(c[0], 0.85f) : mul(c[0], 1.06f), 0.9, to > 16 ? 6 : 4.2, 0.85);
+        for (int s = -1; s <= 1; s += 2) {
+            cover(tube(p, LOWER[i(s)], 7.2, 7.8, 0.94, 0.94), mul(c[0], 0.86f), 0, null);
+            on(p, LOWER[i(s)], s, 2.85, 7, -0.5, 0.35, 1, 1).fill(c[1]).small();
+            on(p, Limb.HIPS, s, 2, 9.6, -3.3, 2.7, 1.05, 0.5).cloth(mul(c[0], 0.88f), 0);
+            for (int k = 0; k < (to > 16 ? 3 : 4); k++) {
+                double y = (to > 16 ? 5.9 : 4.6) + k * 1.9;
+                on(p, y > 7.8 ? Limb.HIPS : Limb.CHEST, s, 1.45, y, -3.25, 0.8, 0.8, 0.4).fill(c[1]).small();
+            }
+            on(p, Limb.CHEST, s, 3.5, -0.3, -2.8, 1.5, 0.4, 5.6).cloth(mul(c[0], 1.05f), 0);
+            on(p, Limb.HIPS, s, 2.1, 8.55, 2.95, 0.6, 0.6, 0.35).fill(c[1]).small();
+        }
+        on(p, Limb.CHEST, 1, 2.9, 4.3, -3.2, 1.6, 0.5, 0.4).cloth(mul(c[0], 0.8f), 0).small();
+        // the half belt behind
+        p.box(Limb.HIPS, -3.2, 8.3, 2.6, 6.4, 1.1, 0.5).cloth(mul(c[0], 0.9f), 0);
+    }
+
+    private static void duffle(Paint p, int[] c) {
+        open(p, c[0], null, 0.88, 0.35, 0.6, 1, 11.6, 0.5);
+        arms(p, c[0], null, 0.7, 0.82, 0.84, 8.5, 0.6);
+        tails(p, c[0], null, 0.96, 0.5, 16, 7, 0.4, mul(c[0], 0.8f));
+        hood(p, c[0], c[2], null, 0.9, false, 0);
+        // a yoke over the shoulders, front and back
+        for (int s = -1; s <= 1; s += 2) {
+            on(p, Limb.CHEST, s, 0.5, 1, -3.15, 4.2, 1.6, 0.4).cloth(mul(c[0], 1.08f), 0);
+            pocket(p, Limb.HIPS, s, 1.9, 9, 0.97, 2.7, 2.4, c[0], -1);
+            on(p, LOWER[i(s)], s, 1, 7.3, -3, 1.5, 1, 0.4).cloth(mul(c[0], 0.82f), 0).small();
+        }
+        p.box(Limb.CHEST, -4.6, -0.1, 2.62, 9.2, 2.6, 0.4).cloth(mul(c[0], 1.08f), 0);
+        // four toggles on leather loops
+        for (int k = 0; k < 4; k++) {
+            double y = 2.9 + k * 2.3, z = y > 7.8 ? -3.42 : -3.3;
+            Limb l = y > 7.8 ? Limb.HIPS : Limb.CHEST;
+            for (int s = -1; s <= 1; s += 2) on(p, l, s, 1.9, y - 0.15, z, 1, 1, 0.4).fill(mul(c[1], 0.55f)).small();
+            p.box(l, -2, y + 0.1, z - 0.05, 4, 0.5, 0.3).fill(mul(c[1], 0.65f));
+            p.box(l, -1, y - 0.1, z - 0.35, 2, 0.8, 0.55).fill(mul(c[1], 1.1f)).rect(FRONT, 1, 0, 1, 1, mul(c[1], 0.65f));
+        }
+    }
+
+    /** collar: wide lapels, a belt and its zips; or else plain, round at the neck. */
+    private static void biker(Paint p, int[] c, boolean collar) {
+        int lit = mul(c[0], 1.22f), low = mul(c[0], 0.72f), m = c[1];
+        open(p, c[0], null, 0.72, collar ? 0.9 : 0.5, collar ? 1.5 : 1, 0.66, 11.3, 0.5);
+        hem(p, c[0], null, 0.8, collar ? 1.4 : 0.95, 11.1, 12.1);
+        arms(p, c[0], null, 0.6, 0.7, 0.62, 8.4, 0.6);
+        for (int s = -1; s <= 1; s += 2) {
+            // the light along the leather of the sleeves, in square steps
+            for (Box b : p.boxes) if ((b.limb == UPPER[i(s)] || b.limb == LOWER[i(s)]) && b.pd > 9 && b.ph > 7) b.rect(out(s), 4, 2, 5, 5, lit).rect(FRONT, 2, 2, 3, 3, lit);
+            // quilted shoulders
+            on(p, UPPER[i(s)], s, -0.95, -2.6, -2.7, 3.7, 2, 5.4).cloth(c[0], 0).band(1, low).band(3, low);
+            Box z = on(p, Limb.HIPS, s, 2.6, 8.4, -3.05, 0.5, 2.5, 0.4).fill(m).turn(0, 0, s * -18);
+            z.rect(FRONT, 0, 1, 0, 1, low).rect(FRONT, 0, 3, 0, 3, low).small();
+            on(p, LOWER[i(s)], s, 0.9, 5.4, -2.85, 0.5, 3, 0.35).fill(m).small();
+            on(p, Limb.CHEST, s, 2.3, 2.3, 2.6, 0.5, 5.8, 0.3).fill(low).small();
+            if (!collar) {
+                openZip(p, s, 0.5, 1, 0.72, 12, m);
+                on(p, Limb.CHEST, s, 1.2, 0, -3.1, 3, 0.8, 0.5).cloth(lit, 0).turn(0, 0, s * -6);
+                on(p, Limb.CHEST, s, 3.4, -0.35, -2.75, 1.2, 0.6, 5.4).cloth(lit, 0);
+                for (int k = 0; k < 3; k++) on(p, Limb.CHEST, s, 1.5, 2.2 + k, -3, 3, 0.5, 0.35).cloth(mul(c[0], 1.1f), 0);
+                continue;
+            }
+            // wide lapels with a snap at each point, straps on the shoulders, studs along the hem
+            on(p, Limb.CHEST, s, 0.8, 0.8, -3.3, 2.9, 4.7, 0.5).cloth(mul(c[0], 1.12f), 0).taper(0.2f, 1).turn(0, s * 6, s * 8);
+            on(p, Limb.CHEST, s, 1.1, -0.35, -3.45, 2.7, 1.3, 0.6).cloth(mul(c[0], 1.22f), 0).turn(0, s * 6, s * 18);
+            on(p, Limb.CHEST, s, 3, 1.5, -3.5, 0.5, 0.5, 0.3).fill(m).small();
+            on(p, Limb.CHEST, s, 2.9, -0.65, -2.75, 1.7, 0.85, 5.4).cloth(mul(c[0], 1.15f), 0);
+            on(p, UPPER[i(s)], s, -1.1, -2.85, -0.75, 3.6, 0.4, 1.5).cloth(mul(c[0], 1.2f), 0);
+            on(p, UPPER[i(s)], s, -0.7, -3, -0.25, 0.5, 0.4, 0.5).fill(m).small();
+            for (int k = 0; k < 3; k++) on(p, Limb.HIPS, s, 1.8 + k * 1, 11.4, -3.05, 0.5, 0.5, 0.3).fill(m).small();
+        }
+        p.box(Limb.CHEST, -3.5, -0.5, 2.3, 7, collar ? 1.6 : 0.9, 0.6).cloth(mul(c[0], 1.12f), 0);
+        p.box(Limb.CHEST, -4.4, 2, 2.62, 8.8, 0.5, 0.3).fill(low).small();
+        if (!collar) return;
+        // the pocket's zip, and the belt's ends hanging loose
+        p.box(Limb.CHEST, -4.2, 5.6, -3.05, 2, 0.5, 0.35).fill(m).small();
+        on(p, Limb.HIPS, -1, 1.2, 11.1, -3.25, 1, 1.5, 0.4).fill(m).rect(FRONT, 1, 1, 1, 1, low);
+        on(p, Limb.HIPS, 1, 1.5, 11.3, -3.2, 1, 2.5, 0.35).cloth(mul(c[0], 1.15f), 0).hang(0.5f);
+    }
+
+    /** Wide sleeves that hang below the arm, and their edges. */
+    private static void kimonoSleeves(Paint p, int rgb, Weave w, int edge, double to, double deep) {
+        for (int s = -1; s <= 1; s += 2) {
+            p.wrap(ARMS[i(s)], OVER, 0, 15, rgb);
+            join(cover(tube(p, UPPER[i(s)], -2.4, 4.15, 0.6, 0.85, deep * 0.6), rgb, 0.5, w), false, true);
+            join(cover(tube(p, LOWER[i(s)], 3.85, to, 0.86, 1.1, deep), rgb, 0.5, w), true, false);
+            cover(tube(p, LOWER[i(s)], to - 0.3, to + 0.35, 1.15, 1.18, deep + 0.08), edge, 0, null);
+        }
+    }
+
+    /** The long band that runs down both fronts of a haori from behind the neck. */
+    private static void band(Paint p, int rgb, Weave w, double out, double gap, double to) {
+        for (int s = -1; s <= 1; s += 2) {
+            slant(cover(on(p, Limb.CHEST, s, gap, -0.25, -2.5 - out, 1.15, 8.35, 0.6), rgb, 0, w), s, gap + 0.5, gap, -0.5, 0);
+            cover(on(p, Limb.HIPS, s, gap, 7.95, -2.56 - out, 1.15, 3.7, 0.6), rgb, 0, w);
+            if (to > 12) cover(on(p, Limb.SKIRT_FRONT, s, gap, 11.1, -2.55 - out, 1.15, to - 11.1, 0.6), rgb, 0, w).turn(-5, 0, 0);
+            cover(on(p, Limb.CHEST, s, gap + 0.6, -0.55, -2.4 - out, 1.3, 0.6, 5 + 2 * out), rgb, 0, w);
+        }
+        cover(p.box(Limb.CHEST, -2.9, -0.55, 1.8 + out, 5.8, 1.5, 0.7), rgb, 0, w);
+    }
+
+    private static void haori(Paint p, int[] c, double to) {
+        Weave w = c[4] == 0 ? waves(c[1], c[2]) : c[4] == 1 ? arrows(c[1]) : c[4] == 2 ? flowers(c[1], c[2], 0xE3B54A, mul(c[0], light(c[0]) < 60 ? 1.9f : 0.74f)) : null;
+        open(p, c[0], w, 0.8, 1.15, 1.35, 1, 11.6, w == null ? 0.5 : 0);
+        kimonoSleeves(p, c[0], w, c[4] == 3 ? c[1] : c[3], 6.8, 1.5);
+        tails(p, c[0], w, 0.9, 1.35, to, 6, w == null ? 0.5 : 0, -1);
+        band(p, c[4] == 2 ? c[3] : c[4] == 3 ? c[1] : mul(c[0], 0.72f), null, 0.84, 1.2, to + 0.1);
+        // the cord that ties it, its knot and tassels
+        for (int s = -1; s <= 1; s += 2) {
+            on(p, Limb.CHEST, s, 0.1, 5.1, -3.55, 1.6, 0.5, 0.35).fill(c[3]);
+            on(p, Limb.CHEST, s, 0.1, 5.6, -3.55, 0.5, 1.7, 0.35).fill(c[3]).hang(0.5f).small();
+            on(p, Limb.CHEST, s, 0.05, 7.1, -3.6, 0.9, 1.2, 0.5).fill(mul(c[3], 0.85f)).hang(0.5f).small();
+        }
+        p.box(Limb.CHEST, -0.5, 4.9, -3.7, 1, 1, 0.6).fill(mul(c[3], 1.12f));
+        // a crest behind: four squares round one
+        if (w != null) return;
+        for (int k = 0; k < 4; k++) p.box(Limb.CHEST, k == 0 ? -1.5 : k == 1 ? 0.5 : -0.5, k == 2 ? 1.5 : k == 3 ? 3.5 : 2.5, 2.68, 1, 1, 0.3).fill(0xEDE6D6);
+    }
+
+    private static void workCoat(Paint p, int[] c) {
+        Weave stitch = sashiko(c[1]);
+        open(p, c[0], null, 0.76, 1, 1.15, 0.95, 13, 0.5);
+        kimonoSleeves(p, c[0], null, c[2], 6.4, 0.95);
+        band(p, c[0], stitch, 0.8, 1, 0);
+        // patches of other cloths, each sewn on
+        cover(p.box(Limb.CHEST, 2.2, 2.6, -3.12, 2.5, 2.5, 0.4), c[2], 0, stitch);
+        cover(p.box(Limb.HIPS, -4.5, 9, -3.15, 2.5, 3, 0.4), c[0], 0, stitch);
+        cover(p.box(Limb.HIPS, 2.2, 9.5, -3.2, 2.5, 2.5, 0.45), mix(c[0], c[1], 0.3f), 0, null).band(0, c[1]);
+        cover(p.box(Limb.CHEST, -4.2, 4.5, -3.1, 2, 2, 0.4), mix(c[0], c[2], 0.5f), 0, null);
+        cover(p.box(Limb.CHEST, -4.2, 0, 2.5, 8.4, 3.5, 0.4), c[0], 0, stitch);
+        cover(p.box(Limb.HIPS, 0.6, 8.6, 2.6, 3, 3, 0.4), c[2], 0, stitch);
+        cover(on(p, Limb.FOREARM_L, 1, 2.6, 3.9, -1.5, 0.5, 2, 3), c[2], 0, stitch);
+        cover(on(p, Limb.ARM_R, -1, 2.4, -0.8, -1.5, 0.5, 2.5, 3), c[0], 0, stitch);
+        // ties at the chest, undone
+        for (int s = -1; s <= 1; s += 2) on(p, Limb.CHEST, s, 1.4, 6.2, -3.6, 0.5, s < 0 ? 3 : 2, 0.35).cloth(c[2], 0).hang(0.6f);
+    }
+
+    private static void flowerShirt(Paint p, int[] c) {
+        Weave w = blooms(c[1], c[2], c[3]);
+        int lit = mul(c[0], 1.1f);
+        open(p, c[0], w, 0.68, 0.9, 1.9, 1.05, 12.9, 0);
+        arms(p, c[0], w, 0.58, 0.95, 0.95, 3.6, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            cover(tube(p, UPPER[i(s)], 3.1, 3.85, 1.02, 1.02), mul(c[0], 0.85f), 0, null);
+            // a wide flat collar
+            on(p, Limb.CHEST, s, 0.95, -0.15, -3.3, 2.7, 2.5, 0.5).cloth(lit, 0).turn(-5, s * 6, s * 26).taper(0.45f, 1);
+            on(p, Limb.CHEST, s, 2.8, -0.45, -2.75, 1.6, 0.6, 5.3).cloth(lit, 0);
+            for (int k = 0; k < 3; k++) on(p, k > 1 ? Limb.HIPS : Limb.CHEST, s, 1.45 + k * 0.28, 3.6 + k * 2.6, -3.15, 0.5, 0.5, 0.35).fill(c[1]).small();
+        }
+        p.box(Limb.CHEST, 2.2, 3, -3.1, 2, 2, 0.4).cloth(mul(c[0], 0.9f), 0).small();
+        p.box(Limb.CHEST, -3.4, -0.4, 2.25, 6.8, 1.4, 0.55).cloth(lit, 0);
+        // a few flowers stand off it
+        blossom(p, Limb.CHEST, -3, 5, -2.9, 1, c[1], c[2]);
+        blossom(p, Limb.HIPS, 3.2, 10.5, -2.95, 1, c[1], c[2]);
+        blossom(p, Limb.CHEST, 2, 4.5, 2.65, 1, c[1], c[2]);
+        blossom(p, Limb.HIPS, -2, 10, 2.75, 1, c[1], c[2]);
+    }
+
+    private static void trackTop(Paint p, int[] c) {
+        open(p, c[0], null, 0.7, 0.55, 1.1, 0.78, 12, 0.5);
+        hem(p, c[0], rib(c[0]), 0.64, 1.1, 11.8, 12.9);
+        arms(p, c[0], null, 0.58, 0.7, 0.68, 7.8, 0.6);
+        cuffs(p, c[0], rib(c[0]), 0.56, 7.6, 8.8);
+        stand(p, c[0], null, 0.72, 0.85, 0.6);
+        for (int s = -1; s <= 1; s += 2) {
+            // two stripes that stand off each arm, two that step down each side of the chest
+            for (int k = 0; k < 2; k++) {
+                on(p, UPPER[i(s)], s, 2.4, -2.1, -1.25 + k * 1.5, 0.42, 6.2, 1).cloth(c[1 + k], 0);
+                on(p, LOWER[i(s)], s, 2.5, 4, -1.25 + k * 1.5, 0.42, 3.7, 1).cloth(c[1 + k], 0);
+                on(p, Limb.CHEST, s, 0.8, 4.2 + k, -3.05, 2, 1, 0.4).cloth(c[1 + k], 0);
+                on(p, Limb.CHEST, s, 2.8, 3.2 + k, -3.05, 1.92, 1, 0.4).cloth(c[1 + k], 0);
+                p.box(Limb.CHEST, -4.7, 3.2 + k, 2.35, 9.4, 1, 0.45).cloth(c[1 + k], 0);
+            }
+            openZip(p, s, 0.55, 1.1, 0.74, 12.8, 0xD5D8DD);
+            on(p, Limb.HIPS, s, 2.4, 8.8, -3.05, 0.5, 2.5, 0.4).cloth(c[1], 0).turn(0, 0, s * -14).small();
+            on(p, Limb.CHEST, s, 3.3, -0.55, -3.1, 1.25, 0.3, 6.2).fill(c[1]).small();
+        }
+    }
+
+    private static void cardigan(Paint p, int[] c, boolean patched) {
+        Weave squares = (f, i, j) -> {
+            int x = Math.floorDiv(Math.floorDiv(i, 2) + f, 4), y = Math.floorDiv(Math.floorDiv(j, 2) + 1, 4), a = over(Math.floorDiv(i, 2) + f, 4), b = over(Math.floorDiv(j, 2) + 1, 4), k = over(x * 3 + y * 5 + f, 4), rgb = c[k];
+            if (k == 1) return (a + b & 1) == 0 ? mul(rgb, 0.88f) : rgb;
+            if (k == 2) return b == 1 ? c[1] : rgb;
+            return k == 3 && a > 0 && a < 3 && b > 0 && b < 3 ? c[1] : rgb;
+        };
+        Weave w = patched ? squares : knit(c[0]);
+        open(p, c[0], w, 0.78, 1, 1.5, 1, 12.8, 0);
+        hem(p, c[4], rib(c[4]), 0.95, 1.4, 12.5, 13.7);
+        arms(p, c[0], w, 0.64, 0.86, 0.9, 7.8, 0);
+        cuffs(p, c[4], rib(c[4]), 0.72, 7.6, 9);
+        for (int s = -1; s <= 1; s += 2) {
+            slant(cover(on(p, Limb.CHEST, s, 0.85, -0.2, -3.2, 1.1, 8.3, 0.5), c[4], 0, null), s, 1.5, 1.05, 0, 0);
+            slant(cover(on(p, Limb.HIPS, s, 1.05, 8, -3.25, 1.1, 5.6, 0.5), c[4], 0, null), s, 1.05, 1.3, 0.2, 0.15);
+            for (int k = 0; k < 4 && s > 0; k++) on(p, k > 1 ? Limb.HIPS : Limb.CHEST, s, 1.25, 3.4 + k * 2.5, -3.5, 1, 1, 0.4).fill(c[1]).small();
+            cover(on(p, Limb.HIPS, s, 2.3, 9, -3.35, 2.5, 2.7, 0.55), c[s < 0 ? 2 : 3], 0, null).rect(FRONT, 0, 0, 4, 1, c[4]);
+            cover(on(p, Limb.CHEST, s, 1.6, -0.4, -2.9, 2.2, 0.6, 5.6), c[4], 0, null);
+        }
+        cover(p.box(Limb.CHEST, -3.2, -0.45, 2.4, 6.4, 1.2, 0.6), c[4], 0, null);
+        if (!patched) return;
+        cover(p.box(Limb.CHEST, -4, 2.2, -3.12, 1.5, 1.5, 0.35), c[3], 0, null).small();
+        blossom(p, Limb.CHEST, 3.3, 3.9, -2.95, 0.9, c[1], c[3]);
+    }
+
+    private static void windbreaker(Paint p, int[] c) {
+        // one colour over the shoulders, a stripe that steps down to the sides, another below
+        Weave w = (f, i, j) -> {
+            int across = Math.floorDiv(i, 2), y = Math.floorDiv(j, 2) - (f == FRONT || f == BACK ? 3 - Math.min(3, Math.abs(2 * across - 15) / 4) : 0);
+            return y < 2 ? c[1] : y < 4 ? c[2] : y < 5 ? c[3] : -1;
+        };
+        open(p, c[0], w, 0.9, 0.6, 1.2, 1.15, 12.2, 0.6);
+        hem(p, c[1], null, 0.95, 1.1, 12, 12.9);
+        for (int s = -1; s <= 1; s += 2) {
+            p.wrap(ARMS[i(s)], OVER, 0, 19, c[1]);
+            join(cover(tube(p, UPPER[i(s)], -2.5, 4.15, 0.72, 1.05), c[1], 0.6, (f, i, j) -> j < 4 ? -1 : j < 8 ? c[2] : j < 10 ? c[3] : c[0]), false, true);
+            join(cover(tube(p, LOWER[i(s)], 3.85, 7.6, 1.08, 0.95), c[0], 0.7, null), true, false);
+            cover(tube(p, LOWER[i(s)], 7.4, 8.6, 0.72, 0.7), c[1], 0, rib(c[1]));
+            on(p, Limb.HIPS, s, 2.3, 8.9, -3.45, 2.5, 2.3, 0.5).cloth(mul(c[0], 1.07f), 0);
+            on(p, Limb.HIPS, s, 2.2, 8.8, -3.6, 2.7, 1, 0.5).cloth(c[2], 0).small();
+            openZip(p, s, 0.6, 1.2, 0.95, 12.8, c[3]);
+            on(p, Limb.HIPS, s, 1.3, 12.7, -3.1, 0.3, 1.7, 0.3).fill(c[3]).hang(0.5f).small();
+            on(p, Limb.HIPS, s, 1.2, 14.1, -3.15, 0.5, 0.6, 0.4).fill(c[2]).hang(0.5f).small();
+        }
+        stand(p, c[1], null, 0.95, 1.5, 0.7);
+        // the vent behind, standing off
+        p.box(Limb.CHEST, -4.6, 5, 2.75, 9.2, 0.8, 0.5).cloth(mul(c[0], 0.85f), 0);
+    }
+
+    private static void poncho(Paint p, int[] c) {
+        Weave w = (f, i, j) -> {
+            int y = Math.floorDiv(j, 2) - 4, z = over(Math.floorDiv(i, 2), 4), v = z == 0 ? 0 : z == 2 ? 2 : 1;
+            if (y == 0 || y == 5) return c[1];
+            if (y > 0 && y < 5) return y == 1 + v || y == 2 + v && v < 2 ? c[3] : y > 2 + v ? c[2] : -1;
+            return y == -2 ? c[2] : -1;
+        };
+        int under = mul(c[0], 0.82f);
+        p.wrap(Area.BODY, OVER, 0, 23, c[0]);
+        join(cover(p.shell(Limb.CHEST, 0.95, -0.2, 8.1), c[0], 0, w), false, true);
+        join(cover(p.shell(Limb.HIPS, 1, 7.9, 12.6), c[0], 0, w), true, false).taper(1.07f, 1.14f);
+        // a hoodie's sleeves come out from under it
+        arms(p, under, null, 0.55, 0.6, 0.64, 7.7, 0.6);
+        cuffs(p, under, rib(under), 0.5, 7.5, 8.7);
+        for (int s = -1; s <= 1; s += 2) {
+            cover(tube(p, UPPER[i(s)], -2.55, 3.9, 0.8, 1.5, 1.35), c[0], 0, w);
+            for (int k = 0; k < 4; k++) on(p, UPPER[i(s)], s, 3.1, 3.8, -2.9 + k * 1.6, 0.3, 1, 0.5).fill(k % 2 == 0 ? c[1] : c[3]).hang(0.5f).small();
+        }
+        // a fringe along the hem
+        for (int k = 0; k < 8; k++) for (int f = 0; f < 2; f++) p.box(Limb.HIPS, -4.7 + k * 1.28, 12.4, f == 0 ? -3.55 : 3.2, 0.5, 1.5, 0.35).fill(k % 2 == 0 ? c[1] : c[3]).hang(0.5f).small();
+        hood(p, c[0], c[2], null, 1, true, c[3]);
+    }
+
+    private static void fleece(Paint p, int[] c) {
+        Weave w = tufts(c[0]);
+        open(p, c[0], w, 1, 0.45, 0.9, 1.1, 12.3, 0);
+        hem(p, c[1], null, 0.95, 0.85, 12.1, 12.9);
+        arms(p, c[0], w, 0.8, 1, 1.02, 7.8, 0);
+        cuffs(p, c[1], null, 0.8, 7.7, 8.6);
+        // a fat collar, edges bound in the other colour
+        for (int s = -1; s <= 1; s += 2) {
+            cover(on(p, Limb.CHEST, s, 3.3, -1.2, -3.3, 1.65, 1.6, 6.5), c[0], 0, w);
+            cover(on(p, Limb.CHEST, s, 0.6, -0.3, -3.75, 3.2, 1.7, 1), c[0], 0, w).turn(0, 0, s * -8);
+            on(p, Limb.CHEST, s, 0.45, 0.9, -3.35, 0.5, 7.2, 0.5).cloth(c[1], 0).turn(0, 0, s * -1.5f);
+            on(p, Limb.HIPS, s, 0.6, 8, -3.42, 0.5, 4.8, 0.5).cloth(c[1], 0).turn(0, 0, s * -2);
+            on(p, Limb.HIPS, s, 2.3, 8.8, -3.5, 2.5, 3, 0.5).cloth(c[1], 0);
+            on(p, Limb.HIPS, s, 2.4, 9, -3.65, 0.5, 2.5, 0.35).fill(c[2]).small();
+            // smooth cloth on the shoulders and elbows
+            on(p, UPPER[i(s)], s, -0.9, -2.85, -2.95, 3.8, 1.7, 5.9).cloth(c[1], 0);
+            on(p, LOWER[i(s)], s, 2.6, 4, -1.5, 0.6, 2.5, 3).cloth(c[1], 0);
+        }
+        cover(p.box(Limb.CHEST, -4.3, -1.2, 2.5, 8.6, 1.9, 1), c[0], 0, w);
+        // the pocket on the chest: flap, snap
+        p.box(Limb.CHEST, 1.6, 2.7, -3.45, 3, 3, 0.5).cloth(c[1], 0);
+        p.box(Limb.CHEST, 1.5, 2.6, -3.6, 3.2, 1, 0.5).cloth(c[2], 0);
+        p.box(Limb.CHEST, 2.85, 2.85, -3.75, 0.5, 0.5, 0.3).fill(0xC9CCD2).small();
+    }
 
     private static void bottoms() {}
 }
