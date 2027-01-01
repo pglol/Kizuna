@@ -7,9 +7,10 @@ import kit, plan
 from plan import Plan, load, SEATS, STEP, kind
 H = kit.H
 # ---- whose house each one is. One family to a house, one house to a family, and nobody else in town has the name (kata_people.txt: Hayashi, Aoki, Morita)
+# (home_matsu, 2 Playground Lane, is the player's own: see story.Waking. Nobody from here lives in it.)
 FAMILIES = dict(home_tiled=('Hayashi', 'Asahina Street, the tiled house behind the shops'), home_modern=('Aoki', 'Asahina Street, the pale one with the long windows'),
     home_ume=('Kubo', '1 School Road'), home_kaede=('Ichikawa', '2 School Road'), home_corner=('Morita', '3 School Road'), home_fuji=('Maeda', '4 School Road'), home_tsuta=('Sugawara', '5 School Road'),
-    home_sora=('Taguchi', '1 Playground Lane'), home_matsu=('Yokota', '2 Playground Lane'), home_kurata=('Kurata', 'the Lanes, the old timber house'), home_seto=('Seto', 'the Lanes, the white house'), home_onishi=('Onishi', 'the Lanes, the tin house at the bend'),
+    home_sora=('Taguchi', '1 Playground Lane'), home_kurata=('Kurata', 'the Lanes, the old timber house'), home_seto=('Seto', 'the Lanes, the white house'), home_onishi=('Onishi', 'the Lanes, the tin house at the bend'),
     canal_kojima=('Kojima', 'the canal side, over the kitchen'), old_slope=('Ono', 'the old slope'))
 PARTS = dict(home_lanes=(('home_kurata', 2, 9, 15, 19), ('home_seto', 38, 1, 47, 12), ('home_onishi', 22, 31, 35, 41)), canal_side=(('canal_kojima', 69, 1, 82, 7),))
 part = lambda n, x, z: next((q[0] for q in PARTS.get(n, ()) if q[1] <= x <= q[3] and q[2] <= z <= q[4]), n)
