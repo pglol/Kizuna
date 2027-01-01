@@ -19,6 +19,7 @@ public final class KataMod implements ModInitializer {
         Auras.register();
         Shop.register();
         Tournament.register();
+        Party.register();
         Arenas.register();
         Tutorial.register();
         HonorEvent.register();

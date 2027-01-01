@@ -49,6 +49,8 @@ public final class Fight {
     }
 
     private static java.util.Set<Integer> mates = java.util.Set.of();
+    /** In your party, wherever you are: not struck, not locked on to. */
+    private static java.util.Set<Integer> party = java.util.Set.of();
     private static boolean unlocked;
 
     private static int sideColour;
@@ -61,17 +63,23 @@ public final class Fight {
         if (!lockable(target)) target = -1;
     }
 
+    /** Who's in your party, by entity id (on the mat, the mat's own sides count instead: see sides). */
+    public static void party(java.util.Set<Integer> with) {
+        party = java.util.Set.copyOf(with);
+        if (!lockable(target)) target = -1;
+    }
+
     static boolean mate(int id) {
-        return mates.contains(id);
+        return mates.contains(id) || sideColour == 0 && party.contains(id);
     }
 
     /** The colour someone's name is in: your side's if they're on it. */
     static int nameColour(int id, int otherwise) {
-        return mate(id) ? sideColour : otherwise;
+        return !mate(id) ? otherwise : mates.contains(id) ? sideColour : 0x8FD0FF;
     }
 
     private static boolean lockable(int id) {
-        return id < 0 || !unlocked && !mates.contains(id) && !(MinecraftClient.getInstance().world != null && MinecraftClient.getInstance().world.getEntityById(id) instanceof net.pglol.kata.Dummy d && d.out());
+        return id < 0 || !unlocked && !mate(id) && !(MinecraftClient.getInstance().world != null && MinecraftClient.getInstance().world.getEntityById(id) instanceof net.pglol.kata.Dummy d && d.out());
     }
     static int stance = Integer.getInteger("kata.stance", Fighting.TR); // (the lab can start on the other side)
     static boolean guard;
@@ -1169,6 +1177,12 @@ public final class Fight {
         return u != null && clock() < u;
     }
 
+    /** Done with whatever they were at and on their own two feet: a move would start at once. */
+    public static boolean free(ClientPlayerEntity p) {
+        return cur == null && !charging && clock() >= readyAt && !staggered() && !(dodgeAt != 0 && secs(dodgeAt) < DODGE_RECOVER) && p.isOnGround() && Parkour.view(p).mode() == Parkour.Mode.NONE
+            && !net.pglol.kata.Grapple.busy(p) && !net.pglol.kata.Finisher.busy(p) && !net.pglol.kata.Fighting.limp(p, 1000);
+    }
+
     private static boolean staggered() {
         return clock() < staggerUntil;
     }
@@ -2165,7 +2179,7 @@ public final class Fight {
     }
 
     private static boolean fighter(Entity e) {
-        return e != null && !mates.contains(e.getId()) && e.isAlive() && !Corpses.is(e.getId()) && (e instanceof PlayerEntity && !e.isSpectator() || e instanceof net.pglol.kata.Dummy dd && dd.inFight() && !(MinecraftClient.getInstance().player instanceof ClientPlayerEntity me && dd.friendly(me)));
+        return e != null && !mate(e.getId()) && e.isAlive() && !Corpses.is(e.getId()) && (e instanceof PlayerEntity && !e.isSpectator() || e instanceof net.pglol.kata.Dummy dd && dd.inFight() && !(MinecraftClient.getInstance().player instanceof ClientPlayerEntity me && dd.friendly(me)));
     }
 
     /** How many fighters (players, dummies) are about you, within 8 blocks: two or more is a crowd. */
@@ -3155,7 +3169,7 @@ public final class Fight {
         Entity best = null;
         double bd = 1e9;
         for (Entity e : p.getWorld().getOtherEntities(p, p.getBoundingBox().expand(range + 1))) {
-            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || sitsOut(e) || Corpses.is(e.getId()) || mates.contains(e.getId())) continue;
+            if (!(e instanceof LivingEntity) || !e.isAlive() || e instanceof ArmorStandEntity || e.isSpectator() || sitsOut(e) || Corpses.is(e.getId()) || mate(e.getId())) continue;
             if (e.getPos().subtract(p.getPos()).horizontalLength() > range || Math.abs(e.getY() - p.getY()) > 2.2) continue;
             var met = e.getBoundingBox().expand(0.12, 0.3, 0.12).raycast(eye, to);
             if (met.isEmpty()) continue;

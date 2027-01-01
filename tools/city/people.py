@@ -43,6 +43,9 @@ solid = lambda x, y, z: tall((x, y, z)) > .6
 has = {l.split()[0] for f in (kit.RES / 'city').glob('*.spots') if f.stem != 'town_ground' for l in f.read_text(encoding='utf8').split('\n') if l.strip()}
 spotted = {f.stem for f in (kit.RES / 'city').glob('*.spots') if f.stem not in ('town_ground', 'bath_park')}
 roofed = lambda c: any(tall((c[0], y, c[2])) > .3 for y in range(c[1] + 2, c[1] + 9))
+# (on top of a train, a wagon or a box of freight: nowhere to be sent)
+atop = lambda c: any(at.get((c[0], c[1] - d, c[2]), ('',))[0].startswith(('station_a_', 'station_b_', 'station_vent', 'station_panto', 'station_ctn', 'station_wagon', 'station_van', 'station_bellows')) for d in (0, 1)) and not roofed(c)
+aboard = lambda n: n.startswith(('station_a_seat', 'station_b_seat'))
 out = []; bad = 0; add = lambda zone, kd, c, f, h, s: out.append((zone, kd, *c, f, h, *s))
 # ---- seats, beds, stoves
 for (x, y, z), (n, f, _) in sorted(at.items(), key=lambda q: (q[1][0] != 'home_bed', q[0])):
@@ -53,8 +56,8 @@ for (x, y, z), (n, f, _) in sorted(at.items(), key=lambda q: (q[1][0] != 'home_b
         if kd == 'floor': f = next((g for g, (dx, dz) in STEP.items() if at.get((x + dx, y, z + dz), ('',))[0] in ('kotatsu', 'table', 'court_table', 'court_table_set')), f)
         dx, dz = STEP[f]; near = [(x + dx, y, z + dz), (x + dz, y, z + dx), (x - dz, y, z - dx), (x + dx + dz, y, z + dz + dx), (x + dx - dz, y, z + dz - dx), (x - dx, y, z - dz), (x + 2 * dz, y, z + 2 * dx), (x - 2 * dz, y, z - 2 * dx)]
         s = next((c for c in near if c in can and tall(c) == 0), None)
-        if s and solid(x, y + 1, z): s = None
-        if s: add(q, kd, (x, y, z), f, h, s)
+        if s and solid(x, y + 1, z) and not aboard(n): s = None # (a train's window is behind them, not over them)
+        if s: add('train' if aboard(n) else q, kd, (x, y, z), f, h, s)
         else: bad += 1
     elif n in ('stove', 'sink') and f in STEP:
         s = (x + STEP[f][0], y, z + STEP[f][1])
@@ -65,7 +68,7 @@ seen = collections.defaultdict(list)
 for c in sorted(can, key=lambda c: H(c[0], c[2], 61)):
     x, y, z = c; q = own.get((x, z))
     if not q or q in ('mall_hinata', 'street_asahina') or tall(c) or q.startswith('border'): continue
-    if (gh := y) > 12 and q != 'office_block': continue
+    if (gh := y) > 12 and q != 'office_block' or atop(c): continue
     if any(abs(x - a) + abs(z - b) + 2 * abs(y - e) < 9 for a, e, b in seen[q]): continue
     if not all((x + a, y, z + b) in can or tall((x + a, y, z + b)) > .3 for a, b in STEP.values()): continue
     f = next((g for g, (a, b) in STEP.items() if (d := at.get((x + a, y, z + b))) and kind(d[0]) == 'prop' and tall((x + a, y, z + b)) > .3), None)
@@ -91,7 +94,7 @@ for c in sorted(can, key=lambda c: H(c[0], c[2], 66)):
     grid[x // 7, z // 7].append((x, z)); walks.append(c); add('town', 'pave', c, 'north', 0, c)
 for c in sorted(can, key=lambda c: H(c[0], c[2], 62)):
     x, y, z = c; n = at.get((x, y - 1, z), at.get(c, ('',)))[0]
-    if (x, z) in own and own[x, z] not in ('forest_road', 'station_yard') or n.startswith(('turf', 'soil', 'borders', 'rock', 'leaf')) or (x, z) in road or tall(c) > .6 or roofed(c): continue
+    if (x, z) in own and own[x, z] not in ('forest_road', 'station_yard') or n.startswith(('turf', 'soil', 'borders', 'rock', 'leaf')) or (x, z) in road or tall(c) > .6 or roofed(c) or atop(c): continue
     if not all((x + a, z + b) not in road and any((x + a, y + e, z + b) in can for e in (0, 1, -1)) for a in (-1, 0, 1) for b in (-1, 0, 1)): continue
     if any((abs(x - a) + abs(z - b)) < 7 for u in range(-1, 2) for v in range(-1, 2) for a, b in grid[x // 7 + u, z // 7 + v]): continue
     grid[x // 7, z // 7].append((x, z)); walks.append(c); add('town', 'walk', c, 'north', 0, c)
@@ -100,7 +103,7 @@ alleys = []
 for c in sorted(can, key=lambda c: H(c[0], c[2], 63)):
     x, y, z = c
     if tall(c) or y > 9 or (x, z) in road or any((x + a, z + b) in road for a in range(-8, 9) for b in range(-8, 9)): continue
-    if own.get((x, z), 'neon_gate') not in ('neon_gate', 'old_slope', 'canal_side', 'home_lanes', 'street_asahina', 'works_higashi', 'harbour', 'station_yard') or roofed(c): continue
+    if own.get((x, z), 'neon_gate') not in ('neon_gate', 'old_slope', 'canal_side', 'home_lanes', 'street_asahina', 'works_higashi', 'harbour', 'station_yard') or roofed(c) or atop(c): continue
     for (a, b), f in (((1, 0), 'west'), ((-1, 0), 'east'), ((0, 1), 'north'), ((0, -1), 'south')):
         if not all(solid(x + a, y + k, z + b) for k in (0, 1, 2)): continue
         w = next((k for k in range(1, 8) if solid(x - a * k, y + 1, z - b * k)), None)
@@ -110,7 +113,7 @@ for c in sorted(can, key=lambda c: H(c[0], c[2], 63)):
 # ---- where crowds hang about: open ground, four or five round a middle
 knots = []
 def knot(q, kd, n=4, k=1):
-    room = [c for c in can if own.get((c[0], c[2])) == q and not roofed(c) and all((c[0] + a, c[1], c[2] + b) in can and not tall((c[0] + a, c[1], c[2] + b)) for a in range(-2, 3) for b in range(-2, 3))]; got = []
+    room = [c for c in can if own.get((c[0], c[2])) == q and not roofed(c) and not atop(c) and all((c[0] + a, c[1], c[2] + b) in can and not tall((c[0] + a, c[1], c[2] + b)) for a in range(-2, 3) for b in range(-2, 3))]; got = []
     for c in sorted(room, key=lambda c: H(c[0], c[2], 64)):
         if len(got) < k and all(math.dist(c, g) > 25 for g in knots):
             got.append(c); knots.append(c)

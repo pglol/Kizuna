@@ -59,6 +59,7 @@ public final class SocialPanel implements MeditationScreen.Tab {
         if (now - readAt < 500) return;
         readAt = now;
         Path f = DIR.resolve("party.json");
+        if (here) return;
         try {
             if (!Files.exists(f)) {
                 linked = false;
@@ -67,7 +68,54 @@ public final class SocialPanel implements MeditationScreen.Tab {
             long t = Files.getLastModifiedTime(f).toMillis();
             if (t == fileTime) return;
             fileTime = t;
-            JsonObject j = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
+            take(JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject());
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** The server you're on keeps friends and parties itself (see Party): what it says goes, whatever the launcher's up to. */
+    private static boolean here;
+    /** Friends the launcher's been told of since the game began. */
+    private static final java.util.Set<String> TOLD = new java.util.HashSet<>();
+
+    static void heard(net.pglol.katamod.Party.State m) {
+        try {
+            here = true;
+            take(JsonParser.parseString(m.json()).getAsJsonObject());
+        } catch (Exception e) {
+            return;
+        }
+        net.pglol.kata.client.Fight.party(new java.util.HashSet<>(m.mates()));
+        if (!m.say().isEmpty()) say(m.say(), "");
+        // (the launcher's list has whoever's really your friend here too)
+        for (Person p : friends) if (!p.pending && TOLD.add(p.name.toLowerCase())) launcher("add", "name", p.name);
+    }
+
+    static void left() {
+        here = linked = connected = false;
+        fileTime = -1;
+        for (List<?> l : List.of(party, friends, requests, invited, invites)) l.clear();
+        net.pglol.kata.client.Fight.party(java.util.Set.of());
+    }
+
+    private static void say(String what, String sub) {
+        notice = what;
+        noticeSub = sub;
+        noticeAt = net.pglol.kata.client.Clock.now();
+    }
+
+    private static void launcher(String t, String key, String name) {
+        try {
+            if (!Files.exists(DIR.resolve("party.json"))) return; // (not started from it: nobody to read this)
+            JsonObject o = new JsonObject();
+            o.addProperty("t", t);
+            if (name != null) o.addProperty(key, name);
+            Files.writeString(DIR.resolve("party-actions.jsonl"), o + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void take(JsonObject j) {
             linked = true;
             connected = !j.has("connected") || j.get("connected").getAsBoolean();
             you = str(j, "you");
@@ -82,8 +130,6 @@ public final class SocialPanel implements MeditationScreen.Tab {
             invites.clear();
             for (JsonElement e : arr(j, "invites")) invites.add(str(e.getAsJsonObject(), "from"));
             SENT.clear();
-        } catch (Exception ignored) {
-        }
     }
 
     private static Person person(JsonObject o) {
@@ -115,6 +161,15 @@ public final class SocialPanel implements MeditationScreen.Tab {
 
         /** Hand an action to the launcher (it picks them up every second). */
     static void act(String t, String key, String name) {
+        if (here) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.pglol.katamod.Party.Act(t, name == null ? "" : name));
+            if (name != null) SENT.put(t + ":" + name.toLowerCase(), net.pglol.kata.client.Clock.millis());
+            if (t.equals("remove")) {
+                TOLD.remove(name.toLowerCase());
+                launcher(t, key, name);
+            }
+            return;
+        }
         if (!linked || !connected) {
             notice = !linked ? "Start Kata from the launcher" : "The launcher can't reach friends";
             noticeSub = "for friends and parties";

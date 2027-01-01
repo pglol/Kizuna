@@ -219,6 +219,19 @@ final class Residents {
             }
             ALL.add(v);
         }
+        // And whoever's on the train, sat there till it goes: on to work or school and home again, some of them in the middle of the day.
+        String[] rides = {"It goes when it goes. I've got a seat, that's all I ask.", "This one's the slow one. I like the slow one.", "Mind the gap. Nobody ever says it, so I do.",
+            "I always end up missing my stop if I stand.", "Two more stops and I'm asleep. Wake me up, would you?", "The old train's seats are softer. Don't tell anyone."};
+        for (int i = 0; i < 38; i++) {
+            Person p;
+            do p = People.anyone(r, i % 9 == 8);
+            while (known(p.name()) != null);
+            Resident v = new Resident(p, "out", rides[i % rides.length], r.nextInt(65536));
+            double t = 5 + i * 12 / 38.0;
+            v.week.add(new Entry(127, t, t + 4, "ride", "train"));
+            if (t + 7.5 < 20) v.week.add(new Entry(127, t + 7.5, Math.min(23.5, t + 11.5), "ride", "train"));
+            ALL.add(v);
+        }
     }
 
     private static int days(String s) {
@@ -295,6 +308,7 @@ final class Residents {
             case "building_site" -> "the building site";
             case "harbour" -> "the harbour";
             case "station_yard" -> "the station";
+            case "train" -> "the train";
             case "neon_gate" -> "the neon streets";
             case "festival" -> "the shrine stalls";
             case "old_slope" -> "the old slope";
@@ -472,6 +486,7 @@ final class Residents {
             case "away" -> null;
             case "work" -> step(r, w, e.where, "work", e.where.equals("dojo") ? 0 : Dummy.WORK, 500 + n.nextInt(900));
             case "train" -> step(r, w, e.where, "train", Dummy.TRAIN, 2400);
+            case "ride" -> step(r, w, "train", "seat", n.nextInt(3) == 0 ? Dummy.PHONE : Dummy.SIT, 99999);
             case "eat" -> or(step(r, w, e.where, "seat", Dummy.EAT, 99999), step(r, w, "street", "seat", Dummy.PHONE, 1200));
             case "meal" -> part == 0 ? or(step(r, w, e.where, "buy", 0, 140 + n.nextInt(80)), step(r, w, "court", "seat", Dummy.EAT, 99999)) : step(r, w, "court", "seat", Dummy.EAT, 99999);
             case "shop" -> part % 5 == 4 ? or(step(r, w, e.where, "buy", 0, 160 + n.nextInt(80)), step(r, w, e.where, "browse", Dummy.BROWSE, 300)) : or(step(r, w, e.where, "browse", Dummy.BROWSE, 200 + n.nextInt(360)), step(r, w, e.where, "buy", 0, 200));
@@ -793,6 +808,7 @@ final class Residents {
                 case "drill" -> "training at " + place(e.where);
                 case "train" -> "training at the dojo";
                 case "meal" -> "something to eat at the mall";
+                case "ride" -> "my train";
                 case "eat" -> "a meal at " + place(e.where);
                 case "away" -> "I'm at " + e.where;
                 case "shop" -> "a look round " + place(e.where);

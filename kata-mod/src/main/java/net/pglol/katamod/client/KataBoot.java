@@ -226,6 +226,12 @@ public final class KataBoot extends Screen {
     /** The last frame the joining screen was up (the world fades in from it). */
     static long joiningSeen;
 
+    /** Only just in: the bus is still up over it, and nothing of the game's own is on the screen with it. */
+    public static boolean coming() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return joiningSeen != 0 && mc.world != null && !net.pglol.kata.client.Clock.replaying() && (System.nanoTime() - joiningSeen) / 1e9f <= 2f;
+    }
+
     /** Into the world: the bus stays a moment longer, while the last of the town comes in behind it, and then gives way. */
     public static void fadeIn(DrawContext c) {
         if (joiningSeen == 0) return;

@@ -107,6 +107,7 @@ public final class WakingView {
                 c.getMatrices().pop();
             }
         }));
+        KataClientApi.still(() -> locked() || at == At.LIFT || at == At.LOWER);
         HudRenderCallback.EVENT.register((c, tick) -> hud(c));
         WorldRenderEvents.AFTER_ENTITIES.register(WakingView::world);
         WorldRenderEvents.LAST.register(ctx -> {

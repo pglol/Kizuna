@@ -85,6 +85,8 @@ public final class Waking {
     private static final Map<UUID, Play> ON = new HashMap<>();
     /** Just come in: looked at once they're properly here. */
     private static final Map<UUID, Integer> COME = new HashMap<>();
+    /** Waiting for the town to be built. */
+    private static final java.util.Set<UUID> WAIT = new java.util.HashSet<>();
 
     static void register() {
         PayloadTypeRegistry.playS2C().register(Scene.ID, Scene.CODEC);
@@ -115,6 +117,12 @@ public final class Waking {
             ON.clear();
             COME.clear();
         });
+    }
+
+    /** As soon as there's a town to wake up in (it's laid again after an update: till then they're up and about). */
+    static void when(ServerPlayerEntity p) {
+        if (Cast.ready()) begin(p);
+        else COME.put(p.getUuid(), 20);
     }
 
     /** From a black screen, wherever they are. */
@@ -177,13 +185,13 @@ public final class Waking {
                 y.to(p, INSIDE, "they go in");
             }
             case "free" -> {
-                if (y.stage == INSIDE) y.to(p, FREE, "the keys are theirs");
+                if (y.stage == SEEN || y.stage == INSIDE) y.to(p, FREE, "the keys are theirs");
             }
             case "up" -> {
-                if (y.stage == FREE && p.getPos().squaredDistanceTo(BOX) < 9) y.to(p, CARRIED, "has the box");
+                if (y.stage >= SEEN && y.stage < CARRIED && p.getPos().squaredDistanceTo(BOX) < 25) y.to(p, CARRIED, "has the box");
             }
             case "down" -> {
-                if (y.stage != CARRIED || p.getPos().squaredDistanceTo(DOWN) > 16) return;
+                if (y.stage < SEEN || y.stage >= DONE || p.getPos().squaredDistanceTo(DOWN) > 16) return;
                 Story.set(p, Story.OPENING, Story.HOME);
                 Cast.away(p, false);
                 y.to(p, DONE, "the box is in: home");
@@ -193,6 +201,10 @@ public final class Waking {
     }
 
     private static void tick(MinecraftServer s) {
+        if (!WAIT.isEmpty() && Cast.ready()) {
+            for (UUID u : WAIT) COME.put(u, 10);
+            WAIT.clear();
+        }
         for (var it = COME.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
             if (e.getValue() > 0) {
@@ -203,6 +215,11 @@ public final class Waking {
             ServerPlayerEntity p = s.getPlayerManager().getPlayer(e.getKey());
             if (p == null) continue;
             int at = Story.at(p, Story.OPENING);
+            if (at == Story.WAKING && !Cast.ready()) {
+                send(p, "none", null);
+                WAIT.add(e.getKey());
+                continue;
+            }
             if (at == Story.WAKING) {
                 s.execute(() -> begin(p));
                 continue;
@@ -252,6 +269,11 @@ public final class Waking {
                 set(p, y);
                 send(p, "wake", y);
                 KataCore.LOG.info("[waking] {}: set ({} ticks in)", p.getName().getString(), y.age);
+            }
+            if (y.age == 20 * 40) { // (somewhere never came in: not left in the dark for it)
+                KataCore.LOG.warn("[waking] {}: still dark after 40 s, let go (it's tried again the next time they come)", p.getName().getString());
+                send(p, "none", null);
+                end(p, "never got going");
             }
             return;
         }

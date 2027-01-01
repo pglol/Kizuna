@@ -46,6 +46,8 @@ All three end in the same place, so nobody misses the story by the way they took
 
 **Waking up.** In the drive of the new house, on their feet by the van. Mum calls them by their name, the dog runs out and round them, everyone goes in, and there's one box left to carry to the living room. What comes next is still to be decided.
 
+The fight, as it plays: the two friends are no fighters, and both are beaten about six seconds in (the one on the right is gone straight through, not round); the rest is the player's. A tip only slows time once the player is free to do what it says (`Dream.ready`), and nobody is left stuck: the last one down always brings the ending. The ending is one move: a hand on the face, up, the slam, then a right, a left and both fists, and the third wakes them. `/kata story dream lost` shows it the other way about, out of the player's own eyes.
+
 In the code: `Story` and `Quest` (what there is to do, big and small, kept with each character), `Dream`, `Waking`, and their views in `client/story`. To try them: `/kata story dream`, `dream fight`, `dream ending`, `waking`, `stop`, `reset`. Nobody in the town picks a fight with someone while the waking scene is on.
 
 ## The first chapter

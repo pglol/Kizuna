@@ -56,7 +56,7 @@ final class Finish {
         MinecraftClient mc = MinecraftClient.getInstance();
         s.byYaw = mc.world != null && mc.world.getEntityById(s.by) instanceof LivingEntity e ? e.bodyYaw : s.yaw;
         s.onYaw = mc.world != null && mc.world.getEntityById(s.on) instanceof LivingEntity e ? e.bodyYaw : s.yaw + 180;
-        if (mc.player != null && mc.player.getId() == s.by) Hud.pop(Finisher.KINDS[s.which].name(), 0xFFFFFFFF);
+        if (mc.player != null && mc.player.getId() == s.by && !Finisher.KINDS[s.which].name().isEmpty()) Hud.pop(Finisher.KINDS[s.which].name(), 0xFFFFFFFF);
     }
 
     static void open(int id, boolean on) {
@@ -112,11 +112,11 @@ final class Finish {
         for (Scene s : SCENES) {
             int[] h = Finisher.KINDS[s.which].hits();
             while (s.told < h.length && s.s() >= h[s.told] / 20f) {
-                boolean end = s.told == h.length - 1, mine = mc.player != null && (mc.player.getId() == s.by || mc.player.getId() == s.on);
+                boolean slam = s.told == Finisher.KINDS[s.which].slam(), end = s.told == h.length - 1 || slam, mine = mc.player != null && (mc.player.getId() == s.by || mc.player.getId() == s.on);
                 if (mine) {
                     float a = (s.told % 2 == 0 ? 1 : -1);
                     ImpactFrames.jolt(a * (end ? 4 : 1.6f), end ? -4 : -1, end ? 1.5f : 0.7f);
-                    if (end) ImpactFrames.hit(middle(s, 0.1f), 1.5f, mc.player.getId() == s.by ? ImpactFrames.ATTACKER : ImpactFrames.VICTIM);
+                    if (slam) ImpactFrames.hit(middle(s, 0.1f), 1.5f, mc.player.getId() == s.by ? ImpactFrames.ATTACKER : ImpactFrames.VICTIM);
                 }
                 s.told++;
             }
@@ -162,7 +162,7 @@ final class Finish {
         // (With a weapon it isn't let go of at the end: the weapon's own stance goes on from the last of it.)
         float[] v = FinishForm.value(s.which, on, t);
         boolean kept = !on && ArmsForm.scene(e, v, in);
-        FinishForm.pose(out, v, kept ? in : w, false);
+        FinishForm.pose(out, v, kept ? in : w, FinishForm.kneels(s.which, on, t));
         float[] at = FinishForm.place(s.which, on, t);
         Hold grip = FinishForm.held(s.which) ? hold(s, t) : null;
         Finisher.Kind k = Finisher.KINDS[s.which];
@@ -175,13 +175,14 @@ final class Finish {
         out.offset[0] += (a.x - b.x) * w;
         out.offset[1] += (a.y - b.y) * w;
         out.offset[2] += (a.z - b.z) * w;
-        if (grip != null) hands(grip, on, t, w, is, yaw, out);
+        if (grip != null) hands(grip, on, t, FinishForm.slam(s.which) - 0.32f, w, is, yaw, out);
+        if (!on && k.arranged()) face(s, t, w, is, yaw, out);
         if (on) return;
         // The blow lights up as any does: building into it, white at the touch, gone.
         int[] h = k.hits();
         for (int i = 0; i < h.length; i++) {
             float d = t - h[i] / 20f;
-            boolean end = i == h.length - 1;
+            boolean end = i == h.length - 1 || i == k.slam();
             if (d > (end ? -0.3f : -0.06f) && d < (end ? 0.22f : 0.07f)) {
                 StrikeGlow.set(e.getId(), FinishForm.limb(s.which, i), end, d < 0 ? 0.35f + d : 1 - d / (end ? 0.22f : 0.07f), 0, 1);
                 return;
@@ -199,6 +200,26 @@ final class Finish {
     private static Vec3d stood(Scene s, boolean on, float t) {
         float[] p = FinishForm.place(s.which, on, t);
         return s.at.add(s.way.multiply(p[0] + (on ? Finisher.KINDS[s.which].gap() : 0))).add(new Vec3d(-s.way.z, 0, s.way.x).multiply(p[1])).add(0, p[2], 0);
+    }
+
+    /** Astride them: each fist as it lands is on their face, wherever the two bodies have that. */
+    private static void face(Scene s, float t, float w, Vec3d is, float yaw, Pose out) {
+        int[] h = Finisher.KINDS[s.which].hits();
+        float right = 0, left = 0;
+        for (int i = Finisher.KINDS[s.which].slam() + 1; i < h.length; i++) {
+            float d = t - h[i] / 20f, k = FinishForm.ease((d + 0.11f) / 0.11f) * (1 - FinishForm.ease((d - 0.07f) / 0.16f));
+            if (i == h.length - 1) right = left = Math.max(k, Math.max(right, left));
+            else if (FinishForm.limb(s.which, i) == StrikeGlow.LEFT_ARM) left = Math.max(left, k);
+            else right = Math.max(right, k);
+        }
+        if (right <= 0 && left <= 0) return;
+        Pose b = new Pose();
+        FinishForm.pose(b, s.which, true, t, 1);
+        Vec3d head = Ragdoll.toWorld(Animator.armFrame(b).rotateX(b.rad(Bone.HEAD, Pose.PITCH)).transformPosition(new org.joml.Vector3f(0, -4, -3)), stood(s, true, t), s.yaw + 180);
+        Vec3d across = new Vec3d(-s.way.z, 0, s.way.x).multiply(0.07);
+        var inv = Animator.armFrame(out).invert();
+        if (right > 0) Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, new org.joml.Vector3f(-5, 2, 0), Animator.toModel(head.add(left > 0 ? across : Vec3d.ZERO), is, yaw), inv, right * w, new org.joml.Vector3f(-0.9f, 0.4f, 0.5f));
+        if (left > 0) Animator.reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, new org.joml.Vector3f(5, 2, 0), Animator.toModel(head.subtract(right > 0 ? across : Vec3d.ZERO), is, yaw), inv, left * w, new org.joml.Vector3f(0.9f, 0.4f, 0.5f));
     }
 
     private static Hold hold(Scene s, float t) {
@@ -223,14 +244,14 @@ final class Finish {
     }
 
     /** The hand onto it; and theirs up at the wrist of it, till they're in no state to. */
-    private static void hands(Hold h, boolean on, float t, float w, Vec3d is, float yaw, Pose out) {
+    private static void hands(Hold h, boolean on, float t, float off, float w, Vec3d is, float yaw, Pose out) {
         if (h.grip <= 0) return;
         var inv = Animator.armFrame(out).invert();
         if (!on) {
             Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, new org.joml.Vector3f(-5, 2, 0), Animator.toModel(h.at, is, yaw), inv, h.grip * w, new org.joml.Vector3f(-0.8f, 0.8f, 0.3f));
             return;
         }
-        float c = w * FinishForm.ease((t - 0.36f) / 0.14f) * (1 - FinishForm.ease((t - 0.98f) / 0.2f));
+        float c = w * FinishForm.ease((t - 0.36f) / 0.14f) * (1 - FinishForm.ease((t - off) / 0.2f));
         if (c <= 0) return;
         var to = Animator.toModel(h.wrist, is, yaw);
         Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, new org.joml.Vector3f(-5, 2, 0), to, inv, c, new org.joml.Vector3f(-0.8f, 0.8f, 0.2f));

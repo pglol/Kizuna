@@ -75,6 +75,9 @@ public final class DreamView {
     private static int shown = -1;
     private static long shownAt, goneAt;
     private static boolean again;
+    /** What they're at is to be their last till the tip that's coming (nothing new starts), since then; and whether they've been said to be free. */
+    private static long hushAt;
+    private static boolean wasFree = true;
     /** How lit each of the two keys drawn is. */
     private static final float[] LIT = new float[3];
 
@@ -118,6 +121,7 @@ public final class DreamView {
 
     public static void init() {
         QuestView.init();
+        net.pglol.kata.api.client.KataClientApi.still(DreamView::locked);
         CoreShaderRegistrationCallback.EVENT.register(c -> c.register(Identifier.of("kata", "dream"), VertexFormats.POSITION_TEXTURE, p -> program = p));
         ClientPlayNetworking.registerGlobalReceiver(Dream.Scene.ID, (m, ctx) -> {
             if (!Clock.replaying()) scene(m);
@@ -172,6 +176,8 @@ public final class DreamView {
     private static void reset() {
         what = Dream.OFF;
         tip = shown = -1;
+        hushAt = 0;
+        wasFree = true;
         busy = early = false;
         doneIn = -1;
         cut = null;
@@ -226,7 +232,10 @@ public final class DreamView {
             spot = m.at();
             yaw = m.yaw();
             angry = m.angry();
-            cut = null;
+            if (m.what() == Dream.MOUNTED) {
+                if (!mine()) cut = null; // (already behind those eyes)
+            }
+            else glide = null;
         }
         if (m.what() != Dream.FACING) line = null;
         what = m.what();
@@ -236,6 +245,11 @@ public final class DreamView {
     }
 
     private static void tip(Dream.Tip m) {
+        if (m.which() == Dream.HUSH) {
+            hushAt = System.nanoTime();
+            return;
+        }
+        hushAt = 0;
         KataCore.LOG.info("Dream: tip {}", m.which());
         for (int i = 0; i < LIT.length; i++) LIT[i] = 0;
         shown = m.which();
@@ -275,8 +289,8 @@ public final class DreamView {
 
     /** That key does nothing now: a tip's up that's about another, or it's a scene. (press: it's gone down; else held, or held still) */
     public static boolean stops(InputUtil.Key key, boolean press) {
-        if (tip < 0 && !locked()) return false;
         var o = MinecraftClient.getInstance().options;
+        if (tip < 0 && !locked()) return hushAt != 0 && secs(hushAt) < 1.5f && (is(o.attackKey, key) || is(o.jumpKey, key) || is(KataClient.dodgeKey, key));
         if (is(o.chatKey, key) || is(o.commandKey, key)) {
             if (press) nudge = System.nanoTime();
             return false;
@@ -333,9 +347,10 @@ public final class DreamView {
                 say(-1, 0);
             }
         }
-        if (what == Dream.MOUNTED && mc.player != null && mc.player.getId() == top && secs(since) < 0.65f) { // (your own step in over them)
-            Vec3d to = spot.subtract(mc.player.getPos()).multiply(1, 0, 1);
-            if (to.length() > 0.3) mc.player.setVelocity(to.normalize().multiply(0.085).add(0, Math.min(0, mc.player.getVelocity().y), 0));
+        if (on() && mc.player != null) {
+            boolean free = Fight.free(mc.player);
+            if (free != wasFree) say(-2, free ? 1 : 0);
+            wasFree = free;
         }
         if (tip < 0 || !busy) return;
         if (doneIn >= 0) {
@@ -417,6 +432,9 @@ public final class DreamView {
 
     /** Where it's been put, eased along from there. */
     private static KataCam.Cam cut;
+    /** Where it was being looked at from as the end of it began, and which side it goes round to. */
+    private static KataCam.Cam glide;
+    private static Vec3d across;
     private static long cutAt;
     /** Face to face: which way your own head's turned, and what the camera's on. */
     private static float headYaw, headPitch;
@@ -432,6 +450,7 @@ public final class DreamView {
     private static float wide() {
         return switch (what) {
             case Dream.HAZY, Dream.FACING, Dream.COMING -> MathHelper.lerp(back(), (float) rail(along())[6] - 0.035f * press(along()), 1);
+            case Dream.SLAMMED -> mine() ? MathHelper.lerp(ease(secs(since) / 0.4f), 1, 1.14f) : 1;
             case Dream.MOUNTED, Dream.BLACK -> 1.14f;
             default -> 1;
         };
@@ -445,7 +464,7 @@ public final class DreamView {
             return e.getZ() > 2 && x * x + z * z < 0.62 * 0.62 && cut.y() < e.getY() + e.getHeight() + 0.45;
         }
         if (!ending() || e.getId() == top) return false;
-        if (e.getId() == under) return what != Dream.SLAMMED;
+        if (e.getId() == under) return what != Dream.SLAMMED || mine() && secs(since) > 0.16f;
         var mc = MinecraftClient.getInstance();
         if (mc.world == null) return false;
         for (int id : new int[] {top, under}) if (mc.world.getEntityById(id) instanceof LivingEntity o && o.distanceTo(e) < 3.2) return true;
@@ -464,29 +483,38 @@ public final class DreamView {
         if (!ending()) return was;
         if (mc.world == null || !(mc.world.getEntityById(top) instanceof LivingEntity a)) return cut != null ? cut : was;
         float t = secs(since);
+        if (what == Dream.SLAMMED && mine()) return cut = taken(a, t, dt, was);
         if (what == Dream.SLAMMED) {
-            // From the side, low, closing in on the two of them as the body goes up and over.
-            // (From whichever side there's the whole yard to stand back in. Which way they face takes a moment to be heard.)
-            Vec3d at = a.getLerpedPos(td);
-            if (t < 0.2f) cut = null;
-            if (cut == null) side = a.getYaw(td);
-            Vec3d fwd = Vec3d.fromPolar(0, side), right = new Vec3d(-fwd.z, 0, fwd.x);
-            if (right.dotProduct(new Vec3d(middle(at.x) - at.x, 0, -at.z)) < 0) right = right.negate();
-            return cut = follow(at.add(fwd.multiply(1.5)).add(right.multiply(3.5 - 0.5 * Math.min(1, t / 1.4))).add(0, 0.75, 0),
-                at.add(fwd.multiply(0.5)).add(0, 1.15 - 0.35 * MathHelper.clamp((t - 0.9f) / 0.4f, 0, 1), 0), dt, 11, 11);
+            // One long move: from wherever you were looking from, round to the side of the two of them; down low as the knees go, up after
+            // them as they leave the ground, and down with them, in close, as they land.
+            Vec3d fwd = Vec3d.fromPolar(0, yaw), right = new Vec3d(-fwd.z, 0, fwd.x);
+            if (glide == null) {
+                glide = was != null ? was : new KataCam.Cam(a.getX(), a.getEyeY(), a.getZ(), a.getYaw(td), 0);
+                // (whichever side it's already on, so it never crosses over; unless there's not the yard to stand back in)
+                double by = new Vec3d(glide.x(), 0, glide.z()).subtract(spot.x, 0, spot.z).dotProduct(right);
+                if (Math.abs(by) > 1 ? by < 0 : right.dotProduct(new Vec3d(middle(spot.x) - spot.x, 0, -spot.z)) < 0) right = right.negate();
+                if (Math.abs(spot.z + right.z * 4.2) > 8.5 || Math.abs(spot.x + right.x * 4.2 - middle(spot.x)) > 11) right = right.negate();
+                across = right;
+            }
+            right = across;
+            float in = ease(t / 0.75f), up = ease((t - 0.86f) / 0.4f) * (1 - ease((t - 1.40f) / 0.17f)), low = ease((t - 0.55f) / 0.35f), down = ease((t - 1.42f) / 0.2f), swing = t / 2.1f;
+            Vec3d eye = spot.add(fwd.multiply(0.55 - 0.9 * (1 - swing) + 0.75 * down)).add(right.multiply(3.9 - 0.5 * low - 0.5 * down)).add(0, 1.35 - 0.75 * low + 0.35 * up - 0.1 * down, 0),
+                look = spot.add(fwd.multiply(0.6 + 0.75 * down)).add(0, 1.2 + 1.0 * up - 0.65 * down, 0);
+            float shake = t < 1.55f ? 0 : 0.09f * (float) Math.exp(-(t - 1.55f) * 7) * MathHelper.sin((t - 1.55f) * 62);
+            look = look.add(0, shake, 0);
+            Vec3d d = look.subtract(eye);
+            float yw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalLength()));
+            // (round them, not through them)
+            Vec3d from = new Vec3d(glide.x(), glide.y(), glide.z()), o = from.subtract(spot), e = eye.subtract(spot);
+            double fa = Math.atan2(o.z, o.x), ta = Math.atan2(e.z, e.x), turn = MathHelper.wrapDegrees(Math.toDegrees(ta - fa)), ang = fa + Math.toRadians(turn) * in, far = MathHelper.lerp(in, Math.max(1.2, o.horizontalLength()), e.horizontalLength());
+            Vec3d at = new Vec3d(spot.x + Math.cos(ang) * far, MathHelper.lerp(in, from.y, eye.y), spot.z + Math.sin(ang) * far);
+            return cut = new KataCam.Cam(at.x, at.y, at.z, MathHelper.lerpAngleDegrees(in, glide.yaw(), yw), MathHelper.lerp(in, glide.pitch(), pitch));
         }
         // Out of the eyes of whoever's on the ground: at their head, back along the ground from under the other's chest, looking up at the
         // face and the fists over it. Never closer to any part of them than an arm's thickness and a bit.
         Vec3d fwd = Vec3d.fromPolar(0, yaw);
-        double gone = 1.25, up = 0.24;
-        for (int[] j : NEAR) {
-            Vec3d q = Contact.joint(top, j[0]);
-            if (q == null) continue;
-            q = q.subtract(spot);
-            double along = q.dotProduct(fwd), off = q.lengthSquared() - q.y * q.y - along * along + (q.y - up) * (q.y - up), r = 0.62 + j[1] / 100.0 * a.getScale();
-            if (r * r > off) gone = Math.max(gone, along + Math.sqrt(r * r - off));
-        }
-        Vec3d eye = spot.add(fwd.multiply(Math.min(gone, 2.3))).add(0, up, 0), face = Contact.joint(top, HEAD);
+        double up = 0.34, gone = off(a, fwd, 0.72, up);
+        Vec3d eye = spot.add(fwd.multiply(Math.min(gone, 1.15))).add(0, up, 0), face = Contact.joint(top, HEAD);
         if (face == null) face = a.getLerpedPos(td).add(0, a.getStandingEyeHeight(), 0);
         face = face.add(0, 0.5 * ease((t - 0.5f) / 0.6f), 0); // (a little over it: that's where the fists are)
         if (angry) { // (he's trying to get up at them, all the way through it)
@@ -497,6 +525,48 @@ public final class DreamView {
         // (back out of the way of the fists quicker than in again)
         boolean back = cut != null && eye.subtract(cut.x(), cut.y(), cut.z()).dotProduct(fwd) > 0;
         return cut = follow(eye, face, dt, back ? 30 : 6, 8);
+    }
+
+    /** So far along from the spot, at that height, to be clear of every part of whoever's on top. */
+    private static double off(LivingEntity a, Vec3d fwd, double gone, double up) {
+        for (int[] j : NEAR) {
+            Vec3d q = Contact.joint(top, j[0]);
+            if (q == null) continue;
+            q = q.subtract(spot);
+            double along = q.dotProduct(fwd), off = q.lengthSquared() - q.y * q.y - along * along + (q.y - up) * (q.y - up), r = (j[0] == 5 || j[0] == 8 ? 0.16 : 0.34) + j[1] / 100.0 * a.getScale();
+            if (r * r > off) gone = Math.max(gone, along + Math.sqrt(r * r - off));
+        }
+        return gone;
+    }
+
+    /** It's the player that's being put down. */
+    private static boolean mine() {
+        var p = MinecraftClient.getInstance().player;
+        return p != null && p.getId() == under;
+    }
+
+    /**
+     * Taken by the face, up off the ground and down on their back, all of it out of their own eyes: into them at once, his hand coming at
+     * them, him over them the whole way up, the sky as they go over, and the ground.
+     */
+    private static KataCam.Cam taken(LivingEntity a, float t, float dt, KataCam.Cam was) {
+        Vec3d fwd = Vec3d.fromPolar(0, yaw), face = Contact.joint(top, HEAD);
+        if (face == null) face = a.getPos().add(0, a.getStandingEyeHeight(), 0);
+        if (glide == null) glide = was != null ? was : new KataCam.Cam(a.getX(), a.getEyeY(), a.getZ(), yaw + 180, 0);
+        float in = ease(t / 0.3f), up = ease((t - 0.86f) / 0.36f), over = ease((t - 1.24f) / 0.3f), down = MathHelper.clamp((t - 1.24f) / 0.31f, 0, 1);
+        down *= down; // (faster all the way, like anything that falls)
+        double held = 0.1 * ease((t - 0.5f) / 0.3f) * (1 - up), h = MathHelper.lerp(down, MathHelper.lerp(up, 1.56 - held, face.y - spot.y + 0.02), 0.34);
+        double least = MathHelper.lerp(over, 1.2, 1.42 + 0.72);
+        Vec3d eye = spot.add(fwd.multiply(Math.min(off(a, fwd, least, h), least + 0.45))).add(0, h, 0);
+        // (the back of their head hits, and it's the sky for a moment before he's there again)
+        float hit = t < 1.55f ? 0 : (float) Math.exp(-(t - 1.55f) * 5), sky = Math.max(0.55f * over * (1 - ease((t - 1.6f) / 0.35f)), 0.25f * up * (1 - over));
+        Vec3d look = face.add(0, 2.2 * sky, 0).add(fwd.multiply(0.5 * sky));
+        look = look.add(new Vec3d(-fwd.z, 0, fwd.x).multiply(0.10 * hit * MathHelper.sin((t - 1.55f) * 47))).add(0, 0.16 * hit * MathHelper.sin((t - 1.55f) * 61), 0);
+        KataCam.Cam c = follow(eye, look, dt, t > 1.2f ? 60 : 24, t > 1.2f ? 26 : 14);
+        if (in >= 1) return c;
+        Vec3d d = look.subtract(eye);
+        return new KataCam.Cam(MathHelper.lerp(in, glide.x(), eye.x), MathHelper.lerp(in, glide.y(), eye.y), MathHelper.lerp(in, glide.z(), eye.z),
+            MathHelper.lerpAngleDegrees(in, glide.yaw(), (float) Math.toDegrees(Math.atan2(-d.x, d.z))), MathHelper.lerp(in, glide.pitch(), (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalLength()))));
     }
 
     /** The parts of whoever's on top that are kept off (Ragdoll's numbers), and how thick each is (hundredths of a block). */

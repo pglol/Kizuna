@@ -86,6 +86,18 @@ public final class KataClientApi {
         return false;
     }
 
+    private static final List<java.util.function.BooleanSupplier> STILL = new ArrayList<>();
+
+    /** A scene has hold of where you look: while it says so, the mouse turns nothing. */
+    public static void still(java.util.function.BooleanSupplier when) {
+        STILL.add(when);
+    }
+
+    public static boolean isStill() {
+        for (var s : STILL) if (s.getAsBoolean()) return true;
+        return false;
+    }
+
     /** How much wider (over 1) or closer (under 1) the picture is. */
     public static void wide(java.util.function.Supplier<Float> by) {
         WIDE.add(by);

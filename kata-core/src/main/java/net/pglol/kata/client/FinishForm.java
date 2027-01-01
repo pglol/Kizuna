@@ -114,6 +114,21 @@ final class FinishForm {
         shape("bar", "f.62 z-.52 c6,-26,-4 h0,34 a-6,-6,92,0 l34,0,-30,60 r-40,0,8,36 k34,0,-6,24");            // stuck straight out across their throat
         shape("barred", "f1.05 z-.52 c14,-52,-2 h0,46 a-20,-10,88,2 l30,0,-30,50 r-46,0,8,44 k40,0,-6,24");
         // ---- the one taking it (f from where they stand, back the way it drives them)
+        // Astride them, on the knees: the legs the same all through it, and what the back and the arms do.
+        String knelt = " r-34,0,24,124 k-34,0,-24,124", risen = " r-8,0,22,104 k-8,0,-22,104";
+        shape("dip", "f.24 c24,-16,0 h-12,14 a-82,-8,0,18 l-20,0,-22,64 r-46,0,10,84 k-16,0,-10,72");         // the knees go, under them
+        shape("leap", "f.34 u.6 c-16,22,0 h-22,-14 a-138,2,0,6 l30,0,-38,44 r22,0,10,64 k-34,0,-10,88");       // off the ground with them, at the end of the arm
+        shape("top", "f.5 u.8 c-26,32,0 h-16,-22 a-150,2,0,4 l10,0,-50,36 r-10,0,14,92 k-4,0,-14,104");        // and there, a moment, before it's all let go
+        shape("fall", "f1.15 u.36 c34,-10,0 h-8,8 a-96,-6,0,2 l-30,0,-48,24 r-44,0,22,100 k-44,0,-22,100");
+        shape("astride", "f1.42 c56,-18,0 h-20,14 a-64,-6,0,4 l-18,0,-36,30" + knelt);                       // down either side of them, the arm straight
+        shape("upright", "f1.42 c10,0,0 h16,0 a-30,8,10,84 l-30,-8,-10,84" + risen);
+        shape("rightUp", "f1.42 c-8,40,4 h20,-32 a-150,0,20,78 l-52,-12,-6,76" + risen);
+        shape("rightIn", "f1.42 c48,-30,-4 h-8,24 a-62,-8,0,2 l-4,0,-26,92" + knelt);
+        shape("leftUp", "f1.42 c-6,-40,-4 h20,32 a-50,12,6,80 l-150,0,-20,78" + risen);
+        shape("leftIn", "f1.42 c48,30,4 h-8,-24 a-4,0,26,92 l-62,8,0,2" + knelt);
+        shape("bothUp", "f1.42 c-10,0,0 h16,0 a-154,14,0,16 l-154,-14,0,16" + risen);
+        shape("bothIn", "f1.42 c60,0,0 h-14,0 a-64,14,0,2 l-64,-14,0,2 r-40,0,24,130 k-40,0,-24,130");
+
         shape("out", "c18,8,4 h26,6 a-6,0,8,24 l-10,0,-8,20 r8,0,6,30 k-16,0,-6,32");                       // out on their feet
         shape("outL", "c10,-10,-8 h20,-12 a4,0,12,18 l-4,0,-14,26 r-8,0,6,28 k6,0,-6,30");
         shape("folded", "f.08 u.06 c66,-14,-6 h24,0 a-60,20,0,80 l-60,-20,0,80 r-22,0,6,44 k-26,0,-6,48");
@@ -200,6 +215,15 @@ final class FinishForm {
             {at(0, "out"), at(.25, "out"), at(.33, "gripped", "f.08 u0 c-16,0,0 h-34,0"), at(.50, "gripped", "u0"), at(.66, "offheels", "f.1 u.14 r-40,0,10,50 k6,0,-10,20"), at(.80, "offheels", "f.12 u.3 r4,0,10,20 k-44,0,-10,56"), at(.94, "offheels", "f.14 u.4 r-46,0,10,54 k2,0,-10,20"), at(1.04, "offheels", "f.14 u.5 t-10 r-6,0,10,24 k-36,0,-10,40"),
                 at(1.12, "offheels", "f.12 u.58 t-4 r14,0,10,40 k6,0,-10,50"), at(1.22, "offheels", "f.1 u.24 t-52 r-20,0,14,10 k-10,0,-14,10"), at(1.30, "planted"), at(1.35, "planted", "r-104,0,12,10 k-92,0,-12,8"), at(1.46, "planted", "r-110,0,12,14 k-98,0,-12,12"), at(1.66, "planted", "r-8,0,12,16 k-4,0,-14,10"),
                 at(1.78, "planted", "r-26,0,12,34 k-18,0,-14,26"), at(1.94, "planted", "r-10,0,12,18 k-6,0,-14,14"), at(2.3, "planted", "r-12,0,12,20 k-8,0,-14,16"), at(2.44, "planted", "r-34,0,12,52 k-8,0,-14,16"), at(2.6, "planted", "r-12,0,12,20 k-8,0,-14,16"), at(2.9, "planted", "r-12,0,12,20 k-8,0,-14,16")}});
+        SCENES.put("all_the_way_down", new At[][] {
+            {at(0, "guard"), at(.16, "cockR", "f-.03"), at(.30, "palmface"), at(.40, "palmface", "f.25 c15,-38,0"), at(.60, "palmface", "f.2 c6,-26,0 a-98,-6,0,10"), at(.80, "dip"), at(1.02, "leap", "f.3 u.34 c-4,6,0 a-136,0,0,6"), at(1.16, "leap"),
+                at(1.30, "top"), at(1.40, "top", "f.58 u.76 c-22,28,0"), at(1.49, "fall"), at(1.55, "astride"), at(1.64, "astride", "c62,-20,0 h-22,16"), at(1.90, "astride", "c52,-14,0 h-10,10"), at(2.16, "upright", "c20,10,0 h8,-6"),
+                at(2.42, "rightUp"), at(2.53, "rightUp", "c-12,46,5 a-156,0,22,84"), at(2.65, "rightIn"), at(2.72, "rightIn", "c50,-32,-4"), at(2.92, "leftUp"), at(2.95, "leftUp", "c-9,-44,-5"), at(3.05, "leftIn"), at(3.14, "leftIn", "c50,32,4"),
+                at(3.48, "bothUp"), at(3.70, "bothUp", "c-17,0,0 h20,0 a-158,14,0,20 l-158,-14,0,20"), at(3.85, "bothIn"), at(4.1, "bothIn"), at(4.6, "bothIn", "c56,0,0")},
+            {at(0, "out"), at(.24, "out"), at(.34, "gripped", "f.08 u0 c-16,0,0 h-34,0"), at(.56, "gripped", "u0"), at(.80, "gripped", "f.0 u0 c-4,0,0 h-20,0 r-24,0,8,44 k-34,0,-8,50"), at(1.02, "offheels", "f.1 u.5 t-8 r10,0,10,30 k-20,0,-10,56"), at(1.16, "offheels", "f.16 u1.0 t-22 r18,0,10,40 k4,0,-10,62"),
+                at(1.30, "offheels", "f.2 u1.3 t-46 r-34,0,14,30 k-16,0,-14,44"), at(1.40, "offheels", "f.2 u1.22 t-62 r-60,0,16,22 k-44,0,-16,34"), at(1.49, "offheels", "f.14 u.3 t-88 r-30,0,14,8 k-18,0,-14,10"), at(1.55, "planted"), at(1.61, "planted", "r-100,0,12,14 k-88,0,-12,10"), at(1.72, "planted", "r-92,0,14,22 k-76,0,-14,20"),
+                at(1.92, "planted", "r-8,0,14,16 k-4,0,-14,12"), at(2.06, "planted", "r-22,0,12,32 k-14,0,-14,24"), at(2.24, "planted", "r-8,0,12,18 k-4,0,-14,14"), at(2.65, "planted", "r-8,0,12,18 k-4,0,-14,14"), at(2.74, "planted", "r-34,0,12,44 k-20,0,-14,30"), at(3.05, "planted", "r-12,0,12,22 k-8,0,-14,18"),
+                at(3.14, "planted", "r-22,0,12,32 k-36,0,-14,46"), at(3.5, "planted", "r-10,0,12,20 k-8,0,-14,16"), at(3.85, "planted", "r-10,0,12,20 k-8,0,-14,16"), at(3.95, "planted", "r-62,0,14,60 k-52,0,-14,54"), at(4.3, "planted", "r-10,0,14,18 k-6,0,-14,14"), at(4.6, "planted", "r-10,0,14,18 k-6,0,-14,14")}});
         SCENES.put("lariat", new At[][] {
             {at(0, "guard"), at(.15, "reach"), at(.24, "reach", "f.18"), at(.42, "yank"), at(.60, "bar"), at(.78, "barred"), at(1.1, "barred", "a10,0,60,10"), at(1.42, "rest", "f1.05 z-.3"), at(1.65, "guard", "f1.05 z0")},
             {at(0, "out"), at(.20, "out"), at(.40, "pulled", "f-.25"), at(.58, "pulled"), at(.63, "caught"), at(.76, "upended"), at(.92, "sat", "u-.52 c-6,0,0 h-10,0"), at(1.02, "sat", "u-.5 c26,0,0 r-86,0,16,4 k-92,0,-14,6"), at(1.22, "sat"), at(1.34, "sat", "c26,6,4 h34,0"), at(1.52, "planted", "f-.85 t-90 h6,10"), at(1.8, "planted", "f-.85 t-90 h2,14 r-10,0,8,24 k-6,0,-12,10")}});
@@ -242,7 +266,9 @@ final class FinishForm {
         if (!held(which)) return value(run, s);
         // A body isn't one piece: the legs go first and the rest follows up through it (whoever's being thrown about: the limbs last of
         // all), and nothing starts or stops dead. But what lands, lands: all of that's drawn in to nothing as it does.
-        float off = Math.abs(s - slam(which) - 0.02f), ease = MathHelper.clamp((off - 0.05f) / 0.3f, 0, 1), wide = 0.012f + 0.05f * ease;
+        float off = 9;
+        for (int i = 1; i < Finisher.KINDS[which].hits().length; i++) off = Math.min(off, Math.abs(s - Finisher.KINDS[which].hits()[i] / 20f - 0.02f));
+        float ease = MathHelper.clamp((off - 0.05f) / 0.3f, 0, 1), wide = 0.012f + 0.05f * ease;
         float[] o = new float[N];
         for (int i = -2; i <= 2; i++) {
             float at = s + i * wide / 2, k = i == 0 ? 0.36f : i == 1 || i == -1 ? 0.22f : 0.1f;
@@ -258,7 +284,7 @@ final class FinishForm {
 
     /** One where a hand's on their head from the grab to well after it's gone in. */
     static boolean held(int which) {
-        return Finisher.KINDS[which].stays() > 0 && Finisher.KINDS[which].hits().length == 2;
+        return Finisher.KINDS[which].stays() > 0 && (Finisher.KINDS[which].hits().length == 2 || Finisher.KINDS[which].arranged());
     }
 
     static float slam(int which) {
@@ -267,7 +293,7 @@ final class FinishForm {
 
     /** How much the hand's on it: closing as it gets there, let go of when they come up off it. */
     static float grip(int which, float s) {
-        float in = Finisher.KINDS[which].hits()[0] / 20f, out = slam(which) + (Finisher.KINDS[which].crater() ? 0.72f : 0.78f);
+        float in = Finisher.KINDS[which].hits()[0] / 20f, out = slam(which) + (Finisher.KINDS[which].arranged() ? 0.36f : Finisher.KINDS[which].crater() ? 0.72f : 0.78f);
         return ease((s - in + 0.13f) / 0.12f) * (1 - ease((s - out) / 0.2f));
     }
 
@@ -296,7 +322,11 @@ final class FinishForm {
 
     /** The body, standing where it is and facing down the line (its place is put on after: see Finish). w: how far into it. */
     static void pose(Pose out, int which, boolean on, float s, float w) {
-        pose(out, value(which, on, s), w, false);
+        pose(out, value(which, on, s), w, kneels(which, on, s));
+    }
+
+    static boolean kneels(int which, boolean on, float s) {
+        return !on && Finisher.KINDS[which].arranged() && s > slam(which) - 0.1f;
     }
 
     /** A body in this shape; kneeling: its knees may be what it's resting on. */
@@ -390,6 +420,7 @@ final class FinishForm {
     /** Which limb is landing it, for its light: the leg or the arm, by finisher and hit. */
     static int limb(int which, int hit) {
         return switch (Finisher.KINDS[which].id()) {
+            case "all_the_way_down" -> hit == 3 ? StrikeGlow.LEFT_ARM : StrikeGlow.RIGHT_ARM;
             case "skyline" -> hit == 0 ? StrikeGlow.LEFT_ARM : StrikeGlow.RIGHT_ARM;
             case "thousand_palms" -> hit % 2 == 0 ? StrikeGlow.RIGHT_ARM : StrikeGlow.LEFT_ARM;
             case "moonfall", "heavens_gate", "flash_kick" -> StrikeGlow.RIGHT_LEG;

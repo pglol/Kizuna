@@ -51,6 +51,8 @@ public final class KataModClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying()) Curtain.hud(c); });
         // The bout says who you're facing: locked on to them (or let go).
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Focus.ID, (payload, ctx) -> net.pglol.kata.client.Fight.lockOn(payload.entity()));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.Party.State.ID, (payload, ctx) -> { if (!net.pglol.kata.client.Clock.replaying()) SocialPanel.heard(payload); });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(SocialPanel::left));
         // And who's with you, and whether it's begun: nobody you can lock on to till then, nor them at all.
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.BoutNet.Sides.ID, (payload, ctx) -> net.pglol.kata.client.Fight.sides(new java.util.HashSet<>(payload.mates()), payload.notYet(), payload.blue() ? 0x5E9BFF : 0xFF5648));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> net.pglol.kata.client.Fight.sides(java.util.Set.of(), false, 0));

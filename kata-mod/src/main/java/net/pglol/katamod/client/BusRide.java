@@ -23,11 +23,14 @@ import net.minecraft.resource.ResourceType;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.pglol.kata.client.Ui;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -95,6 +98,9 @@ public final class BusRide {
     }
 
     private static boolean told;
+    private static final boolean TIMED = Boolean.getBoolean("kata.bus.time");
+    private static long spent, inBus, inPeople, squares;
+    private static int frames;
 
     /** The ring and the bar under it. */
     private static void ring(float cx, float cy, float r, float t, float alpha) {
@@ -198,6 +204,7 @@ public final class BusRide {
         half = fit(half, w / 4, h / 4, false);
         soft = fit(soft, w / 12, h / 12, false);
         skins(mc);
+        long from = System.nanoTime();
         RenderSystem.backupProjectionMatrix();
         var mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
@@ -207,13 +214,18 @@ public final class BusRide {
             scene.setClearColor(.75f, .87f, .92f, 1);
             scene.clear(MinecraftClient.IS_SYSTEM_MAC);
             scene.beginWrite(true);
-            // The eye: low, at the front, looking back down the bus; it rides over the road with everyone else.
+            // The eye: across the aisle from you, sat down there, you and the window behind you in it; it rides over the road with everyone else.
             jolt = bump(t);
             float sway = MathHelper.sin(t * .9f) * .012f + MathHelper.sin(t * 2.1f) * .005f;
-            eye.set(.62f + sway, 1.30f + jolt * .35f, 2.75f);
-            Matrix4f view = new Matrix4f().perspective((float) Math.toRadians(50), w / (float) h, .05f, 120)
-                .rotateZ(sway * .35f).lookAt(eye.x, eye.y, eye.z, -.62f + sway * .5f, .93f + jolt * .2f, -.9f, 0, 1, 0);
+            eye.set(1.42f + sway, 1.34f + jolt * .35f, 1.95f);
+            looks.set(-1.30f + sway * .5f, 1.02f + jolt * .2f, -.02f);
+            // (never more across than this, however wide the screen: the back of the bus would be in it, where they come from and go to)
+            wide = Math.min((float) Math.atan(Math.tan(Math.toRadians(23)) * w / h), (float) Math.toRadians(37.2));
+            float high = 2 * (float) Math.atan(Math.tan(wide) * h / w);
+            Matrix4f view = new Matrix4f().perspective(high, w / (float) h, .11f, 120)
+                .rotateZ(sway * .35f).lookAt(eye.x, eye.y, eye.z, looks.x, looks.y, looks.z, 0, 1, 0);
             RenderSystem.setProjectionMatrix(view, VertexSorter.BY_DISTANCE);
+            sides.set(view);
             begin();
             RenderSystem.depthMask(false);
             outside(t);
@@ -223,8 +235,12 @@ public final class BusRide {
             RenderSystem.depthFunc(515);
             RenderSystem.depthMask(true);
             time = t;
+            for (int i = 0; i < TREES.length; i++) TREES[i] = trees(i / 24f - 14);
+            long q0 = System.nanoTime();
             bus();
+            long q1 = System.nanoTime();
             people(t);
+            if (TIMED) { inBus += q1 - q0; inPeople += System.nanoTime() - q1; }
             end();
             begin();
             RenderSystem.enableDepthTest();
@@ -234,6 +250,11 @@ public final class BusRide {
             end();
             RenderSystem.depthMask(true);
             RenderSystem.disableDepthTest();
+            if (TIMED && ++frames % 100 == 0) {
+                net.pglol.kata.KataCore.LOG.info("The bus: {} ms a picture ({} the bus, {} who's on it), {} squares", String.format("%.2f", spent / 1e8), String.format("%.2f", inBus / 1e8), String.format("%.2f", inPeople / 1e8), squares / 400);
+                spent = inBus = inPeople = squares = 0;
+            }
+            spent += System.nanoTime() - from;
             // And the light of it, blurred small.
             Matrix4f one = new Matrix4f().setOrtho(0, 1, 1, 0, -1, 1);
             RenderSystem.setProjectionMatrix(one, VertexSorter.BY_Z);
@@ -254,8 +275,22 @@ public final class BusRide {
 
     // ---- the light ----
 
-    private static final Vector3f eye = new Vector3f();
+    private static final Vector3f eye = new Vector3f(), looks = new Vector3f();
+    /** Half of how much can be seen across (radians). */
+    private static float wide = 1;
+
+    /** Any of somebody here, this far round them, could be in the picture. */
+    private static boolean seen(float x, float z, float round) {
+        float dx = x - eye.x, dz = z - eye.z, far = MathHelper.sqrt(dx * dx + dz * dz);
+        if (far < round) return true;
+        float off = Math.abs(MathHelper.wrapDegrees((float) Math.toDegrees(MathHelper.atan2(dz, dx) - MathHelper.atan2(looks.z - eye.z, looks.x - eye.x))));
+        return Math.toRadians(off) < wide + Math.asin(Math.min(1, round / far));
+    }
     private static float time, jolt;
+    /** The sides of what can be seen, this picture. */
+    private static final FrustumIntersection sides = new FrustumIntersection();
+
+    private static boolean inView(float x, float y, float z, float round) { return sides.testSphere(x, y, z, round); }
     /** Half as wide as it is, its ceiling, its windows (from, to), how far apart its posts and seats are, and how fast it's going. */
     private static final float W = 2.45f, TOP = 2.72f, SILL = 1.02f, HEAD = 2.18f, BAY = 1.5f, FAST = 9.5f;
     private static final float SX = -.735f, SY = .50f, SZ = .458f;
@@ -290,7 +325,17 @@ public final class BusRide {
     }
 
     /** What's going by between it and the sun. */
-    private static float shade(float z) { float d = z + time * FAST; return step(.36f, .62f, noise(d * .21f) * .72f + noise(d * .83f + 40) * .28f); }
+    private static float shade(float z) {
+        // (worked out once a picture, all along the bus, and read off after that: it's asked for thousands of times)
+        float q = (z + 14) * 24;
+        int i = MathHelper.floor(q);
+        if (i < 0 || i >= TREES.length - 1) return trees(z);
+        return TREES[i] + (TREES[i + 1] - TREES[i]) * (q - i);
+    }
+
+    private static final float[] TREES = new float[24 * 26];
+
+    private static float trees(float z) { float d = z + time * FAST; return step(.36f, .62f, noise(d * .21f) * .72f + noise(d * .83f + 40) * .28f); }
 
     private static int light(float x, float y, float z, float nx, float ny, float nz, int rgb) {
         float d = nx * SX + ny * SY + nz * SZ, s = d > 0 ? sun(x + nx * .01f, y + ny * .01f, z) * Math.min(1, d * 1.25f + .12f) : 0;
@@ -301,9 +346,19 @@ public final class BusRide {
         return tone(r) << 16 | tone(g) << 8 | tone(b);
     }
 
-    private static int tone(float v) { v = v < .7f ? v : .7f + .3f * (1 - (float) Math.exp(-(v - .7f) / .3f)); return (int) (MathHelper.clamp(v, 0, 1) * 255); }
+    /** However bright, as it's shown: straight up to .7, and softly to full after that. */
+    private static final short[] TONES = new short[1024];
+    static {
+        for (int i = 0; i < TONES.length; i++) {
+            float v = i / 400f;
+            v = v < .7f ? v : .7f + .3f * (1 - (float) Math.exp(-(v - .7f) / .3f));
+            TONES[i] = (short) (MathHelper.clamp(v, 0, 1) * 255);
+        }
+    }
 
-    private static void v(float x, float y, float z, int rgb, float a) { to.vertex(x, y, z).color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, (int) (MathHelper.clamp(a, 0, 1) * 255)); }
+    private static int tone(float v) { return v <= 0 ? 0 : TONES[Math.min(TONES.length - 1, (int) (v * 400 + .5f))]; }
+
+    private static void v(float x, float y, float z, int rgb, float a) { squares++; to.vertex(x, y, z).color(a >= 1 ? 0xFF000000 | rgb : (int) (MathHelper.clamp(a, 0, 1) * 255) << 24 | rgb & 0xFFFFFF); }
 
     /** A flat piece (a corner, along, up), lit in squares this big. */
     private static void flat(float x, float y, float z, float ax, float ay, float az, float bx, float by, float bz, int rgb, float size) {
@@ -311,6 +366,7 @@ public final class BusRide {
         if (l < 1e-7f) return;
         nx /= l; ny /= l; nz /= l;
         if ((eye.x - x) * nx + (eye.y - y) * ny + (eye.z - z) * nz <= 0) return; // (its back)
+        if (!inView(x + (ax + bx) / 2, y + (ay + by) / 2, z + (az + bz) / 2, MathHelper.sqrt((ax + bx) * (ax + bx) + (ay + by) * (ay + by) + (az + bz) * (az + bz)) / 2 + .02f)) return;
         int m = Math.max(1, MathHelper.ceil(MathHelper.sqrt(ax * ax + ay * ay + az * az) / size)), n = Math.max(1, MathHelper.ceil(MathHelper.sqrt(bx * bx + by * by + bz * bz) / size));
         int[] was = new int[n + 1], is = new int[n + 1];
         for (int i = 0; i <= m; i++) {
@@ -439,7 +495,8 @@ public final class BusRide {
         flat(-W, 0, BACK, 2 * W, 0, 0, 0, SILL, 0, GREEN, .3f);
         flat(-W, HEAD, BACK, 2 * W, 0, 0, 0, TOP - HEAD, 0, CREAM, .3f);
         for (float x : new float[] {-W, -.08f, W - .3f}) flat(x, SILL, BACK, x == -.08f ? .16f : .3f, 0, 0, 0, HEAD - SILL, 0, CREAM, .3f);
-        for (int r = 0; r < ROWS; r++) for (int s = -1; s <= 1; s += 2) {
+        for (int r = -1; r < ROWS; r++) for (int s = -1; s <= 1; s += 2) {
+            if (r < 0 && s > 0) continue; // (that one's where it's seen from)
             float z = -r * BAY, c = s * 1.45f, f = .94f;
             box(c - f, .27f + y, z - .28f, c + f, .41f + y, z + .32f, BLUE, .16f);
             box(c - f, .41f + y, z - .42f, c + f, 1.10f + y, z - .28f, BLUE2, .16f);
@@ -490,11 +547,71 @@ public final class BusRide {
         /** How many squares to a pixel of it; and what they have on and how their hair is, if they're a character. */
         int fine = 1;
         Baked worn;
+        final Map<Baked.Mesh, int[]> flat = new java.util.IdentityHashMap<>();
     }
 
     private static Skin mine;
-    private static final Skin[] kids = new Skin[9];
-    private static final String[] FACES = {"sunny", "noor", "kai", "ari", "efe", "zuri", "alex", "makena", "steve"};
+    /**
+     * The others: characters as well, every one in some version of the uniform. Skin, height; eyes, their colour, brows, mouth, mark; hair, its
+     * colour, a second one in it (-1 none) and where; then what they've on.
+     */
+    private record Kid(int skin, int[] face, String hair, int colour, int tip, int dye, String... on) { }
+
+    private static final Kid[] KIDS = {
+        new Kid(1, new int[] {2, 1, 1, 0, 0}, "two_block", 1, -1, 0, "school_shirt:0", "school_tie:0", "school_blazer_open:0", "school_trousers:2", "loafers:0"),
+        new Kid(0, new int[] {5, 2, 2, 1, 2}, "half_up_ribbon", 3, -1, 0, "school_sailor_winter:0", "pleated_skirt:0", "school_socks_knee:0", "loafers:0"),
+        new Kid(6, new int[] {1, 0, 0, 2, 0}, "locs_shoulder_thin", 0, -1, 0, "school_shirt:0", "school_tie_loose:1", "school_blazer:0", "school_trousers:1", "loafers:0"),
+        new Kid(4, new int[] {3, 1, 1, 1, 1}, "twist_out", 2, -1, 0, "school_shirt:0", "school_bow:0", "school_cardigan:0", "school_skirt_check:0", "school_socks_knee:0", "loafers:0"),
+        new Kid(2, new int[] {4, 3, 2, 0, 6}, "wild_spikes", 0, 11, 1, "gakuran:0", "school_trousers:0", "school_trainers:0"),
+        new Kid(0, new int[] {6, 5, 1, 1, 0}, "slanted_bob", 6, -1, 0, "school_shirt:0", "school_ribbon:1", "school_jumper:0", "school_skirt_check:2", "school_socks_crew:0", "loafers:0"),
+        new Kid(5, new int[] {0, 0, 1, 2, 0}, "taper_curls", 0, -1, 0, "school_shirt:1", "school_tie:1", "school_vest:1", "school_trousers:2", "loafers:0"),
+        new Kid(1, new int[] {7, 6, 0, 0, 3}, "low_twin_tails", 0, -1, 0, "school_sailor_winter:2", "pleated_skirt:2", "school_socks_loose:0", "loafers:0"),
+        new Kid(3, new int[] {2, 2, 2, 1, 0}, "curly_mop", 4, -1, 0, "school_shirt:0", "school_tie:2", "school_blazer:3", "school_trousers:3", "loafers:0"),
+        new Kid(1, new int[] {8, 4, 1, 0, 0}, "hime_cut", 12, -1, 0, "school_shirt:0", "school_bow:1", "school_blazer:0", "school_skirt_check:1", "school_socks_knee:0", "loafers:0"),
+        new Kid(0, new int[] {3, 6, 0, 2, 7}, "swept_back_spikes", 9, -1, 0, "school_gakuran_hoodie:0", "school_trousers:0", "school_trainers:0"),
+        new Kid(7, new int[] {5, 0, 1, 1, 0}, "braids_pony", 0, -1, 0, "school_shirt:0", "school_ribbon:0", "school_blazer_open:0", "pleated_skirt:1", "school_socks_knee:0", "loafers:0"),
+        new Kid(2, new int[] {1, 1, 2, 0, 0}, "middle_part", 2, -1, 0, "gakuran:1", "school_trousers:1", "loafers:0"),
+        new Kid(1, new int[] {4, 2, 0, 1, 1}, "twin_braids", 10, -1, 0, "school_shirt:2", "school_bow:3", "school_vest:3", "school_skirt_check:3", "school_socks_crew:0", "loafers:0"),
+        new Kid(5, new int[] {6, 1, 2, 0, 0}, "flat_top_low", 0, -1, 0, "school_shirt:0", "school_cardigan:2", "school_trousers:0", "school_trainers:0"),
+        new Kid(0, new int[] {0, 5, 1, 2, 0}, "bob", 14, -1, 0, "school_sailor_winter:1", "pleated_skirt:2", "school_tights:0", "loafers:0"),
+        new Kid(3, new int[] {7, 2, 1, 0, 0}, "high_ponytail", 1, 13, 1, "school_shirt:0", "school_tie:0", "school_jumper:3", "pleated_skirt:0", "school_socks_knee:0", "loafers:0"),
+        new Kid(1, new int[] {2, 0, 0, 1, 0}, "wolf_tail_short", 0, -1, 0, "school_shirt:1", "school_scarf:0", "school_blazer:1", "school_trousers:2", "loafers:0"),
+    };
+    private static final Skin[] kids = new Skin[KIDS.length];
+    private static List<CompletableFuture<Skin>> coming;
+
+    /** Dressed, all of them, out of the way of the picture; the first few are the ones nearest. */
+    private static void boarding() {
+        coming = new java.util.ArrayList<>();
+        for (int i = 0; i < KIDS.length; i++) {
+            Kid k = KIDS[i];
+            coming.add(CompletableFuture.supplyAsync(() -> {
+                Persona p = new Persona();
+                p.skin = k.skin;
+                p.face = k.face[0]; p.eyes = k.face[1]; p.brows = k.face[2]; p.mouth = k.face[3]; p.mark = k.face[4];
+                p.hair = k.hair; p.hairColour = k.colour; p.tip = k.tip; p.dye = k.dye;
+                for (String o : k.on) p.wear(o.substring(0, o.indexOf(':')), Integer.parseInt(o.substring(o.indexOf(':') + 1)));
+                return made(p);
+            }));
+        }
+    }
+
+    private static void seated() {
+        if (coming == null) return;
+        boolean all = true;
+        long till = System.nanoTime() + 2_500_000_000L;
+        for (int i = 0; i < coming.size(); i++) {
+            try { // (waited for, as you are: nobody's suddenly in a seat)
+                if (kids[i] == null) kids[i] = coming.get(i).get(Math.max(1, till - System.nanoTime()), java.util.concurrent.TimeUnit.NANOSECONDS);
+            } catch (java.util.concurrent.TimeoutException e) {
+                all = false;
+            } catch (Exception e) {
+                if (!told) net.pglol.kata.KataCore.LOG.warn("One of the kids missed the bus", e);
+                told = true;
+            }
+        }
+        if (all) coming = null;
+    }
     private static CompletableFuture<SkinTextures> asked;
     private static boolean looked, own;
     private static CompletableFuture<Skin> dressing;
@@ -511,16 +628,20 @@ public final class BusRide {
         dressing = CompletableFuture.supplyAsync(() -> dressed(json));
     }
 
+    private static Skin made(Persona p) {
+        Skin s = new Skin();
+        s.worn = new Baked(p.paint());
+        s.px = s.worn.skin;
+        s.fine = 2;
+        s.slim = true;
+        return s;
+    }
+
     private static Skin dressed(String json) {
         try {
             Persona p = new com.google.gson.Gson().fromJson(json, Persona.class);
             p.wearing.remove(Slot.BAG); // (theirs is on the floor, or open on their lap)
-            Skin s = new Skin();
-            s.worn = new Baked(p.paint());
-            s.px = s.worn.skin;
-            s.fine = 2;
-            s.slim = true;
-            return s;
+            return made(p);
         } catch (Throwable e) {
             net.pglol.kata.KataCore.LOG.warn("Couldn't put your character on the bus", e);
             return null;
@@ -548,7 +669,7 @@ public final class BusRide {
         }
     }
 
-    /** Whoever's playing, in their own skin: the one from last time till it's been fetched. The kids are the game's own faces, in uniform. */
+    /** Whoever's playing, in their own skin: the one from last time till it's been fetched. */
     private static void skins(MinecraftClient mc) {
         if (!looked) {
             looked = true;
@@ -563,9 +684,10 @@ public final class BusRide {
                 if (Files.exists(kept())) try (var in = Files.newInputStream(kept()); var im = NativeImage.read(in)) { mine = read(im); }
             } catch (Exception ignored) {
             }
-            for (int i = 0; i < kids.length; i++) if ((kids[i] = stock(mc, FACES[i])) != null) uniform(kids[i], i);
+            boarding();
             if (mine == null) mine = stock(mc, "steve");
         }
+        seated();
         if (dressing != null) try { // (waited for, the first time: never somebody else in the seat and then you)
             Skin s = mine != null && mine.worn != null && !dressing.isDone() ? null : dressing.get(3, java.util.concurrent.TimeUnit.SECONDS);
             if (s != null) mine = s;
@@ -607,31 +729,13 @@ public final class BusRide {
         }
     }
 
-    /** School clothes over a skin: a dark jacket over a white shirt, a tie or a ribbon; trousers, or a skirt and long socks. */
-    private static void uniform(Skin s, int n) {
-        boolean skirt = n == 0 || n == 1 || n == 3 || n == 5 || n == 7;
-        int coat = n % 3 == 1 ? 0xFFE9E6DC : 0xFF2F3A52, hand = s.px[16 * 64 + 48 + (s.slim ? 0 : 1)] | 0xFF000000, leg = skirt ? 0xFF3B4A63 : 0xFF3C3F4A, mark = skirt ? 0xFFA8443C : 0xFF5C3038;
-        for (int y = 16; y < 64; y++) for (int x = 0; x < 64; x++) {
-            boolean base = y < 32 && x < 56 || y >= 48 && x >= 16 && x < 48;
-            if (!base) { s.px[y * 64 + x] = 0; continue; }
-            int old = s.px[y * 64 + x], row = (y < 32 ? y - 20 : y - 52), c;
-            float grain = .95f + .1f * hash(x * 31 + y * 7);
-            if (old >>> 24 == 0) continue;
-            if (y < 32 && x >= 16 && x < 40) {
-                c = coat;
-                if (row >= 0 && x >= 20 && x < 28) { int q = Math.abs(x * 2 - 47); if (row < 4 - q / 2) c = 0xFFF1EEE4; if (q <= 1 && row < 6) c = mark; }
-                if (row >= 10) c = leg;
-            } else if (x < 16 && y < 32 || y >= 48 && x < 32) c = skirt ? row < 3 ? leg : row < 6 ? hand : row < 10 ? 0xFF2B2E38 : 0xFF4A332A : row < 10 ? leg : 0xFF2A2624;
-            else c = row >= 9 || row < 0 && (x % 16 >= 11 || x >= 40 && x < 48 && y >= 48) ? row >= 9 ? row == 9 ? 0xFFF1EEE4 : hand : coat : coat;
-            s.px[y * 64 + x] = 0xFF000000 | shade(c & 0xFFFFFF, grain);
-        }
-    }
-
     /** One somebody: everything's turned from here. Angles in degrees: lean (+ forward), twist, tilt; the head's nod, turn and tilt; each arm
      *  and leg its swing (+ forward and up), out to the side, and bend; an arm, how far it's turned in across them first. */
     private static final class Pose {
+        /** How shut their eyes are: 0 open, 1 half, 2 shut. */
+        int lids;
         float lean, twist, tilt, nod, turn, cock;
-        final float[] ra = new float[4], la = new float[4], rl = new float[3], ll = new float[3];
+        final float[] ra = new float[8], la = new float[8], rl = new float[3], ll = new float[3];
 
         Pose arms(float a, float out, float bend) { ra[0] = la[0] = a; ra[1] = la[1] = out; ra[2] = la[2] = bend; return this; }
         Pose legs(float a, float out, float bend) { rl[0] = ll[0] = a; rl[1] = ll[1] = out; rl[2] = ll[2] = bend; return this; }
@@ -658,11 +762,14 @@ public final class BusRide {
         for (int row = 1; row < ROWS; row++) for (int s = -1; s <= 1; s += 2) for (int seat = 0; seat < 2; seat++) {
             int id = row * 7 + (s + 1) * 3 + seat * 5;
             if (hash(id * 13) < (row == 1 ? .0f : .22f)) continue;
-            sitting(id, n++, s * (seat == 0 ? .99f : 1.91f), hip - .02f, -row * BAY - .05f, t, seat == 0 ? s : -s, row < 3);
+            sitting(id, n++, s * (seat == 0 ? .99f : 1.91f), hip - .02f, -row * BAY - .05f, t, seat == 0 ? s : -s, false);
         }
-        sitting(40, 4, .99f, hip - .02f, -.05f, t, 1, true);
-        sitting(41, 6, 1.91f, hip - .02f, -.05f, t, -1, true);
+        // (and the two sat in front of you; nobody in those across from you: that's where it's seen from)
+        sitting(40, 16, -.99f, hip - .02f, BAY - .05f, t, -1, true);
+        sitting(43, 17, -1.91f, hip - .02f, BAY - .05f, t, 1, true);
         runners(t);
+        for (float[] q : zs) z(q);
+        zs.clear();
     }
 
     // ---- what you do on the way ----
@@ -726,7 +833,7 @@ public final class BusRide {
                 block(bag, -2.6f, 2.6f, .85f, 5.2f, .8f, .25f, 0xD9DCE0); // (its mouth, torn open)
                 block(bag, -2.6f, 2.6f, -1.1f, 5.2f, 1.0f, .25f, 0xD9DCE0);
                 block(bag, -2.4f, 2.55f, -.85f, 4.8f, .1f, 1.7f, 0x5A4220);
-                if (u > 1.1f && u < 2.12f) block(new Matrix4f(hands[0]).translate(.4f, -6.5f, .6f).rotateZ(.5f), -1.0f, -.9f, 0, u < 1.9f ? 2.0f : 1.1f, 1.7f, .35f, 0xEBC05A);
+                if (u > 1.1f && u < 2.12f) block(new Matrix4f(hands[0]).translate(.4f, -6.3f, .6f).scale(1, 1 / LONG, 1).rotateZ(.5f), -1.0f, -.9f, 0, u < 1.9f ? 2.0f : 1.1f, 1.7f, .35f, 0xEBC05A);
             }
             case SLEEPS -> {
                 // Gone. The head sinks and sinks, over towards the window; a bump has it up again, for about as long as it takes to look round.
@@ -742,9 +849,11 @@ public final class BusRide {
                 reach(p, -1, -1.6f, 2.6f + .25f * breath, 5.6f);
                 reach(p, 1, 1.9f, 2.0f + .25f * breath, 5.2f);
                 p.rl[1] = 16; p.ll[1] = 15;
-                person(mine, x, hip - .012f, z, px, p, true);
+                p.lids = wake > .3f ? 0 : wake > .08f ? 1 : 2;
+                snore(person(mine, x, hip - .012f, z, px, p, true), p, t, 1 - step(.02f, .2f, wake));
             }
             case JABS -> {
+                swing = 30;
                 // Up off the back of the seat, hands up, at nobody: one, one-two, a slip, one-two again; and a breather.
                 float u = t % 6.4f, rest = step(4.9f, 5.4f, u) * (1 - step(6f, 6.4f, u)), slip = blip(u, 2.35f, .26f) - blip(u, 2.95f, .26f);
                 float l = Math.max(Math.max(blip(u, .5f, .15f), blip(u, 1.35f, .15f)), Math.max(blip(u, 3.5f, .14f), blip(u, 3.85f, .14f))), q = Math.max(blip(u, 1.63f, .17f), blip(u, 4.16f, .18f)), bob = MathHelper.sin(t * 6.4f) * (1 - rest);
@@ -754,9 +863,10 @@ public final class BusRide {
                 p.nod = 9 + 2 * bob - 2 * rest + road * .5f;
                 p.turn = -p.twist * .8f + 14 * rest * MathHelper.sin(t * 2);
                 float low = 4.2f * rest, sh = .35f * bob;
-                reach(p, 1, 2.7f - 1.9f * l, 10.1f + 1.3f * l - low + sh, 6.0f + 4.6f * l);
-                reach(p, -1, -2.5f + 1.9f * q, 9.9f + 1.5f * q - low - sh, 5.4f + 5.2f * q);
+                reach(p, 1, 4.1f - 2.9f * l, 11.0f + .9f * l - low + sh, 8.6f + 3.9f * l);
+                reach(p, -1, -3.8f + 2.8f * q, 10.6f + 1.2f * q - low - sh, 8.0f + 4.5f * q);
                 p.ll[0] = 78 + 3 * bob;
+                swing = 48;
                 person(mine, x, hip + .004f * bob, z, px, p, true);
             }
             default -> {
@@ -774,6 +884,49 @@ public final class BusRide {
         }
     }
 
+    // ---- asleep ----
+
+    /** The Zs in the air this picture: where, how big, how much of each there is, how it's leant. */
+    private static final List<float[]> zs = new java.util.ArrayList<>();
+    /** How long each is on its way up (seconds), and how many of them are at once. */
+    private static final float DRIFT = 4.8f;
+    private static final int OUT = 3;
+
+    /** Small Zs out of their mouth, one after another: slowly up, a little from side to side, growing, and gone. */
+    private static void snore(Matrix4f body, Pose p, float t, float much) {
+        if (much <= 0) return;
+        Vector3f m = body.transformPosition(mouth(p).add(0, 0, .5f));
+        for (int i = 0; i < OUT; i++) {
+            float k = (t / DRIFT + i / (float) OUT) % 1, side = MathHelper.sin(t * 1.1f + i * 2.1f) * .035f * k;
+            // (out in front of them and towards whoever's looking, clear of any amount of hair, and only then up)
+            float out = .10f + .30f * (float) Math.sqrt(k), dx = eye.x - m.x, dz = eye.z - m.z, l = MathHelper.sqrt(dx * dx + dz * dz);
+            zs.add(new float[] {m.x + dx / l * out + side, m.y - .02f + .44f * k * k + .08f * k, m.z + dz / l * out * .7f + .05f + .20f * k, .020f + .036f * (float) Math.sqrt(k), much * step(0, .12f, k) * (1 - step(.68f, 1, k)) * .95f, MathHelper.sin(t * .9f + i * 1.7f) * .22f});
+        }
+    }
+
+    /** One of them, turned to whoever's looking: a bar, three squares down across, and a bar; a darker one just behind it, or it's lost against a window. */
+    private static void z(float[] q) {
+        if (q[4] <= .01f) return;
+        Vector3f f = new Vector3f(eye.x - q[0], eye.y - q[1], eye.z - q[2]).normalize(), a = new Vector3f(f.z, 0, -f.x).normalize(), b = new Vector3f(f).cross(a);
+        float c = MathHelper.cos(q[5]), n = MathHelper.sin(q[5]), w = q[3] / 2.5f;
+        Vector3f across = new Vector3f(a).mul(c).add(new Vector3f(b).mul(n)).mul(w), up = new Vector3f(b).mul(c).sub(new Vector3f(a).mul(n)).mul(w);
+        for (int back = 1; back >= 0; back--) {
+            Vector3f o = new Vector3f(q[0], q[1], q[2]).sub(new Vector3f(f).mul(.006f * back));
+            int rgb = back == 1 ? 0x2A3348 : 0xF6F3EA;
+            float g = back * .42f, alpha = back == 1 ? q[4] * .7f : q[4];
+            bar(o, across, up, -2.5f - g, 1.5f - g, 2.5f + g, 2.5f + g, rgb, alpha);
+            for (int i = -1; i <= 1; i++) bar(o, across, up, i - .5f - g, i - .5f, i + .5f + g, i + .5f, rgb, alpha);
+            bar(o, across, up, -2.5f - g, -2.5f - g, 2.5f + g, -1.5f + g, rgb, alpha);
+        }
+    }
+
+    private static void bar(Vector3f o, Vector3f a, Vector3f b, float x0, float y0, float x1, float y1, int rgb, float alpha) {
+        v(o.x + a.x * x0 + b.x * y1, o.y + a.y * x0 + b.y * y1, o.z + a.z * x0 + b.z * y1, rgb, alpha);
+        v(o.x + a.x * x0 + b.x * y0, o.y + a.y * x0 + b.y * y0, o.z + a.z * x0 + b.z * y0, rgb, alpha);
+        v(o.x + a.x * x1 + b.x * y0, o.y + a.y * x1 + b.y * y0, o.z + a.z * x1 + b.z * y0, rgb, alpha);
+        v(o.x + a.x * x1 + b.x * y1, o.y + a.y * x1 + b.y * y1, o.z + a.z * x1 + b.z * y1, rgb, alpha);
+    }
+
     /** Out and back again: a jab's worth of it, about then, this long each way. */
     private static float blip(float u, float at, float way) {
         float k = Math.abs(u - at) / way;
@@ -785,14 +938,23 @@ public final class BusRide {
 
     /** A hand put somewhere (off the body, a pixel of them a step): the arm turned that way, and bent as much as it takes. */
     private static void reach(Pose p, int side, float x, float y, float z) {
-        float in = -side * (x - side * 6), dy = y - 10, out = MathHelper.sqrt(in * in + z * z), d = MathHelper.clamp(MathHelper.sqrt(out * out + dy * dy), 3.2f, 9.95f), a = 4, b = 6;
+        float in = -side * (x - side * 6), dy = y - 10, out = MathHelper.sqrt(in * in + z * z), d = MathHelper.clamp(MathHelper.sqrt(out * out + dy * dy), 7.6f, 12 * LONG - 2.1f), a = 6 * LONG - 2, b = 6 * LONG;
         float[] arm = side < 0 ? p.ra : p.la;
         arm[3] = (float) MathHelper.atan2(in, z) / RAD;
         arm[1] = 0;
         float to = (float) MathHelper.atan2(out, -dy), at = (float) Math.acos(MathHelper.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), elbow = (float) Math.acos(MathHelper.clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
         arm[0] = (to - at) / RAD;
         arm[2] = 180 - elbow / RAD;
+        arm[4] = side * swing;
+        arm[5] = x - side * 6;
+        arm[6] = dy;
+        arm[7] = z;
     }
+
+    /** How much longer an arm is than the game's own (sat down, with everything held out towards us, those are stumps); and how far out from
+     *  under it the elbow's held, in degrees about the line from the shoulder to the hand. */
+    private static final float LONG = 1.24f;
+    private static float swing = 48;
 
     /** A kid in a seat: talking to the one beside them (that way: which side they're on), asleep, or up on their knees for a look. */
     private static void sitting(int id, int n, float x, float y, float z, float t, int that, boolean near) {
@@ -810,6 +972,7 @@ public final class BusRide {
             p.lean = -9;
             p.nod = 34 + MathHelper.sin(a * .9f) * 4 + jolt * 260;
             p.cock = -that * 14;
+            p.lids = 2;
         } else if (kind < .8f) { // can't sit still
             float b = Math.abs(MathHelper.sin(a * 4.2f));
             y += b * .045f;
@@ -820,31 +983,32 @@ public final class BusRide {
             p.nod = 6 + MathHelper.sin(a * .7f) * 5;
             p.turn = MathHelper.clamp(MathHelper.sin(a * .45f) * 90, -55, 55);
         }
-        person(kids[n % kids.length], x, y, z, .050f + .003f * hash(id * 3), p, near);
+        Matrix4f body = person(kids[n % kids.length], x, y, z, .050f + .003f * hash(id * 3), p, near);
+        if (p.lids == 2) snore(body, p, a, 1);
     }
 
-    /** Down the aisle at full tilt, one or one after another, to the front and, next time, to the back. */
+    /** Along the aisle between you and the eye, at an easy jog, one or one after another: in at one side of the picture and out at the other. */
     private static void runners(float t) {
-        float every = 9.5f, u = t + every - 3.2f;
+        float every = 9.5f, u = t + every - 2.6f;
         int go = MathHelper.floor(u / every);
         u -= go * every;
         int how = hash(go * 17 + 3) < .45f ? 2 : 1;
         boolean back = go % 3 == 2;
         for (int i = 0; i < how; i++) {
-            float s = u - i * .55f, z = back ? 3.6f - s * 4.1f : -7.1f + s * 4.3f;
-            if (s < 0 || z > 3.5f || z < -7.2f) continue;
-            float ph = s * 15, c = MathHelper.cos(ph), q = MathHelper.sin(ph);
+            float s = u - i * .8f, z = back ? 3.1f - s * 2.5f : -6.9f + s * 2.5f;
+            if (s < 0 || z > 3.1f || z < -6.9f) continue; // (well out of the picture at both ends)
+            float ph = s * 10.5f, c = MathHelper.cos(ph), q = MathHelper.sin(ph);
             Pose p = new Pose();
-            p.lean = 17;
-            p.twist = q * 9;
-            p.nod = -12;
+            p.lean = 7;
+            p.twist = q * 6;
+            p.nod = -4;
             p.turn = i == 0 && how == 2 ? 25 * MathHelper.sin(s * 3) : 0;
-            p.ra[0] = -q * 62; p.la[0] = q * 62;
+            p.ra[0] = 4 - q * 36; p.la[0] = 4 + q * 36;
             p.ra[1] = p.la[1] = 9;
-            p.ra[2] = p.la[2] = 78;
-            p.rl[0] = 14 + q * 52; p.ll[0] = 14 - q * 52;
-            p.rl[2] = 42 + 46 * c; p.ll[2] = 42 - 46 * c;
-            float x = (i == 0 ? .04f : -.06f) + MathHelper.sin(s * 4 + i) * .09f - .36f * step(-1.6f, 1.6f, z), y = .60f + Math.abs(c) * .07f;
+            p.ra[2] = p.la[2] = 62;
+            p.rl[0] = 8 + q * 36; p.ll[0] = 8 - q * 36;
+            p.rl[2] = 30 + 30 * c; p.ll[2] = 30 - 30 * c;
+            float x = (i == 0 ? .04f : -.06f) + MathHelper.sin(s * 4 + i) * .09f - .12f, y = .60f + Math.abs(c) * .045f;
             Skin k = kids[(go * 2 + i) % kids.length];
             facing = back ? 180 : 0;
             Matrix4f m = person(k, x, y, z, .0505f, p, true);
@@ -864,7 +1028,8 @@ public final class BusRide {
     /** Somebody, from the hips (x, y, z), a pixel of them this big. Gives back how their body's turned. */
     private static Matrix4f person(Skin s, float x, float y, float z, float px, Pose p, boolean near) {
         Matrix4f root = new Matrix4f().translate(x, y, z).rotateY(facing * RAD).scale(px);
-        if (s == null) return root;
+        if (s == null || !seen(x, z, .75f)) return root;
+        close = near;
         int w = s.slim ? 3 : 4;
         Matrix4f body = new Matrix4f(root).rotateY(-p.twist * RAD).rotateX(p.lean * RAD).rotateZ(p.tilt * RAD);
         part(s, body, -4, 0, -2, 8, 12, 4, 16, 16, 0, 12, 0, true, true);
@@ -874,7 +1039,7 @@ public final class BusRide {
         part(s, head, -4, 0, -4, 8, 8, 8, 32, 0, 0, 8, .5f, true, true);
         if (s.worn != null) {
             float lap = (p.rl[0] + p.ll[0]) / 2;
-            for (Baked.Mesh q : s.worn.meshes) if (q.when() == 0) switch (q.limb()) {
+            for (Baked.Mesh q : s.worn.meshes) if (q.when() == 0 || q.when() == p.lids) switch (q.limb()) {
                 case HEAD -> piece(s, q, head, 0);
                 case CHEST -> piece(s, q, body, 12);
                 case HIPS -> piece(s, q, root, 12);
@@ -894,21 +1059,23 @@ public final class BusRide {
     private static final Matrix4f[] hands = {new Matrix4f(), new Matrix4f()};
 
     private static void arm(Skin s, Matrix4f body, int side, float[] a, int w, int u, int v, int u2, int v2, boolean near) {
-        Matrix4f m = new Matrix4f(body).translate(side * (4 + w / 2f), 10, 0).rotateY(-side * a[3] * RAD).rotateX(-a[0] * RAD).rotateZ(side * a[1] * RAD);
-        Matrix4f low = limb(s, m, w, 2, a[2], u, v, u2, v2, near, -1);
+        Matrix4f m = new Matrix4f(body).translate(side * (4 + w / 2f), 10, 0);
+        if (a[4] != 0) m.rotate(a[4] * RAD, Q.set(a[5], a[6], a[7]).normalize());
+        m.rotateY(-side * a[3] * RAD).rotateX(-a[0] * RAD).rotateZ(side * a[1] * RAD);
+        Matrix4f low = limb(s, m, w, 2, a[2], u, v, u2, v2, near, -1, LONG);
         hands[side < 0 ? 0 : 1].set(low);
         worn(s, m, low, side < 0 ? Limb.ARM_R : Limb.ARM_L, side < 0 ? Limb.FOREARM_R : Limb.FOREARM_L, -side * .5f, 4);
     }
 
     private static void leg(Skin s, Matrix4f root, int side, float[] a, int u, int v, int u2, int v2, boolean near) {
         Matrix4f m = new Matrix4f(root).translate(side * 2, 0, 0).rotateY(side * a[1] * RAD).rotateX(-a[0] * RAD);
-        worn(s, m, limb(s, m, 4, 0, a[2], u, v, u2, v2, near, 1), side < 0 ? Limb.THIGH_R : Limb.THIGH_L, side < 0 ? Limb.SHIN_R : Limb.SHIN_L, 0, 6);
+        worn(s, m, limb(s, m, 4, 0, a[2], u, v, u2, v2, near, 1, 1), side < 0 ? Limb.THIGH_R : Limb.THIGH_L, side < 0 ? Limb.SHIN_R : Limb.SHIN_L, 0, 6);
     }
 
     /** What's on an arm or a leg, over and under the bend. */
     private static void worn(Skin s, Matrix4f m, Matrix4f low, Limb upper, Limb lower, float in, float down) {
         if (s.worn == null) return;
-        Matrix4f a = new Matrix4f(m).translate(in, 0, 0), b = new Matrix4f(low).translate(in, 0, 0);
+        Matrix4f a = new Matrix4f(m).translate(in, 0, 0), b = new Matrix4f(low).translate(in, 0, 0).scale(1.03f, 1, 1.03f); // (a hair wider, so the two halves of a sleeve never fight over the elbow)
         for (Baked.Mesh q : s.worn.meshes) if (q.when() == 0) {
             if (q.limb() == upper) piece(s, q, a, 0);
             else if (q.limb() == lower) piece(s, q, b, down);
@@ -918,6 +1085,7 @@ public final class BusRide {
     /** A solid piece of somebody's hair or clothes, in the squares it's painted in. up: where its nought is, in what it's fixed to. */
     private static void piece(Skin s, Baked.Mesh q, Matrix4f m, float up) {
         float[] c = q.corners();
+        int[] flat = close || q.when() != 0 ? null : s.flat.computeIfAbsent(q, k -> flat(s, k));
         for (int f = 0; f * 20 < c.length; f++) {
             int o = f * 20;
             m.transformPosition(c[o], up - c[o + 1], -c[o + 2], A);
@@ -925,15 +1093,25 @@ public final class BusRide {
             m.transformPosition(c[o + 15], up - c[o + 16], -c[o + 17], C).sub(A);
             m.transformPosition(c[o + 10], up - c[o + 11], -c[o + 12], D).sub(A);
             float nx = C.y * B.z - C.z * B.y, ny = C.z * B.x - C.x * B.z, nz = C.x * B.y - C.y * B.x, l = MathHelper.sqrt(nx * nx + ny * ny + nz * nz);
-            if (l < 1e-9f || (eye.x - A.x) * nx + (eye.y - A.y) * ny + (eye.z - A.z) * nz <= 0) continue;
+            if (l < 1e-9f || (eye.x - A.x) * nx + (eye.y - A.y) * ny + (eye.z - A.z) * nz <= 0 || !inView(A.x, A.y, A.z, .25f)) continue;
             int u = Math.round(c[o + 3] * Baked.SHEET), v = Math.round(c[o + 4] * s.worn.tall), w = Math.round(c[o + 8] * Baked.SHEET) - u, h = Math.round(c[o + 19] * s.worn.tall) - v;
             // (lit as one: they're small)
             int by = light(A.x + D.x / 2, A.y + D.y / 2, A.z + D.z / 2, nx / l, ny / l, nz / l, 0xFFFFFF);
+            if (flat != null) {
+                if (flat[f] >>> 24 > 100) {
+                    int lit = by(flat[f], by);
+                    spot(0, 0, lit);
+                    spot(0, 1, lit);
+                    spot(1, 1, lit);
+                    spot(1, 0, lit);
+                }
+                continue;
+            }
             for (int j = 0; j < h; j++) for (int i = 0; i < w; ) {
                 int col = s.worn.sheet[(v + j) * Baked.SHEET + u + i], n = 1;
-                while (i + n < w && s.worn.sheet[(v + j) * Baked.SHEET + u + i + n] == col) n++;
+                while (i + n < w && alike(s.worn.sheet[(v + j) * Baked.SHEET + u + i + n], col)) n++;
                 if (col >>> 24 > 100) {
-                    int lit = (col >> 16 & 255) * (by >> 16 & 255) / 255 << 16 | (col >> 8 & 255) * (by >> 8 & 255) / 255 << 8 | (col & 255) * (by & 255) / 255;
+                    int lit = by(col, by);
                     spot(i / (float) w, j / (float) h, lit);
                     spot(i / (float) w, (j + 1) / (float) h, lit);
                     spot((i + n) / (float) w, (j + 1) / (float) h, lit);
@@ -946,19 +1124,48 @@ public final class BusRide {
 
     private static final Vector3f D = new Vector3f();
 
+    /** Whether whoever's being drawn is near enough to see what their things are painted with. */
+    private static boolean close = true;
+
+    private static int by(int col, int by) { return (col >> 16 & 255) * (by >> 16 & 255) / 255 << 16 | (col >> 8 & 255) * (by >> 8 & 255) / 255 << 8 | (col & 255) * (by & 255) / 255; }
+
+    /** Each side of a piece as the one colour it comes to from down the bus. */
+    private static int[] flat(Skin s, Baked.Mesh q) {
+        float[] c = q.corners();
+        int[] out = new int[c.length / 20];
+        for (int f = 0; f < out.length; f++) {
+            int o = f * 20, u = Math.round(c[o + 3] * Baked.SHEET), v = Math.round(c[o + 4] * s.worn.tall), w = Math.round(c[o + 8] * Baked.SHEET) - u, h = Math.round(c[o + 19] * s.worn.tall) - v, n = 0, all = 0, r = 0, g = 0, b = 0;
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+                int col = s.worn.sheet[(v + j) * Baked.SHEET + u + i];
+                all++;
+                if (col >>> 24 <= 100) continue;
+                n++; r += col >> 16 & 255; g += col >> 8 & 255; b += col & 255;
+            }
+            if (n * 2 >= all && n > 0) out[f] = 0xFF000000 | r / n << 16 | g / n << 8 | b / n;
+        }
+        return out;
+    }
+
     /** A place on the face at hand: across, down (its corners needn't be square). */
+    private static boolean alike(int a, int b) {
+        return (a >>> 24 > 100) == (b >>> 24 > 100) && Math.abs((a >> 16 & 255) - (b >> 16 & 255)) < 7 && Math.abs((a >> 8 & 255) - (b >> 8 & 255)) < 7 && Math.abs((a & 255) - (b & 255)) < 7;
+    }
+
     private static void spot(float x, float y, int lit) {
         float b = x * (1 - y), c = y * (1 - x), d = x * y;
         v(A.x + B.x * b + C.x * c + D.x * d, A.y + B.y * b + C.y * c + D.y * d, A.z + B.z * b + C.z * c + D.z * d, lit, 1);
     }
 
     /** An arm or a leg in two halves, bent in the middle (the elbow forward, the knee back). */
-    private static Matrix4f limb(Skin s, Matrix4f m, int w, int over, float bend, int u, int v, int u2, int v2, boolean near, int way) {
-        int up = over > 0 ? 6 : 6;
+    private static Matrix4f limb(Skin s, Matrix4f m, int w, int over, float bend, int u, int v, int u2, int v2, boolean near, int way, float tall) {
+        int up = 6;
+        Matrix4f bent = new Matrix4f(m).translate(0, over - up * tall, way * 2f).rotateX(way * bend * RAD).translate(0, 0, -way * 2f);
+        // (longer: drawn out along itself, over the bend and under it)
+        m.translate(0, over, 0).scale(1, tall, 1).translate(0, -over, 0);
         part(s, m, -w / 2f, over - up, -2, w, up, 4, u, v, 0, 12, 0, true, false);
         if (near) part(s, m, -w / 2f, over - up, -2, w, up, 4, u2, v2, 0, 12, .25f, true, false);
         // (turned about the edge that stays shut, so there's no gap)
-        Matrix4f k = new Matrix4f(m).translate(0, over - up, way * 2f).rotateX(way * bend * RAD).translate(0, 0, -way * 2f);
+        Matrix4f k = bent.scale(1, tall, 1);
         part(s, k, -w / 2f, -6, -2, w, 6, 4, u, v, up, 12, 0, false, true);
         if (near) part(s, k, -w / 2f, -6, -2, w, 6, 4, u2, v2, up, 12, .25f, false, true);
         return k;
@@ -988,18 +1195,28 @@ public final class BusRide {
         if ((eye.x - A.x) * nx + (eye.y - A.y) * ny + (eye.z - A.z) * nz <= 0) return;
         nx /= l; ny /= l; nz /= l;
         int wide = 64 * s.fine;
+        // (dressed, only the face is painted finer than that: the rest of them, a pixel of it at a time)
+        int step = s.worn == null || w == 8 && h == 8 && v == 8 && (u == 8 || u == 40) ? 1 : s.fine;
         w *= s.fine; h *= s.fine; u *= s.fine; v *= s.fine;
-        for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
-            int c = u + i < wide && v + j < wide ? s.px[(v + j) * wide + u + i] : 0;
-            if (c >>> 24 < 100) continue;
-            float u0 = i / (float) w, u1 = (i + 1) / (float) w, v0 = j / (float) h, v1 = (j + 1) / (float) h, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
-            int lit = light(A.x + B.x * um + C.x * vm, A.y + B.y * um + C.y * vm, A.z + B.z * um + C.z * vm, nx, ny, nz, c & 0xFFFFFF);
-            v(A.x + B.x * u0 + C.x * v0, A.y + B.y * u0 + C.y * v0, A.z + B.z * u0 + C.z * v0, lit, 1);
-            v(A.x + B.x * u0 + C.x * v1, A.y + B.y * u0 + C.y * v1, A.z + B.z * u0 + C.z * v1, lit, 1);
-            v(A.x + B.x * u1 + C.x * v1, A.y + B.y * u1 + C.y * v1, A.z + B.z * u1 + C.z * v1, lit, 1);
-            v(A.x + B.x * u1 + C.x * v0, A.y + B.y * u1 + C.y * v0, A.z + B.z * u1 + C.z * v0, lit, 1);
+        // (a run of one colour is one piece of it, lit a skin's pixel at a time)
+        int cell = s.fine;
+        for (int j = 0; j < h; j += step) for (int i = 0; i < w; ) {
+            int c = at(s, wide, u + i, v + j), n = step, to = Math.min(w, (i / cell + 1) * cell);
+            if (step > 1) to = w;
+            while (i + n < to && alike(at(s, wide, u + i + n, v + j), c)) n += step;
+            if (c >>> 24 >= 100) {
+                float u0 = i / (float) w, u1 = (i + n) / (float) w, v0 = j / (float) h, v1 = (j + step) / (float) h, um = step > 1 ? (u0 + u1) / 2 : (i / cell + .5f) * cell / w, vm = (j / cell + .5f) * cell / h;
+                int lit = light(A.x + B.x * um + C.x * vm, A.y + B.y * um + C.y * vm, A.z + B.z * um + C.z * vm, nx, ny, nz, c & 0xFFFFFF);
+                v(A.x + B.x * u0 + C.x * v0, A.y + B.y * u0 + C.y * v0, A.z + B.z * u0 + C.z * v0, lit, 1);
+                v(A.x + B.x * u0 + C.x * v1, A.y + B.y * u0 + C.y * v1, A.z + B.z * u0 + C.z * v1, lit, 1);
+                v(A.x + B.x * u1 + C.x * v1, A.y + B.y * u1 + C.y * v1, A.z + B.z * u1 + C.z * v1, lit, 1);
+                v(A.x + B.x * u1 + C.x * v0, A.y + B.y * u1 + C.y * v0, A.z + B.z * u1 + C.z * v0, lit, 1);
+            }
+            i += n;
         }
     }
+
+    private static int at(Skin s, int wide, int u, int v) { return u < wide && v < wide ? s.px[v * wide + u] : 0; }
 
     private static final Skin plain = new Skin();
 

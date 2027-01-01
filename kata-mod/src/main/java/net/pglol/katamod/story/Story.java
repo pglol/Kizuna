@@ -178,6 +178,12 @@ public final class Story {
             }).then(literal("fight").executes(c -> {
                 Dream.skip(c.getSource().getPlayerOrThrow(), false);
                 return 1;
+            })).then(literal("lost").executes(c -> {
+                Dream.lose(c.getSource().getPlayerOrThrow());
+                return 1;
+            })).then(literal("alldown").requires(s -> s.hasPermissionLevel(2)).executes(c -> { // (to look at: every one of theirs put down at once)
+                Dream.allDown(c.getSource().getPlayerOrThrow());
+                return 1;
             })).then(literal("ending").executes(c -> {
                 Dream.skip(c.getSource().getPlayerOrThrow(), true);
                 return 1;

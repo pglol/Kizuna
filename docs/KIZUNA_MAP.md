@@ -131,6 +131,9 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   stand with them out of sight they step round into view. Close behind where there's no room abreast; put back just behind you if lost.
 - **Your own way, move for move** (`Trail`, `Dummy.copy`): every player's last minute is kept. Where you climbed, vaulted, flipped or ran a
   wall, an ally goes to the same spot and does just that, in your own animation (`StandIn`). Where there's no following, they wait below.
+- **Friends and parties** (`Party`): adds go both ways, kept with the world (`kata_friends.json`). Up to five to a party; an invite stands two minutes
+  (`/party add|remove|invite|accept|decline|leave|kick|promote`, or the social panel). Nobody in a party can hurt another, nor another's ally, outside of a bout.
+  Whoever's added in the game is added to the launcher's list too (`party-actions.jsonl`). A stray blow on an ally is let go; four within six seconds is meant.
 - **Vaults and double jumps** (`Footpath.leapt`, `Dummy.clear`): allies, and fighters after you, vault what's up to 1.7 high with room
   beyond, double jump up two blocks or over what's higher, and leap gaps of up to four. Going round costs less if it's close. Townspeople walk.
 - **Tall characters** (`TallMixin`, `Stoop`): everybody fits where an ordinary height does, and the tall ones duck under the frame.
@@ -181,6 +184,9 @@ With shaders on, the weather is drawn after the shader pack has finished (`GameR
 
 ## Loading (`BusRide`, `KataBoot`)
 - One scene from the first loading frame till you're in the town: a school bus, you on the seat, the ring and bar in the middle, KATA faint at the top.
+- It's seen from across the aisle: you, the window behind you, the two sat in front of you and the rows behind. Kids jog through now and then, in at one side of the picture
+  and right out at the other. Everybody on it is a made character in uniform; asleep, their eyes are shut and small Zs drift up. Nothing of the game's own is drawn till it's gone
+  (`ComingMixin`). `-Dkata.bus.time=true` says in the log what a picture of it costs.
 - You're doing one of four things, never the same twice running: eating chips, asleep, little jabs, reading (`-Dkata.bus=0..3` picks one).
 - The one on the seat is your own latest character, hair, face and clothes (kept in `config/kizuna/bus_character.json`).
 - Esc calls it off (said at the bottom after 3 s). Leaving, calling it off or failing to get in all show the same bus, behind the menu.

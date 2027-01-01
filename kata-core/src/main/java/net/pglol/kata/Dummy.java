@@ -168,11 +168,29 @@ public class Dummy extends PathAwareEntity {
         return friend != null && getWorld() instanceof net.minecraft.server.world.ServerWorld sw && sw.getEntity(friend) instanceof LivingEntity l && l.isAlive() ? l : null;
     }
 
+    /** Whether these two players are together (a party): set by whatever keeps such a thing. */
+    public static java.util.function.BiPredicate<java.util.UUID, java.util.UUID> party = (a, b) -> false;
+
+    /** Blows from a player who's nothing against its friend: how many, and when the last was. One that strays isn't a fight. */
+    private java.util.UUID strayBy;
+    private int strays, strayAt = -999;
+
+    private boolean stray(LivingEntity by) {
+        LivingEntity f = friend();
+        if (f == null || !(by instanceof PlayerEntity) || meant(f, by)) return false;
+        return !by.getUuid().equals(strayBy) || strays < 4 || age - strayAt > 120;
+    }
+
+    /** The two of them are really at it: one's struck the other just now. */
+    private static boolean meant(LivingEntity f, LivingEntity by) {
+        return f.getAttacker() == by && f.age - f.getLastAttackedTime() < 100 || f.getAttacking() == by && f.age - f.getLastAttackTime() < 100;
+    }
+
     /** Never fought: their friend, anyone else with the same friend, and their own side. */
     public boolean friendly(LivingEntity o) {
         if (o == this) return true;
         if (getWorld().isClient) return dataTracker.get(FRIEND) == o.getId();
-        if (friend != null && o.getUuid().equals(friend)) return true;
+        if (friend != null && (o.getUuid().equals(friend) || party.test(friend, o.getUuid()) || o instanceof Dummy m && m.friend != null && party.test(friend, m.friend))) return true;
         return o instanceof Dummy d && (!side.isEmpty() && side.equals(d.side) || friend != null && friend.equals(d.friend) || d.friend != null && d.friend.equals(getUuid()));
     }
 
@@ -550,7 +568,7 @@ public class Dummy extends PathAwareEntity {
         friendOff = pace > 0.05 ? friendOff + 1 : 0;
         // (Where they look counts for more than where they step: beside them is where they see it.)
         Vec3d looks = Vec3d.fromPolar(0, f.getYaw()), to0 = getPos().subtract(at).multiply(1, 0, 1);
-        outOfSight = pace <= 0.05 && d < 9 && to0.lengthSquared() > 0.01 && (to0.normalize().dotProduct(looks) < 0.3 || Math.abs(at.y - getY()) < 2.4 && !canSee(f)) ? outOfSight + 1 : 0;
+        outOfSight = pace <= 0.05 && d < 9 && to0.lengthSquared() > 0.01 && (to0.normalize().dotProduct(looks) < 0.3 || Math.abs(at.y - getY()) < 2.4 && !canSee(f) || f.isOnGround() && Math.abs(at.y - getY()) > 1.2) ? outOfSight + 1 : 0;
         if (pace > 0.05 || outOfSight > 30) {
             Vec3d way = pace > 0.05 ? looks.add(friendPace.normalize().multiply(0.6)) : looks;
             friendWay = friendWay.lerp(way.lengthSquared() < 0.05 ? looks : way.normalize(), 0.16);
@@ -612,7 +630,7 @@ public class Dummy extends PathAwareEntity {
             gotAt = age;
             gotTo = getPos();
         }
-        if (pace < 0.04 && gap < (abreast ? 0.6 : 0.9)) { // (they've stopped, and so has this one)
+        if (pace < 0.04 && gap < (abreast ? 0.6 : 0.9) && (abreast || !guided() || at.y - getY() > -1.2)) { // (they've stopped, and so has this one)
             along = trot = false;
             goes = 0;
             stand();
@@ -1160,6 +1178,12 @@ public class Dummy extends PathAwareEntity {
         if (source.isOf(DamageTypes.GENERIC_KILL) || source.isOf(DamageTypes.OUT_OF_WORLD)) return super.damage(source, amount);
         if (!getWorld().isClient && source.getAttacker() instanceof LivingEntity f && f != this && friendly(f)) return false; // (a friend's stray blow)
         if (!getWorld().isClient && source.getAttacker() instanceof LivingEntity l && l != this) {
+            if (l instanceof PlayerEntity && friend != null) {
+                if (!l.getUuid().equals(strayBy) || age - strayAt > 120) strays = 0;
+                strayBy = l.getUuid();
+                strays++;
+                strayAt = age;
+            }
             provoke(l);
             taken += amount;
             if (down() > 0 && !relaunched) {
@@ -1298,7 +1322,7 @@ public class Dummy extends PathAwareEntity {
     }
 
     private void provoke(LivingEntity by) {
-        if (out() || friendly(by)) return;
+        if (out() || friendly(by) || stray(by)) return;
         if (life != null && !life.provoked(this, by)) return;
         foughtAt = age;
         // Its own side sees it happen: they're in it too.
@@ -1464,7 +1488,7 @@ public class Dummy extends PathAwareEntity {
     }
 
     /** Nothing more keeping it down: up from where it lies. */
-    void settled() {
+    public void settled() {
         bodyRested = true;
         dataTracker.set(DOWN, 26);
     }
@@ -1590,6 +1614,8 @@ public class Dummy extends PathAwareEntity {
         if (foe != null && (age + getId()) % 5 == 0) unseen = canSee(foe) ? 0 : unseen + 5; // (a look costs a line through the world: not every tick)
         boolean letGo = training ? age > calmAt || foe != null && foe.squaredDistanceTo(this) > 20 * 20
             : foe != null && (foe.squaredDistanceTo(this) > 40 * 40 || unseen > 600);
+        // (An ally's no business with a player who's left it and its friend alone for a few seconds: back to its friend's side.)
+        if (foe instanceof PlayerEntity && friend() instanceof LivingEntity f && !meant(f, foe) && age - strayAt > 120) letGo = true;
         if (foe != null && (!foe.isAlive() || foe.isSpectator() || Meditation.untouchable(foe) || letGo
             || (foe instanceof PlayerEntity pl && pl.isCreative() && age > calmAt - 100))) {
             foe = null;

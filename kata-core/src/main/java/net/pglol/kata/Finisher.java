@@ -39,6 +39,16 @@ public final class Finisher {
         int last() {
             return hits[hits.length - 1];
         }
+
+        /** Only ever arranged (see stage). */
+        public boolean arranged() {
+            return style.equals("scene");
+        }
+
+        /** Which of its blows puts them in the ground. */
+        public int slam() {
+            return arranged() ? 1 : hits.length - 1;
+        }
     }
 
     /** Hits and lengths in ticks. (How each is drawn: client FinishForm, by id.) */
@@ -56,6 +66,8 @@ public final class Finisher {
         new Kind("wall", "HEAD FIRST", "wall", false, 54, new int[] {6, 26}, 1.0, 0, 0, -0.16, 0, 0.02, false, 50, 0.05),
         new Kind("faceplant", "GROUNDED", "any", false, 54, new int[] {6, 26}, 1.05, 0, 0, 0.04, 0, 0.16, true, 30, 0.1),
         new Kind("lariat", "CLOTHESLINE", "any", true, 34, new int[] {12}, 1.35, 9, 1.05, -0.06, 0, 0.1, false, 24, -0.85),
+        // A scene's, never a fight's, and nobody's hurt by it: picked up by the face, off the ground with them, down astride them; a right, a left, and both hands.
+        new Kind("all_the_way_down", "", "scene", false, 92, new int[] {6, 31, 53, 61, 77}, 1.05, 0, 0, 0, 0, 0, false, 40, 0),
     };
     /** Those, and then every weapon's (see WeaponMoves). */
     public static final Kind[] KINDS = java.util.stream.Stream.concat(java.util.Arrays.stream(OWN), WeaponMoves.finishers().stream()).toArray(Kind[]::new);
@@ -179,12 +191,28 @@ public final class Finisher {
         List<Integer> can = new ArrayList<>();
         for (int pass = 0; pass < 3 && can.isEmpty(); pass++)
             for (int i = 0; i < KINDS.length; i++)
-                if (i != WALL && (pass > 1 && WeaponMoves.named(KINDS[i].style) == null || KINDS[i].style.equals(style) || armed == null && KINDS[i].style.equals("any")) && (pass > 0 || KINDS[i].quick == quick && LAST.getOrDefault(by.getId(), -1) != i)) can.add(i);
+                if (i != WALL && !KINDS[i].arranged() && (pass > 1 && WeaponMoves.named(KINDS[i].style) == null || KINDS[i].style.equals(style) || armed == null && KINDS[i].style.equals("any")) && (pass > 0 || KINDS[i].quick == quick && LAST.getOrDefault(by.getId(), -1) != i)) can.add(i);
         begin(by, t, forced >= 0 ? forced : can.get(w.random.nextInt(can.size())));
     }
 
     /** Only ever this one (to look at them one by one: /kata finisher); -1 any. */
     public static int forced = -1;
+
+    private static Vec3d arrangedWay;
+
+    /** Arranged: this one, by its id, for these two where the first of them stands, along that way. Its blows, in ticks from now. */
+    public static int[] stage(LivingEntity by, LivingEntity t, String id, Vec3d way) {
+        for (int i = 0; i < KINDS.length; i++) if (KINDS[i].id.equals(id)) {
+            arrangedWay = way;
+            try {
+                begin(by, t, i);
+            } finally {
+                arrangedWay = null;
+            }
+            return KINDS[i].hits.clone();
+        }
+        throw new IllegalArgumentException(id);
+    }
 
     static void begin(LivingEntity by, LivingEntity t, int which) {
         if (!(by.getWorld() instanceof ServerWorld w)) return;
@@ -192,7 +220,7 @@ public final class Finisher {
         LAST.put(by.getId(), which);
         if (LAST.size() > 512) LAST.clear();
         Vec3d to = t.getPos().subtract(by.getPos()).multiply(1, 0, 1);
-        Vec3d way = to.lengthSquared() < 1e-4 ? Vec3d.fromPolar(0, by.getYaw()) : to.normalize();
+        Vec3d way = arrangedWay != null ? arrangedWay : to.lengthSquared() < 1e-4 ? Vec3d.fromPolar(0, by.getYaw()) : to.normalize();
         // Going through them and out past: only with the room for it.
         if (k.pass > 0 && !room(w, by, floor(w, by, t), way, k.pass + 0.5)) {
             int or = k.stays > 0 ? WALL + 1 : 3;
@@ -304,10 +332,10 @@ public final class Finisher {
             if (age < s.k.length) keep(s.by, s.at.add(s.way.multiply(gone)), s.yaw);
             if (!s.done) keep(s.t, s.at.add(s.way.multiply(s.k.gap + (s.landed ? s.k.left : 0))), s.yaw + 180);
             for (int i = 0; i < s.k.hits.length; i++) if (age == s.k.hits[i]) {
-                boolean last = i == s.k.hits.length - 1;
-                Fighting.relayAround(s.t, KataNet.HIT, Fighting.Part.HEAD.ordinal() | (last ? Fighting.Path.OVERHAND : Fighting.Path.STRAIGHT).ordinal() << 2 | (last ? 1 << 8 | 2 << 9 : 0));
-                s.t.getWorld().playSound(null, s.t.getX(), s.t.getY(), s.t.getZ(), last ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1f, last ? 0.55f : 0.95f + 0.05f * i);
-                if (last) land(s);
+                boolean last = i == s.k.hits.length - 1, big = last || i == s.k.slam();
+                Fighting.relayAround(s.t, KataNet.HIT, Fighting.Part.HEAD.ordinal() | (big ? Fighting.Path.OVERHAND : Fighting.Path.STRAIGHT).ordinal() << 2 | (big ? 1 << 8 | 2 << 9 : 0));
+                s.t.getWorld().playSound(null, s.t.getX(), s.t.getY(), s.t.getZ(), big ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1f, big ? 0.55f : 0.95f + 0.05f * i);
+                if (i == s.k.slam()) land(s);
                 if (last && s.k.stays == 0) end(s);
             }
             if (s.landed && !s.done && age >= s.k.last() + s.k.stays) end(s);
@@ -336,6 +364,11 @@ public final class Finisher {
             Walls.crater(w, BlockPos.ofFloored(at.add(s.way.multiply(0.3))), at, 0.5f, s.by, net.minecraft.util.math.Direction.getFacing(-s.way.x, 0, -s.way.z));
             w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.7f, 1.6f);
         }
+        if (s.k.arranged()) { // (cracked, and nothing stood up out of it: it's looked at from down there next)
+            Vec3d at = s.at.add(s.way.multiply(s.k.gap + 0.75));
+            Walls.dent(w, new Vec3d(at.x, s.at.y, at.z), net.minecraft.util.math.Direction.UP, 0.9f, false);
+            w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.8f, 1.3f);
+        }
         if (s.k.crater) {
             Vec3d at = s.at.add(s.way.multiply(s.k.gap + (s.k.stays > 0 ? 0.75 : 0.2)));
             Walls.crater(w, BlockPos.ofFloored(at.x, s.at.y - 0.3, at.z), new Vec3d(at.x, s.at.y, at.z), 0.8f, s.by);
@@ -345,6 +378,7 @@ public final class Finisher {
 
     private static void end(Scene s) {
         s.done = true;
+        if (s.k.arranged()) return;
         LivingEntity by = s.by, t = s.t;
         Vec3d right = new Vec3d(-s.way.z, 0, s.way.x), v = s.way.multiply(s.k.along).add(right.multiply(s.k.across)).add(0, s.k.up, 0);
         ending = true;
