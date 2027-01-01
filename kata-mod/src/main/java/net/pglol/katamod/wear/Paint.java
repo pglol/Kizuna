@@ -201,8 +201,9 @@ public final class Paint {
     }
 
     /**
-     * A lock of hair: along a smooth curve through these points (x y z, three of them or more, from the root to the tip), w wide where
-     * it's widest and d thick, narrowing to a point. It lies flat to the head, wide side out. segs: how many pieces the curve's made of.
+     * A lock of hair, in blocks: along a line through these points (x y z, three of them or more, from the root to the tip), w wide and
+     * d thick, each block overlapping the last and a step narrower, the end blunt. It's squared up to the side of the head it lies on.
+     * segs: how many blocks it's made of (3 at most).
      */
     public void lock(Limb limb, Tone t, double w, double d, int segs, double hang, double... pts) {
         run(limb, t, w, d, segs, hang, true, pts);
@@ -231,59 +232,143 @@ public final class Paint {
         return l < 1e-6 ? new double[] {0, 0, -1} : new double[] {x / l, y / l, z / l};
     }
 
+    /** To the nearest half pixel, and never thinner than this. */
+    private static double half(double v, double least) {
+        return Math.max(least, Math.round(v * 2) / 2.0);
+    }
+
     private void run(Limb limb, Tone t, double w, double d, int segs, double hang, boolean point, double[] pts) {
-        float[][][] ring = new float[segs + 1][4][];
         double mid = limb == Limb.HEAD ? -3.5 : 4;
+        segs = point ? Math.max(1, Math.min(segs, 3)) : segs;
         double length = 0;
-        double[] last = null, side = null;
+        double[][] at = new double[segs + 1][];
         for (int i = 0; i <= segs; i++) {
-            double k = i / (double) segs;
-            double[] c = along(pts, k), b = along(pts, Math.max(0, k - 0.02)), f = along(pts, Math.min(1, k + 0.02)), down = unit(f[0] - b[0], f[1] - b[1], f[2] - b[2]);
-            // out from the middle of the head, square to the way it runs
-            double ox = c[0], oy = Math.min(0, c[1] - mid) * 0.9, oz = c[2], dot = ox * down[0] + oy * down[1] + oz * down[2];
-            double[] n = unit(ox - dot * down[0], oy - dot * down[1], oz - dot * down[2]);
-            double[] s = unit(n[1] * down[2] - n[2] * down[1], n[2] * down[0] - n[0] * down[2], n[0] * down[1] - n[1] * down[0]);
-            if (side != null && s[0] * side[0] + s[1] * side[1] + s[2] * side[2] < 0) { // (never let it flip over on the way)
-                s = new double[] {-s[0], -s[1], -s[2]};
-                n = new double[] {-n[0], -n[1], -n[2]};
-            }
-            side = s;
-            double wide = point ? k < 0.35 ? 0.72 + 0.8 * k : Math.pow(1 - (k - 0.35) / 0.65, 0.8) : 1, hw = w / 2 * Math.max(wide, 0.04), hd = d / 2 * (point ? Math.max(0.1, 1 - k * k * 0.9) : 1);
-            for (int q = 0; q < 4; q++) {
-                double a = (q & 1) == 0 ? -hw : hw, o = (q & 2) == 0 ? hd : -hd;
-                ring[i][q] = new float[] {(float) (c[0] + s[0] * a + n[0] * o), (float) (c[1] + s[1] * a + n[1] * o), (float) (c[2] + s[2] * a + n[2] * o)};
-            }
-            if (last != null) length += Math.sqrt(Math.pow(c[0] - last[0], 2) + Math.pow(c[1] - last[1], 2) + Math.pow(c[2] - last[2], 2));
-            last = c;
+            at[i] = along(pts, i / (double) segs);
+            if (i > 0) length += Math.sqrt(Math.pow(at[i][0] - at[i - 1][0], 2) + Math.pow(at[i][1] - at[i - 1][1], 2) + Math.pow(at[i][2] - at[i - 1][2], 2));
         }
+        // Which side of the head it lies on: squared up to that face, as a block would be (a little turned near the corners).
+        double[] c = along(pts, 0.6);
+        double way = Math.toDegrees(Math.atan2(c[0], -c[2])), turn = Math.toRadians(Math.round(way / 90) * 90 + Math.max(-15, Math.min(15, (way - Math.round(way / 90) * 90) * 0.35)));
+        double fx = Math.sin(turn), fz = -Math.cos(turn);
         float[] streak = new float[16];
-        for (int i = 0; i < 16; i++) streak[i] = 0.9f + r.nextFloat() * 0.2f;
+        for (int i = 0; i < 16; i++) streak[i] = 0.92f + r.nextFloat() * 0.16f;
         float band = 0.26f + r.nextFloat() * 0.1f;
         for (int i = 0; i < segs; i++) {
-            Box b = box(limb, 0, 0, 0, w, length / segs, d);
+            double[] p = at[i], q = at[i + 1], down = unit(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+            // out: the face it lies on, or straight up where it runs over the top
+            double ox = fx, oy = 0, oz = fz;
+            if (Math.abs(ox * down[0] + oz * down[2]) > 0.75) {
+                ox = 0;
+                oy = -1;
+                oz = 0;
+            }
+            double dot = ox * down[0] + oy * down[1] + oz * down[2];
+            double[] n = unit(ox - dot * down[0], oy - dot * down[1], oz - dot * down[2]);
+            double[] s = {n[1] * down[2] - n[2] * down[1], n[2] * down[0] - n[0] * down[2], n[0] * down[1] - n[1] * down[0]};
+            // it steps down in width, block by block, and ends blunt
+            double step = !point || segs == 1 ? 1 : i == segs - 1 ? 0.5 : i == segs - 2 && segs > 2 ? 0.85 : 1;
+            double hw = half(w * step, 1) / 2, hd = half(d * (point && i == segs - 1 ? 0.8 : 1), 0.8) / 2 - i * 0.03;
+            double len = Math.sqrt(Math.pow(q[0] - p[0], 2) + Math.pow(q[1] - p[1], 2) + Math.pow(q[2] - p[2], 2)), over = i > 0 ? 0.35 : 0, more = i < segs - 1 ? 0.1 : 0;
+            Box b = box(limb, 0, 0, 0, hw * 2, len + over + more, hd * 2);
             b.hair = true;
             b.free = new float[8][];
-            for (int q = 0; q < 4; q++) {
-                b.free[(q & 1) + (q & 2) * 2] = ring[i][q];
-                b.free[(q & 1) + (q & 2) * 2 + 2] = ring[i + 1][q];
+            for (int k = 0; k < 8; k++) {
+                double a = (k & 1) == 0 ? -hw : hw, e = (k & 2) == 0 ? -over : len + more, o = (k & 4) == 0 ? hd : -hd;
+                b.free[k] = new float[] {(float) (p[0] + down[0] * e + s[0] * a + n[0] * o), (float) (p[1] + down[1] * e + s[1] * a + n[1] * o), (float) (p[2] + down[2] * e + s[2] * a + n[2] * o)};
             }
             b.about((float) pts[0], (float) pts[1], (float) pts[2]).hang((float) hang);
             for (int f = 0; f < 6; f++) {
-                int n = b.across(f), m = b.down(f);
-                if (f == TOP && i > 0 || f == BOTTOM && (i < segs - 1 || point)) continue;
-                for (int j = 0; j < m; j++) for (int x = 0; x < n; x++) {
-                    float k = f == TOP ? 0 : f == BOTTOM ? 1 : (i + (j + 0.5f) / m) / segs, v = streak[(x * 5 + f) & 15];
-                    int c = mix(t.root, t.tip, Math.max(0, Math.min(1, (k - 0.45f) * 2)));
+                int across = b.across(f), m = b.down(f);
+                for (int j = 0; j < m; j++) for (int x = 0; x < across; x++) {
+                    float k = f == TOP ? i / (float) segs : f == BOTTOM ? (i + 1) / (float) segs : (i + (j + 0.5f) / m) / segs, v = streak[(x * 5 + f + i * 3) & 15];
+                    int col = mix(t.root, t.tip, Math.max(0, Math.min(1, (k - 0.45f) * 2)));
                     float off = Math.abs(k - band - (x % 2 == 0 ? 0.035f : -0.03f) - (v - 1) * 0.3f);
-                    if (f == FRONT && off < 0.075f) c = mix(c, t.sheen, 0.95f);
-                    else if (f != BACK && off < 0.14f) c = mix(c, t.sheen, 0.45f);
-                    if (k < 0.1f) c = mix(c, t.deep, 0.5f);
-                    if (f == BACK) c = mix(c, t.deep, 0.85f);
-                    else if (f == RIGHT || f == LEFT) c = mix(c, t.deep, 0.5f);
-                    else if (n > 2 && (x == 0 || x == n - 1)) c = mix(c, t.deep, 0.35f);
-                    b.px(f, x, j, mul(c, v));
+                    if (f == FRONT && off < 0.085f) col = mix(col, t.sheen, 0.95f);
+                    else if (f != BACK && f < TOP && off < 0.15f) col = mix(col, t.sheen, 0.4f);
+                    if (k < 0.08f) col = mix(col, t.deep, 0.45f);
+                    if (f == BACK || f == BOTTOM) col = mix(col, t.deep, 0.8f);
+                    else if (f == RIGHT || f == LEFT) col = mix(col, t.deep, 0.45f);
+                    else if (f == FRONT && (j == m - 1 || across > 3 && (x == 0 || x == across - 1))) col = mix(col, t.deep, 0.3f);
+                    b.px(f, x, j, mul(col, v));
                 }
             }
+        }
+    }
+
+    /** Hair's colours on a block, by how high up the head each pixel is: shadow under the layer above, a broken band of sheen, darker ends. */
+    public Box strands(Box b, Tone t, double top, double end, int column) {
+        b.hair = true;
+        for (int f = 0; f < 6; f++) for (int j = 0; j < b.down(f); j++) for (int x = 0; x < b.across(f); x++) {
+            double y = f == TOP ? b.y : f == BOTTOM ? b.y + b.h : b.y + (j + 0.5) / 2, k = Math.max(0, Math.min(1, (y - top) / Math.max(0.5, end - top)));
+            int h = (x + column * 3) * 0x45D9F3B ^ (f == BACK ? 7 : 1) * 0x119DE1F3;
+            float v = 0.93f + ((h >>> 8 & 7) / 7f) * 0.14f;
+            double off = Math.abs(y - (top + 1.2 + (column % 4) * 0.3 + (h >>> 14 & 3) * 0.45));
+            int c = mix(t.root, t.tip, (float) Math.max(0, Math.min(1, (k - 0.5) * 2)));
+            if (f == TOP) c = mix(c, t.sheen, ((h ^ j * 0x2F1B) >>> 5 & 3) == 0 ? 0.4f : 0.08f);
+            else if (off < 0.55 && (h >>> 20 & 7) != 0) c = mix(c, t.sheen, 0.85f);
+            else if (off < 1.1) c = mix(c, t.sheen, 0.35f);
+            if (k > 0.82 && f < TOP) c = mix(c, t.deep, 0.3f);
+            if (f == BOTTOM) c = mix(c, t.deep, 0.8f);
+            b.px(f, x, j, mul(c, v));
+        }
+        return b;
+    }
+
+    /** A box on a side of the head as you look at that side: u across from its left (0 to 8), y down the head, from in to out off its face. */
+    public Box on(int face, double u, double y, double w, double h, double in, double out) {
+        return switch (face) {
+            case FRONT -> box(Limb.HEAD, u - 4, y, -4 - out, w, h, out - in);
+            case BACK -> box(Limb.HEAD, 4 - u - w, y, 4 + in, w, h, out - in);
+            case RIGHT -> box(Limb.HEAD, -4 - out, y, 4 - u - w, out - in, h, w);
+            default -> box(Limb.HEAD, 4 + in, y, u - 4, out - in, h, w);
+        };
+    }
+
+    /**
+     * A layer of hair on one side of the head: square columns side by side, joined into one mass, each cut to its own length, so the
+     * edge goes up and down in steps. out: how far the layer stands off the head (the one under it less, the one over it more). top: where
+     * it starts. u: where the first column starts, as you look at that side (-0.5 is round the corner), w: how wide each is. lean: the
+     * ends step over to that side (-1 left, 1 right, 0 straight). kick: degrees the whole layer stands away at the bottom. hang: as a Box's.
+     * ends: how far down each column comes (-8 the crown, 0 the chin; 99: leave a gap).
+     */
+    public void comb(Tone t, int face, double out, double top, double u, double w, double lean, double kick, double hang, double... ends) {
+        out += 0.06 + face * 0.01; // (clear of the flat layer off the head, and of the sides beside it)
+        for (int i = 0; i < ends.length; i++) {
+            if (ends[i] > 90) continue;
+            double at = u + i * w, len = ends[i] - top, rise = (i * 5 % 3) * 0.2, tip = Math.min(1.5, Math.max(0.5, Math.round(len * 0.5) / 2.0)), low = len > 3.5 ? Math.max(1, Math.round(len * 0.5) / 2.0) : 0;
+            Box[] made = {on(face, at, top, w, len - tip - low + 0.02, out - 1, out + rise), low > 0 ? on(face, at + lean * 0.5, top + len - tip - low, w, low, out - 0.95, out + rise - 0.05) : null,
+                on(face, at + lean * (low > 0 ? 1 : 0.5) + (lean > 0 ? w - Math.max(0.5, w / 2) : lean < 0 ? 0 : i % 2 == 0 ? 0 : w - Math.max(0.5, w / 2)), top + len - tip, Math.max(0.5, w / 2), tip, out - 0.7, out + rise + (kick > 0 ? 0.35 : -0.1))};
+            for (Box b : made) if (b != null) {
+                strands(b, t, top, Math.max(ends[i], top + 3), i + face * 11);
+                b.about((float) (face == RIGHT ? -4 - out + 1 : face == LEFT ? 4 + out - 1 : 0), (float) top, (float) (face == FRONT ? -4 - out + 1 : face == BACK ? 4 + out - 1 : 0));
+                b.turn(face == FRONT ? (float) -kick : face == BACK ? (float) kick : 0, 0, face == RIGHT ? (float) kick : face == LEFT ? (float) -kick : 0);
+                b.hang((float) hang);
+            }
+        }
+    }
+
+    /**
+     * The top of the hair: a field of square blocks over the crown, each row front to back, each number how high that block stands over
+     * the head (0.5 to 3). Rows go from the body's right to its left.
+     */
+    public void top(Tone t, double out, double[]... rows) {
+        out += 0.13;
+        double w = (8 + 2 * out) / rows.length;
+        for (int i = 0; i < rows.length; i++) for (int j = 0; j < rows[i].length; j++) {
+            double d = (8 + 2 * out) / rows[i].length, h = rows[i][j];
+            if (h <= 0) continue;
+            Box b = box(Limb.HEAD, -4 - out + i * w, -8 - h, -4 - out + j * d, w, h + 0.6, d);
+            strands(b, t, -9.6, -5, i * 3 + j * 5);
+        }
+    }
+
+    /** A tuft: a block of hair kicked up or out, and a smaller one on its end. From (x, y, z), this long, turned (degrees): pitch tips it forward (+) or back, roll to the body's right (-) or left. */
+    public void tuft(Tone t, double x, double y, double z, double w, double len, double pitch, double roll) {
+        for (int i = 0; i < 2; i++) {
+            double ww = i == 0 ? w : Math.max(0.5, w / 2), l = i == 0 ? len * 0.65 : len * 0.4;
+            Box b = box(Limb.HEAD, x - ww / 2, i == 0 ? y - l : y - len, z - ww / 2, ww, l, ww);
+            strands(b, t, y - len - 0.5, y + 2, i);
+            b.about((float) x, (float) y, (float) z).turn((float) pitch, 0, (float) roll);
         }
     }
 
