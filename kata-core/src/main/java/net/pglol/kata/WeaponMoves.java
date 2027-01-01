@@ -56,7 +56,7 @@ public final class WeaponMoves {
 
     /** Every move of every set, read once as Fighting numbers its moves. */
     static List<Fighting.Move> load() {
-        for (String n : new String[] {"blade", "bat", "heavy", "staff", "fists", "chain"}) {
+        for (String n : new String[] {"blade", "bat", "heavy", "staff", "fists", "chain", "odachi", "nagamaki", "glaive"}) {
             try (var in = WeaponMoves.class.getResourceAsStream("/kata_core/weapon_moves/" + n + ".json")) {
                 put(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
             } catch (Exception e) {

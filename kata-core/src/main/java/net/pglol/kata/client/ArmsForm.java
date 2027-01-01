@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
+import net.pglol.kata.Fighting;
 import net.pglol.kata.Fighting.Move;
 import net.pglol.kata.KataCore;
 import net.pglol.kata.WeaponMoves;
@@ -80,6 +81,8 @@ final class ArmsForm {
         Object doing;
         long since, last, seen, ended;
         float w, walk, over, s, wind, aim;
+        /** Which hand has it: 0 the right, 1 the left (stood the other way round, all of it is turned over). */
+        float left;
         /** This frame's strike, as Fight has it. */
         Move move;
         WeaponMoves.Set set;
@@ -115,7 +118,34 @@ final class ArmsForm {
     /** How far the body's turned, stood ready with it. */
     static float turn(LivingEntity e) {
         WeaponMoves.Set s = set(e);
-        return s == null ? 0 : forms(s).stand[Y];
+        if (s == null) return 0;
+        Body b = BODIES.get(key(e));
+        return forms(s).stand[Y] * (1 - 2 * ease(b == null ? 0 : b.left));
+    }
+
+    /** How much it's in the left hand. */
+    static float left(LivingEntity e) {
+        Body b = BODIES.get(key(e));
+        return b == null ? 0 : ease(b.left);
+    }
+
+    /** They're stood the other way round (a clash and a finisher are drawn one way only). */
+    private static boolean other(LivingEntity e) {
+        if (preview(e)) return !Fighting.rightSide(Fight.previewStance);
+        return e instanceof net.minecraft.entity.player.PlayerEntity p && !Duels.on(p.getId()) && Fight.leftStance(p);
+    }
+
+    /** One of its shapes turned over: the same thing from the other side, in the other hand. */
+    private static float[] over(float[] v, float left) {
+        if (left <= 0) return v;
+        float[] m = FinishForm.mirror(v);
+        m[G] = -v[G];
+        m[D] = -v[D];
+        if (left >= 1) return m;
+        float[] o = v.clone();
+        for (int i = 0; i < o.length; i++) o[i] = MathHelper.lerp(left, v[i], m[i]);
+        o[G + 2] -= 2.5f * 4 * left * (1 - left); // (passed across in front of them)
+        return o;
     }
 
     /** This frame they're throwing this, so far into it (wind: only winding it up); aim: how far down it's going (degrees). */
@@ -226,11 +256,17 @@ final class ArmsForm {
         }
         float a = b.from == null || still ? 1 : ease((now - b.since) / 1e9f / take);
         for (int i = 0; i < to.length; i++) b.shown[i] = a >= 1 ? to[i] : MathHelper.lerp(a, b.from[i], to[i]);
+        // Changing stance passes it across to the other hand; mid-blow it stays where it is.
+        boolean turned = want && other(e);
+        if (fresh || still) b.left = turned ? 1 : 0;
+        else if (m == null || b.wind > 0) b.left = MathHelper.clamp(b.left + (turned ? dt : -dt) / 0.24f, 0, 1);
+        float left = ease(b.left);
         float[] v = b.shown.clone();
         clear(set, v);
+        v = over(v, left);
         // On the move with nothing being thrown: the legs are the walk's, and the hips go with them.
         b.walk += ((walk && m == null ? 1 : 0) - b.walk) * (fresh ? 1 : 1 - (float) Math.exp(-dt * 14));
-        put(out, v, b.w, b.walk, e.isOnGround() || m != null && m.from() != net.pglol.kata.Fighting.From.AIR);
+        put(out, v, left, b.w, b.walk, e.isOnGround() || m != null && m.from() != net.pglol.kata.Fighting.From.AIR);
         b.dir = v[G_ON] > 0.5f ? new Vector3f(v[D], v[D + 1], v[D + 2]).normalize() : null;
         if (b.dir != null && !b.dir.isFinite()) b.dir = new Vector3f(0, -1, 0);
         if (!still) Fluid.own(id);
@@ -301,11 +337,34 @@ final class ArmsForm {
         clear(set, v);
         b.set = set;
         b.w = Math.max(b.w, w);
+        b.left = Math.min(b.left, 1 - w);
         b.ended = b.last = Clock.now();
         b.shown = v.clone();
         b.doing = "scene";
         b.dir = v[G_ON] > 0.5f ? new Vector3f(v[D], v[D + 1], v[D + 2]).normalize() : null;
         return true;
+    }
+
+    /** Something to hold on to, and not worn on the hands. */
+    static boolean grips(WeaponMoves.Set set) {
+        return forms(set).grips;
+    }
+
+    static float[] guard(WeaponMoves.Set set) {
+        return forms(set).guard.clone();
+    }
+
+    /** Pressed against another (see Clashes): held just so, this much. */
+    static void pressed(LivingEntity e, float[] v, float w) {
+        Body b = BODIES.computeIfAbsent(key(e), k -> new Body());
+        b.set = WeaponMoves.of(Worn.inHand(e));
+        b.w = Math.max(b.w, w);
+        b.left = Math.min(b.left, 1 - w);
+        b.last = Clock.now();
+        b.doing = "pressed";
+        Vector3f d = new Vector3f(v[D], v[D + 1], v[D + 2]).normalize();
+        b.dir = b.dir == null || w > 0.99f ? d : new Vector3f(b.dir).lerp(d, w).normalize();
+        if (b.shown != null) for (int i = G; i <= O_ON; i++) b.shown[i] = MathHelper.lerp(w, b.shown[i], v[i]);
     }
 
     /** How the head goes with a body turning under it: left looking where it was, till it can't be, then round after it and on again first. */
@@ -314,7 +373,7 @@ final class ArmsForm {
         return whole + (Math.abs(d) < 70 ? 0 : Math.signum(d) * (Math.abs(d) - 70) * 180 / 110);
     }
 
-    private static void put(Pose out, float[] v, float w, float walk, boolean grounded) {
+    private static void put(Pose out, float[] v, float left, float w, float walk, boolean grounded) {
         float legs = w * (1 - walk), was = out.get(Bone.ROOT, Pose.YAW);
         float root = MathHelper.lerp(legs, was, v[Y]);
         out.set(Bone.ROOT, MathHelper.lerp(legs, out.get(Bone.ROOT, Pose.PITCH), 0), root, MathHelper.lerp(legs, out.get(Bone.ROOT, Pose.ROLL), 0));
@@ -327,7 +386,7 @@ final class ArmsForm {
         out.offset[0] *= 1 - legs;
         out.offset[1] = MathHelper.lerp(legs, out.offset[1], grounded ? FinishForm.hips(v) - v[U] * 16 : 0);
         out.offset[2] = MathHelper.lerp(legs, out.offset[2], -v[F] * 16);
-        FinishForm.grip(out, v, w);
+        FinishForm.grip(out, v, w, left);
     }
 
     private static void limb(Pose out, Bone upper, Bone lower, float w, float[] v, int at) {

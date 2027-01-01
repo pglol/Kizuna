@@ -201,6 +201,7 @@ public final class KitClient {
             return;
         }
         send(Kit.DRAW, i, 0);
+        Worn.guess(p.getId(), h != null && h.out == i ? -1 : i); // (starts at once: the server's word only confirms it)
     }
 
     /** What's in this one's hands is one of the four, or was a moment ago: it's Worn that shows it. */
@@ -236,7 +237,9 @@ public final class KitClient {
     private static void carried(MinecraftClient mc, ClientPlayerEntity p) {
         if (p.getInventory().selectedSlot != Kit.HAND) p.getInventory().selectedSlot = Kit.HAND;
         Worn.Has h = Worn.of(p.getId());
-        while (drawKey.wasPressed()) { }
+        boolean tapped = false;
+        while (drawKey.wasPressed()) tapped = true;
+        if (tapped && !drawKey.isPressed() && drawHeld == 0) drawHeld = 1; // (down and up again between two ticks)
         boolean down = drawKey.isPressed() && mc.currentScreen == null;
         if (down) {
             drawHeld++;
@@ -247,7 +250,7 @@ public final class KitClient {
         } else {
             if (drawHeld > 0 && !healed && mc.currentScreen == null) {
                 if (Grip.holding()) send(Kit.WRENCH, 0, 0); // got hold of somebody: at what's in their hand
-                else if (h != null && h.out >= 0) send(Kit.DRAW, h.out, 0); // put it away
+                else if (h != null && h.out >= 0) draw(h.out); // put it away
                 else if (!p.getInventory().getStack(Kit.HAND).isEmpty()) send(Kit.STOW, 0, 0);
                 else draw(!doll(p, Kit.CARRY[Wheel.chosen]).isEmpty() || doll(p, Kit.WEAPON).isEmpty() ? Wheel.chosen : 1); // (nothing there: the weapon)
             }

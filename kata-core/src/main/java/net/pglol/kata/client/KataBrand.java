@@ -34,7 +34,16 @@ public final class KataBrand {
      * The loading screen, over Minecraft's own (the same progress and the same fade, Kata's look): a, how
      * much of it shows; progress 0..1.
      */
+    public interface Scene { void draw(DrawContext c, float progress); }
+
+    /** A game's own scene for starting up (how far it's got: 0..1), in place of the name on its ground. */
+    public static Scene scene;
+
     public static void splash(DrawContext c, float a, float progress) {
+        if (scene != null && net.minecraft.client.MinecraftClient.getInstance().world == null) {
+            scene.draw(c, progress);
+            return;
+        }
         Ui.batch(c, () -> splashIn(c, a, progress));
     }
 

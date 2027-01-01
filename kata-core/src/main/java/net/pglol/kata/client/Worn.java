@@ -52,6 +52,9 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         int out = -1, was = -1;
         ItemStack wasOf = ItemStack.EMPTY;
         long at, last;
+        /** Yours, shown as done before the server's said so: since when, and what it last said. */
+        long guessed;
+        int said = -1;
         /** When it was got out of their hand, or they got it out of somebody else's. */
         long snatched;
         /** Hands free for it; squared up with it; how far round the wrist's turned. */
@@ -68,7 +71,10 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         long wrapAt, wrapEnd;
         float wrapW;
         /** The cloth from the hand to where it goes on (the body's own space, pixels), while it's being wound. */
-        Vector3f from, to;
+        Vector3f from, to, along;
+        /** The roll itself (its own frame, pixels), how much of it is left, and how many sides of them it's gone round. */
+        Matrix4f roll;
+        float size, covered;
         final long[] band = new long[5];
         // the loose end of something on a chain (in the world)
         Vec3d end, endWas;
@@ -83,7 +89,36 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         return ALL.get(id);
     }
 
+    /** You've gone for something (or put it away): it starts now. If the server never agrees, it goes back. */
+    static void guess(int id, int out) {
+        Has h = ALL.get(id);
+        if (h == null || h.out == out) return;
+        if (h.guessed == 0) h.said = h.out;
+        h.guessed = 0;
+        shown(new KataNet.ArmsOf(id, java.util.List.of(h.four), out));
+        h.guessed = Clock.now();
+    }
+
+    /** Nothing came of it. */
+    private static void unguess(int id, Has h) {
+        if (h.guessed == 0 || Fight.secs(h.guessed) < 1.5f) return;
+        h.guessed = 0;
+        shown(new KataNet.ArmsOf(id, java.util.List.of(h.four), h.said));
+    }
+
     static void heard(KataNet.ArmsOf m) {
+        Has h = ALL.get(m.entity());
+        if (h != null && h.guessed != 0) {
+            if (m.out() != h.out && m.out() == h.said) { // (said before it got there)
+                for (int i = 0; i < 4 && i < m.four().size(); i++) h.four[i] = m.four().get(i);
+                return;
+            }
+            h.guessed = 0;
+        }
+        shown(m);
+    }
+
+    private static void shown(KataNet.ArmsOf m) {
         Has h = ALL.get(m.entity());
         if (h == null) {
             if (ALL.size() > 256) ALL.clear();
@@ -117,7 +152,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         if (Arms.of(s) == null) s = ItemStack.EMPTY;
         if (h == null && s.isEmpty()) return;
         // (Still in hand till the last blow's been seen through and there's a breath after it: then it goes back, no hurry.)
-        if (d.inFight() || Finish.on(d.getId())) FOUGHT.put(d.getId(), Clock.now());
+        if (d.inFight() || Finish.on(d.getId()) || Clashes.on(d.getId())) FOUGHT.put(d.getId(), Clock.now());
         Long at = FOUGHT.get(d.getId());
         int out = !s.isEmpty() && at != null && Fight.secs(at) < 1.8f ? WEAPON : -1;
         if (h == null || h.out != out || !ItemStack.areItemsEqual(h.four[WEAPON], s)) heard(new KataNet.ArmsOf(d.getId(), java.util.List.of(ItemStack.EMPTY, s.copy(), ItemStack.EMPTY, ItemStack.EMPTY), out));
@@ -176,7 +211,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
 
     private static float seconds(int slot, ItemStack s) {
         Arms.Weapon w = Arms.of(s);
-        return w != null ? w.seconds() : slot == TOOL ? 0.5f : 0.42f;
+        return w != null ? w.seconds() * 0.7f : slot == TOOL ? 0.38f : 0.34f;
     }
 
     private static float grab(ItemStack s) {
@@ -187,7 +222,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     private static Now now(Has h) {
         ItemStack in = h.out < 0 ? ItemStack.EMPTY : h.four[h.out];
         if (h.at == 0) return new Now(h.out, in, 1, 0, -1, ItemStack.EMPTY);
-        float s = Fight.secs(h.at), put = h.was < 0 || h.wasOf.isEmpty() ? 0 : seconds(h.was, h.wasOf) * 0.8f;
+        float s = Fight.secs(h.at), put = h.was < 0 || h.wasOf.isEmpty() ? 0 : seconds(h.was, h.wasOf) * (h.out < 0 ? 0.9f : 0.6f); // (one for the other: quicker away)
         if (s < put) {
             float u = s / put, let = 0.64f, x = 1 - smooth(u / let);
             return new Now(u < let ? h.was : -1, u < let ? h.wasOf : ItemStack.EMPTY, x, u < let ? hold(x) : 1 - smooth((u - let) / (1 - let)), h.was, h.wasOf);
@@ -319,6 +354,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         if (p instanceof Dummy d) theirs(d);
         Has h = ALL.get(p.getId());
         if (h == null) return;
+        unguess(p.getId(), h);
         long now = Clock.now();
         float dt = h.last == 0 ? 0 : MathHelper.clamp((now - h.last) / 1e9f, 0, 0.1f);
         h.last = now;
@@ -333,8 +369,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 to(out, Bone.RIGHT_FOREARM, 0.92f * k, 112 + MathHelper.sin(t * 1.6f) * 1.5f, 0, 0);
             }
             case "staff" -> { // stood up beside them, a hand round the middle of it
-                to(out, Bone.RIGHT_ARM, 0.85f * k, -30 + 7 * sway, -4, 12);
-                to(out, Bone.RIGHT_FOREARM, 0.85f * k, 62, 0, 0);
+                hand(out, true, new Vector3f(-7.4f, 7.6f, -5.8f - 1.1f * sway), 0.95f * k, new Vector3f(-1, 0.9f, 0.4f)); // (out past the side of them: clear of the body all the way)
                 turn = 3 * sway;
             }
             case "blade" -> { // low, the point down and ahead
@@ -383,6 +418,8 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             if (w.hands() > 1) hand(out, false, g[2], h.guard, new Vector3f(0.5f, 1, 0.3f));
         }
         h.setW = 0;
+        float runs = run(p, out, h, w, n);
+        Quaternionf ran = runs > 0 ? h.set : null;
         float sat = w == null || n.round < 1 ? 0 : Meditate.weight(p.getId()) * h.free;
         if (sat > 0.005f && !w.stance().equals("fists")) lap(out, h, w, sat);
         if (n.reach > 0.005f && n.reachFor >= 0) {
@@ -398,8 +435,8 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             if (x > 0 || n.slot >= 0 && rw != null && !how.equals("pocket")) {
                 Way way = way(how, rw.stance(), new Vector3f(where), at);
                 where = way.at(x);
-                h.set = way.lie(x);
-                h.setW = n.reach;
+                h.set = ran == null ? way.lie(x) : new Quaternionf(ran).slerp(way.lie(x), n.reach);
+                h.setW = Math.max(runs, n.reach);
             }
             Vector3f easy = new Vector3f(-0.5f, 1, 0.3f);
             switch (how) {
@@ -431,6 +468,66 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             }
         }
         wrapPose(p, h, td, dt, out);
+    }
+
+    /**
+     * On the run with it. Low and quick (the swept-back run) it's let trail: out behind, the other arm back beside it. Scrapping along, it's
+     * hauled: up on the shoulder, hugged across the front, jogging with every step. The quick run before a sprint has it ready by the side.
+     * The heavier it is, the more the body goes with it. Gives back how much of this there is.
+     */
+    private static float run(LivingEntity p, Pose out, Has h, Arms.Weapon w, Now n) {
+        if (w == null || w.stance().equals("fists")) return 0;
+        float[] r = Animator.running(p);
+        if (r == null) return 0;
+        float k = Math.min(1, r[0] + r[1]) * n.round * h.free * (1 - h.guard) * (1 - h.wrapW);
+        if (k < 0.01f) return 0;
+        boolean low = Look.of(p, Look.RUN) == Look.SCRAPPY, big = w.seconds() > 1;
+        float q = r[0] / Math.max(1e-3f, r[0] + r[1]), ph = r[2] * (low ? MoveForm.QUICK : 1), c = MathHelper.cos(ph), jog = Math.abs(MathHelper.sin(ph)), t = smooth(q);
+        Vector3f g, d, g1, d1, o = null, o1 = null; // (the sprint's, and the quick run's)
+        float heavy = big ? 1 : w.stance().equals("shoulder") ? 0.45f : 0.2f;
+        switch (w.stance()) {
+            case "shoulder" -> {
+                Vector3f up = new Vector3f(-5.6f, 4.2f + 1.1f * jog, -5.2f - 0.5f * c), over = new Vector3f(-0.08f, -0.5f - 0.1f * jog, 0.84f);
+                g = low ? up : new Vector3f(-7.4f, 11.2f - 0.6f * jog, 4 + 1.2f * c);
+                d = low ? over : new Vector3f(-0.22f, (big ? 0.34f : 0.2f) - 0.08f * jog, 0.92f);
+                if (big && low) o = new Vector3f(d).normalize().mul(-3.4f).add(g); // (both hands to hold it there)
+                g1 = up;
+                d1 = over;
+            }
+            case "staff" -> {
+                // Under the arm, along the way they're going; or carried across in both hands, swung from side to side.
+                Vector3f under = new Vector3f(-8, 8.6f - 0.5f * jog, 1.5f + 1.4f * c), line = new Vector3f(0.1f + 0.05f * c, -0.3f, -0.94f);
+                g = low ? new Vector3f(-5.2f, 8.2f - 0.7f * jog, -5.6f - 0.8f * c) : under;
+                d = low ? new Vector3f(0.93f, -0.3f + 0.1f * c, -0.14f - 0.2f * c) : line;
+                if (low) o = new Vector3f(d).normalize().mul(8.5f).add(g);
+                g1 = under;
+                d1 = line;
+            }
+            case "chain" -> { // gone slack behind; or bunched up by the chest and pumped with the arm
+                g = low ? new Vector3f(-5.8f, 7 - 1.2f * c, -4.6f - 2 * c) : new Vector3f(-7.2f, 10.8f - 0.6f * jog, 4.2f + 1.4f * c);
+                d = low ? new Vector3f(-0.12f, -0.84f, 0.3f + 0.2f * c) : new Vector3f(-0.15f, 0.25f, 0.95f);
+                g1 = new Vector3f(-6.4f, 9.6f - 0.6f * jog, -2.6f - 2.4f * c);
+                d1 = new Vector3f(-0.1f, -0.6f, 0.5f);
+            }
+            default -> { // a sword: low behind, the edge down; or up by the shoulder, the point back over it
+                g = low ? new Vector3f(-6.6f, 6.6f - 0.8f * jog, -4.6f - 1.4f * c) : new Vector3f(-7.4f, 11 - 0.5f * jog, 4.8f + 1.2f * c);
+                d = low ? new Vector3f(-0.2f, -0.78f, 0.52f + 0.1f * c) : new Vector3f(-0.16f, 0.16f - 0.06f * jog, 0.96f);
+                g1 = new Vector3f(-6.9f, 11.2f - 0.4f * jog, 0.6f - 1.8f * c);
+                d1 = new Vector3f(-0.14f, 0.34f, 0.9f);
+            }
+        }
+        g = g1.lerp(g, t);
+        d = d1.normalize().lerp(d.normalize(), t).normalize();
+        // Thrown about by it: the shoulders the one way, round after it, and down over the heavy ones.
+        out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) * (1 - 0.5f * heavy * k) + (low ? 7 : 12) * heavy * k);
+        out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 10 * heavy * k * (low ? 0.6f : 1));
+        out.set(Bone.CHEST, Pose.ROLL, out.get(Bone.CHEST, Pose.ROLL) + 5 * heavy * k);
+        out.offset[1] += (0.5f + 0.9f * jog) * heavy * k;
+        hand(out, true, g, k, new Vector3f(-1.1f, 0.5f, 0.6f));
+        if (o != null) hand(out, false, o, k * t, new Vector3f(0.6f, 0.9f, 0.2f));
+        h.set = along(d);
+        h.setW = k;
+        return k;
     }
 
     /** Sat with it: laid across the knees, a hand round the grip and the other resting on it. */
@@ -471,17 +568,11 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         return new Vector3f[] {grip, dir, new Vector3f(dir).mul(other).add(grip)};
     }
 
-    /** Where a point on a thigh is, in the model (pixels): it goes with the leg, so hands on it go with it too. */
-    private static Vector3f thigh(Pose p, boolean right, float down, float out) {
-        Matrix4f m = new Matrix4f().translate(p.offset[0], p.offset[1], p.offset[2]).translate(0, Rig.FEET_Y, 0).rotate(Rig.euler(p, Bone.ROOT)).translate(0, -Rig.FEET_Y, 0);
-        m.translate(right ? -1.9f : 1.9f, 12, 0).rotate(Rig.euler(p, right ? Bone.RIGHT_LEG : Bone.LEFT_LEG));
-        return m.transformPosition(new Vector3f(0, down, out));
-    }
-
     private static void wrapPose(LivingEntity p, Has h, float td, float dt, Pose out) {
         boolean on = h.kind >= 0 && h.wrapEnd == 0;
         h.wrapW += ((on ? 1 : 0) - h.wrapW) * (1 - (float) Math.exp(-dt * (on ? 11 : 8)));
         h.from = h.to = null;
+        h.roll = null;
         if (!on && h.wrapW < 0.01f) {
             h.kind = -1;
             h.wrapW = 0;
@@ -495,36 +586,22 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             out.set(Bone.HEAD, Pose.PITCH, out.get(Bone.HEAD, Pose.PITCH) + (drink ? -22 * k : 6 + bite * 3) * w);
             return;
         }
-        // Round and round it, a little further along each time, pulled tight at the end.
-        float a = s * 11.5f, tight = smooth((k - 0.86f) / 0.14f);
         int part = h.part < 0 ? 2 : h.part;
         double going = Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ);
         float still = 1 - (float) MathHelper.clamp((going - 0.02) / 0.05, 0, 1);
-        Vector3f down = new Vector3f(-0.3f, 1, 0.2f), downL = new Vector3f(0.3f, 1, 0.2f);
-        Matrix4f frame = Animator.armFrame(out);
-        if (part >= 2 && part <= 3) { // an arm held out across the front, the other hand winding
-            boolean hurtRight = part == 3;
-            float side = hurtRight ? -1 : 1;
-            Vector3f palm = new Vector3f(side * 0.2f, 6.2f, -8.6f), elbow = new Vector3f(side * 6.4f, 7.6f, -3.6f), along = new Vector3f(elbow).sub(palm).normalize();
-            hand(out, hurtRight, palm, w, new Vector3f(side, 0.7f, 0.5f));
-            Vector3f mid = new Vector3f(palm).add(new Vector3f(along).mul(1.4f + 3.4f * k)), u = new Vector3f(0, 1, 0).sub(new Vector3f(along).mul(along.y)).normalize(), v = new Vector3f(along).cross(u);
-            float r = 3.5f + 2.4f * tight;
-            Vector3f at = new Vector3f(mid).add(new Vector3f(u).mul(r * MathHelper.cos(a))).add(new Vector3f(v).mul(r * MathHelper.sin(a)));
-            hand(out, !hurtRight, at, w, hurtRight ? downL : down);
+        Turn t = new Turn(k, part == 3 ? 1 : -1);
+        boolean arm = part == 2 || part == 3;
+        if (arm) { // held out across the front
+            boolean right = part == 3;
+            float side = right ? -1 : 1;
+            hand(out, right, new Vector3f(side * 0.6f, 6.4f, -9.2f), w, new Vector3f(side, 0.7f, 0.5f));
             out.set(Bone.HEAD, Pose.PITCH, out.get(Bone.HEAD, Pose.PITCH) + 24 * w);
             out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 5 * w);
-            h.from = frame.transformPosition(new Vector3f(at));
-            h.to = frame.transformPosition(new Vector3f(mid));
-        } else if (part == 4) { // round the ribs, one hand passing it to the other behind
-            float x = MathHelper.sin(a * 0.75f), z = MathHelper.cos(a * 0.75f);
-            Vector3f r = new Vector3f(-2.6f + 3.4f * x, 5 + 2.4f * k, -4.4f - 1.3f * Math.abs(z)), l = new Vector3f(2.6f + 3.4f * x, 5.4f + 2.2f * k, -4.2f - 1.1f * Math.abs(x));
-            hand(out, true, r, w, new Vector3f(-1, 0.5f, 0.4f));
-            hand(out, false, l, w, new Vector3f(1, 0.5f, 0.4f));
-            out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + 9 * x * w);
-            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 9 * w);
+        } else if (part == 4) { // round the ribs: the body turns a little to each side as it goes round behind
+            float x = MathHelper.sin(t.at);
+            out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + 11 * x * w);
+            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + 7 * w);
             out.set(Bone.HEAD, Pose.PITCH, out.get(Bone.HEAD, Pose.PITCH) + 22 * w);
-            h.from = frame.transformPosition(new Vector3f(r));
-            h.to = frame.transformPosition(new Vector3f(MathHelper.clamp(r.x, -3.4f, 3.4f), r.y, -2.4f));
         } else { // a leg: down on the other knee to it, or bent to it on the way along
             boolean right = part == 1;
             float down0 = w * still;
@@ -536,19 +613,90 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 to(out, goodShin, down0, 92, 0, 0);
                 out.offset[1] += (6 - out.offset[1]) * down0;
             }
-            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + (still * 16 + (1 - still) * 40) * w);
+            out.set(Bone.CHEST, Pose.PITCH, out.get(Bone.CHEST, Pose.PITCH) + (still * 34 + (1 - still) * 44) * w);
             out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + (right ? 10 : -10) * w);
-            out.set(Bone.HEAD, Pose.PITCH, out.get(Bone.HEAD, Pose.PITCH) + 14 * w);
-            frame = Animator.armFrame(out);
-            Matrix4f inv = new Matrix4f(frame).invert();
-            float along = 3 + 2.6f * k, r = 3.4f + 2 * tight;
-            // (the two hands across from each other, going round it)
-            Vector3f mid = thigh(out, right, along, 0), one = thigh(out, right, along, -r * 0.9f).add(r * MathHelper.cos(a), 0, 0), two = thigh(out, right, along, -r * 0.9f).add(-r * MathHelper.cos(a), 1.2f, 0);
-            Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, RIGHT, one.x < two.x ? one : two, inv, w, down);
-            Animator.reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, LEFT, one.x < two.x ? two : one, inv, w, downL);
-            h.from = one.x < two.x ? new Vector3f(one) : new Vector3f(two);
-            h.to = mid;
+            out.set(Bone.HEAD, Pose.PITCH, out.get(Bone.HEAD, Pose.PITCH) + 4 * w);
         }
+        // The roll goes round it on a strip pulled tight: out to one side in one hand, over to the other hand, and round the far side in that.
+        Matrix4f limb = limb(out, part), inv = Animator.armFrame(out).invert();
+        float hx = part == 4 ? 4 : 2, y = Y0[part] + STEP[part] * t.turns + WIDE / 2 + (part == 4 ? 3.4f * smooth(0.5f - 0.75f * MathHelper.cos(t.at)) : 0); // (round the back it goes low, where the hands can get to it)
+        float pull = 3.4f * MathHelper.sin(t.at) * MathHelper.sin(t.at) * (1 - t.tight) + 4.5f * t.tight;
+        boolean left = MathHelper.sin(t.at) >= 0; // (the half of the way round that's the left hand's)
+        float at = t.at, rx = hx + 2.3f + pull, rz = 4.3f + pull;
+        if (arm) {
+            // An arm's own hand can't get round itself: it takes the roll at the far side, and turns it on round to where the other picks it up.
+            float f = t.in, u = f < 0.6f ? f / 0.6f : 1 - smooth((f - 0.6f) / 0.36f), take = f < 0.6f ? smooth((f - 0.5f) / 0.1f) : 1 - smooth((f - 0.9f) / 0.1f);
+            if (t.tight > 0) take = 0;
+            y = MathHelper.lerp(take, y, 9.6f);
+            rx -= 1.1f * take;
+            rz -= 1.1f * take;
+            Vector3f roll = round(at, rx, y, rz), free = f < 0.6f || t.tight > 0 ? round(at, rx + 1.7f, y, rz + 1.7f) : round(MathHelper.PI * 2 * ARM_ROUND * u, rx + 2.6f, y - 2 * take, rz + 2.6f);
+            boolean other = part == 2;
+            Animator.reach(out, other ? Bone.RIGHT_ARM : Bone.LEFT_ARM, other ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, other ? RIGHT : LEFT, limb.transformPosition(free), inv, w, new Vector3f(other ? -0.6f : 0.6f, 0.9f, 0.3f));
+            wound(h, out, limb, part, t, roll, other ? Ragdoll.RH : Ragdoll.LH, round(at, rx + 1.7f, y, rz + 1.7f), t.tight > 0 || f < 0.6f ? w : 0);
+            return;
+        }
+        for (int i = 0; i < 2; i++) {
+            boolean r = i == 0, mine = r != left || t.tight > 0;
+            float back = smooth(t.in * 2 % 1 / 0.9f); // (let go of: back round its own side to where it comes to it next)
+            float a = mine ? at : r ? MathHelper.PI * (2 - back) : MathHelper.PI * (1 - back);
+            float o = mine ? 1.7f : 1 + 2.2f * MathHelper.sin(MathHelper.PI * back);
+            Vector3f to = round(a, rx + o, y, rz + o);
+            if (part == 4 && !mine) to.y = Y0[part] + STEP[part] * t.turns + WIDE / 2 + 3.4f * smooth(0.5f - 0.75f * MathHelper.cos(a));
+            if (t.tight > 0 && !r) to = round(MathHelper.PI * 0.35f, hx + 1.2f, y, 3.2f); // (flat on it while the other pulls it tight)
+            Vector3f pole = part == 4 ? new Vector3f(r ? -1.3f : 1.3f, 0.55f + 0.3f * MathHelper.cos(a), 0.4f - 0.4f * MathHelper.cos(a)) : new Vector3f(r ? -0.8f : 0.8f, 0.6f, 0.4f);
+            Animator.reach(out, r ? Bone.RIGHT_ARM : Bone.LEFT_ARM, r ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, r ? RIGHT : LEFT, limb.transformPosition(to), inv, w, pole);
+        }
+        wound(h, out, limb, part, t, round(at, rx, y, rz), left && t.tight <= 0 ? Ragdoll.LH : Ragdoll.RH, round(at, rx + 1.7f, y, rz + 1.7f), w);
+    }
+
+    /** Where it starts along each part, how much further each turn goes, how wide the strip is, and how many times round (pixels). */
+    private static final float[] Y0 = {0.9f, 0.9f, 3.6f, 3.6f, 3.4f}, STEP = {0.8f, 0.8f, 1, 1, 1.25f};
+    private static final float WIDE = 2.6f, ARM_ROUND = 0.6f;
+    private static final int ROUNDS = 3;
+
+    /** How far on the winding is: turns so far, how far into this one, the angle the roll's at (from the front, round by the left), pulled tight. */
+    private static final class Turn {
+        final float turns, in, at, tight;
+
+        Turn(float k, int pulls) {
+            float x = MathHelper.clamp(k / 0.86f, 0, 1) * ROUNDS, f = x >= ROUNDS ? 0 : x - MathHelper.floor(x);
+            tight = smooth((k - 0.86f) / 0.08f);
+            in = f;
+            turns = MathHelper.floor(x) + f - 0.05f * MathHelper.sin(f * MathHelper.PI * 4); // (a beat slower where it changes hands)
+            at = (turns - MathHelper.floor(x)) * MathHelper.PI * 2 + pulls * tight * 1.1f; // (pulled tight to the side of the hand that has it)
+        }
+    }
+
+    private static Vector3f round(float a, float rx, float y, float rz) {
+        return new Vector3f(rx * MathHelper.sin(a), y, -rz * MathHelper.cos(a));
+    }
+
+    /** The part being seen to: its own frame in the model (pixels), down the middle of it. */
+    private static Matrix4f limb(Pose p, int part) {
+        if (part == 4) return Animator.armFrame(p);
+        boolean right = (part & 1) == 1;
+        if (part >= 2) return Animator.armFrame(p).translate(right ? -5 : 5, 2, 0).rotate(Rig.euler(p, right ? Bone.RIGHT_ARM : Bone.LEFT_ARM)).translate(right ? -1 : 1, 4, 0)
+            .rotateX(-p.rad(right ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, Pose.PITCH)).translate(0, -4, 0);
+        return new Matrix4f().translate(p.offset[0], p.offset[1], p.offset[2]).translate(0, Rig.FEET_Y, 0).rotate(Rig.euler(p, Bone.ROOT)).translate(0, -Rig.FEET_Y, 0)
+            .translate(right ? -1.9f : 1.9f, 12, 0).rotate(Rig.euler(p, right ? Bone.RIGHT_LEG : Bone.LEFT_LEG));
+    }
+
+    /** Where the roll and its strip are, for the drawing of them. */
+    private static void wound(Has h, Pose out, Matrix4f limb, int part, Turn t, Vector3f roll, int hand, Vector3f held, float w) {
+        float hx = (part == 4 ? 4 : 2) + 0.55f, hz = 2.55f, a = (float) Math.atan2(roll.x, -roll.z), lag = 0.85f - 0.35f * t.tight;
+        h.covered = Math.max(0, t.turns * 4 + 0.5f - lag / (MathHelper.PI / 2));
+        float b = a - lag, sx = MathHelper.sin(b), sz = -MathHelper.cos(b), out1 = Math.min(hx / Math.max(1e-3f, Math.abs(sx)), hz / Math.max(1e-3f, Math.abs(sz)));
+        h.to = limb.transformPosition(new Vector3f(sx * out1, Y0[part] + STEP[part] * h.covered / 4 + WIDE / 2, sz * out1));
+        h.along = limb.transformDirection(new Vector3f(0, 1, 0)).normalize();
+        Vector3f at = limb.transformPosition(new Vector3f(roll));
+        if (w > 0) { // (never further out than the hand has got)
+            Vector3f short1 = Ragdoll.joints(out)[hand].sub(limb.transformPosition(new Vector3f(held)), new Vector3f());
+            at.add(short1.mul(Math.max(0, 1 - 0.6f / Math.max(0.6f, short1.length()))));
+        }
+        h.size = 1 - 0.42f * MathHelper.clamp(t.turns / ROUNDS, 0, 1);
+        h.roll = new Matrix4f().translate(at).rotate(limb.getUnnormalizedRotation(new Quaternionf())).rotateY(-a);
+        h.from = at;
     }
 
     // ---- drawn ----
@@ -592,6 +740,8 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         Now n = now(h);
         for (int i = 0; i < 4; i++) {
             ItemStack s = n.slot == i ? n.stack : i == h.was && h.at != 0 && h.out != i && n.slot != i && h.four[i].isEmpty() ? h.wasOf : h.four[i];
+            if (i == WEAPON && !s.isEmpty() && Arms.of(s) instanceof Arms.Weapon w && w.sheath() != null && shows(w.worn()) && (n.slot != i || w.worn().on().equals("hip"))) // (its scabbard: at the hip it's there whether it's in it or not; over a spear's blade it's off while that's out)
+                part(ms, vcp, light, w.sheath(), new Matrix4f(chest).mul(wornAt(w.worn())).scale(w.worn().scale() * w.scale()));
             if (s.isEmpty() || n.slot == i || i == HEAL || i == EXTRA) continue;
             Arms.Spot at = worn(i, s);
             if (shows(at)) draw(ms, vcp, light, e, s, new Matrix4f(chest).mul(wornAt(at)), at.scale(), null, false);
@@ -609,8 +759,14 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         MinecraftClient mc = MinecraftClient.getInstance();
         if (w == null) {
             if (h.free < 0.5f) return;
-            // (a roll of bandage is in whichever hand's winding it)
-            boolean left = n.slot == HEAL && h.kind == 0 && h.wrapW > 0.5f && h.part == 3;
+            if (n.slot == HEAL && h.roll != null && h.wrapW > 0.05f) { // (being wound: wherever it's got to, the strip coming off it)
+                ms.push();
+                put(ms, blocks(h.roll).scale(h.size, 0.64f, h.size));
+                mc.getItemRenderer().renderItem(n.stack, ModelTransformationMode.NONE, light, OverlayTexture.DEFAULT_UV, ms, vcp, e.getWorld(), e.getId());
+                ms.pop();
+                return;
+            }
+            boolean left = false;
             ms.push();
             model.setArmAngle(left ? Arm.LEFT : Arm.RIGHT, ms);
             ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
@@ -631,6 +787,16 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             Matrix4f hand = arm.peek().getPositionMatrix();
             Vector3f pos = hand.getTranslation(new Vector3f());
             Quaternionf turn = hand.getUnnormalizedRotation(new Quaternionf()).rotateX((-90 + h.wrist) * DEG);
+            float left = w.both() ? 0 : smooth((ArmsForm.left(e) - 0.3f) / 0.4f);
+            if (left > 0) { // (stood the other way round: in the other hand, or on its way there)
+                MatrixStack other = new MatrixStack();
+                model.setArmAngle(Arm.LEFT, other);
+                var lc = ((ModelPartAccessor) (Object) model.leftArm).kata$cuboids();
+                other.translate(lc.isEmpty() ? 0 : (lc.get(0).minX + lc.get(0).maxX) / 32, 9 / 16f, 0);
+                Matrix4f lh = other.peek().getPositionMatrix();
+                pos.lerp(lh.getTranslation(new Vector3f()), left);
+                turn.slerp(lh.getUnnormalizedRotation(new Quaternionf()).rotateX((-90 + h.wrist) * DEG), left);
+            }
             if (h.guard > 0.01f) {
                 Vector3f own = ArmsForm.dir(e), dir = guard(w.stance(), 0)[1];
                 if (own != null) turn.slerp(chest.getUnnormalizedRotation(new Quaternionf()).mul(edge(own)), h.guard);
@@ -676,8 +842,6 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         ms.pop();
         if (w == null || w.tail() == null) return;
         Arms.Tail t = w.tail();
-        BakedModel m = ((net.fabricmc.fabric.api.client.model.loading.v1.FabricBakedModelManager) mc.getBakedModelManager()).getModel(t.model());
-        if (m == null) return;
         Vector3f hinge = into.transformPosition(new Vector3f(t.at()).div(16));
         Matrix4f end;
         if (swinging == null) { // folded up beside the other half
@@ -689,8 +853,16 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             end = at(from, new Quaternionf().rotationTo(new Vector3f(0, 1, 0), d)).scale(k);
         }
         links(ms, vcp, light, hinge, end.transformPosition(new Vector3f()));
+        part(ms, vcp, light, t.model(), end);
+    }
+
+    /** Something that goes with a weapon and isn't one itself: the other half of it, or what it's kept in. */
+    private static void part(MatrixStack ms, VertexConsumerProvider vcp, int light, net.minecraft.util.Identifier model, Matrix4f at) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        BakedModel m = ((net.fabricmc.fabric.api.client.model.loading.v1.FabricBakedModelManager) mc.getBakedModelManager()).getModel(model);
+        if (m == null) return;
         ms.push();
-        put(ms, end);
+        put(ms, at);
         ms.translate(-0.5f, -0.5f, -0.5f);
         mc.getBlockRenderManager().getModelRenderer().render(ms.peek(), vcp.getBuffer(RenderLayer.getEntityCutout(net.minecraft.client.texture.SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE)), null, m, 1, 1, 1, light, OverlayTexture.DEFAULT_UV);
         ms.pop();
@@ -724,6 +896,12 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         draw(ms, vcp, light, e, e.getStack(), new Matrix4f().translate(0, 0.07f, 0).rotateY(yaw * DEG).rotateX((90 + air) * DEG), 0.9375f * w.hold().scale(), null, false);
         ms.pop();
         return true;
+    }
+
+    /** A frame in pixels, in blocks. */
+    private static Matrix4f blocks(Matrix4f m) {
+        Matrix4f b = new Matrix4f(m);
+        return b.setTranslation(m.m30() / 16, m.m31() / 16, m.m32() / 16);
     }
 
     private static void put(MatrixStack ms, Matrix4f m) {
@@ -845,13 +1023,13 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         VertexConsumer vc = null;
         for (int part = 0; part < 5; part++) {
             boolean going = h.kind == 0 && (h.part < 0 ? 2 : h.part) == part && h.wrapEnd == 0;
-            float k = h.band[part] > now ? 1 : going ? MathHelper.clamp(Fight.secs(h.wrapAt) * 20 / Kit.USE_TICKS[0], 0, 1) : 0;
-            if (k < 0.04f) continue;
+            float q = h.band[part] > now ? ROUNDS * 4 + 0.5f : going && h.roll != null ? h.covered : 0;
+            if (q < 0.04f) continue;
             if (vc == null) vc = vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(CLOTH));
             ms.push();
             if (part == 4) {
                 put(ms, chest);
-                box(ms, vc, -4, 3.2f, -2, 4, 3.2f + 4.4f * k, 2, light);
+                wraps(ms, vc, -4, 4, part, q, light);
             } else {
                 boolean right = (part & 1) == 1, arm = part >= 2;
                 ModelPart limb = arm ? right ? model.rightArm : model.leftArm : right ? model.rightLeg : model.leftLeg;
@@ -859,37 +1037,38 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 float x0 = cubes.isEmpty() ? -2 : cubes.get(0).minX, x1 = cubes.isEmpty() ? 2 : cubes.get(0).maxX;
                 if (arm) {
                     model.setArmAngle(right ? Arm.RIGHT : Arm.LEFT, ms);
-                    box(ms, vc, x0, 7.2f - 3.6f * k, -2, x1, 7.2f, 2, light);
+                    wraps(ms, vc, x0, x1, part, q, light);
                 } else {
                     Rig.root(ms, Rig.current);
                     limb.rotate(ms);
-                    box(ms, vc, x0, 1.4f, -2, x1, 1.4f + 4.2f * k, 2, light);
+                    wraps(ms, vc, x0, x1, part, q, light);
                 }
             }
             ms.pop();
         }
-        if (h.kind == 0 && h.wrapEnd == 0 && h.wrapW > 0.4f && h.from != null) {
-            Vector3f a = new Vector3f(h.from).div(16), b = new Vector3f(h.to).div(16), d = new Vector3f(b).sub(a), side = new Vector3f(d).cross(0, 0, 1);
-            if (side.lengthSquared() > 1e-7f) strip(ms, vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(CLOTH)), a, b, side.normalize(), 0.9f / 16, 0xFFFFFFFF, light);
+        if (h.kind == 0 && h.wrapEnd == 0 && h.wrapW > 0.4f && h.roll != null) {
+            // Pulled out straight from where it's got to, to the roll; narrower the harder it's pulled.
+            Vector3f a = new Vector3f(h.to).div(16), b = new Vector3f(h.from).div(16);
+            strip(ms, vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(CLOTH)), a, b, h.along, WIDE / 2 / 16, 0xFFFFFFFF, light);
         }
     }
 
-    /** Wrapped round a limb (pixels), just proud of the sleeve. */
-    private static void box(MatrixStack ms, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1, int light) {
-        float o = 0.42f;
-        x0 -= o; z0 -= o; x1 += o; z1 += o;
-        float v = (y1 - y0) / 16;
-        float[][] c = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
-        float[][] n = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+    /** Wound round something, so many sides of it so far: each time round a little further along, and over the last. */
+    private static void wraps(MatrixStack ms, VertexConsumer vc, float x0, float x1, int part, float sides, int light) {
         var e = ms.peek();
         Matrix4f m = e.getPositionMatrix();
-        for (int i = 0; i < 4; i++) {
-            float[] a = c[i], b = c[(i + 1) % 4];
-            Vector3f nn = e.transformNormal(new Vector3f(n[i][0], 0, n[i][1]), new Vector3f());
-            vc.vertex(m, a[0] / 16, y0 / 16, a[1] / 16).color(-1).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(nn.x, nn.y, nn.z);
-            vc.vertex(m, b[0] / 16, y0 / 16, b[1] / 16).color(-1).texture(0.5f, 0).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(nn.x, nn.y, nn.z);
-            vc.vertex(m, b[0] / 16, y1 / 16, b[1] / 16).color(-1).texture(0.5f, v).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(nn.x, nn.y, nn.z);
-            vc.vertex(m, a[0] / 16, y1 / 16, a[1] / 16).color(-1).texture(0, v).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(nn.x, nn.y, nn.z);
+        for (int j = 0; j < sides; j++) {
+            float f = Math.min(1, sides - j), o = 0.42f + 0.02f * j, y0 = Y0[part] + STEP[part] * j / 4, y1 = y0 + STEP[part] * f / 4;
+            float a = x0 - o, b = x1 + o, c = 2 + o, c2 = c + 0.02f;
+            float[] p = switch (j & 3) { case 0 -> new float[] {a, -c, b, -c}; case 1 -> new float[] {b, -c, b, c}; case 2 -> new float[] {b, c, a, c2}; default -> new float[] {a, c2, a, -c}; };
+            float qx = MathHelper.lerp(f, p[0], p[2]), qz = MathHelper.lerp(f, p[1], p[3]);
+            Vector3f n = e.transformNormal(new Vector3f((j & 3) == 1 ? 1 : (j & 3) == 3 ? -1 : 0, 0, (j & 3) == 0 ? -1 : (j & 3) == 2 ? 1 : 0), new Vector3f());
+            float u = f * 0.8f, v = WIDE / 8, shade = j / 4 % 2 == 0 ? 1 : 0.93f;
+            int col = 0xFF000000 | (int) (255 * shade) * 0x10101;
+            vc.vertex(m, p[0] / 16, y0 / 16, p[1] / 16).color(col).texture(0, 0).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n.x, n.y, n.z);
+            vc.vertex(m, qx / 16, y1 / 16, qz / 16).color(col).texture(u, 0).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n.x, n.y, n.z);
+            vc.vertex(m, qx / 16, (y1 + WIDE) / 16, qz / 16).color(col).texture(u, v).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n.x, n.y, n.z);
+            vc.vertex(m, p[0] / 16, (y0 + WIDE) / 16, p[1] / 16).color(col).texture(0, v).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(n.x, n.y, n.z);
         }
     }
 

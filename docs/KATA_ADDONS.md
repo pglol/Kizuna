@@ -45,6 +45,7 @@ carries it, so an addon links its item to one, sizes it, and says only what's di
 - `hold`: where it sits in the fist (pixels) and how it's turned (degrees).
 - `worn`: where it is till it's drawn. `on`: `back`, `hip`, `belt`, or `pocket` / `none` (not seen). `pos` is from the neck, in pixels: x to the left of the body, y down, z behind.
 - Anything else a category has can be changed for one weapon too: `damage`, `reach`, `seconds` (the draw), `grab` (how far into it the hand has hold), `stance`, `draw`, `sound`.
+- `sheath`: the model of its scabbard. Worn `on` the `hip` it stays there while the blade's out, and the blade slides back into it; anywhere else it's only on while the weapon's put away.
 - `tail`: a loose half on a chain: `{"model": "mymod:item/other_half", "at": [0, 4.2, 0], "chain": 2.6}`. It swings by itself.
 
 | Category | Under | Carried | Comes out |
@@ -53,9 +54,12 @@ carries it, so an addon links its item to one, sizes it, and says only what's di
 | `blade` | weapon | low, point ahead | across to the hip, the other hand on it |
 | `bokken`, `greatsword` | blade | low, point ahead | off the hip; over the shoulder with both hands |
 | `bat` | weapon | on the shoulder | over the shoulder |
+| `odachi` | greatsword | on the shoulder | off the left hip, out of its scabbard |
+| `nagamaki` | blade | on the shoulder | off the left hip, out of its scabbard |
 | `heavy` | bat | on the shoulder | over the shoulder, both hands, the body sinking under it |
 | `staff` | weapon | stood up beside you | over the shoulder |
 | `spear` | staff | stood up beside you | over the shoulder |
+| `glaive` | spear | stood up beside you | over the shoulder, its blade bare once it's out |
 | `knuckles` | weapon | on both fists | out of the pockets |
 | `chain` | weapon | hanging from the hand | from behind the belt |
 | `nunchucks` | chain | hanging from the hand | from behind the belt |

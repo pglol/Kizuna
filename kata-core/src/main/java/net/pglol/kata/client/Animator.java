@@ -1,6 +1,7 @@
 package net.pglol.kata.client;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.pglol.kata.rig.Bone;
@@ -80,7 +81,7 @@ public final class Animator {
         /** Stuck to a wall: how far slumped down it (0 pinned up on it, 1 sat at its foot), and the way it faces. */
         float splatSit, splatFace = Float.NaN;
         double fallSpeed;
-        float land, run, fast, crouch, air, gaitW;
+        float land, run, fast, crouch, air, gaitW, phase;
         /** Squared up to someone (0..1), and how far the hips are turned to walk off to a side (degrees). */
         float square, hips, stepping;
         // Hanging: the body as a pendulum under the hands (radians, radians per second).
@@ -130,6 +131,13 @@ public final class Animator {
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
+
+    /** How much they're at a full run, how much at the quick one before it, and where the stride is (null: not seen). */
+    static float[] running(LivingEntity e) {
+        State s = STATES.get(e.getId());
+        float w = s == null ? 0 : s.gaitW * (1 - s.air);
+        return w < 0.01f ? null : new float[] {s.run * w, s.fast * w * (1 - s.run), s.phase};
+    }
 
     static void forget() {
         STATES.clear();
@@ -509,6 +517,7 @@ public final class Animator {
             Finish.pose(p, td, out); // a finisher, over all of it
             Pummels.pose(p, td, out);
             Duels.pose(p, td, out);
+            Clashes.pose(p, td, out);
         }
         // Going over, the whole of them goes over: nothing a fight lays on top (a stance squared up, a guard, a blow taken)
         // holds the top half back from it. It's let in again as they come up.
@@ -1180,7 +1189,7 @@ public final class Animator {
         // ---- Gait ----
         // (Squared up to someone the feet stay as quick as they were: that's footwork, not a run.)
         float rate = MathHelper.lerp(s.square * (1 - run), MathHelper.lerp(run, MathHelper.lerp(fast, Cadence.WALK, Cadence.FAST), Cadence.run(mv)), 1);
-        float phase = Cadence.phase(p, td, rate);
+        float phase = s.phase = Cadence.phase(p, td, rate);
         float c = MathHelper.cos(phase), sn = MathHelper.sin(phase);
         // Your footsteps: each time a foot comes down in the stride as drawn (heel strike, the leg at the
         // front of its swing), not Minecraft's own count of distance.

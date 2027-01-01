@@ -218,6 +218,13 @@ public final class KataCore implements ModInitializer {
                     if (!ok) c.getSource().sendError(Text.literal("They can't, not from here (close together, on their feet, and not just out of one)."));
                     return ok ? 1 : 0;
                 })))
+                // Two blows met, to look at: /kata clash meet A B "move move"
+                .then(CommandManager.literal("meet").then(CommandManager.argument("a", net.minecraft.command.argument.EntityArgumentType.entity()).then(CommandManager.argument("b", net.minecraft.command.argument.EntityArgumentType.entity())
+                    .then(CommandManager.argument("with", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                        String[] with = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "with").split(" ");
+                        return net.minecraft.command.argument.EntityArgumentType.getEntity(c, "a") instanceof net.minecraft.entity.LivingEntity a && net.minecraft.command.argument.EntityArgumentType.getEntity(c, "b") instanceof net.minecraft.entity.LivingEntity b
+                            && Fighting.meet(a, b, with[0], with[with.length - 1]) ? 1 : 0;
+                    })))))
                 .then(CommandManager.literal("goes").then(CommandManager.argument("how", com.mojang.brigadier.arguments.StringArgumentType.word())
                     .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(new String[] {"any", "first", "second", "nobody"}, b)).executes(c -> {
                         Duel.forced = Math.max(0, java.util.List.of("any", "first", "second", "nobody").indexOf(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "how")));

@@ -924,7 +924,7 @@ public final class Kit {
     /** WRENCH: holding somebody, at the weapon in their hand. */
     public static final int WRENCH = 21;
     /** How long each takes, in ticks: a bandage wound round, something eaten, something drunk. */
-    public static final int[] USE_TICKS = {44, 30, 26};
+    public static final int[] USE_TICKS = {56, 30, 26};
     private static final Map<UUID, int[]> USING = new HashMap<>();
     private static final Identifier CAREFUL = Identifier.of(KataCore.ID, "seeing_to_it");
 

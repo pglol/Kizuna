@@ -329,20 +329,42 @@ final class FinishForm {
 
     /** The hands onto what they're holding: the right on the grip, the left on it further along, as near as it gets. */
     static void grip(Pose out, float[] v, float w) {
-        float r = w * v[G_ON];
-        if (r < 0.005f) return;
-        Vector3f at = new Vector3f(v[G], v[G + 1], v[G + 2]).sub(RIGHT), dir = new Vector3f(v[D], v[D + 1], v[D + 2]);
-        if (at.length() > 12.8f) at.normalize(12.8f);
-        at.add(RIGHT);
-        if (dir.lengthSquared() < 1e-6f) dir.set(0, -1, 0);
-        dir.normalize();
-        var none = new org.joml.Matrix4f();
-        Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, RIGHT, at, none, r, new Vector3f(-0.5f, 1, 0.3f));
-        if (v[O_ON] * w < 0.005f) return;
-        float o = v[O], best = new Vector3f(LEFT).sub(at).dot(dir);
-        Vector3f to = new Vector3f(dir).mul(o).add(at);
-        for (int i = 1; i <= 8 && to.distance(LEFT) > 12.8f; i++) to.set(dir).mul(MathHelper.lerp(i / 8f, o, MathHelper.clamp(best, Math.min(o, -3), Math.max(o, 3)))).add(at);
-        Animator.reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, LEFT, to, none, w * v[O_ON], new Vector3f(0.5f, 1, 0.3f));
+        grip(out, v, w, 0);
+    }
+
+    /**
+     * The same, the weapon in the other hand (left 1, its shape already turned over: see ArmsForm), or on its way from one to the other: they
+     * both have it then, and the one lets go as the other's got it.
+     */
+    static void grip(Pose out, float[] v, float w, float left) {
+        if (w * v[G_ON] < 0.005f) return;
+        Vector3f g = new Vector3f(v[G], v[G + 1], v[G + 2]), d = new Vector3f(v[D], v[D + 1], v[D + 2]);
+        if (d.lengthSquared() < 1e-6f) d.set(0, -1, 0);
+        d.normalize();
+        // Turned over (left 1) the left has the grip, and the right's along it.
+        Vector3f gr = near(g, RIGHT), gl = near(g, LEFT), r = new Vector3f(gr).lerp(on(gl, d, v[O], RIGHT), left), l = on(gr, d, v[O], LEFT).lerp(gl, left);
+        float had = MathHelper.clamp((0.75f - left) / 0.3f, 0, 1), has = MathHelper.clamp((left - 0.25f) / 0.3f, 0, 1);
+        var still = new org.joml.Matrix4f();
+        // (the elbows well out: a forearm across the front comes round the body, not through it)
+        float wr = w * v[G_ON] * Math.max(v[O_ON], had), wl = w * v[G_ON] * Math.max(v[O_ON], has);
+        if (wr > 0.005f) Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, RIGHT, r, still, wr, new Vector3f(-1.1f, 1, 0.25f));
+        if (wl > 0.005f) Animator.reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, LEFT, l, still, wl, new Vector3f(1.1f, 1, 0.25f));
+    }
+
+    /** As far as an arm really goes, to the middle of its hand. */
+    private static final float ARM = 10.4f;
+
+    private static Vector3f near(Vector3f at, Vector3f shoulder) {
+        Vector3f d = new Vector3f(at).sub(shoulder);
+        return d.length() <= ARM ? new Vector3f(at) : d.normalize(ARM).add(shoulder);
+    }
+
+    /** The other hand, so far along it from the grip: nearer in, if the arm won't go that far, but always on it. */
+    private static Vector3f on(Vector3f g, Vector3f d, float o, Vector3f shoulder) {
+        float best = new Vector3f(shoulder).sub(g).dot(d), in = MathHelper.clamp(best, Math.min(o, -3), Math.max(o, 3));
+        Vector3f to = new Vector3f(d).mul(o).add(g);
+        for (int i = 1; i <= 12 && to.distance(shoulder) > ARM; i++) to.set(d).mul(MathHelper.lerp(i / 12f, o, in)).add(g);
+        return to;
     }
 
     private static void limb(Pose out, Bone upper, Bone lower, float w, float[] v, int at) {

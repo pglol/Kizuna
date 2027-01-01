@@ -103,7 +103,7 @@ def client(name, fps=120, w=1280, h=720):
     pack = os.environ.get('LAB_SHADERS', ''); iris.write_text(f'enableShaders=true\nshaderPack={pack}\n' if pack else 'enableShaders=false\n')
     n = str(g / 'natives')
     index = VER if (MC / 'assets' / 'indexes' / f'{VER}.json').exists() else '17'
-    args = [str(JAVA), '-Dkata.stay=true', '-Xmx4G', '-XX:+UseG1GC', '-DFabricMcEmu=net.minecraft.client.main.Main', f'-Djava.library.path={n}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={n}',
+    args = [str(JAVA), '-Dkata.stay=true', f"-Dkata.stance={os.environ.get('KATA_STANCE', '0')}", '-Xmx4G', '-XX:+UseG1GC', '-DFabricMcEmu=net.minecraft.client.main.Main', f'-Djava.library.path={n}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={n}',
         '-cp', os.pathsep.join(classpath()), 'net.fabricmc.loader.impl.launch.knot.KnotClient', '--username', name, '--version', VER, '--gameDir', str(g),
         '--assetsDir', str(MC / 'assets'), '--assetIndex', index, '--uuid', offline(name), '--accessToken', '0', '--userType', 'legacy', '--versionType', 'lab', '--quickPlayMultiplayer', f'127.0.0.1:{PORT}', '--width', str(w), '--height', str(h)]
     if os.environ.get('LAB_REPLAY') == 'watch': i = args.index('--quickPlayMultiplayer'); del args[i:i + 2] # (LAB_REPLAY=watch: at the title, nobody's server joined)

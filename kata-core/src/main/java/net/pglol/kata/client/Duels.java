@@ -389,6 +389,10 @@ final class Duels {
         Vec3d is = e.getLerpedPos(td);
         put(s, by, v, is, yaw, w, out);
         if (!armed) aim(s, by, is, yaw, w, out);
+        else if (!s.won && s.blows == 0 && ArmsForm.grips(ArmsForm.set(e))) { // weapon against weapon, till one of them gives
+            Vec3d mid = stood(s, true).add(stood(s, false)).multiply(0.5);
+            Clashes.weapon(e, out, Animator.toModel(new Vec3d(mid.x, is.y + 1.4 + 0.015 * MathHelper.sin(s.s() * 61), mid.z), is, yaw), w * (1 - FinishForm.ease((s.s() - s.lock() + 0.16f) / 0.16f)));
+        }
         // The blow lights up as any does.
         int limb = -1;
         float d = 9;

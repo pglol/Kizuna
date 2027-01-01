@@ -488,6 +488,7 @@ public final class DummyAnim {
         Finish.pose(d, td, out);
         Pummels.pose(d, td, out);
         Duels.pose(d, td, out);
+        Clashes.pose(d, td, out);
         if (!Finish.on(d.getId()) && !Pummels.giving(d.getId())) Physique.apply(d, td, out); // its weight: sway, blows, contact
         Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Daily.off(d) && !Fight.kicking(d) && !Finish.on(d.getId()) && !Pummels.giving(d.getId())); // its feet on the real ground under them
         Fluid.settle(d.getId(), out); // last: nothing jumps from one frame to the next

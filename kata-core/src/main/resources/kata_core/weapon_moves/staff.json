@@ -1,7 +1,7 @@
 {
   "both_ends": true, "tip": 17, "id": "staff", "name": "Long staff", "color": "#7FA66B", "blurb": "Both ends of it are the front. Keep them at the length of it and never let it stop.",
   "poses": {
-    "stand": "y34 c8,0,0 r16,0,10,26 k-28,0,-10,34 g-4,8,-4 d.2,-.42,-.88 o8",
+    "stand": "y34 c8,0,0 r16,0,10,26 k-28,0,-10,34 g-6.5,8,-4.6 d.5,-.4,-.77 o7",
     "guard": "y4 c8,0,0 r14,0,10,30 k-20,0,-10,34 g-5,4,-9 d.8,-.6,-.1 o11",
     "high": "y30 c-6,8,0 r10,0,10,24 k-24,0,-10,30 g-4,-3,-2 d.1,-.75,.66 o6",
     "strike": "f.18 y14 c18,8,0 r32,0,8,12 k-46,0,-8,50 g-4,5,-8 d.04,-.08,-1 o6",

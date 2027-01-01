@@ -6,6 +6,10 @@
   "bokken": {"parent": "blade", "name": "Wooden sword", "found": ["rack", "club", "bedroom"], "often": 1.2, "damage": 1.1},
   "greatsword": {"parent": "blade", "name": "Greatsword", "draw": "shoulder", "seconds": 1.1, "damage": 1.35, "reach": 0.9, "sound": "minecraft:item.armor.equip_iron",
     "worn": {"on": "back", "pos": [-5.2, -1.5, 3.2], "rot": [0, 0, 152]}},
+  "odachi": {"parent": "greatsword", "name": "Field sword", "moves": "odachi", "found": ["shrine", "rack", "store"], "often": 0.25, "stance": "shoulder", "draw": "hip", "seconds": 1.1, "damage": 1.35, "reach": 0.95,
+    "worn": {"on": "hip", "pos": [4.9, 9.2, -3.6], "rot": [-104.7, 11.7, 0]}},
+  "nagamaki": {"parent": "blade", "name": "Long-wrapped sword", "moves": "nagamaki", "found": ["rack", "hall", "store"], "often": 0.3, "stance": "shoulder", "draw": "hip", "seconds": 0.95, "grab": 0.36, "damage": 1.28, "reach": 0.85, "sound": "minecraft:item.armor.equip_iron",
+    "worn": {"on": "hip", "pos": [4.9, 9.2, -3.2], "rot": [-111.6, 12.2, 0]}},
 
   "bat": {"parent": "weapon", "name": "Club", "moves": "bat", "found": ["club", "workshop", "bedroom", "store"], "often": 1.6, "hands": 2, "stance": "shoulder", "draw": "shoulder", "seconds": 0.8, "grab": 0.36, "damage": 1.2, "reach": 0.5,
     "worn": {"on": "back", "pos": [-4.6, 0.2, 3.1], "rot": [0, 0, 148]}},
@@ -15,6 +19,7 @@
   "staff": {"parent": "weapon", "name": "Long weapon", "moves": "staff", "found": ["hall", "workshop", "forest"], "often": 1, "hands": 2, "stance": "staff", "draw": "shoulder", "seconds": 0.85, "grab": 0.36, "damage": 1.05, "reach": 0.8,
     "worn": {"on": "back", "pos": [0, 4.5, 3.7], "rot": [0, 0, -30]}},
   "spear": {"parent": "staff", "name": "Spear", "damage": 1.2, "reach": 1.0},
+  "glaive": {"parent": "spear", "name": "Bladed spear", "moves": "glaive", "found": ["hall", "shrine", "store"], "often": 0.3, "seconds": 0.95, "damage": 1.25, "reach": 1.05, "sound": "minecraft:item.armor.equip_iron"},
 
   "knuckles": {"parent": "weapon", "name": "Fist weapon", "moves": "fists", "found": ["hideout"], "often": 1, "stance": "fists", "both": true, "draw": "pocket", "seconds": 0.6, "grab": 0.5, "damage": 1.15, "reach": 0.05, "sound": "minecraft:item.armor.equip_chain",
     "hold": {"rot": [90, 0, 0]}, "worn": {"on": "pocket", "pos": [-4.4, 11.4, -0.6], "rot": [0, 0, 0]}},

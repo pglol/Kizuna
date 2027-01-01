@@ -110,18 +110,68 @@ half = lambda y, up: sq(y, y + 7.6, 1.45, wood, end) + sq(y + (1.4 if up else 3.
 save('nunchucks', 'nunchucks', half(4.0, True) + sq(11.6, 12.1, .9, steel, steel), 1, (0, 0, -40), (0, 0, 0))
 save('nunchucks_end', 'nunchucks', sq(8.0, 8.5, .9, steel, steel) + half(8.5, False), 1)
 
-# ---- a kanabo: dark iron in three steps, square studs in rows on every side, the grip in red cloth; the example of something too big for one hand
-t = Sheet('kanabo'); iron = t.grain(((46, 47, 53), (58, 60, 67), (70, 72, 80), (84, 87, 95)), (52, 53, 59), 41, 12); stud = t.plain((132, 136, 144)); red = t.wrap((126, 38, 30), (78, 22, 19), (156, 58, 44)); cap = t.plain(BLACK); t.save()
-els = oct(2.8, 3.5, 1.9, iron, iron) + oct(3.5, 13.2, 1.15, red, red) + oct(13.2, 13.8, 1.8, cap, cap)
-for i, (y0, y1, w) in enumerate(((13.8, 16.4, 1.6), (16.4, 19.0, 1.85), (19.0, 21.8, 2.1), (21.8, 24.8, 2.35), (24.8, 30.0, 2.6))): els += oct(y0, y1, w, iron, iron, i * 2)
-els += oct(30.0, 30.5, 2.1, cap, cap)
-for i, (y, w) in enumerate(((17.7, 1.85), (20.4, 2.1), (23.3, 2.35), (25.7, 2.6), (27.4, 2.6), (29.1, 2.6))): a = w / 2 + .28; c = .34; els += [cub(8 - c, y - c, 8 - a, 8 + c, y + c, 8 + a, stud, stud), cub(8 - a, y - c, 8 - c, 8 + a, y + c, 8 + c, stud, stud)]
-save('kanabo', 'kanabo', els, .44, lift=(-3.4, -3.4, 0))
+# ---- a kanabo: two eight-sided heads of dark iron, studded, one above the other, copper between them; a long thin shaft banded in copper, and a claw at the foot of it
+t = Sheet('kanabo'); iron = t.grain(((58, 62, 68), (78, 84, 90), (104, 111, 117), (146, 153, 158)), (70, 75, 81), 41, 9, (14, 40)); dark = t.grain(((34, 37, 41), (41, 45, 49), (50, 55, 59), (60, 65, 70)), (38, 41, 45), 42, 10); stud = t.plain((116, 121, 128)); cop = t.grain(((122, 68, 38), (150, 86, 50), (178, 108, 66), (198, 130, 84)), (132, 76, 44), 43, 8); red = t.wrap((70, 72, 76), (44, 45, 49), (92, 94, 98)); cap = t.plain((92, 50, 28)); t.save()
+els = oct(1.2, 15.2, 1.05, red, red) + [e for y0, y1, w in ((1.0, 2.2, 1.5), (5.2, 5.7, 1.45), (5.7, 7.0, 1.3), (7.0, 7.5, 1.45), (13.4, 13.9, 1.5), (13.9, 15.0, 1.75), (15.0, 15.4, 1.5)) for e in oct(y0, y1, w, cop, cap)]
+els += [cub(x - .28, -1.1, z - .28, x + .28, 1.3, z + .28, dark, cop) for x, z in ((6.9, 8), (9.1, 8), (8, 6.9), (8, 9.1))] + [cub(7.4, -1.5, 7.4, 8.6, -.7, 8.6, cop, cap)] # (the claw)
+for y0, y1, w in ((15.6, 22.0, 2.5), (23.6, 30.8, 2.9)):
+    els += oct(y0, y0 + .5, w - .5, dark, dark) + oct(y1 - .5, y1, w - .5, dark, dark); a, c = w / 2, w / 2 * .4142 # bright on the flats, dark on the corners between
+    els += [cub(8 - a, y0 + .5, 8 - c, 8 + a, y1 - .5, 8 + c, iron, dark), cub(8 - c, y0 + .506, 8 - a, 8 + c, y1 - .506, 8 + a, iron, dark)]
+    for e in (cub(8 - a, y0 + .512, 8 - c, 8 + a, y1 - .512, 8 + c, dark, dark), cub(8 - c, y0 + .518, 8 - a, 8 + c, y1 - .518, 8 + a, dark, dark)): e['rotation'] = {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45}; els.append(e)
+    for i in range(4):
+        y = y0 + 1.2 + i * (y1 - y0 - 2.4) / 3; r = w / 2 + .38; q = .3
+        for turn in (0, 45):
+            for e in (cub(8 - q, y - q, 8 - r, 8 + q, y + q, 8 + r, stud, stud), cub(8 - r, y - q + .01, 8 - q, 8 + r, y + q - .01, 8 + q, stud, stud)):
+                if turn: e['rotation'] = {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45}
+                if turn or i % 2 == 0: els.append(e)
+els += oct(22.0, 23.6, 1.7, cop, cap) + oct(22.5, 23.1, 1.95, cop, cap) + oct(30.8, 31.9, 2.0, cop, cap)
+save('kanabo', 'kanabo', els, .44, lift=(-3.6, -3.6, 0))
+
+def blade(y0, y1, bend, wide, thick, steel, edge, end, tip=2.2, step=1.0, swell=0):
+    """A blade with an edge to it: the back of it dull, the edge bright and half as thick, bending back (bend, by the end of it) a hair at a time, and a point cut on the slant."""
+    out = []; n = round((y1 - y0) / step)
+    for i in range(n):
+        a = y0 + i * step; u = (a + step / 2 - y0) / (y1 - y0); b = bend * u * u; w = wide * (1 - .18 * u) + swell * math.sin(math.pi * min(1, u * 1.15)); back = 8 - w / 2 - b; front = 8 + w / 2 - b; left = (y1 - a - step / 2) / tip
+        if left < 1: front = back + max(.3, w * left)
+        mid = back + (front - back) * .58; h = thick / 2; out += [cub(8 - h, a, back, 8 + h, a + step + .015, mid, steel, end, i * .6 % 9), cub(8 - h * .55, a, mid, 8 + h * .55, a + step + .01, front, edge, end, i * .6 % 9)]
+    return out
+def sheath(y0, y1, bend, wide, thick, u, end, step=1.0, swell=0, tip=None, v=0):
+    out = []; n = round((y1 - y0) / step)
+    for i in range(n): a = y0 + i * step; q = (a + step / 2 - y0) / (y1 - y0); b = bend * q * q; w = wide * (1 - .1 * q) + swell * math.sin(math.pi * min(1, q * 1.15)); m = tip if tip is not None and a > y1 - 2.2 else u; out.append(cub(8 - thick / 2, a, 8 - w / 2 - b, 8 + thick / 2, a + step + .012, 8 + w / 2 - b, m, end, i * .7 % 9))
+    return out
+import math
+STEEL = ((120, 130, 142), (134, 145, 157), (148, 159, 170), (160, 171, 181)); BRIGHT = ((206, 214, 220), (218, 225, 230), (228, 234, 238), (236, 241, 244))
+
+# ---- a nodachi: taller than whoever has it. Pale cloth and dark diamonds to hold, a heavy round guard with claws to it, characters cut down the blade; its scabbard bone-white, a row of brass studs up it
+t = Sheet('nodachi'); st = t.grain(STEEL, (128, 138, 150), 61, 6, (12, 34)); ed_ = t.grain(BRIGHT, (196, 205, 213), 62, 5, (4, 14)); grip = t.put(lambda x, y: (52, 50, 48) if abs((y % 8) - 3.5) + abs(x - 3.5) < 2.6 else (222, 216, 198) if (x + y) % 8 else (196, 188, 168)); brass = t.grain(((120, 90, 44), (148, 114, 58), (176, 140, 78), (198, 164, 98)), (132, 100, 50), 63, 7); dark = t.plain((48, 47, 46)); bone = t.grain(((196, 190, 170), (208, 202, 183), (219, 214, 196), (228, 223, 207)), (186, 179, 158), 64, 9, (8, 26)); cloth = t.wrap((206, 190, 172), (162, 140, 120), (226, 214, 198)); ink = t.plain((44, 42, 44)); t.save()
+guard = oct(11.5, 12.0, 3.3, dark, dark) + oct(11.35, 11.5, 2.6, brass, brass) + oct(12.0, 12.15, 2.6, brass, brass)
+claws = [cub(7.8, 12.0, 8 + s * 1.55 - .2, 8.2, 13.0, 8 + s * 1.55 + .2, brass, brass) for s in (-1, 1)] + [cub(7.8, 12.9, 8 + s * 1.85 - .18, 8.2, 13.7, 8 + s * 1.85 + .18, brass, brass) for s in (-1, 1)]
+marks = []
+for i in range(6): # (too small to read, and that they're writing is all they need to say)
+    y = 14.0 + i * 1.15; z = 7.83 - 1.9 * ((y - 12) / 19.6) ** 2
+    for a, b, c, d in ((-.3, .0, .3, .13), (-.06, -.28, .07, .36), ((-.3, .26, .1, .37), (-.28, -.26, -.14, .1), (.1, -.3, .3, -.18))[i % 3]): marks.append(cub(7.69, y + b, z + a, 8.31, y + d, z + c, ink, ink))
+save('nodachi', 'nodachi', [cub(7.4, .9, 7.2, 8.6, 1.9, 8.8, brass, brass), cub(7.45, 1.9, 7.25, 8.55, 11.35, 8.75, grip, grip)] + guard + claws + [cub(7.62, 12.1, 7.2, 8.38, 12.9, 8.8, brass, brass)] + blade(12.0, 31.6, 1.9, 1.5, .6, st, ed_, ed_, 2.0, .98) + marks, .42, (90, 45, -90), (-3.6, -3.6, 0))
+els = sheath(12.3, 31.9, 1.92, 2.0, 1.1, bone, bone, .98, tip=brass) + [cub(7.35, 12.3, 6.85, 8.65, 15.0, 9.15, cloth, cloth), cub(7.4, 15.6, 6.8, 8.6, 15.9, 9.1, brass, brass)]
+for i in range(11): y = 17 + i * 1.18; z = 8 - 1.92 * ((y - 12.3) / 19.7) ** 2; els.append(cub(7.3, y - .2, z - .2, 8.7, y + .2, z + .2, brass, brass))
+save('nodachi_sheath', 'nodachi', els, .42)
+
+# ---- a nagamaki: as much to hold as there is blade. Black cord over white, red in the middle of it, a small black guard, a brass collar, a long bright blade
+t = Sheet('nagamaki'); st = t.grain(((178, 186, 194), (190, 198, 205), (200, 208, 214), (210, 217, 222)), (184, 192, 199), 71, 5, (12, 34)); ed_ = t.grain(BRIGHT, (222, 229, 233), 72, 4, (6, 18)); cord = t.put(lambda x, y: (196, 192, 182) if y % 4 == 2 and 2 <= x <= 5 else (30, 30, 34) if y % 4 != 3 else (44, 44, 49)); red = t.wrap((142, 30, 28), (104, 20, 20), (166, 46, 40)); black = t.plain((32, 32, 36)); brass = t.plain((198, 160, 72)); lac = t.grain(((30, 29, 33), (36, 35, 40), (43, 42, 47), (54, 53, 58)), (34, 33, 37), 73, 5, (10, 30)); t.save()
+save('nagamaki', 'nagamaki', [cub(7.4, -5.2, 7.25, 8.6, -4.6, 8.75, red, red), cub(7.45, -4.6, 7.3, 8.55, .6, 8.7, cord, cord), cub(7.43, .6, 7.28, 8.57, 5.8, 8.72, red, red), cub(7.45, 5.8, 7.3, 8.55, 11.4, 8.7, cord, cord), cub(6.9, 11.4, 6.5, 9.1, 11.8, 9.5, black, black), cub(7.6, 11.8, 7.2, 8.4, 12.9, 8.8, brass, brass)] + blade(12.0, 31.2, 1.7, 1.42, .56, st, ed_, ed_, 2.2, .96), .4, (90, 45, -90), (-2.6, -2.6, 0))
+els = sheath(12.0, 31.8, 1.72, 1.9, 1.05, lac, lac, .99, tip=brass) + [cub(7.38, 12.0, 6.95, 8.62, 12.6, 9.05, brass, brass), cub(7.36, 14.2, 6.85, 8.64, 16.0, 9.05, red, red), cub(8.5, 13.2, 7.7, 8.8, 15.0, 8.3, red, red)]
+save('nagamaki_sheath', 'nagamaki', els, .4)
+
+# ---- a spear nagamaki: a short broad blade on a long red shaft, brass wherever one thing meets another, a ring at the foot of it
+t = Sheet('spear_nagamaki'); st = t.grain(((112, 118, 126), (124, 131, 139), (136, 143, 151), (148, 155, 162)), (118, 124, 132), 81, 7, (8, 24)); ed_ = t.grain(BRIGHT, (200, 208, 215), 82, 5, (4, 14)); red = t.grain(((116, 20, 28), (140, 28, 36), (164, 38, 46), (186, 56, 62)), (126, 23, 31), 83, 7, (12, 36)); brass = t.grain(((150, 112, 38), (178, 138, 52), (204, 164, 72), (224, 188, 98)), (164, 124, 44), 84, 6); dark = t.plain((110, 80, 28)); silk = t.put(lambda x, y: (152, 44, 54) if (x + y) % 4 and (x - y) % 4 else (124, 32, 42)); t.save()
+ring = [cub(7.72, -14.9, 7.0, 8.28, -14.4, 9.0, brass, brass), cub(7.72, -12.5, 7.0, 8.28, -12.0, 9.0, brass, brass)] + [cub(7.72, -14.5, z - .25, 8.28, -12.4, z + .25, brass, brass) for z in (6.85, 9.15)]
+els = ring + oct(-12.1, -11.2, 1.0, brass, dark) + oct(-11.2, -9.0, 1.5, brass, dark) + oct(-9.0, 16.4, 1.15, red, red) + oct(1.4, 2.0, 1.5, brass, dark) + oct(2.0, 3.6, 1.35, brass, dark) + oct(3.6, 4.2, 1.5, brass, dark) + oct(15.4, 16.2, 1.5, brass, dark) + oct(16.2, 18.6, 1.75, brass, dark) + oct(18.6, 19.2, 2.1, brass, dark)
+save('spear_nagamaki', 'spear_nagamaki', els + [cub(7.1, 19.2, 6.3, 8.9, 19.6, 9.7, brass, dark)] + blade(19.6, 31.7, 2.2, 1.7, .6, st, ed_, ed_, 2.6, .9308, 1.0), .36, (90, 45, -90), (-.9, -.9, 0))
+save('spear_nagamaki_sheath', 'spear_nagamaki', sheath(19.7, 31.95, 2.2, 2.2, 1.15, silk, silk, .9423, 1.05, tip=brass) + [cub(7.35, 19.7, 6.6, 8.65, 20.7, 9.45, brass, dark)], .36)
 
 # ---- a roll of bandage, a tail of it loose; and the cloth as it goes on
 t = Tex('bandage_roll'); cloth = t.strip((232, 224, 206), 4, lambda x, y: (206, 196, 176) if y % 5 == 0 else None, 51); core = t.strip((196, 184, 162), 5, seed=52); t.save()
 save('bandage', 'bandage_roll', rod(5.8, 10.2, 3.6, cloth) + rod(5.7, 10.3, 1.4, core) + [box(8, 6, 6.1, 11.4, 10, 6.35, cloth), box(11.2, 6, 5.6, 11.5, 10, 6.3, cloth)], 1.7, (28, 35, 0))
-m = json.loads((A / 'models/item/bandage.json').read_text()); m['display']['thirdperson_righthand'] = m['display']['thirdperson_lefthand'] = dict(rotation=[0, 0, 90], translation=[0, 2, 0], scale=[.42] * 3); (A / 'models/item/bandage.json').write_text(json.dumps(m, separators=(',', ':')))
+m = json.loads((A / 'models/item/bandage.json').read_text()); m['display']['thirdperson_righthand'] = m['display']['thirdperson_lefthand'] = dict(rotation=[0, 0, 90], translation=[0, 2, 0], scale=[.8] * 3); (A / 'models/item/bandage.json').write_text(json.dumps(m, separators=(',', ':')))
 im = Image.new('RGBA', (16, 16)); r = random.Random(5)
 for y in range(16):
     for x in range(16): k = r.randint(-4, 4); c = (201, 190, 168) if (y * 2 + x // 4) % 5 == 0 else (233, 225, 208); im.putpixel((x, y), tuple(v + k for v in c) + (255,))

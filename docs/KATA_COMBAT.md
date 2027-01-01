@@ -114,6 +114,11 @@ Players and NPCs alike, with two or more on them.
   flashing once it's in the counter's window. Out of view: large outlined chevrons at the screen's edge,
   sized to the screen.
 
+## Two blows met (`Fighting.clash`, client `Clashes`)
+- Both go on to one point between the two bodies and are pressed there for 7 to 13 ticks: fist, foot or weapon, whatever each was throwing (`KataNet.CLASH_WITH` says what).
+  Only then are they thrown apart, or one of them sent back. Two weapons cross at that point and grind.
+- To look at: `/kata clash meet A B taijutsu:straight taijutsu:roundhouse` (each one's move).
+
 ## Clash battles (`Duel`, client `Duels`)
 Two heavies that meet lock the two of them up (always with a player in it, now and then between NPCs); so may two or more ordinary
 clashes in a row with a player in them. Then it's between the two: nobody else can touch either.

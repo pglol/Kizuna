@@ -63,10 +63,10 @@ public final class Arms {
     /**
      * What a weapon is, its category's word for whatever it doesn't say. `stance`: how the body has it (shoulder, staff, blade, fists,
      * chain, or side). `found`: the sorts of place it's come across in the town (dojo, school, alley, park, harbour, works, night, forest,
-     * station, roof), `often`: how often against the others. `moves`: the set it fights with (see WeaponMoves). `both`: one in each hand. `seconds`: drawing it, `grab`: how far into that the hand has it.
+     * station, roof), `often`: how often against the others. `moves`: the set it fights with (see WeaponMoves). `sheath`: the model of what it's kept in, if it is, which stays where it's worn while it's out. `both`: one in each hand. `seconds`: drawing it, `grab`: how far into that the hand has it.
      */
     public record Weapon(String category, String kind, List<String> families, float scale, Spot hold, Spot worn, String stance, boolean both, int hands, String draw, float seconds,
-                         float grab, float damage, float reach, String sound, Tail tail, List<String> found, float often, String moves) {
+                         float grab, float damage, float reach, String sound, Tail tail, List<String> found, float often, String moves, Identifier sheath) {
         /** Of this category, or one under it. */
         public boolean is(String cat) {
             return families.contains(cat);
@@ -111,10 +111,10 @@ public final class Arms {
         return java.util.Collections.unmodifiableMap(WEAPONS);
     }
 
-    /** The models of every loose half there is. */
+    /** The models of every loose half and every scabbard there is. */
     public static List<Identifier> tails() {
         load();
-        return WEAPONS.values().stream().filter(w -> w.tail != null).map(w -> w.tail.model()).distinct().toList();
+        return WEAPONS.values().stream().flatMap(w -> java.util.stream.Stream.of(w.tail == null ? null : w.tail.model(), w.sheath)).filter(java.util.Objects::nonNull).distinct().toList();
     }
 
     private static String id(Item i) {
@@ -169,7 +169,7 @@ public final class Arms {
         WEAPONS.put(item, new Weapon(category, str(all, "name", category), List.copyOf(line), num(all, "scale", 1), spot(all, "hold"), spot(all, "worn"), str(all, "stance", "side"),
             all.has("both") && all.get("both").getAsBoolean(), (int) num(all, "hands", 1), str(all, "draw", "hip"), Math.max(0.05f, num(all, "seconds", 0.5f)),
             num(all, "grab", 0.45f), num(all, "damage", 1), num(all, "reach", 0), str(all, "sound", "minecraft:item.armor.equip_leather"),
-            t == null ? null : new Tail(Identifier.of(t.get("model").getAsString()), three(t, "at"), num(t, "chain", 2)), words(all, "found"), num(all, "often", 1), str(all, "moves", null)));
+            t == null ? null : new Tail(Identifier.of(t.get("model").getAsString()), three(t, "at"), num(t, "chain", 2)), words(all, "found"), num(all, "often", 1), str(all, "moves", null), all.has("sheath") ? Identifier.of(all.get("sheath").getAsString()) : null));
     }
 
     /** b's values over a's, part by part. */

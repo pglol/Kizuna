@@ -4,5 +4,8 @@
   {"item": "kata_core:brass_knuckles", "category": "knuckles"},
   {"item": "kata_core:bokken", "category": "bokken"},
   {"item": "kata_core:nunchucks", "category": "nunchucks", "tail": {"model": "kata_core:item/nunchucks_end", "at": [0, 4.2, 0], "chain": 2.6}},
-  {"item": "kata_core:kanabo", "category": "heavy"}
+  {"item": "kata_core:kanabo", "category": "heavy", "scale": 1.08},
+  {"item": "kata_core:nodachi", "category": "odachi", "scale": 1.3, "sheath": "kata_core:item/nodachi_sheath"},
+  {"item": "kata_core:nagamaki", "category": "nagamaki", "scale": 1.22, "sheath": "kata_core:item/nagamaki_sheath"},
+  {"item": "kata_core:spear_nagamaki", "category": "glaive", "scale": 0.95, "sheath": "kata_core:item/spear_nagamaki_sheath"}
 ]}

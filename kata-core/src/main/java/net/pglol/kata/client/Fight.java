@@ -73,7 +73,7 @@ public final class Fight {
     private static boolean lockable(int id) {
         return id < 0 || !unlocked && !mates.contains(id);
     }
-    static int stance = Fighting.TR;
+    static int stance = Integer.getInteger("kata.stance", Fighting.TR); // (the lab can start on the other side)
     static boolean guard;
     /** Who your last strike touched, and when (an impact on them is yours). */
     private static int lastStruck = -1;
@@ -404,16 +404,7 @@ public final class Fight {
         if (mc.world == null) return;
         Entity a = mc.world.getEntityById(aId), b = mc.world.getEntityById(bId);
         if (a == null || b == null) return;
-        Vec3d mid = a.getEyePos().add(b.getEyePos()).multiply(0.5).add(0, -0.35, 0);
-        var r = mc.world.random;
-        for (int i = 0; i < 26; i++)
-            mc.world.addParticle(i % 3 == 0 ? net.pglol.kata.KataFx.SPARK : net.pglol.kata.KataFx.SPARK,
-                mid.x, mid.y, mid.z, (r.nextDouble() - 0.5) * 1.1, (r.nextDouble() - 0.3) * 0.7, (r.nextDouble() - 0.5) * 1.1);
-        mc.world.addParticle(net.pglol.kata.KataFx.STAR, mid.x, mid.y, mid.z, 0, 0, 0);
-        mc.world.playSound(mid.x, mid.y, mid.z, net.minecraft.sound.SoundEvents.BLOCK_ANVIL_LAND, net.minecraft.sound.SoundCategory.PLAYERS, 0.35f, 1.7f, false);
-        mc.world.playSound(mid.x, mid.y, mid.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.6f, false);
-        freeze(aId, 0.12f);
-        freeze(bId, 0.12f);
+        Clashes.heard(a, b); // (both blows go on till they meet, and are held there)
         HITS.remove(aId);
         HITS.remove(bId);
         if (mc.player != null && (aId == mc.player.getId() || bId == mc.player.getId())) {
@@ -3767,6 +3758,10 @@ public final class Fight {
             if (mc.player != null && entity == mc.player.getId()) slowDown();
             return;
         }
+        if (kind == KataNet.CLASH_WITH) {
+            Clashes.with(entity, a);
+            return;
+        }
         if (kind == KataNet.CLASH) {
             clashSeen(mc, entity, a);
             return;
@@ -4113,7 +4108,7 @@ public final class Fight {
     /** The same for a weapon: behind the end of it, for as long as it's swinging. */
     static void weaponTrail(LivingEntity e, Move m, float s) {
         if (s < m.contact() * 0.6f || s > m.contact() + 0.1f) return;
-        TRAIL.put(e.getId(), new int[] {m.lead() ? Ragdoll.LH : Ragdoll.RH, m.heavy() ? 1 : 0, 1});
+        TRAIL.put(e.getId(), new int[] {m.lead() != ArmsForm.left(e) > 0.5f ? Ragdoll.LH : Ragdoll.RH, m.heavy() ? 1 : 0, 1});
     }
 
     /** On their feet and going somewhere (a nudge isn't a step). */
@@ -4128,7 +4123,7 @@ public final class Fight {
         int look = Look.of(e, Look.TRAIL);
         Vector3f[] jj = Ragdoll.joints(out);
         float before = Animator.sized(e);
-        Vector3f end = t[0] == Ragdoll.RH ? ArmsForm.tip(e, out, jj[t[0]]) : null;
+        Vector3f end = t[0] == Ragdoll.RH || t[0] == Ragdoll.LH ? ArmsForm.tip(e, out, jj[t[0]]) : null;
         Vec3d tip = Ragdoll.toWorld(end != null ? end : jj[t[0]], e.getLerpedPos(td), MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw));
         Animator.size = before;
         Frames.strike(e.getId(), tip, t[0] >= Ragdoll.RHIP);

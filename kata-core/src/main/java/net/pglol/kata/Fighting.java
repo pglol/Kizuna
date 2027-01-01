@@ -401,7 +401,7 @@ public final class Fighting {
     /** The limb (hand or foot) hit i of a move is thrown with from a stance: true = right. */
     public static boolean rightLimb(Move m, int stance, int hit) {
         boolean right;
-        if (WeaponMoves.of(m) != null) return !m.lead(); // (a weapon's in the right hand, however they stand)
+        if (WeaponMoves.of(m) != null) return m.lead() != rightSide(stance); // (the weapon's in the hand behind: it changes hands with the stance)
         if (m.from() == From.BACK) right = rightSide(stance); // turned away: the limb on the side you're turned
         else {
             boolean leadRight = !rightSide(stance); // top-right is orthodox (left lead)
@@ -747,7 +747,64 @@ public final class Fighting {
 
     private static final java.util.Set<UUID> LOADED = new java.util.HashSet<>();
 
-    /** The two strikes meet: both turned back, both bodies thrown apart a step, both a beat to recover. */
+    /** What a player's throwing (the move | its right limb << 8), from when they wind it up. */
+    private static final Map<UUID, Integer> THROWING = new HashMap<>();
+
+    /** Two blows pressed against each other, till when; and what comes of it then. */
+    private record Pressed(LivingEntity a, LivingEntity b, int until, Runnable then) { }
+
+    private static final java.util.List<Pressed> PRESSED = new java.util.ArrayList<>();
+
+    private static void press(LivingEntity a, LivingEntity b, int ticks, Runnable then) {
+        flinch(a, ticks + 3);
+        flinch(b, ticks + 3);
+        PRESSED.add(new Pressed(a, b, a.getServer().getTicks() + ticks, then));
+        still(a);
+        still(b);
+    }
+
+    private static void still(LivingEntity e) {
+        SLIDES.remove(e);
+        e.setVelocity(0, Math.min(0, e.getVelocity().y), 0);
+        e.velocityModified = true;
+    }
+
+    private static void tickPressed(int now) {
+        if (PRESSED.isEmpty()) return;
+        for (Pressed p : java.util.List.copyOf(PRESSED)) {
+            if (now < p.until && p.a.isAlive() && p.b.isAlive()) {
+                if (p.a instanceof Dummy) still(p.a);
+                if (p.b instanceof Dummy) still(p.b);
+                continue;
+            }
+            PRESSED.remove(p);
+            if (p.a.isAlive() && p.b.isAlive() && !p.a.isRemoved() && !p.b.isRemoved()) p.then.run();
+        }
+    }
+
+    /** To look at: these two blows of theirs, met. */
+    static boolean meet(LivingEntity a, LivingEntity b, String ma, String mb) {
+        int x = -1, y = -1;
+        for (int i = 0; i < MOVES.length; i++) {
+            if (MOVES[i].id().equals(ma)) x = i;
+            if (MOVES[i].id().equals(mb)) y = i;
+        }
+        if (x < 0 || y < 0) return false;
+        relayAround(a, KataNet.CLASH_WITH, x | (rightLimb(MOVES[x], TR, 0) ? 256 : 0) | 20 << 9);
+        relayAround(b, KataNet.CLASH_WITH, y | (rightLimb(MOVES[y], TR, 0) ? 256 : 0) | 20 << 9);
+        relayAround(a, KataNet.CLASH, b.getId());
+        press(a, b, 20, () -> { });
+        return true;
+    }
+
+    private static int thrown(LivingEntity e, Move m) {
+        Integer is = THROWING.get(e.getUuid());
+        int id = e instanceof Dummy d && d.move() >= 0 ? d.move() : m != null ? java.util.Arrays.asList(MOVES).indexOf(m) : is == null ? 0 : is & 255;
+        if (e instanceof ServerPlayerEntity && is != null && (is & 255) == id) return is;
+        return id | (rightLimb(MOVES[id], TR, 0) ? 256 : 0);
+    }
+
+    /** The two strikes meet, and are held there; then both bodies thrown apart a step, both a beat to recover. */
     private static void clash(LivingEntity by, LivingEntity t, Move m) {
         int now = t.getServer().getTicks();
         boolean heavies = m.heavy() && loaded(t);
@@ -763,6 +820,11 @@ public final class Fighting {
         if (RALLY.size() > 512) RALLY.clear();
         RALLY.put(by.getUuid(), new int[] {n, t.getId(), now});
         RALLY.put(t.getUuid(), new int[] {n, by.getId(), now});
+        int held = heavies ? 11 : m.heavy() || loaded(t) ? 9 : 7;
+        relayAround(by, KataNet.CLASH_WITH, thrown(by, m) | held << 9);
+        relayAround(t, KataNet.CLASH_WITH, thrown(t, null) | held << 9);
+        CLASHED.put(t.getUuid(), now + held + 8);
+        CLASHED.put(by.getUuid(), now + held + 4);
         if (Duel.starts(by, t, heavies, n)) { // locked up: it's settled between them (see Duel)
             RALLY.remove(by.getUuid());
             RALLY.remove(t.getUuid());
@@ -778,25 +840,29 @@ public final class Fighting {
             RALLY.remove(by.getUuid());
             RALLY.remove(t.getUuid());
             relayAround(by, KataNet.CLASH, t.getId());
-            unsettle(won, lost, back, 2.6, 16);
-            setPoise(lost, poise(lost) - 0.15f);
-            Tempo.swing(won, lost, 0.2f);
-            if (won instanceof Dummy d) d.clashed(true);
+            press(by, t, held + 2, () -> {
+                unsettle(won, lost, back, 2.6, 16);
+                setPoise(lost, poise(lost) - 0.15f);
+                Tempo.swing(won, lost, 0.2f);
+                if (won instanceof Dummy d) d.clashed(true);
+            });
             t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.minecraft.sound.SoundEvents.ITEM_SHIELD_BLOCK, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 0.4f);
             return;
         }
         double shove = m.heavy() ? 0.36 : 0.2; // (not so far they can't go straight again)
-        t.addVelocity(dir.x * shove, 0.08, dir.z * shove);
-        by.addVelocity(-dir.x * shove, 0.08, -dir.z * shove);
-        t.velocityModified = true;
-        by.velocityModified = true;
-        flinch(t, 5);
-        flinch(by, 4);
-        if (t instanceof Dummy d) d.clashed(false);
-        if (by instanceof Dummy d) d.clashed(false);
-        setPoise(t, poise(t) - 0.08f);
-        setPoise(by, poise(by) - 0.08f);
         relayAround(by, KataNet.CLASH, t.getId());
+        press(by, t, held, () -> {
+            t.addVelocity(dir.x * shove, 0.08, dir.z * shove);
+            by.addVelocity(-dir.x * shove, 0.08, -dir.z * shove);
+            t.velocityModified = true;
+            by.velocityModified = true;
+            flinch(t, 5);
+            flinch(by, 4);
+            if (t instanceof Dummy d) d.clashed(false);
+            if (by instanceof Dummy d) d.clashed(false);
+            setPoise(t, poise(t) - 0.08f);
+            setPoise(by, poise(by) - 0.08f);
+        });
         t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.minecraft.sound.SoundEvents.ITEM_SHIELD_BLOCK, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 0.55f);
     }
 
@@ -1059,6 +1125,7 @@ public final class Fighting {
         Flow.tick(server);
         KataCore.moveCheck = false; // never left on past a tick (it only means "checking a move right now")
         int now = server.getTicks();
+        tickPressed(now);
         // Every few seconds, each fighter's style again (for anyone who's just come into view of them).
         if (now % 80 == 0)
             for (ServerPlayerEntity sp : server.getPlayerManager().getPlayerList()) {
@@ -1588,6 +1655,8 @@ public final class Fighting {
         Move m = MOVES[id];
         // Winding up: open to a counter until the strike goes out.
         WINDING.put(p.getUuid(), p.getServer().getTicks() + Math.round(m.contact() * 20) + 2);
+        if (THROWING.size() > 1024) THROWING.clear();
+        THROWING.put(p.getUuid(), packed & 0x1FF);
         if (WINDING.size() > 1024) WINDING.clear();
         if (m.heavy()) LOADED.add(p.getUuid());
         else LOADED.remove(p.getUuid());

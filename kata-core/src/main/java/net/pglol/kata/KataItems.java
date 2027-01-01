@@ -20,7 +20,7 @@ import java.util.Set;
 public final class KataItems {
     private KataItems() {}
 
-    static final String[] WEAPONS = {"bo_staff", "bat", "brass_knuckles", "bokken", "nunchucks", "kanabo"};
+    static final String[] WEAPONS = {"bo_staff", "bat", "brass_knuckles", "bokken", "nunchucks", "kanabo", "nodachi", "nagamaki", "spear_nagamaki"};
 
     /** Those that turn up in chests: never made, never sold, only found (the town has its own ways, see kata's Finds). */
     private static final String[] OFTEN = {"bo_staff", "bat", "bokken", "nunchucks", "brass_knuckles"};
