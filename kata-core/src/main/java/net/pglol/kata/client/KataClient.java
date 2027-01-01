@@ -135,9 +135,9 @@ public final class KataClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(DummyAnim::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Dissolve::tick);
         ClientTickEvents.END_CLIENT_TICK.register(LastStand::tick);
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) LastStand.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("bars")) LastStand.hud(c); });
         ClientTickEvents.END_CLIENT_TICK.register(FlightFx::tick);
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) SkillsClient.hud(c, tick.getTickDelta(false)); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) SkillsClient.hud(c, tick.getTickDelta(false)); });
         SkillsClient.register();
         // The striking limb's glow, on every player.
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
@@ -147,10 +147,10 @@ public final class KataClient implements ClientModInitializer {
                 helper.register(new Worn<>(pr));
             }
         });
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) AwarenessFx.hud(c); });
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) KitClient.hud(c); });
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Wheel.hud(c); });
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Duels.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("marks")) AwarenessFx.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) KitClient.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) Wheel.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("hold")) Duels.hud(c); });
         // (the loose halves of things on chains: models of their own, no item's)
         net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(c -> c.addModels(net.pglol.kata.api.Arms.tails()));
         KitClient.init();
@@ -159,11 +159,11 @@ public final class KataClient implements ClientModInitializer {
         Focus.init();
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(ctx -> { if (Clock.replaying()) Replays.frame(MinecraftClient.getInstance()); });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(ctx -> Focus.depth(ctx.positionMatrix(), ctx.projectionMatrix()));
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Focus.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("marks")) Focus.hud(c); });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Sensed.ID, (p, ctx) -> Focus.sensed(p.marks()));
         Frames.init();
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Grip.hud(c); });
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Bow.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("hold")) Grip.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) Bow.hud(c); });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.PummelOf.ID, (payload, ctx) -> Pummels.heard(payload));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.DuelOf.ID, (payload, ctx) -> Duels.heard(payload));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.FinishOf.ID, (payload, ctx) -> Finish.heard(payload));
@@ -171,7 +171,7 @@ public final class KataClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.pglol.kata.KataNet.Dent.ID,
             (d, ctx) -> Dents.add(d.x(), d.y(), d.z(), d.face(), d.size(), d.seed(), d.hole()));
         ClientTickEvents.END_CLIENT_TICK.register(SlamCam::tick);
-        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying()) Sense.hud(c); });
+        HudRenderCallback.EVENT.register((c, tick) -> { if (!Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("marks")) Sense.hud(c); });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> mc.execute(() -> {
             Deck.sendStyle();
             ArmsForm.check();

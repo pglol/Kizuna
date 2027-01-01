@@ -54,6 +54,46 @@ public final class KataClientApi {
         return was;
     }
 
+    // ---- a scene's say in what's drawn ----
+
+    private static final List<java.util.function.Predicate<String>> HUDS = new ArrayList<>();
+    private static final List<java.util.function.Predicate<LivingEntity>> UNSEEN = new ArrayList<>();
+    private static final List<java.util.function.Supplier<Float>> WIDE = new ArrayList<>();
+
+    /**
+     * Keep parts of the HUD off the screen: asked every frame for each part, false hides it. The parts: bars (health, breath), kit (the cross,
+     * the style, what's at hand, skills), hold (a grip's own bar), marks (threats, Focus, what a click would do), names (the tags over heads), aim (the crosshair).
+     */
+    public static void hud(java.util.function.Predicate<String> may) {
+        HUDS.add(may);
+    }
+
+    public static boolean mayHud(String part) {
+        for (var h : HUDS) if (!h.test(part)) return false;
+        return true;
+    }
+
+    /** Keep bodies out of the picture: asked every frame for each one, true and it isn't drawn. */
+    public static void unseen(java.util.function.Predicate<LivingEntity> who) {
+        UNSEEN.add(who);
+    }
+
+    public static boolean isUnseen(LivingEntity e) {
+        for (var u : UNSEEN) if (u.test(e)) return true;
+        return false;
+    }
+
+    /** How much wider (over 1) or closer (under 1) the picture is. */
+    public static void wide(java.util.function.Supplier<Float> by) {
+        WIDE.add(by);
+    }
+
+    public static float runWide() {
+        float k = 1;
+        for (var w : WIDE) k *= w.get();
+        return k;
+    }
+
     /** Where somebody's head is: where it lies, if they're laid out. */
     public static net.minecraft.util.math.Vec3d head(LivingEntity e, float td) {
         net.minecraft.util.math.Vec3d lying = net.pglol.kata.client.Ragdoll.headOf(e);

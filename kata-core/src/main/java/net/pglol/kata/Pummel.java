@@ -36,7 +36,10 @@ public final class Pummel {
         new Kind("rain", false, 38, new int[] {7, 10, 13, 16, 27}, 0.5f, 2.0f),
         new Kind("collar", false, 43, new int[] {10, 18, 32}, 0.9f, 2.2f),
         new Kind("one_two", true, 32, new int[] {9, 21}, 0.9f, 1.6f),
+        new Kind("slams", false, 52, new int[] {17, 37}, 0.9f, 2.2f), // (a scene's: both hands, twice, each of them taking its time. Never in a fight)
     };
+    /** The one that's only for scenes. */
+    public static final int SLAMS = 4;
 
     /** How near the body has to be to go down onto it, and how long a body's let be after one (ticks). */
     public static final double REACH = 2.5;
@@ -92,13 +95,13 @@ public final class Pummel {
         if (by.getWorld().getEntityById(target) instanceof LivingEntity t && !Fighting.limp(by, 1000)) begin(by, t);
     }
 
-    /** In a scene: this one of them (see KINDS), and there's no getting out from under it. */
-    public static boolean mount(LivingEntity by, LivingEntity t, int kind) {
+    /** In a scene: this one of them (see KINDS), and there's no getting out from under it. way: which way they face, knelt over them (null: as they lie). */
+    public static boolean mount(LivingEntity by, LivingEntity t, int kind, Vec3d way) {
         LET_BE.remove(t.getId());
         int was = forced;
         forced = kind;
         try {
-            if (!begin(by, t)) return false;
+            if (!begin(by, t, way)) return false;
         } finally {
             forced = was;
         }
@@ -106,15 +109,27 @@ public final class Pummel {
         return true;
     }
 
+    /** Where somebody astride them is, facing that way. */
+    public static Vec3d astride(LivingEntity t, Vec3d way) {
+        Vec3d c = Fighting.chest(t);
+        return new Vec3d(c.x - way.x * ASTRIDE, c.y, c.z - way.z * ASTRIDE);
+    }
+
+    private static final double ASTRIDE = 0.28;
+
     public static boolean begin(LivingEntity by, LivingEntity t) {
+        return begin(by, t, null);
+    }
+
+    private static boolean begin(LivingEntity by, LivingEntity t, Vec3d told) {
         if (!can(by, t) || !(by.getWorld() instanceof ServerWorld w)) return false;
         // Astride them, facing the head, unless that's the far side of the body from here: then by them, from this side.
         Vec3d chest = Fighting.chest(t), head = Fighting.headward(t), here = chest.subtract(by.getPos()).multiply(1, 0, 1);
         Vec3d way = here.lengthSquared() < 1e-3 ? Vec3d.fromPolar(0, by.getYaw()) : here.normalize();
         double gap = 0.6;
-        if (head != null && way.dotProduct(head) > -0.1) {
-            way = head;
-            gap = 0.28;
+        if (told != null || head != null && way.dotProduct(head) > -0.1) {
+            way = told != null ? told : head;
+            gap = ASTRIDE;
         }
         Vec3d at = new Vec3d(chest.x - way.x * gap, by.getY(), chest.z - way.z * gap);
         var box = by.getDimensions(net.minecraft.entity.EntityPose.STANDING).getBoxAt(at).contract(0.08).offset(0, 0.1, 0);
@@ -129,8 +144,8 @@ public final class Pummel {
         boolean quick = Flow.foes(by).size() >= 2; // more of them about: no time for the long ones
         int last = LAST.getOrDefault(by.getId(), -1);
         List<Integer> can = new ArrayList<>();
-        for (int i = 0; i < KINDS.length; i++) if (i != last && (!quick || KINDS[i].quick || w.random.nextInt(3) == 0)) can.add(i);
-        s.which = forced >= 0 ? forced : can.isEmpty() ? KINDS.length - 1 : can.get(w.random.nextInt(can.size()));
+        for (int i = 0; i < SLAMS; i++) if (i != last && (!quick || KINDS[i].quick || w.random.nextInt(3) == 0)) can.add(i);
+        s.which = forced >= 0 ? forced : can.isEmpty() ? SLAMS - 1 : can.get(w.random.nextInt(can.size()));
         s.k = KINDS[s.which];
         if (LAST.size() > 512) LAST.clear();
         LAST.put(by.getId(), s.which);

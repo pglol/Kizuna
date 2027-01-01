@@ -39,7 +39,7 @@ public final class Folk {
 
     /** Always the same for the same look. Null: as Kata Core draws them (only for 0, the plain gi, which is nobody's look). */
     public static Persona persona(int look) {
-        return look == 0 ? null : new Dresser(look).dress();
+        return look == 0 ? null : net.pglol.katamod.story.Rival.of(look, new Dresser(look).dress());
     }
 
     private static final class Dresser {

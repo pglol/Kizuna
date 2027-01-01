@@ -23,6 +23,8 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.WorldSavePath;
@@ -41,6 +43,7 @@ import net.pglol.kata.KataEntities;
 import net.pglol.kata.Kit;
 import net.pglol.kata.Looks;
 import net.pglol.kata.Pummel;
+import net.pglol.kata.api.KataApi;
 import net.pglol.katamod.BoutNet;
 import net.pglol.katamod.KataMod;
 import net.pglol.katamod.Tutorial;
@@ -58,7 +61,8 @@ import java.util.UUID;
  * The dream the game opens with: three on three in the school yard, and how to fight learnt in it.
  *
  * Each one dreaming has a yard of their own, out in the training world a long way from anybody else's. It goes: dark (getting there,
- * the yard put down), a hazy moment, an upperclassman running in with a punch; time all but stops for the dodge, and then for each
+ * the yard put down), a hazy moment, a few words from the boy who started it (see Rival) while the two he's brought get ready, an
+ * upperclassman running in with a punch; time all but stops for the dodge, and then for each
  * of the other things a fight needs, one at a time; then the fight, won or lost; and the last one down is slammed into the ground,
  * mounted, and it's dark again. What's done on the player's own screen (the haze, the slowing, the keys, the camera) is DreamView.
  *
@@ -69,14 +73,21 @@ public final class Dream {
 
     // ---- said between here and the player's screen ----
 
-    /** What's going on, for the screen: see the constants; a and b: who's on top and who's under. */
-    public record Scene(int what, int a, int b) implements CustomPayload {
+    /** What's going on, for the screen: see the constants; a and b: who's on top and who's under; at, yaw: where the one on top kneels, facing where; angry: the one under is. */
+    public record Scene(int what, int a, int b, Vec3d at, float yaw, boolean angry) implements CustomPayload {
         public static final Id<Scene> ID = new Id<>(Identifier.of(KataMod.ID, "dream_scene"));
         public static final PacketCodec<RegistryByteBuf, Scene> CODEC = PacketCodec.of((v, b) -> {
             b.writeVarInt(v.what);
             b.writeVarInt(v.a);
             b.writeVarInt(v.b);
-        }, b -> new Scene(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+            b.writeVec3d(v.at);
+            b.writeFloat(v.yaw);
+            b.writeBoolean(v.angry);
+        }, b -> new Scene(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVec3d(), b.readFloat(), b.readBoolean()));
+
+        Scene(int what, int a, int b) {
+            this(what, a, b, Vec3d.ZERO, 0, false);
+        }
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -84,8 +95,26 @@ public final class Dream {
         }
     }
 
-    /** Over (and light again), over (still dark: the next thing lifts it), dark and getting there, hazy, somebody's running in, yours to fight, slammed, on top of them, dark at once. */
-    public static final int OFF = 0, GONE = 1, FALLING = 2, HAZY = 3, COMING = 4, YOURS = 5, SLAMMED = 6, MOUNTED = 7, BLACK = 8;
+    /** Over (and light again), over (still dark: the next thing lifts it), dark and getting there, hazy, face to face, somebody's running in, yours to fight, decided, slammed, on top of them, dark at once. */
+    public static final int OFF = 0, GONE = 1, FALLING = 2, HAZY = 3, FACING = 4, COMING = 5, YOURS = 6, OVER = 7, SLAMMED = 8, MOUNTED = 9, BLACK = 10;
+    /** (Not one of those, only said in the middle of one: a blow's landed on whoever's under.) */
+    public static final int STRUCK = 11;
+
+    /** Somebody says something, for so many ticks. Nothing to answer. */
+    public record Line(int who, String name, String text, int ticks) implements CustomPayload {
+        public static final Id<Line> ID = new Id<>(Identifier.of(KataMod.ID, "dream_line"));
+        public static final PacketCodec<RegistryByteBuf, Line> CODEC = PacketCodec.of((v, b) -> {
+            b.writeVarInt(v.who);
+            b.writeString(v.name);
+            b.writeString(v.text);
+            b.writeVarInt(v.ticks);
+        }, b -> new Line(b.readVarInt(), b.readString(), b.readString(), b.readVarInt()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
 
     /** A tip: which, and how long the slowing down to it takes (ms). */
     public record Tip(int which, int ms) implements CustomPayload {
@@ -132,7 +161,7 @@ public final class Dream {
 
     // ---- one of them going on ----
 
-    private enum Stage { FALLING, THERE, HAZE, RUSH, TIPS, FIGHT, ENDING, SLAM, TOP, DARK }
+    private enum Stage { FALLING, THERE, HAZE, FACEOFF, RUSH, TIPS, FIGHT, ENDING, SLAM, TOP, DARK }
 
     /** Somebody going for somebody, to put them down and out. */
     private static final class Blow {
@@ -170,9 +199,17 @@ public final class Dream {
         /** Beaten, in the middle of a finisher: out once that's been seen through. */
         final Map<Dummy, Entity> later = new HashMap<>();
 
+        /** The boy: gone in till then, on whom; when he may again; when he's next to call out; and his arms are folded till then. */
+        int inTill, inNext, goadAt, foldTill;
+        LivingEntity inOn;
+
+        /** Since when each friend who's out has been on the way to where he sits it out. */
+        final Map<Dummy, Integer> walking = new HashMap<>();
+
         LivingEntity winner, loser;
-        int mounted = -1;
-        boolean slammed;
+        int landed = -1, mounted = -1;
+        /** Where whoever's on top kneels, and facing where. */
+        Vec3d spot, way;
 
         Vec3d at(double x, double z) {
             return new Vec3d(slot * 1000 + FAR + x, DreamYard.G, z);
@@ -216,6 +253,7 @@ public final class Dream {
     static void register() {
         PayloadTypeRegistry.playS2C().register(Scene.ID, Scene.CODEC);
         PayloadTypeRegistry.playS2C().register(Tip.ID, Tip.CODEC);
+        PayloadTypeRegistry.playS2C().register(Line.ID, Line.CODEC);
         PayloadTypeRegistry.playC2S().register(Did.ID, Did.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Did.ID, (m, ctx) -> did(ctx.player(), m.tip(), m.how()));
         ServerTickEvents.START_SERVER_TICK.register(s -> {
@@ -444,14 +482,17 @@ public final class Dream {
     }
 
     private static void people(Run r, ServerPlayerEntity p) {
-        r.big = fighter(r, "Morioka Goro", Looks.of(2, Looks.SHAVED, 0, 0, Looks.GAKURAN_OPEN, Looks.INK), 1.18f, 36, 0.4, -6.5, true);
-        r.second = fighter(r, "Sugawara Takeo", Looks.of(1, Looks.SWEPT, 3, 1, Looks.GAKURAN_OPEN, Looks.EARTH), 1.14f, 30, -3.4, -7, true);
-        r.kid = fighter(r, "Nishi Yuto", Looks.of(0, Looks.FRINGE, 2, 2, Looks.GAKURAN, Looks.RED), 0.9f, 18, 3.6, -6.8, true);
+        r.big = fighter(r, "Morioka Goro", Rival.BIG, 1.18f, 36, 1.35, LINE, true);
+        r.second = fighter(r, "Sugawara Takeo", Rival.SECOND, 1.14f, 30, -1.35, LINE - 0.2, true);
+        r.kid = fighter(r, Rival.NAME, Rival.LOOK, Rival.SIZE, 20, 0, LINE + 1.3, true);
         r.left = fighter(r, "Arai Haruki", Looks.of(0, Looks.SPIKY, 4, 0, Looks.BLAZER, Looks.BLUE), 1.0f, 24, -2.6, 5.4, false);
         r.right = fighter(r, "Mizuno Kazu", Looks.of(1, Looks.SHORT, 1, 3, Looks.GAKURAN, Looks.GOLD), 1.02f, 24, 2.6, 5.4, false);
         r.left.befriend(p);
         r.right.befriend(p);
     }
+
+    /** How far down the yard the two big ones stand. */
+    private static final double LINE = -2.6;
 
     /** With nobody to fight: stood waiting; or, out of it, sat where they ended up, watching the rest of it and feeling the back of their head. */
     private record Life(Run r) implements Dummy.Life {
@@ -559,23 +600,39 @@ public final class Dream {
                 scene(p, HAZY);
             }
             case HAZE -> {
+                for (Dummy d : r.all) look(d, r.enemy(d) ? p : r.kid);
                 if (t < 44) return;
+                stage(p, r, Stage.FACEOFF);
+                scene(p, FACING);
+            }
+            case FACEOFF -> {
+                faceoff(p, r, t);
+                if (t < GO) return;
                 stage(p, r, Stage.RUSH);
                 scene(p, COMING);
                 send(p, new BoutNet.Focus(r.big.getId()));
                 r.striker = r.big;
                 r.lookAt = now;
+                r.foldTill = now + 96;
+                r.inNext = now + 400;
             }
             case RUSH, TIPS -> {
-                if (r.stage == Stage.RUSH && t == 8) {
-                    for (Dummy d : r.all) if (d != r.big) d.direct(false);
-                    log(p, "the others are at it");
+                // (off at slightly different moments, each of them out of what he was doing)
+                if (r.stage == Stage.RUSH) {
+                    if (t == LEFT_GOES) off(r.left, r.second);
+                    if (t == SECOND_GOES) off(r.second, r.left);
+                    if (t == RIGHT_GOES) {
+                        off(r.right, r.second);
+                        log(p, "the others are at it");
+                    }
                 }
-                pairs(r, p, now);
+                if (r.stage == Stage.TIPS || t > RIGHT_GOES) pairs(r, p, now);
+                hang(r, p, now);
                 tips(p, r, now);
             }
             case FIGHT -> {
                 pairs(r, p, now);
+                hang(r, p, now);
                 sit(r);
                 if (!r.later.isEmpty()) for (var e : new ArrayList<>(r.later.entrySet())) if (!Finisher.busy(e.getKey())) {
                     r.later.remove(e.getKey());
@@ -593,20 +650,162 @@ public final class Dream {
         }
     }
 
-    /** Who's fighting whom, looked at again now and then. */
+    // ---- face to face ----
+
+    /** Getting ready for it: the clip, how long it is and how long it takes going over into the run (seconds, as in its file), and when something cracks. */
+    private record Ready(String clip, float length, float out, float... cracks) {
+        /** Ticks from its start to where they're off out of it. */
+        int ticks() {
+            return Math.round((length - out) * 20);
+        }
+    }
+
+    private static final Ready KNUCKLES = new Ready("kata:knuckles", 4.7f, 0.35f, 1.05f, 2.35f), STRETCH = new Ready("kata:stretch", 5.6f, 0.35f, 1.5f), ONE_TWO = new Ready("kata:one_two", 4.6f, 0.35f);
+    private static final Ready SET = new Ready("kata:set", 3.6f, 0.35f), READY = new Ready("kata:ready", 3.4f, 0.35f);
+
+    /** What the biggest does while the boy talks, and the other one: any of KNUCKLES, STRETCH, ONE_TWO. */
+    private static final Ready BIG_DOES = KNUCKLES, SECOND_DOES = STRETCH;
+
+    /** When it starts (ticks into it): the biggest first, and the others so long after him. */
+    private static final int GO = 136, LEFT_GOES = 3, SECOND_GOES = 5, RIGHT_GOES = 9;
+    /** When each thing's said, and when the boy's back between the other two. */
+    private static final int WHY = 12, HURT = 59, OURS = 101, THUMB = 70, BACK = 104, FOLD = 132;
+
+    private static void faceoff(ServerPlayerEntity p, Run r, int t) {
+        if (t == WHY) say(p, r.kid, Rival.WHY, HURT - WHY - 2);
+        if (t == WHY - 2) KataApi.play(r.kid, "kata:point");
+        if (t == HURT) say(p, r.kid, Rival.HURT, OURS - HURT - 2);
+        if (t == THUMB) KataApi.play(r.kid, "kata:thumb");
+        if (t == OURS) say(p, r.big, Rival.OURS, GO - OURS - 2);
+        if (t == FOLD) KataApi.play(r.kid, "kata:fold");
+        ready(r.big, BIG_DOES, t, GO);
+        ready(r.second, SECOND_DOES, t, GO + SECOND_GOES);
+        ready(r.left, SET, t, GO + LEFT_GOES);
+        ready(r.right, READY, t, GO + RIGHT_GOES);
+        // Backwards, in between them, his eyes on the player all the way.
+        if (t >= BACK && t < GO) {
+            double left = r.kid.getZ() - r.at(0, LINE - 0.9).z;
+            r.kid.setVelocity(0, r.kid.getVelocity().y, left > 0.05 ? -2 * Math.min(0.085, left * 0.2) * MathHelper.clamp((t - BACK) / 5.0, 0.3, 1) : 0);
+        }
+        // Who looks at whom: at whoever's speaking, mostly; the two at the one they're here for; and one of yours over at you, and back.
+        boolean boy = t < OURS;
+        look(r.kid, t > THUMB + 8 && t < THUMB + 26 ? r.big : p);
+        look(r.big, boy && t > HURT && t < HURT + 22 ? r.kid : p);
+        look(r.second, t > WHY + 8 && t < WHY + 30 ? r.kid : t > OURS + 8 ? r.left : p);
+        look(r.left, boy ? r.kid : t < OURS + 18 ? r.big : r.second);
+        look(r.right, t >= HURT - 4 && t < HURT + 20 ? p : boy ? r.kid : r.big);
+    }
+
+    /** Started so that it's just going over into the run as they're off. */
+    private static void ready(Dummy d, Ready what, int t, int goes) {
+        int at = t - (goes - what.ticks());
+        if (at == 0) KataApi.play(d, what.clip);
+        for (float c : what.cracks) {
+            int k = at - Math.round(c * 20);
+            // (a knuckle, and one or two more just after it; a neck, lower and only the once)
+            if (k == 0) crack(d, what == STRETCH ? 0.8f : 1.5f, 0.55f);
+            if (what != STRETCH && (k == 2 || k == 3)) crack(d, 1.62f + 0.12f * k, 0.4f);
+        }
+    }
+
+    private static void crack(Dummy d, float pitch, float loud) {
+        Vec3d at = d.getPos().add(0, 1.2, 0);
+        d.getWorld().playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_BONE_BLOCK_BREAK, SoundCategory.PLAYERS, loud, pitch);
+        d.getWorld().playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_BAMBOO_WOOD_BUTTON_CLICK_ON, SoundCategory.PLAYERS, loud * 0.7f, Math.min(2, pitch * 1.15f));
+    }
+
+    private static void say(ServerPlayerEntity p, Dummy who, String text, int ticks) {
+        send(p, new Line(who.getId(), who.getName().getString(), text, ticks));
+        log(p, who.getName().getString() + ": " + text);
+    }
+
+    private static void look(Dummy d, LivingEntity at) {
+        d.getLookControl().lookAt(at, 9, 30);
+    }
+
+    private static void off(Dummy d, LivingEntity at) {
+        d.direct(false);
+        d.engage(at, 200);
+    }
+
+    // ---- the boy, in the fight ----
+
+    /**
+     * He keeps out of it, a few steps behind the others, and calls out; goes in for a moment when somebody already has their hands full,
+     * and comes away again. Gone for, or with nobody left in front of him, he fights.
+     */
+    private static void hang(Run r, ServerPlayerEntity p, int now) {
+        Dummy k = r.kid;
+        if (k.out() || r.later.containsKey(k) || r.blow != null && (r.blow.by == k || r.blow.on == k) || r.stage != Stage.FIGHT && k == r.striker || !free(k)) return;
+        LivingEntity near = p;
+        for (Dummy d : r.up(false)) if (k.squaredDistanceTo(d) < k.squaredDistanceTo(near)) near = d;
+        double far = k.distanceTo(near);
+        if (r.up(true).size() == 1 || far < 2.4 || k.hurtTime > 0) {
+            r.inTill = Math.max(r.inTill, now + 60);
+            r.inOn = near;
+        }
+        Random n = p.getRandom();
+        if (now >= r.inTill && now >= r.inNext && r.stage == Stage.FIGHT) {
+            List<LivingEntity> busy = new ArrayList<>(r.up(false));
+            busy.add(p);
+            busy.removeIf(e -> Grapple.busy(e) || r.up(true).stream().noneMatch(d -> d != k && d.foe() == e && d.distanceTo(e) < 3));
+            r.inNext = now + 40;
+            if (!busy.isEmpty()) {
+                r.inOn = busy.get(n.nextInt(busy.size()));
+                r.inTill = now + 60 + n.nextInt(40);
+                r.inNext = r.inTill + 90 + n.nextInt(90);
+                log(p, k.getName().getString() + " goes in on " + r.inOn.getName().getString() + ", who's busy");
+            }
+        }
+        if (now < r.inTill) {
+            if (k.acting()) {
+                KataApi.stop(k);
+                k.direct(false);
+                k.engage(r.inOn, 200);
+            } else if (now % 8 == 0 && !(r.inOn instanceof Dummy o && o.out())) k.engage(r.inOn, 200);
+            return;
+        }
+        if (!k.acting()) {
+            k.calm();
+            k.direct(true);
+            r.goadAt = Math.max(r.goadAt, now + 30);
+        }
+        look(k, near);
+        if (now < r.foldTill) return;
+        if (far < 4.2 || far > 8) {
+            Vec3d off = k.getPos().subtract(near.getPos()).multiply(1, 0, 1).normalize(), to = near.getPos().add(off.multiply(6));
+            Vec3d mid = r.at(0, 0);
+            double x = MathHelper.clamp(to.x - mid.x, -DreamYard.W + 2.5, DreamYard.W - 2.5), z = MathHelper.clamp(to.z, -DreamYard.D + 3, DreamYard.D - 4);
+            // (no more room behind him: round the side of them)
+            if (far < 4.2 && Math.abs(x + mid.x - to.x) + Math.abs(z - to.z) > 2) {
+                Vec3d side = new Vec3d(-off.z, 0, off.x), in = mid.subtract(near.getPos());
+                if (side.dotProduct(in) < 0) side = side.negate();
+                x = near.getX() - mid.x + side.x * 6;
+                z = near.getZ() + side.z * 6;
+            }
+            k.actGo(r.at(x, z), far < 3.3 ? 0.24 : 0.14);
+            return;
+        }
+        Vec3d to = near.getPos().subtract(k.getPos());
+        k.actGo(k.getPos(), 0.1);
+        k.setYaw(MathHelper.stepUnwrappedAngleTowards(k.getYaw(), (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 12));
+        k.setBodyYaw(k.getYaw());
+        if (r.stage != Stage.FIGHT || now < r.goadAt) return;
+        r.goadAt = now + 170 + n.nextInt(130);
+        KataApi.play(k, "kata:taunt");
+        p.sendMessage(Text.literal(Rival.NAME + "  ").withColor(0x8E887C).append(Text.literal(Rival.GOADS[n.nextInt(Rival.GOADS.length)]).withColor(0xF2ECE0)), false);
+    }
+
+    /** Who's fighting whom, looked at again now and then. (The boy sees to himself: see hang.) */
     private static void pairs(Run r, ServerPlayerEntity p, int now) {
         if (now % 8 != 0) return;
         for (Dummy d : r.all) {
-            if (d.out() || d.acting()) continue;
+            if (d.out() || d.acting() || d == r.kid) continue;
             LivingEntity on;
             if (r.enemy(d)) {
-                Dummy own = d == r.second ? r.left : d == r.kid ? r.right : null;
+                Dummy own = d != r.second ? null : !r.left.out() ? r.left : r.right;
                 on = own == null || own.out() ? p : own;
-            } else {
-                Dummy own = d == r.left ? r.second : r.kid;
-                if (own.out()) own = d == r.left ? r.kid : r.second;
-                on = own.out() ? r.big : own;
-            }
+            } else on = now < r.inTill && r.inOn == d && !r.kid.out() ? r.kid : !r.second.out() ? r.second : !r.big.out() ? r.big : r.kid;
             if (on instanceof Dummy o && o.out()) continue;
             d.engage(on, 200);
         }
@@ -765,25 +964,27 @@ public final class Dream {
         stage(p, r, Stage.FIGHT);
         r.big.skill = r.second.skill = 2;
         r.kid.skill = r.left.skill = r.right.skill = 1;
-        // How it goes for the two friends: one of the three put down by them, as often as not; now and then two, now and then none; and then they're beaten.
+        // How it goes for the two friends: one of the upperclassmen put down by them, as often as not; now and then both, now and then none; and
+        // then they're beaten. Never the boy, he's not near enough to it; but he'll finish one of them off from behind.
         Random n = p.getRandom();
         int k = n.nextInt(20), helps = k < 5 ? 0 : k < 16 ? 1 : 2;
         boolean flip = n.nextBoolean();
         Dummy one = flip ? r.left : r.right, two = flip ? r.right : r.left;
         if (helps == 0) {
-            plan(r, flip ? r.second : r.kid, one);
-            plan(r, flip ? r.kid : r.second, two);
+            plan(r, r.second, one);
+            plan(r, r.kid, two);
         } else if (helps == 1) {
-            boolean small = n.nextInt(3) > 0;
-            plan(r, one, small ? r.kid : r.second);
-            plan(r, small ? r.second : r.kid, two);
-            plan(r, r.big, one);
-        } else {
-            plan(r, one, r.kid);
-            plan(r, r.second, two);
             plan(r, one, r.second);
-            plan(r, r.big, one);
+            plan(r, r.big, two);
+            plan(r, r.kid, one);
+        } else {
+            plan(r, one, r.second);
+            plan(r, r.big, two);
+            plan(r, one, r.big);
+            plan(r, r.kid, one);
         }
+        r.inNext = now + 60;
+        r.goadAt = now + 50;
         r.planAt = now + 50 + n.nextInt(60);
         log(p, "the friends put down " + helps + " of them this time");
     }
@@ -820,9 +1021,9 @@ public final class Dream {
             b.by = by;
             b.on = on;
             b.since = now;
-            // Off to the side: whichever they're on, and so that the two friends don't end up in one place.
+            // Off to the side: whichever they're on; a friend, over towards where he'll sit.
             double x = r.enemy(on) ? on.getX() - r.at(0, 0).x : on == r.left ? -1 : 1;
-            b.spot = r.at(x < 0 ? -DreamYard.W + 4.5 : DreamYard.W - 4.5, MathHelper.clamp(on.getZ(), -5, 6));
+            b.spot = r.at(x < 0 ? -DreamYard.W + 5.5 : DreamYard.W - 5.5, r.enemy(on) ? MathHelper.clamp(on.getZ(), -5, 6) : 6.5);
             by.direct(true);
             on.direct(true);
             log(p, by.getName().getString() + " goes for " + on.getName().getString());
@@ -887,13 +1088,18 @@ public final class Dream {
         d.befriend(null);
         d.out(true, r.enemy(d));
         d.through(true);
-        if (!r.enemy(d)) d.getWorld().playSound(null, d.getX(), d.getY(), d.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.8f);
+        if (!r.enemy(d)) d.getWorld().playSound(null, d.getX(), d.getY(), d.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 0.9f, 0.8f);
         else if (by == r.left || by == r.right) r.helped++;
         sides(p, r);
         log(p, d.getName().getString() + (r.enemy(d) ? " is out cold, " : " is sitting it out, ") + r.up(true).size() + " of them and " + r.up(false).size() + " friends still up");
     }
 
-    /** The beaten: the friends up as far as sitting, the others kept where they lie. */
+    /** Where a friend who's out sits: by his own side's wall, each in his own corner, clear of wherever it's finished (see ending). */
+    private static Vec3d seat(Run r, Dummy d) {
+        return r.at(d == r.left ? -9.5 : 9.5, 10);
+    }
+
+    /** The beaten: the friends over to the side on their own feet, and sat down there; the others kept where they lie. */
     private static void sit(Run r) {
         for (Dummy d : r.all) {
             if (!d.out()) continue;
@@ -901,10 +1107,15 @@ public final class Dream {
                 d.keepDown(40);
                 continue;
             }
-            if (d.seated() || d.down() > 15) continue;
-            double x = d.getX() - r.at(0, 0).x;
-            Vec3d at = r.at(MathHelper.clamp(x, -DreamYard.W + 1, DreamYard.W - 1), MathHelper.clamp(d.getZ(), -DreamYard.D + 1, DreamYard.D - 1));
-            Vec3d to = r.at(0, 0).subtract(at);
+            if (d.seated() || d.down() > 0) continue;
+            Vec3d at = seat(r, d), to = r.at(0, 0).subtract(at);
+            int now = r.w.getServer().getTicks(), since = r.walking.computeIfAbsent(d, x -> now);
+            if (d.getPos().subtract(at).horizontalLength() > 0.6 && now - since < 20 * 14) {
+                if (!d.acting()) d.direct(true);
+                d.actGo(at, 0.125);
+                continue;
+            }
+            d.direct(false);
             d.settle(Dummy.DAZED, at, (float) Math.toDegrees(Math.atan2(-to.x, to.z)));
         }
     }
@@ -928,8 +1139,8 @@ public final class Dream {
         boolean last = r.enemy(d) && r.up(true).size() == 1;
         if (!r.enemy(d)) down(r, p, d, by); // (a friend)
         else if (!last) {
-            // (the friends don't do it all, and never the biggest of them)
-            if (by != p && (r.helped >= 2 || d == r.big)) d.setHealth(4);
+            // (the friends don't do it all, and never the biggest or the boy)
+            if (by != p && (r.helped >= 2 || d == r.big || d == r.kid)) d.setHealth(4);
             else if (Finisher.busy(d)) r.later.put(d, by);
             else down(r, p, d, by);
         } else if (by == p && r.up(false).isEmpty() && r.later.isEmpty()) end(p, r, p, d);
@@ -943,7 +1154,9 @@ public final class Dream {
         r.loser = loser;
         r.blow = null;
         log(p, winner == p ? "won" : "lost to " + winner.getName().getString());
+        KataApi.stop(r.kid);
         stage(p, r, Stage.ENDING);
+        scene(p, OVER);
     }
 
     /** The blow that did it seen out; everybody else leaves off; the two of them where there's room for it. */
@@ -962,7 +1175,8 @@ public final class Dream {
         float yaw = to.length() < 2 ? r.winner.getYaw() : (float) Math.toDegrees(Math.atan2(-to.x, to.z));
         // (the loser's brought to hand; a long way off, it's whoever's on their feet who's gone to them)
         if (r.winner != p && r.winner.distanceTo(r.loser) > 3) at = r.loser.getPos().add(Vec3d.fromPolar(0, yaw).multiply(-1));
-        at = new Vec3d(at.x, DreamYard.G, at.z);
+        // (out from the walls and what stands along them, and not over where the friends sit: there's room all round for what's coming)
+        at = new Vec3d(mid.x + MathHelper.clamp(at.x - mid.x, -8.5, 8.5), DreamYard.G, MathHelper.clamp(at.z, -6.5, 4));
         if (r.winner == p) p.networkHandler.requestTeleport(at.x, Math.max(at.y, p.getY()), at.z, yaw, 0);
         else {
             r.winner.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0);
@@ -983,18 +1197,39 @@ public final class Dream {
         }
         if (t == 2) Grapple.seize(r.winner, r.loser);
         if (t == 15) Grapple.hit(r.winner, 0);
-        if (t > 15 && Grapple.phaseOf(r.winner) == 0 || t > 50) {
+        if (r.loser instanceof Dummy d && t > 2) d.keepDown(40);
+        if (r.landed < 0 && (t > 15 && Grapple.phaseOf(r.winner) == 0 || t > 50)) {
             Grapple.letGo(r.winner);
-            stage(p, r, Stage.TOP);
-            send(p, new Scene(MOUNTED, r.winner.getId(), r.loser.getId()));
+            r.landed = t;
         }
+        // (a moment to see where that's left them, before it's out of their own eyes)
+        if (r.landed < 0 || t < r.landed + 8) return;
+        // From their feet, over them, facing their head.
+        Vec3d head = Fighting.headward(r.loser);
+        r.way = head != null ? head : Vec3d.fromPolar(0, r.winner.getYaw());
+        r.spot = Pummel.astride(r.loser, r.way);
+        float yaw = (float) Math.toDegrees(Math.atan2(-r.way.x, r.way.z));
+        Vec3d at = r.spot.subtract(r.way.multiply(1.05));
+        if (r.winner == p) p.networkHandler.requestTeleport(at.x, DreamYard.G, at.z, yaw, 0);
+        else {
+            r.winner.refreshPositionAndAngles(at.x, DreamYard.G, at.z, yaw, 0);
+            r.winner.setBodyYaw(yaw);
+            r.winner.setHeadYaw(yaw);
+        }
+        stage(p, r, Stage.TOP);
+        send(p, new Scene(MOUNTED, r.winner.getId(), r.loser.getId(), new Vec3d(r.spot.x, DreamYard.G, r.spot.z), yaw, r.loser == r.kid));
     }
 
     private static void top(ServerPlayerEntity p, Run r, int t, int now) {
         sit(r);
         if (r.loser instanceof Dummy d) d.keepDown(40);
         if (r.mounted < 0) {
-            if (t >= 7 && Pummel.mount(r.winner, r.loser, 0)) {
+            if (r.winner instanceof Dummy d && t == 3) { // (a step in over them)
+                d.direct(true);
+                d.actGo(r.spot.subtract(r.way.multiply(0.2)), 0.085);
+            }
+            if (t >= 11 && r.loser == p && !Fighting.limp(p, 500)) Fighting.knockdown(p, new Vec3d(0, 0.02, 0)); // (not getting up now)
+            if (t >= 13 && Pummel.mount(r.winner, r.loser, Pummel.SLAMS, r.way)) {
                 r.mounted = now;
                 log(p, "on top of them");
             } else if (t > 60) {
@@ -1003,7 +1238,11 @@ public final class Dream {
             }
             return;
         }
-        int[] hits = Pummel.KINDS[0].hits();
+        int[] hits = Pummel.KINDS[Pummel.SLAMS].hits();
+        if (now - r.mounted == hits[0]) {
+            scene(p, STRUCK);
+            if (r.loser == r.kid) r.w.playSound(null, r.spot.x, r.spot.y, r.spot.z, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 1, Rival.VOICE); // (he's fighting it all the way)
+        }
         if (now - r.mounted < hits[hits.length - 1]) return;
         scene(p, BLACK);
         stage(p, r, Stage.DARK);

@@ -15,6 +15,12 @@ public abstract class HudMixin {
         if (!net.pglol.kata.client.Clock.replaying()) net.pglol.kata.client.KataClient.frames();
     }
 
+    /** (none in a scene) */
+    @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
+    private void kata$aim(CallbackInfo ci) {
+        if (!net.pglol.kata.api.client.KataClientApi.mayHud("aim")) ci.cancel();
+    }
+
     @Inject(method = "renderHotbar", at = @At("HEAD"), cancellable = true)
     private void kata$hotbar(CallbackInfo ci) {
         // (Building in creative with Minecraft's controls: its hotbar is back.)
