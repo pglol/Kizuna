@@ -47,7 +47,8 @@ public final class Hud {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         if (p == null || p.isSpectator() || mc.options.hudHidden) return;
-        FlowFx.hud(c);
+        boolean bars = net.pglol.kata.api.client.KataClientApi.mayHud("bars");
+        if (bars) FlowFx.hud(c);
         long now = Clock.now();
         float dt = last == 0 ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, 0.1f);
         last = now;
@@ -70,6 +71,11 @@ public final class Hud {
         if (bar > 0) {
             c.fill(0, 0, w, bar, 0xFF000000);
             c.fill(0, h - bar, w, h, 0xFF000000);
+        }
+        if (!bars) { // (a scene: none of it, and when it's back it comes up from nothing)
+            hpVis = stVis = 0;
+            shown = trail = hp;
+            return;
         }
         // Each bar keeps out of the way until it matters, on its own: health when you've been hit (for a
         // few seconds after), are squared up or nearly dead; stamina while it isn't full. Each eases up
@@ -116,7 +122,7 @@ public final class Hud {
             float pulse = 0.75f + 0.25f * MathHelper.sin(time * 3);
             c.drawText(mc.textRenderer, sTxt, (w - tw) / 2, hy - 12, Ui.alpha(0xFFE8564F, pulse), true);
         }
-        tag(c, mc, h, dt);
+        if (net.pglol.kata.api.client.KataClientApi.mayHud("kit")) tag(c, mc, h, dt);
         c.getMatrices().pop();
         // Your air string's count, beside the crosshair: big for a moment as each hit lands, then fading.
         float since = (Fight.clock() - Fight.comboAt) / 1e9f;

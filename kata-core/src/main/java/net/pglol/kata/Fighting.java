@@ -1499,7 +1499,7 @@ public final class Fighting {
     }
 
     /** Which way along the floor their head is from their hips, or null (not laid out, or not known). */
-    static Vec3d headward(LivingEntity e) {
+    public static Vec3d headward(LivingEntity e) {
         Lying l = fresh(e);
         Vec3d v = l == null ? Vec3d.ZERO : new Vec3d(l.pts[3] - l.pts[0], 0, l.pts[5] - l.pts[2]);
         return v.length() < 0.2 ? null : v.normalize();

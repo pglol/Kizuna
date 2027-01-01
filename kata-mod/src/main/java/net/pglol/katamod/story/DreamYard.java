@@ -80,9 +80,11 @@ final class DreamYard {
         house(W + 5, 1, ox, oz, 9, "tile_cream", "concrete");
         house(-W + 2, D + 5, -5, oz, 6, "plaster_white", "kawara_blue");
         house(-2, D + 4, 12, oz, 10, "tile_brown", "concrete");
-        tree(-W - 3, 1, "leaf_sakura");
-        tree(W + 3, 0, "leaf_green");
-        tree(-4, D + 3, "leaf_sakura");
+        // (chimneys on the roofs: a tree out there is only a block of leaves over the wall)
+        chimney(-W - 6, 7, 6);
+        chimney(-W - 6, -8, 8);
+        chimney(W + 7, -7, 7);
+        chimney(-10, D + 7, 6);
         // What's left lying about, all of it along the sides.
         thing(-W, -4, "bench", Direction.EAST);
         thing(-W, -6, "vend", Direction.EAST);
@@ -132,9 +134,9 @@ final class DreamYard {
         }
     }
 
-    private void tree(int x, int z, String leaves) {
-        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) for (int k = -2; k <= 2; k++)
-            if (i * i + j * j * 1.5 + k * k < 7) put(x + i, G + 6 + j, z + k, s(leaves));
-        fill(x, G, z, x, G + 5, z, s("bark"));
+    /** On a roof that's this high. */
+    private void chimney(int x, int z, int high) {
+        fill(x, G + high + 1, z, x, G + high + 2, z, s("concrete"));
+        put(x, G + high + 3, z, s("kawara_grey_slab"));
     }
 }

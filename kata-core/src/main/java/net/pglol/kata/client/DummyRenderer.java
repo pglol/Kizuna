@@ -33,7 +33,7 @@ public class DummyRenderer extends BipedEntityRenderer<Dummy, PlayerEntityModel<
 
     @Override
     public void render(Dummy d, float yaw, float td, net.minecraft.client.util.math.MatrixStack ms, net.minecraft.client.render.VertexConsumerProvider vcp, int light) {
-        if (Corpses.hidden(d.getId()) || Dissolve.unseen(d)) return; // dead: its body (see Corpses) lies in its place
+        if (Corpses.hidden(d.getId()) || Dissolve.unseen(d) || net.pglol.kata.api.client.KataClientApi.isUnseen(d)) return; // dead: its body (see Corpses) lies in its place
         // Its whole body bends like a player's: guard, strikes, reactions, going down and getting up.
         Rig.current = DummyAnim.pose(d, td);
         var dress = net.pglol.kata.api.client.Dress.of(d);

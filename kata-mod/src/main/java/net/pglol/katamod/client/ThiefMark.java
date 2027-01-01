@@ -42,7 +42,7 @@ final class ThiefMark {
 
     private static void hud(DrawContext c, float part) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (WHO.isEmpty() || mc.world == null || mc.player == null || mc.options.hudHidden || mc.currentScreen != null) return;
+        if (WHO.isEmpty() || mc.world == null || mc.player == null || mc.options.hudHidden || mc.currentScreen != null || !net.pglol.kata.api.client.KataClientApi.mayHud("marks")) return;
         float w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
         for (var one : WHO.entrySet()) {
             Entity e = mc.world.getEntityById(one.getKey());

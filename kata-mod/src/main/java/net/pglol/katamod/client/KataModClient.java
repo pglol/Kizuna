@@ -69,14 +69,14 @@ public final class KataModClient implements ClientModInitializer {
         CharacterScreens.init();
         net.pglol.katamod.client.story.DreamView.init();
         net.pglol.katamod.client.story.WakingView.init();
-        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying()) Aura.hud(c); });
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) Aura.hud(c); });
         // The shop seal in the meditation menu (this server's; Kata Core alone has none).
         MeditationScreen.addTab(new ShopTab());
         // Friends and party beside the System tab's buttons (the launcher's, mirrored).
         MeditationScreen.systemSide = new SocialPanel();
-        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying()) SocialPanel.hud(c); });
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) SocialPanel.hud(c); });
         Prompts.init();
-        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying()) Prompts.hud(c); });
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) Prompts.hud(c); });
         ClientTickEvents.END_CLIENT_TICK.register(Prompts::tick);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.player != null && mc.player.age % 20 == 0) SocialPanel.tick();
