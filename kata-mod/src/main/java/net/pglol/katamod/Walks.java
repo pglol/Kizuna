@@ -74,6 +74,25 @@ final class Walks {
         return false;
     }
 
+    /**
+     * Whether someone can be taken out of the town without anybody seeing them go. The one rule for it: never in a fight or just
+     * after one, never close by, and never anywhere a player has a clear line to, whichever way they're facing.
+     */
+    static boolean mayGo(ServerWorld w, Dummy d) {
+        if (d.inFight() || d.sinceFight() < 200) return false;
+        for (ServerPlayerEntity p : w.getPlayers()) {
+            double far = p.squaredDistanceTo(d);
+            if (far < 32 * 32 || far < 110 * 110 && p.canSee(d)) return false;
+        }
+        return true;
+    }
+
+    /** Left behind: this far from everybody, and nobody to see them go. */
+    static boolean left(ServerWorld w, Dummy d, double gone) {
+        for (ServerPlayerEntity p : w.getPlayers()) if (p.squaredDistanceTo(d) < gone * gone) return false;
+        return mayGo(w, d);
+    }
+
     /** Somewhere for someone to come from, near this player and out of their sight (and everybody else's), or null. */
     static Spot from(ServerWorld w, ServerPlayerEntity p, List<Spot> of, double near, double far) {
         if (of.isEmpty()) return null;

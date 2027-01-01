@@ -906,6 +906,11 @@ public class Dummy extends PathAwareEntity {
         return getWorld().isClient ? dataTracker.get(FOE) >= 0 : foe != null;
     }
 
+    /** Ticks since it last had anyone to fight. */
+    public int sinceFight() {
+        return foe != null ? 0 : age - foughtAt;
+    }
+
     /** Who it's fighting, on either side (null for no one). */
     public LivingEntity foe() {
         if (!getWorld().isClient) return foe;
@@ -1647,7 +1652,17 @@ public class Dummy extends PathAwareEntity {
                 return;
             }
             if (spar && age - foughtAt > 200) {
-                discard(); // the spar's over for it
+                // The spar's over for it: off it walks, and it's gone only once nobody could see it go.
+                PlayerEntity p = getWorld().getClosestPlayer(this, 128);
+                if (p == null || p.squaredDistanceTo(this) > 24 * 24 && !p.canSee(this)) discard();
+                else if (age % 20 == 0) {
+                    Vec3d off = getPos().subtract(p.getPos()).multiply(1, 0, 1);
+                    off = off.lengthSquared() < 1e-3 ? new Vec3d(1, 0, 0) : off.normalize();
+                    for (float turn : new float[] {0, 0.8f, -0.8f, 1.6f, -1.6f}) {
+                        walkTo(getPos().add(off.rotateY(turn).multiply(12)), false);
+                        if (walking()) break;
+                    }
+                }
                 return;
             }
             setSprinting(false);

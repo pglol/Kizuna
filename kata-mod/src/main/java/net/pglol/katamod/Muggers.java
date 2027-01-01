@@ -33,6 +33,8 @@ import java.util.UUID;
  * Go by and they only look. Go in where they are and now and then, not often, they come at you for what's in your pocket. And sometimes one just strolls out, hands in
  * his, slow, right up to you; those hands stay there till he shoves you or you walk into him.
  * What they take they run with. Put them down and it's all on the ground, with whatever else they had.
+ * They come after you together and give it up together: when you're down, when you're well away, or when they haven't got near you
+ * for a while. Then it's back to their alley on foot. Nobody's ever taken away where they could be seen (Walks.mayGo).
  */
 final class Muggers {
     private Muggers() {}
@@ -44,6 +46,13 @@ final class Muggers {
         final Spot at;
         final List<Mugger> all = new ArrayList<>();
         int backAt;
+        /** Who they're all after (null: nobody), when one of them last got near, and since when he's been too far off. */
+        ServerPlayerEntity after;
+        int contact, farSince;
+        /** One of them's been put down: others take the alley over, once it's been quiet and there's nobody by. */
+        boolean fewer;
+        /** How many lots there have been before these: never the same faces straight back. */
+        int lot;
 
         Gang(Spot at) {
             this.at = at;
@@ -128,8 +137,10 @@ final class Muggers {
         for (Spot s : Walks.all(w, "alley")) {
             Gang g = GANGS.computeIfAbsent(s.stand(), k -> new Gang(s));
             g.all.removeIf(m -> {
-                if (m.d.isDead()) g.backAt = now + 20 * 60 * 6; // (beaten: that alley's quiet for a bit)
-                else if (!m.d.isRemoved() && !m.d.inFight() && !near(w, m.d.getPos(), GONE)) m.d.discard(); // (and with whatever they'd taken)
+                if (m.d.isDead()) {
+                    g.backAt = now + 20 * 60 * 6; // (beaten: that alley's quiet for a bit)
+                    g.fewer = true;
+                } else if (!m.d.isRemoved() && (Walks.left(w, m.d, GONE) || g.fewer && g.after == null && now >= g.backAt && m.what == LURK && Walks.mayGo(w, m.d))) m.d.discard(); // (and with whatever they'd taken)
                 if (m.d.isRemoved() || m.d.isDead()) m.square();
                 return m.d.isRemoved() || m.d.isDead();
             });
@@ -137,6 +148,9 @@ final class Muggers {
             r.nextInt();
             if (!g.all.isEmpty() || now < g.backAt || r.nextFloat() > (dark ? 0.45f : 0.2f) || !near(w, s.at(), NEAR) || near(w, s.at(), 15)
                 || !w.shouldTickEntity(s.stand()) || Walks.seen(w, s.at(), 15, 32)) continue;
+            if (g.fewer) g.lot++;
+            g.fewer = false;
+            if (g.lot > 0) r = Random.create(s.stand().asLong() * 31 + shift + g.lot * 7919L);
             int n = 1 + r.nextInt(dark ? 3 : 2);
             for (int i = 0; i < n; i++) {
                 Vec3d side = Vec3d.fromPolar(0, s.yaw() + 90).multiply((i + 1) / 2 * (i % 2 == 0 ? 1.4 : -1.4));
@@ -159,8 +173,46 @@ final class Muggers {
         for (Gang g : GANGS.values()) {
             if (g.all.isEmpty()) continue;
             for (Mugger m : g.all) m.mind(w);
+            chase(w, g, now);
             look(w, g, now, dark);
         }
+    }
+
+    /** This far off, for this long, and they let it go; or this long without any of them getting near. */
+    private static final double LOST = 40;
+    private static final int LOST_FOR = 60, COLD = 20 * 30;
+
+    /** All of them after the one person: kept up together, and over for all of them at once. */
+    private static void chase(ServerWorld w, Gang g, int now) {
+        ServerPlayerEntity p = null;
+        for (Mugger m : g.all) if (m.what == RUSH && m.on != null) p = m.on;
+        if (p != null && p != g.after) {
+            g.after = p;
+            g.contact = now;
+            g.farSince = 0;
+        }
+        if (g.after == null) return;
+        ServerPlayerEntity q = g.after;
+        boolean over = p == null || q.isRemoved() || !q.isAlive() || q.isCreative() || q.isSpectator();
+        if (!over) {
+            double near = 1e9;
+            for (Mugger m : g.all) if (m.what == RUSH) {
+                double far = m.d.distanceTo(q);
+                near = Math.min(near, far);
+                if (m.d.foe() == q && far < 12 || far < 9 && m.d.canSee(q)) g.contact = now;
+            }
+            if (near < LOST) g.farSince = 0;
+            else if (g.farSince == 0) g.farSince = now;
+            over = g.farSince > 0 && now - g.farSince >= LOST_FOR || now - g.contact > COLD;
+        }
+        if (!over) return;
+        for (Mugger m : g.all) if (m.what == RUSH) {
+            if (m.d.foe() == q) m.d.calm();
+            m.go(BACK, null);
+        }
+        g.after = null;
+        g.backAt = Math.max(g.backAt, now + 20 * 150); // (they've had enough for now)
+        picked(q); // (and it's a while from here, not from when it started, till anyone else tries)
     }
 
     private static boolean near(ServerWorld w, Vec3d at, double far) {
@@ -200,7 +252,7 @@ final class Muggers {
         final int n;
         int purse, what = LURK;
         private ServerPlayerEntity on;
-        private int since, close, shoved = -1, waits;
+        private int since, close, shoved = -1, waits, lost, rest;
         private float whole;
         private boolean robbed, broke, away;
         private final java.util.Set<java.util.UUID> robbedOf = new java.util.HashSet<>();
@@ -246,6 +298,7 @@ final class Muggers {
             close = 0;
             shoved = -1;
             waits = 60 + d.getRandom().nextInt(90);
+            lost = rest = 0;
             to = null;
             way.drop();
             if (p != null) was = p.getPos();
@@ -306,11 +359,8 @@ final class Muggers {
                     for (java.util.UUID u : robbedOf) if (w.getServer().getPlayerManager().getPlayer(u) instanceof ServerPlayerEntity p) p.sendMessage(Text.literal("They got away.").withColor(0x8E887C), true);
                     square();
                     away = true;
+                    go(BACK, null);
                 }
-            }
-            if (away && !d.inFight() && !Walks.seen(w, d.getPos(), 20, 64)) {
-                d.discard();
-                return;
             }
             if (d.foe() instanceof ServerPlayerEntity p && !robbed && p.squaredDistanceTo(d) < 2.4 * 2.4 && d.down() <= 0 && whole - p.getHealth() > p.getMaxHealth() * 0.4f && Money.of(p) > 0 && d.getRandom().nextInt(3) == 0) rob(d, p);
             else if (d.inFight() && !broke && d.getHealth() < d.getMaxHealth() * 0.22f) { // had enough
@@ -353,7 +403,7 @@ final class Muggers {
             switch (what) {
                 case STROLL -> stroll(d);
                 case RUSH -> {
-                    if (on == null || d.squaredDistanceTo(on) > 22 * 22 || d.age - since > 200) {
+                    if (on == null) { // (when to give it up's for all of them: see chase)
                         go(BACK, null);
                         return;
                     }
@@ -361,22 +411,25 @@ final class Muggers {
                     if (d.squaredDistanceTo(on) < 4.5 * 4.5) {
                         if (whole <= 0) whole = on.getHealth();
                         d.engage(on, 20 * 90);
-                    } else if (way.after(d, on.getBlockPos(), 0.3) < 0) go(BACK, null);
+                    } else if (way.after(d, on.getBlockPos(), 0.3) < 0) { // (up where he can't get to: he waits for them to come down)
+                        d.stand();
+                        Townsfolk.Folk.face(d, on);
+                    }
                 }
                 case RUN -> {
                     d.busyWith(0);
                     ServerWorld w = (ServerWorld) d.getWorld();
                     if (to == null) to = Walks.on(w, d.getPos(), on == null ? null : d.getPos().subtract(on.getPos()).multiply(1, 0, 1), 20, 48);
                     if (to == null || way.step(d, to.stand(), 0.31, true) != 0) to = null;
-                    if (!away && d.age - since > 20 * (robbedOf.isEmpty() ? 40 : 100)) go(BACK, null); // got away with it
+                    if (d.age - since > 20 * (on == null || !on.isAlive() ? 10 : robbedOf.isEmpty() ? 40 : 100)) go(BACK, null); // got away with it
                 }
                 case BACK -> {
                     d.busyWith(Dummy.POCKETS);
                     if (d.squaredDistanceTo(at) < 1.2) {
                         what = LURK;
-                        robbed = false;
+                        robbed = broke = away = false;
                         whole = 0;
-                    } else if (way.step(d, BlockPos.ofFloored(at), 0.09, false) < 0 && !Walks.seen((ServerWorld) d.getWorld(), d.getPos(), 12, 60)) d.discard();
+                    } else home(d);
                 }
                 default -> {
                     d.stand();
@@ -387,6 +440,30 @@ final class Muggers {
                     if (d.age % 40 == 0 && d.getHealth() < d.getMaxHealth()) d.heal(1);
                 }
             }
+        }
+
+        /** Back to where they stand: at a jog while it's far, a street at a time if there's no one way there, down off whatever they're up on. */
+        private void home(Dummy d) {
+            if (d.age < rest) {
+                d.stand();
+                return;
+            }
+            ServerWorld w = (ServerWorld) d.getWorld();
+            boolean far = d.squaredDistanceTo(at) > 18 * 18;
+            if (far) d.busyWith(0);
+            BlockPos there = to != null ? to.stand() : BlockPos.ofFloored(at);
+            int how = lost % 2 == 1 ? way.after(d, there, far ? 0.24 : 0.12) : way.step(d, there, far ? 0.24 : 0.09, far);
+            if (how == 0 || how == 2) return;
+            way.drop();
+            if (how > 0 && to != null) { // (a street nearer)
+                to = null;
+                lost = 0;
+                return;
+            }
+            lost++;
+            to = lost % 4 < 2 ? null : Walks.on(w, d.getPos(), at.subtract(d.getPos()).multiply(1, 0, 1), 8, 40);
+            rest = d.age + 20;
+            if (lost > 8 && Walks.mayGo(w, d)) d.discard(); // (no way home at all: gone, but only when there's nobody to see it)
         }
 
         /** Slow, hands in his pockets, right up to you. They stay there unless somebody shoves somebody. */

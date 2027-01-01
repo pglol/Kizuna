@@ -123,7 +123,7 @@ final class Rovers {
             if (o.here == null) continue;
             Dummy d = o.here.d;
             if (d.isDead()) o.backAt = now + 20 * 100;
-            else if (!d.isRemoved() && ps.stream().noneMatch(p -> p.squaredDistanceTo(d) < GONE * GONE)) d.discard();
+            else if (!d.isRemoved() && Walks.left(w, d, GONE)) d.discard();
             if (d.isRemoved() || d.isDead()) {
                 o.here = null;
                 continue;
@@ -261,7 +261,7 @@ final class Rovers {
                     drop();
                     roof = -1;
                     idle = d.age + 20 + r.nextInt(40);
-                    if (++stuck > 2 && !Walks.seen(w, d.getPos(), 12, 60)) d.discard(); // (nobody'll miss them)
+                    if (++stuck > 2 && Walks.mayGo(w, d)) d.discard(); // (nobody'll miss them)
                 } else stuck = 0;
                 last = d.getPos();
             }

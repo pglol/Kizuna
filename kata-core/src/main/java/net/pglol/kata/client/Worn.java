@@ -543,11 +543,10 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 d1 = over;
             }
             case "staff" -> {
-                // Under the arm, along the way they're going; or carried across in both hands, swung from side to side.
+                // Under the arm, along the way they're going; flat out it's let down by the hip and goes with the arm, the other arm free to drive.
                 Vector3f under = new Vector3f(-8, 8.6f - 0.5f * jog, 1.5f + 1.4f * c), line = new Vector3f(0.1f + 0.05f * c, -0.3f, -0.94f);
-                g = low ? new Vector3f(-5.2f, 8.2f - 0.7f * jog, -5.6f - 0.8f * c) : under;
-                d = low ? new Vector3f(0.93f, -0.3f + 0.1f * c, -0.14f - 0.2f * c) : line;
-                if (low) o = new Vector3f(d).normalize().mul(8.5f).add(g);
+                g = low ? new Vector3f(-8.3f, 10 - 0.5f * jog, -0.4f + 3.2f * c) : under;
+                d = low ? new Vector3f(0.06f + 0.04f * c, -0.2f - 0.05f * c, -0.97f) : line;
                 g1 = under;
                 d1 = line;
             }

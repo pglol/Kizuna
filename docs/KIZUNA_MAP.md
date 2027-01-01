@@ -127,6 +127,11 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   they run. `/kata muggers`, and `/kata muggers stroll`, `rush` or `rob`. A small gold
   arrowhead over whoever robbed you (at the edge of the screen when they're out of view), yours alone to see; 48 blocks off they've
   got away with it for good.
+  They chase as a group and give it up as a group (`Muggers.chase`): when you're down, when all of them are more than 40 blocks off for
+  3 seconds, or when none has got near you for 30. Somewhere they can't reach, they wait under it. Then they walk home, take up their places
+  and leave everyone be for 2½ minutes. Once any of them is beaten, a new lot has the alley after 6 quiet minutes with nobody by.
+- **Nobody disappears in front of you** (`Walks.mayGo`, the one rule for taking anybody out of the town): never in a fight or within
+  10 seconds of one, never within 32 blocks, never where a player has a clear line to them, whichever way they're looking.
 - **An ally** (`/kata ally`; `Dummy.keepUp`): beside you and a little ahead, where you can see them, at whatever pace you go; if you
   stand with them out of sight they step round into view. Close behind where there's no room abreast; put back just behind you if lost.
 - **Your own way, move for move** (`Trail`, `Dummy.copy`): every player's last minute is kept. Where you climbed, vaulted, flipped or ran a

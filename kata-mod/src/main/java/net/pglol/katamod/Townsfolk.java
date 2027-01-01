@@ -42,6 +42,7 @@ final class Townsfolk {
         final BiFunction<Folk, ServerPlayerEntity, Line> says;
         Dummy here;
         int backAt;
+        boolean beaten;
 
         Post(Person who, String role, Vec3d at, float yaw, BiFunction<Folk, ServerPlayerEntity, Line> says) {
             this.who = who;
@@ -78,13 +79,17 @@ final class Townsfolk {
             boolean near = ps.stream().anyMatch(x -> x.squaredDistanceTo(p.at) < FAR * FAR);
             if (p.here != null && p.here.isRemoved()) {
                 // Beaten: away a few minutes. (Only out of range: straight back when someone is.)
-                if (p.here.isDead()) p.backAt = now + 20 * 180;
+                if (p.here.isDead()) {
+                    p.backAt = now + 20 * 180;
+                    p.beaten = true;
+                }
                 p.here = null;
             }
-            if (p.here == null && near && now >= p.backAt && w.shouldTickEntity(BlockPos.ofFloored(p.at))) {
+            if (p.here == null && near && now >= p.backAt && (!p.beaten || !Walks.seen(w, p.at, 20, 46)) && w.shouldTickEntity(BlockPos.ofFloored(p.at))) {
                 Folk f = new Folk(p.role, p.at, p.yaw, p.who.crew() != null, p.says, w.random.nextInt());
+                p.beaten = false;
                 p.here = born(w, p.at, p.yaw, p.who, f);
-            } else if (p.here != null && !p.here.inFight() && ps.stream().noneMatch(x -> x.squaredDistanceTo(p.at) < GONE * GONE || x.squaredDistanceTo(p.here) < GONE * GONE)) {
+            } else if (p.here != null && !p.here.inFight() && ps.stream().noneMatch(x -> x.squaredDistanceTo(p.at) < GONE * GONE) && Walks.left(w, p.here, GONE)) {
                 p.here.discard();
                 p.here = null;
             }
@@ -92,7 +97,7 @@ final class Townsfolk {
         for (Post p : POSTS) if (p.here != null && p.here.life instanceof Folk f) eye(w, p.here, f);
         for (Dummy d : WALKERS) if (d.life instanceof Folk f) eye(w, d, f);
         WALKERS.removeIf(d -> {
-            if (!d.isRemoved() && !d.inFight() && ps.stream().noneMatch(x -> x.squaredDistanceTo(d) < GONE * GONE)) d.discard();
+            if (!d.isRemoved() && Walks.left(w, d, GONE)) d.discard();
             return d.isRemoved();
         });
         for (ServerPlayerEntity p : ps) {
@@ -325,6 +330,7 @@ final class Townsfolk {
                 return;
             }
             d.stand();
+            if (d.age % 40 == 0 && d.getHealth() < d.getMaxHealth()) d.heal(1);
             var p = d.getWorld().getClosestPlayer(d, 5);
             if (p != null) d.getLookControl().lookAt(p, 12, 30);
             else turn(d, yaw);

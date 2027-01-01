@@ -355,7 +355,7 @@ final class Residents {
                 r.body = null;
             }
             if (r.body != null) {
-                if (!near(w, r.body.getPos(), GONE)) {
+                if (r.body instanceof Dummy b && Walks.left(w, b, GONE)) {
                     r.body.discard();
                     r.body = null;
                 }
@@ -674,8 +674,7 @@ final class Residents {
             pauseUntil = d.age + 40;
             r.step = null;
             if (++fails < 3) return;
-            boolean seen = d.getWorld().getPlayers().stream().anyMatch(p -> p.squaredDistanceTo(d) < 24 * 24 && p.canSee(d));
-            if (!seen || fails > 8) gone(d);
+            if (Walks.mayGo((ServerWorld) d.getWorld(), d)) gone(d);
         }
 
         private void gone(Dummy d) {
