@@ -220,7 +220,7 @@ public final class Animator {
         float dt = MathHelper.clamp((now - s.last) / 1e9f, 0, 0.1f);
         // Posed once a frame: anyone else asking this frame (a strike's reach, a hand's touch, a hitbox)
         // gets the body exactly as it's drawn, and the layers' clocks only move once a frame.
-        if (!s.first && s.out != null && s.frame == frame && dt < 0.05f && !previewing) return s.out;
+        if (!s.first && s.out != null && s.frame == frame && dt < 0.05f && !previewing) return Fight.shaken(p.getId(), s.out);
         s.frame = frame;
         s.last = now;
         if (STATES.size() > 256) {
@@ -229,11 +229,12 @@ public final class Animator {
         }
         if (dt <= 0 && !s.first) return s.out;
         if (!previewing) Fight.landing(p.getId());
-        if (!previewing && !s.first && s.out != null && Fight.frozen(p)) {
+        if (!previewing && !s.first && s.out != null && (Fight.frozen(p) || Ragdoll.of(p) == null && Fight.heldStruck(p.getId()))) {
             // The hit-stop: held exactly where the strike met. Noted as drawn each frame, so however long
             // it holds, letting go eases on from here instead of cutting to the next pose.
             Fluid.track(p.getId(), s.out);
-            return s.out;
+            Physique.held(p.getId());
+            return Fight.shaken(p.getId(), s.out);
         }
 
         // Ragdoll: the body is physics until it has got back up.
@@ -2202,7 +2203,7 @@ public final class Animator {
 
     /** Per body: the ground under each foot (smoothed, blocks against the feet), the hips' drop, and how much of it shows. */
     private static final java.util.Map<Integer, float[]> GROUND = new java.util.HashMap<>();
-    private static final float PX = 16 / 0.9375f; // model pixels to a block (the model is drawn at 15/16)
+    static final float PX = 16 / 0.9375f; // model pixels to a block (the model is drawn at 15/16)
 
     /**
      * Standing or walking on ground that isn't flat (a step, a kerb, a stair, a slab, the edge of a
@@ -2283,7 +2284,7 @@ public final class Animator {
     }
 
     /** The top of what a foot at (x, z) stands on, between top and bottom (blocks); NaN if nothing. */
-    private static double groundAt(net.minecraft.world.World w, double x, double z, double top, double bottom) {
+    static double groundAt(net.minecraft.world.World w, double x, double z, double top, double bottom) {
         double on = net.pglol.kata.Solids.top(w, x, z, top, bottom);
         if (!Double.isNaN(on)) return on; // (nothing of a street's is above one)
         net.minecraft.util.math.BlockPos.Mutable m = new net.minecraft.util.math.BlockPos.Mutable();

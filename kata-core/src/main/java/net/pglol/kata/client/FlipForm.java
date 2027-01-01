@@ -111,6 +111,17 @@ final class FlipForm {
         return v[i] * (2 * x3 - 3 * x2 + 1) + a * h * (x3 - 2 * x2 + x) + v[i + 1] * (3 * x2 - 2 * x3) + b * h * (x3 - x2);
     }
 
+    /** The same, but with the key that hits come into at speed and gone on from at speed; stop: the keys it turns back at. */
+    static float key(float u, float[] t, float[] v, int hit, boolean[] stop) {
+        int n = t.length, i = 0;
+        while (i < n - 2 && u >= t[i + 1]) i++;
+        float h = t[i + 1] - t[i], x = MathHelper.clamp((u - t[i]) / h, 0, 1), d = (v[i + 1] - v[i]) / h, x2 = x * x, x3 = x2 * x;
+        boolean on = hit > 0 && hit < n - 1 && (v[hit] - v[hit - 1]) * (v[hit + 1] - v[hit]) > 0 && (stop == null || !stop[hit]);
+        float a = stop != null && stop[i] ? 0 : i == hit && on ? 2 * d : slope(t, v, i);
+        float b = i + 1 == hit ? 2 * d : stop != null && stop[i + 1] ? 0 : slope(t, v, i + 1);
+        return v[i] * (2 * x3 - 3 * x2 + 1) + a * h * (x3 - 2 * x2 + x) + v[i + 1] * (3 * x2 - 2 * x3) + b * h * (x3 - x2);
+    }
+
     /** The curve's slope at a key: level at the ends and at a peak, so it never swings past the shapes given. */
     private static float slope(float[] t, float[] v, int i) {
         if (i == 0 || i == t.length - 1) return 0;

@@ -78,6 +78,8 @@ final class ArmsForm {
     // ---- the bodies
 
     private static final class Body {
+        /** How far it's being kept off the body: the grip, and which way it points. */
+        final float[] push = new float[6];
         /** As it's held this frame; and turned out of its line past somebody who's dodged it (degrees, which way). */
         float[] used;
         float leftNow, tilt;
@@ -125,6 +127,12 @@ final class ArmsForm {
     static boolean on(LivingEntity e) {
         Body b = BODIES.get(key(e));
         return set(e) != null || b != null && b.w > 0.5f && b.set != null && !preview(e);
+    }
+
+    /** It's only being held: nothing's being thrown with it. */
+    static boolean carried(LivingEntity e) {
+        Body b = BODIES.get(key(e));
+        return b == null || b.w < 0.01f || "stand".equals(b.doing);
     }
 
     /** How far the body's turned, stood ready with it. */
@@ -249,10 +257,10 @@ final class ArmsForm {
         float t = (e.age + td) / 20f;
         if (m != null) {
             float s = b.wind > 0 ? 0.6f * m.contact() * ease(b.wind) : b.s;
-            to = FinishForm.value(f.keys.get(m.id()), s).clone();
+            to = FinishForm.value(f.keys.get(m.id()), s, m.contact()).clone();
             // Met by a guard: it stops there, and comes back off it the way it went.
             float past = s - m.contact();
-            if (past > 0 && Contact.stopK(e.getId(), 1, Contact.guardNear(e, false)) < 0.99f) to = FinishForm.value(f.keys.get(m.id()), m.contact() * (1 - 0.34f * ease(past / 0.22f))).clone();
+            if (past > 0 && Contact.stopK(e.getId(), 1, Contact.guardNear(e, false)) < 0.99f) to = FinishForm.value(f.keys.get(m.id()), m.contact() * (1 - 0.34f * ease(past / 0.22f)), m.contact()).clone();
             to[C] += b.aim * 0.7f * ease(s / m.contact()) * (1 - ease((s - m.contact() - 0.12f) / 0.2f));
             doing = m;
             take = b.wind > 0 || m.heavy() ? 0.14f : 0.085f;
@@ -284,7 +292,7 @@ final class ArmsForm {
             b.doing = doing;
         }
         float a = b.from == null || still ? 1 : ease((now - b.since) / 1e9f / take);
-        if (a < 1 && b.was != null) b.from = FinishForm.value(f.keys.get(b.was.id()), b.wasS + (now - b.since) / 1e9f).clone();
+        if (a < 1 && b.was != null) b.from = FinishForm.value(f.keys.get(b.was.id()), b.wasS + (now - b.since) / 1e9f, b.was.contact()).clone();
         if (a < 1) b.from[Y] += 360 * Math.round((to[Y] - b.from[Y]) / 360); // (a whole turn round is no turn at all)
         for (int i = 0; i < to.length; i++) b.shown[i] = a >= 1 ? to[i] : MathHelper.lerp(a, b.from[i], to[i]);
         if (a < 1 && b.from[G_ON] > 0.5f && to[G_ON] > 0.5f) { // (which way it points: turned there, not cut across)
@@ -301,8 +309,12 @@ final class ArmsForm {
         if (fresh || still) b.left = turned ? 1 : 0;
         else if (m == null || b.wind > 0) b.left = MathHelper.clamp(b.left + (turned ? dt : -dt) / 0.24f, 0, 1);
         float left = ease(b.left);
-        float[] v = b.shown.clone();
+        float[] v = b.shown.clone(), line = v.clone();
         clear(set, v);
+        for (int i = 0; i < 6; i++) { // (kept off the body one side of it, then the other: brought across, not jumped there)
+            b.push[i] += (v[G + i] - line[G + i] - b.push[i]) * (fresh || still ? 1 : 1 - (float) Math.exp(-dt * 38));
+            v[G + i] = line[G + i] + b.push[i];
+        }
         v = over(v, left);
         // On the move with nothing being thrown: the legs are the walk's, and the hips go with them.
         b.walk += ((walk && m == null ? 1 : 0) - b.walk) * (fresh ? 1 : 1 - (float) Math.exp(-dt * 14));

@@ -119,13 +119,13 @@ public final class ImpactFrames {
         return Util.getMeasuringTimeMs() - struckAt < 700;
     }
 
-    /** The jolt's shape over time: a snap out in 35 ms, then a damped settle back (a touch past, then home). */
+    /** The jolt's shape over time: out within a frame, and straight back. */
     private static float joltK() {
         long t = Util.getMeasuringTimeMs() - joltAt;
-        if (t > 420) return 0;
-        if (t < 35) return t / 35f;
-        float u = (t - 35) / 385f;
-        return (float) (Math.exp(-u * 4.5) * Math.cos(u * 5.5));
+        if (t > 240) return 0;
+        if (t < 16) return t / 16f;
+        float u = (t - 16) / 224f;
+        return (float) Math.exp(-u * 5) * (1 - u);
     }
 
     /** A shake of the view, in degrees (yaw, pitch). */

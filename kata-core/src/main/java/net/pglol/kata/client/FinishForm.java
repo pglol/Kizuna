@@ -317,6 +317,58 @@ final class FinishForm {
         return o;
     }
 
+    /** How far ahead of the weapon the feet, the hips and the chest are on the way to a hit (seconds), and for how long before it. */
+    private static final float FEET = 0.08f, HIPS = 0.07f, CHEST = 0.035f, LED = 0.09f;
+
+    /**
+     * A blow, which lands at contact. It's thrown from the ground up: the feet go, then the hips, then the chest, and the hands bring the
+     * weapon round last. It's still gaining as it lands (it isn't put down there), goes on past it fast and runs out. The weapon's swung
+     * round from one way of pointing to the next, never cut across. At contact it's the key's own shape exactly.
+     */
+    static float[] value(At[] run, float s, float contact) {
+        int n = run.length, hit = 0;
+        float[] t = new float[n], v = new float[n], o = new float[N];
+        boolean held = false;
+        for (int i = 0; i < n; i++) {
+            t[i] = run[i].t;
+            if (Math.abs(t[i] - contact) < Math.abs(t[hit] - contact)) hit = i;
+            held |= run[i].v[G_ON] > 0.5f;
+        }
+        s = MathHelper.clamp(s, 0, t[n - 1]);
+        float ahead = MathHelper.clamp((contact - s) / LED, 0, 1);
+        for (int c = 0; c < N; c++) {
+            boolean hand = c >= A && c < R || c >= G;
+            float lead = hand || c >= H && c < A ? 0 : c == Y || c == T || c == W ? HIPS : c >= C && c < H ? CHEST : FEET;
+            for (int i = 0; i < n; i++) v[i] = run[i].v[c];
+            o[c] = FlipForm.key(Math.min(s + lead * ahead, t[n - 1]), t, v, hand ? hit : -1, null);
+        }
+        if (held) {
+            Vector3f[] d = new Vector3f[n];
+            float[] turned = new float[n];
+            boolean[] back = new boolean[n];
+            Vector3f was = null;
+            for (int i = 0; i < n; i++) {
+                d[i] = new Vector3f(run[i].v[D], run[i].v[D + 1], run[i].v[D + 2]).normalize();
+                if (i == 0) continue;
+                turned[i] = turned[i - 1] + d[i - 1].angle(d[i]);
+                Vector3f about = new Vector3f(d[i - 1]).cross(d[i]);
+                back[i - 1] = was != null && was.dot(about) < 0; // (it turns back there: it stops first)
+                was = about;
+            }
+            int i = 0;
+            while (i < n - 2 && s >= t[i + 1]) i++;
+            float all = turned[i + 1] - turned[i], f = all < 1e-3f ? 0 : (FlipForm.key(s, t, turned, hit, back) - turned[i]) / all;
+            Vector3f at = new org.joml.Quaternionf().slerp(new org.joml.Quaternionf().rotationTo(d[i], d[i + 1]), f).transform(new Vector3f(d[i]));
+            if (at.isFinite()) {
+                o[D] = at.x;
+                o[D + 1] = at.y;
+                o[D + 2] = at.z;
+            }
+        }
+        spun(o);
+        return o;
+    }
+
     /** The turn of it put into which way it points, and done with. */
     private static void spun(float[] v) {
         if (v[S] == 0) return;

@@ -81,6 +81,8 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         // the loose end of something on a chain (in the world)
         Vec3d end, endWas;
         long swung;
+        /** A long one and the ground (see Cane). */
+        final Cane cane = new Cane();
         /** Which way that hung when last seen (the model's space). */
         Vector3f hung;
     }
@@ -108,15 +110,17 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
 
     /** Nothing came of it. */
     private static void unguess(int id, Has h) {
-        if (h.guessed == 0 || Fight.secs(h.guessed) < 1.5f) return;
+        if (h.guessed == 0 || Fight.secs(h.guessed) < 0.8f) return;
         h.guessed = 0;
-        shown(new KataNet.ArmsOf(id, java.util.List.of(h.four), h.said));
+        if (h.said != h.out) shown(new KataNet.ArmsOf(id, java.util.List.of(h.four), h.said));
     }
 
     static void heard(KataNet.ArmsOf m) {
         Has h = ALL.get(m.entity());
         if (h != null && h.guessed != 0) {
-            if (m.out() != h.out && m.out() == h.said) { // (said before it got there)
+            // (What you asked for stands a moment: the server may still be telling of the one before. Then its last word goes.)
+            h.said = m.out();
+            if (Fight.secs(h.guessed) < 0.8f && h.snatched == 0 && (h.out < 0 || h.out < m.four().size() && !m.four().get(h.out).isEmpty())) {
                 for (int i = 0; i < 4 && i < m.four().size(); i++) h.four[i] = m.four().get(i);
                 return;
             }
@@ -247,7 +251,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
 
     private static float seconds(int slot, ItemStack s) {
         Arms.Weapon w = Arms.of(s);
-        return w != null ? w.seconds() * 0.36f : slot == TOOL ? 0.24f : 0.2f;
+        return w != null ? w.seconds() * 0.31f : slot == TOOL ? 0.29f : 0.2f;
     }
 
     private static float grab(ItemStack s) {
@@ -258,16 +262,22 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     private static Now now(Has h) {
         ItemStack in = h.out < 0 ? ItemStack.EMPTY : h.four[h.out];
         if (h.at == 0) return new Now(h.out, in, 1, 0, -1, ItemStack.EMPTY);
-        float s = Fight.secs(h.at), put = h.was < 0 || h.wasOf.isEmpty() ? 0 : seconds(h.was, h.wasOf) * (h.out < 0 ? 0.9f : 0.3f); // (one for the other: dropped back where it goes, and the next is on its way)
+        float s = Fight.secs(h.at), put = h.was < 0 || h.wasOf.isEmpty() ? 0 : seconds(h.was, h.wasOf) * (h.out < 0 ? 0.95f : shows(worn(h.was, h.wasOf)) ? 0.68f : 0.4f); // (one for the other: seen back where it goes, then the next)
         if (s < put) {
-            float u = s / put, let = 0.64f, x = 1 - smooth(u / let);
+            float u = s / put, let = h.out < 0 ? 0.72f : 0.86f, x = 1 - smooth(u / let);
             return new Now(u < let ? h.was : -1, u < let ? h.wasOf : ItemStack.EMPTY, x, u < let ? hold(x) : 1 - smooth((u - let) / (1 - let)), h.was, h.wasOf);
         }
         if (h.out < 0 || in.isEmpty()) return new Now(-1, ItemStack.EMPTY, 1, 0, -1, ItemStack.EMPTY);
         float u = (s - put) / seconds(h.out, in), g = grab(in);
         if (u >= 1) return new Now(h.out, in, 1, 0, -1, ItemStack.EMPTY);
         float x = smooth((u - g) / (1 - g));
-        return new Now(u < g ? -1 : h.out, u < g ? ItemStack.EMPTY : in, x, u < g ? smooth(u / (g * 0.9f)) : hold(x), h.out, in);
+        return new Now(u < g ? -1 : h.out, u < g ? ItemStack.EMPTY : in, x, u < g ? off(u / (g * 0.9f)) : hold(x), h.out, in);
+    }
+
+    /** Gone for: it's off at once, and slows to take hold. */
+    private static float off(float x) {
+        x = 1 - MathHelper.clamp(x, 0, 1);
+        return 1 - x * x * (0.4f + 0.6f * x);
     }
 
     /** How much the hand's on its way with it (0: the carry has it), so far along (0: where it's worn, 1: out). */
@@ -405,7 +415,9 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 to(out, Bone.RIGHT_FOREARM, 0.92f * k, 112 + MathHelper.sin(t * 1.6f) * 1.5f, 0, 0);
             }
             case "staff" -> { // stood up beside them, a hand round the middle of it
-                hand(out, true, new Vector3f(-7.4f, 7.6f, -5.8f - 1.1f * sway), 0.95f * k, new Vector3f(-1, 0.9f, 0.4f)); // (out past the side of them: clear of the body all the way)
+                float[] runs = Animator.running(p);
+                boolean at = n.reach < 0.02f && h.wrapW < 0.05f && (runs == null || runs[0] + runs[1] < 0.15f) && !Duels.on(p.getId()) && !Finish.on(p.getId());
+                hand(out, true, h.cane.hand(p, td, out, n.stack, at ? k : 0, new Vector3f(-7.4f, 7.6f, -5.8f - 1.1f * sway)), MathHelper.lerp(h.cane.w, 0.95f, 1) * k, new Vector3f(-1, 0.9f, 0.4f).lerp(new Vector3f(-0.3f, 0.9f, 0.8f), h.cane.w)); // (out past the side of them: clear of the body all the way)
                 turn = 3 * sway;
             }
             case "blade" -> { // low, the point down and ahead
@@ -467,9 +479,9 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             if (how.equals("shoulder")) where.set(MathHelper.clamp(where.x, -6.5f, -2.5f), Math.min(where.y, 0.5f), 2.4f);
             else if (how.equals("belt")) where.set(Math.min(-2.4f, where.x), where.y, 3.2f);
             // It's in the hand: along the way it comes out by (in a pocket there's nothing to see of that).
-            float x = n.slot >= 0 && !how.equals("pocket") && rw != null ? n.round : 0;
-            if (x > 0 || n.slot >= 0 && rw != null && !how.equals("pocket")) {
-                Way way = way(how, rw.stance(), new Vector3f(where), at);
+            float x = n.slot >= 0 && !how.equals("pocket") && (rw != null || n.reachFor == TOOL) ? n.round : 0;
+            if (x > 0 || n.slot >= 0 && (rw != null || n.reachFor == TOOL) && !how.equals("pocket")) {
+                Way way = way(how, rw == null ? "side" : rw.stance(), new Vector3f(where), at);
                 where = way.at(x);
                 h.set = ran == null ? way.lie(x) : new Quaternionf(ran).slerp(way.lie(x), n.reach);
                 h.setW = Math.max(runs, n.reach);
@@ -816,6 +828,18 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 return;
             }
             boolean left = false;
+            if (n.slot == TOOL && n.round < 0.999f) { // on its way from the belt, or back to it
+                MatrixStack arm = new MatrixStack();
+                model.setArmAngle(Arm.RIGHT, arm);
+                arm.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
+                arm.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180));
+                arm.translate(1 / 16f, 0.125f, -0.625f);
+                mc.getItemRenderer().getModel(n.stack, e.getWorld(), e, e.getId()).getTransformation().getTransformation(ModelTransformationMode.THIRD_PERSON_RIGHT_HAND).apply(false, arm);
+                Matrix4f to = arm.peek().getPositionMatrix(), from = new Matrix4f(chest).mul(wornAt(worn(TOOL, n.stack)));
+                float took = smooth(n.round / 0.25f), much = MathHelper.lerp(smooth(n.round), worn(TOOL, n.stack).scale(), to.getScale(new Vector3f()).x);
+                draw(ms, vcp, light, e, n.stack, at(from.getTranslation(new Vector3f()).lerp(to.getTranslation(new Vector3f()), took), from.getUnnormalizedRotation(new Quaternionf()).slerp(to.getUnnormalizedRotation(new Quaternionf()), smooth(n.round))), much, null, false);
+                return;
+            }
             ms.push();
             model.setArmAngle(left ? Arm.LEFT : Arm.RIGHT, ms);
             ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
@@ -832,7 +856,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             model.setArmAngle(side == 0 ? Arm.RIGHT : Arm.LEFT, arm);
             var cubes = ((ModelPartAccessor) (Object) (side == 0 ? model.rightArm : model.leftArm)).kata$cuboids();
             float mid = cubes.isEmpty() ? 0 : (cubes.get(0).minX + cubes.get(0).maxX) / 2;
-            arm.translate(mid / 16, 9 / 16f, 0);
+            arm.translate(mid / 16, (9 - (w.stance().equals("staff") ? 1.1f * h.cane.w : 0)) / 16f, 0); // (a long one well down in the fist, the fingers past it)
             Matrix4f hand = arm.peek().getPositionMatrix();
             Vector3f pos = hand.getTranslation(new Vector3f());
             Quaternionf turn = hand.getUnnormalizedRotation(new Quaternionf()).rotateX((-90 + h.wrist) * DEG);
@@ -846,6 +870,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 pos.lerp(lh.getTranslation(new Vector3f()), left);
                 turn.slerp(lh.getUnnormalizedRotation(new Quaternionf()).rotateX((-90 + h.wrist) * DEG), left);
             }
+            if (w.stance().equals("staff") && h.cane.w > 0) h.cane.stand(pos, turn, along(h.cane.up(pos)));
             if (h.guard > 0.01f) {
                 Vector3f own = ArmsForm.dir(e), dir = guard(w.stance(), 0)[1];
                 if (own != null) turn.slerp(chest.getUnnormalizedRotation(new Quaternionf()).mul(edge(own)), h.guard);
@@ -862,7 +887,9 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 turn = on.getUnnormalizedRotation(new Quaternionf()).slerp(turn, h.free);
                 scale = MathHelper.lerp(Math.min(smooth(n.round * 1.6f), h.free), w.worn().scale(), scale);
             }
-            draw(ms, vcp, light, e, n.stack, at(pos, turn).translate(hp[0] / 16, hp[1] / 16, hp[2] / 16), scale, round > 0.2f ? h : null, side == 1);
+            Matrix4f is = at(pos, turn).translate(hp[0] / 16, hp[1] / 16, hp[2] / 16);
+            if (round > 0.999f && h.cane.w < 0.5f && !w.both() && w.tail() == null && ArmsForm.carried(e) && !Finish.on(e.getId()) && !Duels.on(e.getId())) h.cane.clear(e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false), is, scale / w.hold().scale(), n.stack);
+            draw(ms, vcp, light, e, n.stack, is, scale, round > 0.2f ? h : null, side == 1);
         }
     }
 

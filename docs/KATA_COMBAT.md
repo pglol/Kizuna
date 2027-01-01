@@ -23,7 +23,11 @@ The rules every fighter (player or NPC) is held to. Code: `kata-core/.../Fightin
   ground hit (takes the ground given).
 
 ## Timing
-- Hit-stop on contact; a landed light flows into the next pressed one through its recovery (hit-confirm).
+- **Hit-stop** (`Fight.stopOf`, `holdStruck`, `land`, `blow`): both bodies hold together. Whoever's hit is bent into the blow first (25 ms), then the two lock
+  with the fist, foot or weapon right on them, a small tremor dying away through the one struck, and both go on from there. Light 55 ms; heavies 85, 115 or 150 by charge;
+  on a guard, one 55 ms stop and no more; a perfect block holds both 80 ms. Each blow of a finisher holds 50 ms (the last 90) and the time's made up after it.
+  Someone else's strike is shown 40 ms after word of it, so word of the blow finds it still on the way in, never past. Replays go by the same.
+- A landed light flows into the next pressed one through its recovery (hit-confirm).
 - **A perfect dodge** (timed so the blow meets nothing, or steps you clear of it) leaves them open for 0.6 s: no strike, guard
   or dodge, and your answer can't be clashed with. An NPC that slips yours leaves you open for about half that.
 - An NPC only dodges a strike that's really coming: it goes in the last two or three ticks before it lands, aside from a straight
@@ -142,8 +146,10 @@ clashes in a row with a player in them. Then it's between the two: nobody else c
 
 ## What's carried (`Kit.CARRY`, `Arms`, `Worn`, `Wheel`)
 - **Drawing** (`Worn.Way`): the hand goes to where it's worn, takes the grip, and has it from there on: slid clear along its own length,
-  then swung round, a long one outside the arm. Put back the same way. Sat meditating, it lies across the knees.
+  then swung round, a long one outside the arm. Put back the same way. One for another: the first's seen back where it goes, then the next comes out. What's asked for is said outright (`Kit.DRAW`: this one out, or nothing), so quick swaps can't end up the wrong way round. Sat meditating, it lies across the knees.
 - **Never through the one holding it** (`ArmsForm.clear`): a weapon whose line would go through the body or head is brought round the near side.
+- **Long ones are walked with** (`Cane`; stance "staff": the staff, the spears): the foot of it comes down with the left foot, stays on that spot while they go by it, and is swung on to the next. The walk's the same one. The hand keeps one place on it, and the arm gives with it. Up steps and slopes it's put down on whatever's there; stood still it's drawn in beside them.
+- **Nothing long goes through the floor** (`Cane.clear`): any other weapon carried low is tipped up as far as it has to be. How far each reaches is measured from its model.
 - **Found** (`Finds`, kata): each in every sort of place it belongs to (`"found"`), where somebody would leave it: a rack, a bench, by a bed. `/kata finds` says where.
 - Four things, ready to hand: healing (up), a weapon (right), an extra (down), a tool (left). They're filled in the menu, and there are no quick slots. The cross of them is always at the bottom left.
 - **Tab held**: the wheel. The mouse is pushed towards one, Tab's let go, and it's out. Pushed towards what's already out, it's put away. The middle is neutral: let go there and nothing changes. **Tab tapped**: the list of who's on, and tapped again, away.
@@ -158,6 +164,7 @@ clashes in a row with a player in them. Then it's between the two: nobody else c
 - Only the two front stances: nobody turns their back with a weapon up.
 - The sets: **Kenjutsu** (blades), **Batter up** (bats), **Oni's club** (big two-handers), **Long staff**, **Iron hands** (knuckles), **Loose links** (chains). Each kind of weapon says which it fights with (`moves`).
 - **The long staff spins**: wheels down both sides of the body, whirls overhead and round the waist, goes from hand to hand, and every blow comes out of a turn and lands dead ahead. One blow's turn runs on into the next.
+- **How a swing's timed** (`FinishForm.value`, with the contact): loaded, and never frozen there; then from the ground up, feet, hips and chest a few hundredths of a second ahead of the hands; the weapon is at its fastest as it lands, follows through, is caught, and comes back to the stance. Write the keys so nothing slows into the contact.
 - NPCs with a weapon fight with the same sets, stance and finishers.
 - **The stance** is stood in still; walking, the legs are the walk's and the top of the body keeps the weapon up. Hands are solved onto the grip and the weapon lies where the pose points it, so they can't come apart.
 - One pose always runs into the next from where the body has got to: no jump between a strike and the one after it.

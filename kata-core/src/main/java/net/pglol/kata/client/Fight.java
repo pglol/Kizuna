@@ -1647,11 +1647,17 @@ public final class Fight {
                     if (hit >= 0) {
                         // The hit stop: a heavy holds on contact longer the more it was charged.
                         float stop = stopOf(big(cur), power(cur));
-                        curStart += (long) (stop * 1e9);
+                        if (drawn || WeaponMoves.of(cur) == null) {
+                            curStart += (long) (stop * 1e9);
+                            freeze(p.getId(), stop);
+                        } else { // a weapon's: drawn right at the blow once, and held there (see landing)
+                            curStart = clock() - (long) (c * 1e9);
+                            own = new Landing(cur, stop, clock());
+                            ownAt = c;
+                        }
                         // Both bodies hold still for it, and you stop where you are (you don't skate on through them).
                         // You hold on it; they don't: their body takes the blow the frame it lands (not after
-                        // the server has heard of it, not after the hold), so the impact reads as the impact.
-                        freeze(p.getId(), stop);
+                        // the server has heard of it), bends, and holds with yours.
                         lungeConnect(p);
                         if (cur.path() == Path.DROPKICK) {
                             // Both feet into them: the body stops on them and springs back off (you don't sail on
@@ -1668,7 +1674,7 @@ public final class Fight {
                         predictHit(mc, p, hit, packed, right, stop);
                         // The view kicks the way the strike went: a hook from the right swings it left, a
                         // straight or a kick drives it in.
-                        ImpactFrames.jolt(joltYaw(cur, right, true), joltPitch(cur, true), cur.heavy() ? 0.6f + 0.6f * curPower : launcher ? 0.85f : 0.45f); // (the launcher lands like a heavy)
+                        ImpactFrames.jolt(joltYaw(cur, right, true), joltPitch(cur, true), cur.heavy() ? 0.6f + 0.6f * curPower : launcher ? 0.85f : 0.7f); // (the launcher lands like a heavy)
                         // Landing it gives back half of what it cost (the first contact only).
                         // (Fighting well keeps you in it: three quarters back, and a little more breath besides.)
                         if (!curLanded) net.pglol.kata.client.Move.stamina = Math.min(1, net.pglol.kata.client.Move.stamina + curCost * 0.75f + 0.02f);
@@ -1961,7 +1967,7 @@ public final class Fight {
         // A ground heavy: the hold was its wind-up (the load shown while charging), so it goes from
         // there straight through to the hit, not winding up all over again.
         // (A spinning one keeps its whole turn: the spin is timed from the start; other kicks skip less.)
-        if (m.heavy() && m.from() != Fighting.From.AIR && !m.turns()) curStart -= (long) (m.contact() * (m.leg() ? 0.3f : m.path() == Path.UPPER && WeaponMoves.of(m) == null ? 0.35f : 0.6f) * 1e9); // (an uppercut's scoop is most of it, and it has to step in under them)
+        curStart -= headStart(m); // (an uppercut's scoop is most of it, and it has to step in under them)
         nextHit = 0;
         passGap = Double.MAX_VALUE;
         limbNow = limbPrev = limbMid = limbMidPrev = limbRoot = null;
@@ -1979,7 +1985,7 @@ public final class Fight {
         }
         // Anyone it's aimed at sees it coming.
         Entity t = targetEntity(MinecraftClient.getInstance());
-        send(KataNet.WINDUP, Fighting.id(m) | (right ? 1 << 8 : 0), t != null ? t.getId() : -1);
+        send(KataNet.WINDUP, Fighting.id(m) | (right ? 1 << 8 : 0) | Math.round(curPower * 100) << 9, t != null ? t.getId() : -1);
         // The body behind it: a step in on the ground; in the air, the lunge the move flies on.
         Vec3d f = Vec3d.fromPolar(0, p.getYaw());
         if (m.from() == Fighting.From.AIR) {
@@ -2638,23 +2644,26 @@ public final class Fight {
     }
 
     private static final Map<Integer, Landing> LANDINGS = new HashMap<>();
+    /** Others' strikes are shown this much after word of them: word of the blow (up to a tick early or late) then finds them still on their way to it, never past it. */
+    private static final long SEEN_LATE = 40_000_000L;
 
     /**
      * Someone else's strike landed. The word of it gets here ahead of the move as it's shown (the wind-up comes a
      * little late), and held there and then the body stuck half way round and leapt on after. So it goes on to the
-     * blow first, half the gap made up at once and the rest as it comes, and is held there.
+     * blow first, nearly all of the gap made up at once and the last frame or two as it comes, and is held there.
      */
     private static void land(int id, float stop) {
         Act was = MOVES.get(id);
         float gap = was == null || was.move.hits() != 1 ? 0 : was.move.contact() - secs(was.start);
-        if (gap < 0.01f) {
+        if (gap < 0.01f && (gap < -0.07f || was == null || was.move.hits() != 1)) {
             if (was != null) MOVES.put(id, new Act(was.move, was.stance, was.power, was.start + (long) (stop * 1e9)));
             freeze(id, stop);
             return;
         }
-        MOVES.put(id, new Act(was.move, was.stance, was.power, was.start - (long) (gap * 0.5e9)));
+        float lead = MathHelper.clamp(gap * 0.5f, 0, 0.033f); // (a hair past it: back to it, and held there)
+        MOVES.put(id, new Act(was.move, was.stance, was.power, was.start - (long) ((gap - lead) * 1e9)));
         if (LANDINGS.size() > 64) LANDINGS.clear();
-        LANDINGS.put(id, new Landing(was.move, stop, clock() + (long) (gap * 0.5e9)));
+        LANDINGS.put(id, new Landing(was.move, stop, clock() + (long) (lead * 1e9)));
     }
 
     /** Held longer than its own hit-stop: the strike it's in waits too, or it comes out of the hold with the rest of the move gone. */
@@ -2677,6 +2686,19 @@ public final class Fight {
 
     /** Before each drawing of a body: a strike on its way to the blow is drawn at it once, then held. */
     static void landing(int id) {
+        var me = MinecraftClient.getInstance().player;
+        if (own != null && me != null && me.getId() == id) {
+            if (cur != own.move || clock() - own.at > 150_000_000L) own = null;
+            else {
+                curStart = clock() - (long) (ownAt * 1e9);
+                if (own.drawn) {
+                    curStart += (long) (own.stop * 1e9);
+                    freeze(id, own.stop);
+                    own = null;
+                } else own.drawn = true;
+            }
+            return;
+        }
         Landing l = LANDINGS.get(id);
         if (l == null || clock() < l.at) return;
         Act was = MOVES.get(id);
@@ -2692,6 +2714,82 @@ public final class Fight {
         }
         l.drawn = true;
         MOVES.put(id, new Act(was.move, was.stance, was.power, blow));
+    }
+
+    /** Your own weapon's blow on its way to being drawn landing, and when in the move that is. */
+    private static Landing own;
+    private static float ownAt;
+
+    /** Whoever a blow has just met, held with the one who threw it: {from, to, how hard, how hard from the side}. */
+    private static final Map<Integer, double[]> HELD = new HashMap<>();
+
+    /** They bend to it, and then the two of them hold, locked together, for as long as it does. */
+    private static void holdStruck(int id, float stop, boolean heavy, float side) {
+        if (HELD.size() > 128) HELD.clear();
+        long now = clock();
+        HELD.put(id, new double[] {now + 25_000_000L, now + (long) (stop * 1e9), heavy ? 0.6 : 0.3, side});
+    }
+
+    /** Held on a blow they've taken, right now. */
+    static boolean heldStruck(int id) {
+        double[] h = HELD.get(id);
+        if (h == null || clock() < h[0]) return false;
+        if (clock() < h[1]) return true;
+        HELD.remove(id);
+        React r = HITS.get(id); // (and from there they go on with it, where it was)
+        if (r != null) HITS.put(id, new React(r.packed, r.at + (long) (h[1] - h[0])));
+        return false;
+    }
+
+    /** As they're held: the blow still going through them, a tremor dying away. */
+    static Pose shaken(int id, Pose p) {
+        double[] h = HELD.get(id);
+        long now = clock();
+        if (h == null || now < h[0] || now >= h[1]) return p;
+        double t = (now - h[0]) / 1e9, by = h[2] * Math.sin(2 * Math.PI * 25 * t) * (1 - (now - h[0]) / (h[1] - h[0]));
+        Pose out = p.copy();
+        out.offset[h[3] != 0 ? 0 : 2] += (float) by;
+        return out;
+    }
+
+    /** Just struck: the body's to be in the blow by the time it holds. */
+    static boolean justStruck(int id) {
+        double[] h = HELD.get(id);
+        return h != null && clock() < h[0];
+    }
+
+    /** An NPC's blow has landed: shown right at it, held, and on from there (its own clock has run on meanwhile). */
+    private static final Map<Integer, Landing> BLOWS = new HashMap<>();
+
+    private static void blow(net.pglol.kata.Dummy d, float stop) {
+        if (BLOWS.size() > 64) BLOWS.clear();
+        if (d.move() < Fighting.MOVES.length) BLOWS.put(d.getId(), new Landing(Fighting.MOVES[d.move()], stop, clock()));
+    }
+
+    /** How far into its strike an NPC's shown (seconds). */
+    static float struckClock(Entity d, Move m, float s) {
+        Landing l = BLOWS.get(d.getId());
+        if (l == null) return s;
+        if (l.move != m || m.hits() != 1 || secs(l.at) > m.length()) {
+            BLOWS.remove(d.getId());
+            return s;
+        }
+        return m.contact() + Math.max(0, secs(l.at) - l.stop);
+    }
+
+    /** The one frame that's the blow itself: shown as it is, then held. */
+    static boolean blowNow(Entity d) {
+        Landing l = BLOWS.get(d.getId());
+        if (l == null || l.drawn) return false;
+        l.drawn = true;
+        float left = l.stop - secs(l.at);
+        if (left > 0) freeze(d.getId(), left);
+        return left > 0;
+    }
+
+    /** How far on a heavy is already as it's let go: the hold was its wind-up. */
+    private static long headStart(Move m) {
+        return m.heavy() && m.from() != Fighting.From.AIR && !m.turns() ? (long) (m.contact() * (m.leg() ? 0.3f : m.path() == Path.UPPER && WeaponMoves.of(m) == null ? 0.35f : 0.6f) * 1e9) : 0;
     }
 
     /** Held in a hit-stop right now (the body's pose doesn't move). */
@@ -2830,6 +2928,12 @@ public final class Fight {
         if (mc.world == null || cur == null || !(mc.world.getEntityById(hit) instanceof LivingEntity he)) return;
         lastRight = right;
         lastLeg = cur.leg();
+        // Onto a raised guard: it's stopped there, and what comes of it is the server's to say.
+        if (he instanceof PlayerEntity gp ? guardUpOf(gp) : he instanceof net.pglol.kata.Dummy gd && gd.guarding()) {
+            Physique.bounced(p.getId(), right, cur.leg());
+            bouncedAt = clock();
+            return;
+        }
         predictedAt = clock();
         int sideBits = (packed >> 18) & 3;
         // Which side of them it came in on: as drawn, or else from the limb (a right hand lands on their left).
@@ -2839,6 +2943,8 @@ public final class Fight {
         int tier = !big ? 0 : pw < 0.4f ? 0 : pw < 0.8f ? 1 : 2;
         int react = lastPart.ordinal() | cur.path().ordinal() << 2 | (fromRight ? 1 << 7 : 0) | (big ? 1 << 8 : 0) | tier << 9;
         HITS.put(hit, new React(react, clock()));
+        holdStruck(hit, stop, big, across(cur.path()) ? fromRight ? 1 : -1 : 0);
+        if (tier > 0) ImpactFrames.hit(he.getEyePos().add(0, -0.3, 0), tier == 1 ? 0.55f : 1, ImpactFrames.ATTACKER); // (now, with the blow, not once the server's heard)
         Physique.struck(hit, lastPart, cur.path(), fromRight ? 1 : -1, big, pw);
         Physique.landed(p.getId(), right, cur.leg(), big, pw);
         // The crack of it, now (the server's sound of it isn't played for you).
@@ -2854,6 +2960,13 @@ public final class Fight {
         if (e == null) return false;
         Vec3d to = e.getPos().subtract(p.getPos()).multiply(1, 0, 1);
         return to.length() < THRUST_STOP + p.getVelocity().horizontalLength() * 4.5 && to.normalize().dotProduct(Vec3d.fromPolar(0, p.getYaw())) > 0.9;
+    }
+
+    /** When your last one was stopped on a guard. */
+    private static long bouncedAt;
+
+    private static boolean across(Path p) {
+        return p == Path.HOOK || p == Path.ROUNDHOUSE || p == Path.ELBOW || p == Path.BACKFIST || p == Path.LOW_KICK;
     }
 
     /** Lands like a heavy: a heavy, and the punch off a sprint. */
@@ -2878,7 +2991,8 @@ public final class Fight {
         boolean mine = entity == lastStruck && clock() - lastStruckAt < 800_000_000L;
         // Shown already, the moment your strike touched them (see predictHit).
         if (mine && clock() - predictedAt < 800_000_000L) return;
-        // Someone else's: their body takes it now (it isn't held still: the one who threw it is).
+        // Someone else's: their body takes it now, and holds with whoever threw it.
+        holdStruck(entity, stop, heavy, across(path) ? fromRight ? 1 : -1 : 0);
         Physique.struck(entity, Fighting.Part.values()[(a & 3) % Fighting.Part.values().length], path, fromRight ? 1 : -1, heavy, power);
         // Whoever threw it (not you: your own strike already held on contact), mid-strike right beside them.
         if (!mine) {
@@ -2898,7 +3012,7 @@ public final class Fight {
             } else {
                 for (Entity o : mc.world.getOtherEntities(he, he.getBoundingBox().expand(4))) {
                     if (o instanceof net.pglol.kata.Dummy d && d.move() >= 0) {
-                        freeze(o.getId(), stop);
+                        blow(d, stop);
                         break;
                     }
                 }
@@ -2951,7 +3065,7 @@ public final class Fight {
 
     /** How long a landing strike holds both bodies (seconds): a beat for a light, longer the more a heavy was held. */
     static float stopOf(boolean heavy, float power) {
-        return !heavy ? 0.07f : power >= 0.8f ? 0.2f : power >= 0.4f ? 0.14f : 0.1f;
+        return !heavy ? 0.055f : power >= 0.8f ? 0.15f : power >= 0.4f ? 0.115f : 0.085f;
     }
 
     /** When it last told the others it's squared up (0: they know it's at ease). */
@@ -3809,6 +3923,8 @@ public final class Fight {
             } else if (kind == KataNet.STAGGER || kind == KataNet.GUARD_BROKEN || kind == KataNet.CONCUSS) Afterimages.stun(entity);
             else if (kind == KataNet.PARRY) {
                 Afterimages.parry(entity);
+                freeze(entity, 0.08f); // met dead: both of them, for a beat
+                hold(a >>> 2, 0.08f);
                 Contact.parried(entity, a >>> 2, (a & 3) == 2);
             } else if (kind == KataNet.PARRIED) {
                 if (mc.player != null && entity == mc.player.getId()) followAt = 0; // your launcher was met
@@ -3832,7 +3948,7 @@ public final class Fight {
                     // You took it, you landed it, or you're just nearby.
                     int who = entity == mc.player.getId() ? ImpactFrames.VICTIM
                         : entity == lastStruck && clock() - lastStruckAt < 800_000_000L ? ImpactFrames.ATTACKER : ImpactFrames.NEARBY;
-                    ImpactFrames.hit(at, tier == 1 ? 0.55f : 1.0f, who);
+                    if (who != ImpactFrames.ATTACKER || clock() - predictedAt > 800_000_000L) ImpactFrames.hit(at, tier == 1 ? 0.55f : 1.0f, who);
                     // A burst where it landed, for anyone looking.
                     for (int i = 0; i < 8; i++) mc.world.addParticle(net.pglol.kata.KataFx.SPARK, at.x, at.y, at.z,
                         (mc.world.random.nextDouble() - 0.5) * 0.8, mc.world.random.nextDouble() * 0.4, (mc.world.random.nextDouble() - 0.5) * 0.8);
@@ -3855,8 +3971,9 @@ public final class Fight {
             Physique.blocked(entity, (a & 1) != 0, false);
             int by = a >>> 6;
             if (by > 0) {
-                if (mc.player != null && by == mc.player.getId()) freeze(by, 0.07f);
-                else land(by, 0.07f);
+                if (mc.player != null && by == mc.player.getId()) {
+                    if (secs(bouncedAt) > 0.25f) freeze(by, 0.055f); // (it stopped there already)
+                } else land(by, 0.055f);
                 if (mc.player != null && by == mc.player.getId()) Physique.bounced(by, lastRight, lastLeg);
                 else Physique.bounced(by, true, false);
             }
@@ -4048,7 +4165,7 @@ public final class Fight {
                     boolean showing = was != null && was.move == m && secs(was.start) < m.length();
                     if (kind == KataNet.WINDUP || !showing) {
                         int st = STANCES.getOrDefault(entity, Fighting.TR);
-                        MOVES.put(entity, new Act(m, st, ((a >> 9) & 0x7F) / 100f, clock()));
+                        MOVES.put(entity, new Act(m, st, ((a >> 9) & 0x7F) / 100f, clock() + SEEN_LATE - (kind == KataNet.WINDUP ? headStart(m) : 0)));
                         unspin(entity);
                         if (m.turns()) {
                             SPIN.put(entity, spinDir(m, (a & 1 << 8) != 0));
@@ -4581,7 +4698,7 @@ public final class Fight {
                 if (a == null || secs(a.start) >= a.move.length()) return;
                 m = a.move;
                 st = a.stance;
-                s = secs(a.start);
+                s = Math.max(0, secs(a.start));
                 power = a.power;
             }
         }
@@ -4610,6 +4727,7 @@ public final class Fight {
         // Held out at full extension long enough to be seen (three or four frames even at 30), a kick a beat longer;
         // never more than half of what's left of the move.
         float hold = Math.min((m.heavy() ? 0.11f : 0.09f) + (m.leg() ? m.heavy() ? 0.09f : 0.05f : 0), Math.max(0.04f, (end - c) * 0.5f));
+        if (mine(p) && !previewing && curLanded) hold = Math.min(hold, m.heavy() ? 0.05f : 0.03f); // (it's been held on them already)
         boolean near = Contact.guardNear(p, m.leg());
         float k = Contact.stopK(p.getId(), strikeK(m, u, c, end, hold, hit, wind), near); // blocked: stopped where it met the block
         // Into a raised guard: the limb meets it, it doesn't pass into it (whether it lands is the server's
@@ -5393,7 +5511,7 @@ public final class Fight {
         float dur = (heavy ? 0.55f : 0.38f) + (thrust ? 0.14f : 0);
         if (s > dur) return;
         float held = thrust ? 0.13f : 0.05f; // (folded round the foot as long as it's in them)
-        float w = s < 0.05f ? s / 0.05f : s < held ? 1 : 1 - ease((s - held) / (dur - held));
+        float w = s < 0.025f ? s / 0.025f : s < held ? 1 : 1 - ease((s - held) / (dur - held));
         w *= heavy ? 1.5f : 1;
         Fighting.Part part = Fighting.Part.values()[(r.packed & 3) % Fighting.Part.values().length];
         Path path = Path.values()[Math.min(Path.values().length - 1, (r.packed >> 2) & 0x1F)];

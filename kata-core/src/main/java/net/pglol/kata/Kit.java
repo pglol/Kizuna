@@ -647,6 +647,9 @@ public final class Kit {
         sync(p);
     }
 
+    /** One thing for another: said once it's done, not half way (they'd see the one just vanish and the other just appear). */
+    private static boolean changing;
+
     /** What each was last seen carrying: which of the four's out (-1: none), and the four. */
     private static final Map<UUID, KataNet.ArmsOf> SHOWN = new HashMap<>();
 
@@ -664,6 +667,7 @@ public final class Kit {
 
     /** Everyone who can see them (and they themselves) told what they carry and what's in their hand, when that's changed. */
     private static void told(ServerPlayerEntity p) {
+        if (changing) return;
         KataNet.ArmsOf now = arms(p), was = SHOWN.get(p.getUuid());
         if (was != null && was.entity() == now.entity() && was.out() == now.out() && ItemStack.stacksEqual(was.four(), now.four())) return;
         SHOWN.put(p.getUuid(), now);
@@ -907,15 +911,25 @@ public final class Kit {
             }
             case DRAW -> {
                 // (arg: which of the four, and that one out already puts it away; whatever else is out goes back first)
+                // (slot 1: that one's to be out; 2: nothing is; 0: the other way from how it is. Said outright, two in quick succession can't end up the wrong way round.)
                 Integer had = DRAWN.get(p.getUuid());
+                if (slot == 1 && had != null && arg >= 0 && arg < CARRY.length && had == CARRY[arg]) {
+                    sync(p);
+                    return;
+                }
+                changing = true;
+                try {
                 stow(p);
                 int w = arg >= 0 && arg < CARRY.length ? CARRY[arg] : -1;
-                if (w >= 0 && (had == null || had != w) && !doll(p, w).isEmpty() && inv.getStack(HAND).isEmpty()) {
+                if (w >= 0 && slot != 2 && (had == null || had != w) && !doll(p, w).isEmpty() && inv.getStack(HAND).isEmpty()) {
                     if (WORKING.remove(p.getUuid())) sync(p);
                     ItemStack s = doll(p, w).copy();
                     setDoll(p, w, ItemStack.EMPTY);
                     inv.setStack(HAND, s);
                     DRAWN.put(p.getUuid(), w);
+                }
+                } finally {
+                    changing = false;
                 }
                 sync(p);
             }

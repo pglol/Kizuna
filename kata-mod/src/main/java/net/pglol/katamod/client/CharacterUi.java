@@ -30,7 +30,7 @@ import java.util.function.Supplier;
 
 /**
  * What the creator, the wardrobe and the clothes shop share: whoever it is, large, lit and alive on the left (drag to turn them, the wheel to come
- * closer), and a panel of ink on the right with a slanted edge. It's laid out on a canvas of its own, W by H, about 640 by 360 whatever the
+ * closer), and a panel of ink on the right with a slanted edge. It's laid out on a canvas of its own, W by H, about 736 by 414 whatever the
  * GUI scale, so nothing's ever too big to fit. Everything that can be clicked can be got to with the arrow keys as well.
  */
 abstract class CharacterUi extends Screen {
@@ -63,7 +63,8 @@ abstract class CharacterUi extends Screen {
     // ---- what's drawn on ----
     protected DrawContext c;
     /** The canvas, how big one of its pixels is in the GUI's, and how many of the screen's. */
-    protected int W, H, px = 1;
+    protected int W, H;
+    protected float px = 1;
     private float k = 1;
     protected int mx, my;
     protected float dt;
@@ -530,13 +531,13 @@ abstract class CharacterUi extends Screen {
     private void measure() {
         var win = MinecraftClient.getInstance().getWindow();
         int fw = Math.max(1, win.getFramebufferWidth()), fh = Math.max(1, win.getFramebufferHeight());
-        px = Math.max(1, Math.round(Math.min(fw / 560f, fh / 315f)));
-        TEXT = px == 1 ? 1 : px == 2 ? 0.75f : Math.max(2, Math.round(0.72f * px)) / (float) px;
-        SMALL = px == 1 ? 1 : px == 2 ? 0.75f : Math.max(2, Math.round(0.6f * px)) / (float) px;
+        px = Math.max(1, Math.min(fw / 736f, fh / 414f)); // (whole pixels or not: only the words have to come out in whole ones)
+        TEXT = Math.max(px < 1.3f ? 1 : 1.5f, Math.round(0.72f * px)) / px;
+        SMALL = Math.max(px < 1.3f ? 1 : 1.5f, Math.round(0.6f * px)) / px;
         k = px / (float) win.getScaleFactor();
         W = (int) Math.ceil(width / k);
         H = (int) Math.ceil(height / k);
-        panelW = MathHelper.clamp(Math.round(W * 0.53f), Math.min(W - 90, 236), 400);
+        panelW = MathHelper.clamp(Math.round(W * 0.53f), Math.min(W - 90, 236), 430);
         panelX = W - panelW;
     }
 

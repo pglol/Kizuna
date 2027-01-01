@@ -45,6 +45,7 @@ carries it, so an addon links its item to one, sizes it, and says only what's di
 - `hold`: where it sits in the fist (pixels) and how it's turned (degrees).
 - `worn`: where it is till it's drawn. `on`: `back`, `hip`, `belt`, or `pocket` / `none` (not seen). `pos` is from the neck, in pixels: x to the left of the body, y down, z behind.
 - Anything else a category has can be changed for one weapon too: `damage`, `reach`, `seconds` (the draw), `grab` (how far into it the hand has hold), `stance`, `draw`, `sound`.
+- `"stance": "staff"` is walked with like a cane, its foot on the ground. How long it is comes from the model: nothing to set.
 - `sheath`: the model of its scabbard. Worn `on` the `hip` it stays there while the blade's out, and the blade slides back into it; anywhere else it's only on while the weapon's put away.
 - `tail`: a loose half on a chain: `{"model": "mymod:item/other_half", "at": [0, 4.2, 0], "chain": 2.6}`. It swings by itself.
 

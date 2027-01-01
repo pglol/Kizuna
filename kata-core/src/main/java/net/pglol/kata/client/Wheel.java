@@ -69,10 +69,11 @@ public final class Wheel {
         MinecraftClient.getInstance().getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.BLOCK_BAMBOO_WOOD_BUTTON_CLICK_ON, pitch, loud));
     }
 
-    /** How long it's been down (ticks), and whether the list of who's on is up. A tap turns that on and off; held past this, it's the wheel. */
-    private static int held;
+    /** Since when it's been down (ns), whether that's been the wheel's, and whether the list of who's on is up. A tap turns that on and off; held past this, it's the wheel. */
+    private static long since;
+    private static boolean used;
     private static boolean list;
-    private static final int HOLD = 3;
+    private static final float HOLD = 0.13f;
 
     /** (asked of the keyboard itself: it shares Tab with Minecraft's own list, and a key only ever reaches one of the two) */
     private static boolean down(MinecraftClient mc) {
@@ -88,21 +89,45 @@ public final class Wheel {
     }
 
     static void tick(MinecraftClient mc) {
-        boolean kata = mc.player != null && KitClient.kata(mc.player) && mc.player.isAlive(), down = down(mc);
+        keys(mc);
+        boolean kata = mc.player != null && KitClient.kata(mc.player) && mc.player.isAlive();
         if (mc.player == null) list = false;
-        if (down && ++held == HOLD) {
-            open = true;
-            over = -1;
-            turned = false;
-            mx = my = 0;
-            sound(1.1f, 0.3f);
-        } else if (!down) {
-            if (held > 0 && held < HOLD && kata && mc.currentScreen == null) list = !list;
-            held = 0;
-            close(mc);
-        }
         boolean shared = mc.options.playerListKey.getBoundKeyTranslationKey().equals(KitClient.wheelKey.getBoundKeyTranslationKey());
         if (kata && (shared || list)) mc.options.playerListKey.setPressed(list && !open);
+    }
+
+    /** The key, every frame: nothing waits for the next tick. */
+    private static void keys(MinecraftClient mc) {
+        long now = System.nanoTime();
+        if (down(mc)) {
+            if (since == 0) {
+                since = now;
+                used = false;
+                mx = my = 0;
+            } else if (!used && (now - since) / 1e9f > HOLD) up();
+        } else {
+            if (since != 0 && !used && mc.player != null && KitClient.kata(mc.player) && mc.player.isAlive() && mc.currentScreen == null) list = !list;
+            since = 0;
+            close(mc);
+        }
+    }
+
+    private static void up() {
+        open = used = true;
+        over = -1;
+        turned = false;
+        sound(1.1f, 0.3f);
+    }
+
+    /** The mouse, the key only just down: pushed already, it's the wheel that's wanted. */
+    static boolean early(double dx, double dy) {
+        if (since == 0 || used) return false;
+        mx += (float) dx * 0.5f;
+        my += (float) dy * 0.5f;
+        if (mx * mx + my * my < 14 * 14) return false;
+        up();
+        steer(0, 0);
+        return true;
     }
 
     private static void pick(MinecraftClient mc, int i) {
@@ -121,7 +146,7 @@ public final class Wheel {
         long now = Clock.now();
         float dt = last == 0 ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, 0.1f);
         last = now;
-        if (open && !down(mc)) close(mc); // (not at the next tick)
+        keys(mc);
         shown = MathHelper.clamp(shown + (open ? dt / 0.12f : -dt / 0.09f), 0, 1);
         if (mc.player == null || mc.options.hudHidden || !KitClient.kata(mc.player) || mc.currentScreen != null) return;
         if (shown > 0) wheel(c, mc, ease(shown), dt);

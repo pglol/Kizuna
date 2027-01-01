@@ -16,14 +16,29 @@ def words(s):
     return v
 def turn(d, x, a):
     x = x / np.linalg.norm(x); c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); return d * c + np.cross(x, d) * s + x * (x @ d) * (1 - c)
-def value(T, V, u):
-    u = min(max(u, 0), T[-1]); n = len(T); i = 0
-    while i < n - 2 and u >= T[i + 1]: i += 1
-    def slope(k):
-        if k in (0, n - 1): return np.zeros(V.shape[1])
-        l = (V[k] - V[k - 1]) / (T[k] - T[k - 1]); r = (V[k + 1] - V[k]) / (T[k + 1] - T[k]); q = l * r; return np.where(q <= 0, 0, 2 * q / np.where(np.abs(l + r) < 1e-9, 1, l + r))
-    h = T[i + 1] - T[i]; x = min(max((u - T[i]) / h, 0), 1); a, b = slope(i), slope(i + 1); x2, x3 = x * x, x ** 3
-    v = V[i] * (2 * x3 - 3 * x2 + 1) + a * h * (x3 - 2 * x2 + x) + V[i + 1] * (3 * x2 - 2 * x3) + b * h * (x3 - x2)
+LEAD = [(list(range(19, 27)) + [0, 1, 2], .08), ([3, 4, 5], .07), (list(range(6, 9)), .035)]; HAND = list(range(11, 19)) + list(range(27, 41)); BODY = [c for g, _ in LEAD for c in g] + [9, 10]
+def value(T, V, u, hit=None):
+    """hit: when it lands (FinishForm.value's three-argument one): feet, hips, chest, then the weapon, still gaining as it lands."""
+    u = min(max(u, 0), T[-1]); n = len(T); k0 = min(range(n), key=lambda i: abs(T[i] - hit)) if hit and hit > 0 else -1
+    def key(u, W, at=-1, stop=None):
+        i = 0; u = min(u, T[-1])
+        while i < n - 2 and u >= T[i + 1]: i += 1
+        sec = lambda k: (W[k + 1] - W[k]) / (T[k + 1] - T[k])
+        def slope(k):
+            if k in (0, n - 1) or stop and stop[k]: return np.zeros(W.shape[1])
+            l, r = sec(k - 1), sec(k); q = l * r; return np.where(q <= 0, 0, 2 * q / np.where(np.abs(l + r) < 1e-9, 1, l + r))
+        h = T[i + 1] - T[i]; x = min(max((u - T[i]) / h, 0), 1); a, b = slope(i), slope(i + 1); x2, x3 = x * x, x ** 3
+        if at > 0 and i + 1 == at: b = 2 * sec(i)
+        if 0 < at < n - 1 and i == at and not (stop and stop[i]): a = np.where(sec(i - 1) * sec(i) > 0, 2 * sec(i), a)
+        return W[i] * (2 * x3 - 3 * x2 + 1) + a * h * (x3 - 2 * x2 + x) + W[i + 1] * (3 * x2 - 2 * x3) + b * h * (x3 - x2), i
+    if k0 < 0: v = key(u, V)[0]
+    else:
+        v = key(u, V)[0]; w = min(max((hit - u) / .09, 0), 1); v[HAND] = key(u, V[:, HAND], k0)[0]
+        for cols, l in LEAD: v[cols] = key(u + l * w, V[:, cols])[0]
+        if V[:, 34].max() > .5:
+            d = V[:, 30:33] / np.linalg.norm(V[:, 30:33], axis=1)[:, None]; an = [math.acos(min(1, max(-1, d[i] @ d[i + 1]))) for i in range(n - 1)]; ax = [np.cross(d[i], d[i + 1]) for i in range(n - 1)]
+            A = np.cumsum([0] + an)[:, None]; a, i = key(u, A, k0, [False] + [bool(ax[k - 1] @ ax[k] < 0) for k in range(1, n - 1)] + [False]); th = an[i]; x = ax[i] if np.linalg.norm(ax[i]) > 1e-5 else np.array([0., 1, 0])
+            v[30:33] = turn(d[i], x, math.degrees(a[0] - A[i][0])) if th > 1e-3 else d[i]
     if v[36] and np.linalg.norm(v[37:40]) > .01: v[30:33] = turn(v[30:33], v[37:40], v[36])
     v[30:33] /= max(np.linalg.norm(v[30:33]), 1e-6); return v
 def clear(v, tip, aft):
@@ -88,11 +103,11 @@ def main(out, S, only):
         ks = []
         for k in m['keys'].split('|'): t, n, *b = k.split(); ks.append((float(t), words(J['poses'].get(n, '') + ' ' + ' '.join(b))))
         T = [k[0] for k in ks]; V = np.array([k[1] for k in ks]); ts = sorted(set([round(i / 30, 3) for i in range(int(T[-1] * 30) + 1)] + ([m['contact']] if m['contact'] > 0 else []))); row = []; gh = []; gh2 = []
-        fine = [draw(value(T, V, i / 60), '', S, False, gh2) for i in range(int(T[-1] * 60) + 1)]; speed = max(math.degrees(math.acos(min(1, max(-1, ((p[4] - p[5]) / 34) @ ((q[4] - q[5]) / 34))))) for p, q in zip(fine, fine[1:]))
+        fine = [draw(value(T, V, i / 60, m['contact']), '', S, False, gh2) for i in range(int(T[-1] * 60) + 1)]; speed = max(math.degrees(math.acos(min(1, max(-1, ((p[4] - p[5]) / 34) @ ((q[4] - q[5]) / 34))))) for p, q in zip(fine, fine[1:]))
         at = lambda k: f'{max(f[k] for f in fine):.1f}@{max(range(len(fine)), key=lambda i: fine[i][k]) / 60:.2f}'
         line = f"{m['id']:13} pushed {at(1)}  short {at(2)}  lowest {at(3)}/24  fastest {speed:.0f} deg a frame"
         for t in ts:
-            r = draw(value(T, V, t), f'{t:.2f}', S, t == m['contact'], gh); row.append(r[0])
+            r = draw(value(T, V, t, m['contact']), f'{t:.2f}', S, t == m['contact'], gh); row.append(r[0])
             if t == m['contact']: tip = min(r[4:], key=lambda p: p[2]); line += f'  lands {-tip[2]:.0f} out {24 - tip[1]:.0f} up {tip[0]:+.0f} across'
         print(line); cv2.putText(row[0], m['id'], (3, 24), 0, .42, (0, 0, 200), 1, cv2.LINE_AA)
         while row: rows.append(row[:16]); row = row[16:]

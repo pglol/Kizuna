@@ -151,6 +151,17 @@ final class Finish {
 
     // ---- the bodies
 
+    /** Each blow held a beat as it meets (the last one longer), and the time made up again after it. */
+    private static float onBlow(Scene s, float t) {
+        int[] h = Finisher.KINDS[s.which].hits();
+        for (int i = 0; i < h.length; i++) {
+            float d = t - h[i] / 20f, stop = i == h.length - 1 ? 0.09f : 0.05f;
+            if (d >= 0 && d < stop) return h[i] / 20f;
+            if (d >= stop && d < stop + 0.12f) return h[i] / 20f + (d - stop) * (stop + 0.12f) / 0.12f;
+        }
+        return t;
+    }
+
     static void pose(LivingEntity e, float td, Pose out) {
         Scene s = of(e.getId());
         if (s == null) {
@@ -158,7 +169,7 @@ final class Finish {
             return;
         }
         boolean on = e.getId() == s.on;
-        float t = s.s(), len = FinishForm.length(s.which), in = smooth(t / enter(s)), w = in * (on ? 1 : 1 - smooth((t - len + 0.24f) / 0.24f));
+        float t = onBlow(s, s.s()), len = FinishForm.length(s.which), in = smooth(t / enter(s)), w = in * (on ? 1 : 1 - smooth((t - len + 0.24f) / 0.24f));
         // (With a weapon it isn't let go of at the end: the weapon's own stance goes on from the last of it.)
         float[] v = FinishForm.value(s.which, on, t);
         boolean kept = !on && ArmsForm.scene(e, v, in);

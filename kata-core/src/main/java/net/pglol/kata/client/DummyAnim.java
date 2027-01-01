@@ -287,7 +287,10 @@ public final class DummyAnim {
             s.shown = s.prev = null;
             for (float[] v : s.vel) java.util.Arrays.fill(v, 0);
         }
-        if (s.shown != null && !s.ragdoll && s.prev != null && Fight.frozen(d)) return s.shown; // the hit-stop
+        if (s.shown != null && !s.ragdoll && s.prev != null && (Fight.frozen(d) || Fight.heldStruck(d.getId()))) { // the hit-stop
+            Physique.held(d.getId());
+            return Fight.shaken(d.getId(), s.shown);
+        }
         float by = MathHelper.lerpAngleDegrees(td, d.prevBodyYaw, d.bodyYaw);
 
         if (d.copying() && !s.ragdoll && d.down() <= 0 && d.splatted() <= 0) { // going a friend's way after them: as they went
@@ -464,6 +467,8 @@ public final class DummyAnim {
             float f = Math.min(1, dt * 28);
             net.pglol.kata.Fighting.Move thrown = striking && d.move() < net.pglol.kata.Fighting.MOVES.length ? net.pglol.kata.Fighting.MOVES[d.move()] : null;
             if (thrown != null && (thrown.turns() || net.pglol.kata.Fighting.flip(thrown) != 0)) f = Math.max(f, Math.min(1, (d.moveAge() + td) / 3)); // (smoothed, a spin trails a quarter of a turn behind the blow)
+            if (Fight.justStruck(d.getId())) f = Math.max(f, 0.8f);
+            if (Fight.blowNow(d)) f = 1;
             for (Bone b : Bone.values()) blendTurn(out, s.prev, b, f);
             for (int a = 0; a < 3; a++) out.offset[a] = s.prev.offset[a] + (out.offset[a] - s.prev.offset[a]) * f;
         }
@@ -680,11 +685,11 @@ public final class DummyAnim {
         int id = d.move();
         if (id < 0 || id >= Fighting.MOVES.length) return;
         Move m = Fighting.MOVES[id];
-        float s = (d.moveAge() + td) / 20f;
+        float own = (d.moveAge() + td) / 20f, s = Fight.struckClock(d, m, own);
         if (net.pglol.kata.WeaponMoves.of(m) != null) { // (its weapon's: drawn from the weapon's own shapes, over all of this)
             float x = s / m.contact(), glow = x < 1 ? 0.35f + 0.65f * x : 1 - MathHelper.clamp((s - m.contact()) / 0.25f, 0, 1);
             StrikeGlow.set(d.getId(), m.lead() ? StrikeGlow.LEFT_ARM : StrikeGlow.RIGHT_ARM, m.heavy(), glow, 0, 1);
-            ArmsForm.strike(d, m, s + 0.055f, 0, 0); // (word of the blow landing gets here a tick ahead of the swing: a hair early, and they meet)
+            ArmsForm.strike(d, m, s == own ? s + 0.055f : s, 0, 0); // (word of the blow landing gets here a tick ahead of the swing: a hair early, and they meet)
             Fight.weaponTrail(d, m, s);
             return;
         }

@@ -199,6 +199,12 @@ public final class Physique {
         shove(s, 2, 0.5f * f);
     }
 
+    /** Held still: it goes on from here after, with no time gone by. */
+    public static void held(int id) {
+        Body s = BODIES.get(id);
+        if (s != null) s.at = Clock.now();
+    }
+
     /** A guard takes a strike: the blocking arm gives under it and the body behind it sets against it. */
     public static void blocked(int id, boolean rightArm, boolean heavy) {
         Body s = of(id);

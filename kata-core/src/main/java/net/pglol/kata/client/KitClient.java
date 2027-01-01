@@ -204,8 +204,9 @@ public final class KitClient {
             Hud.pop(new String[] {"NOTHING TO HEAL WITH", "NO WEAPON", "NOTHING EXTRA", "NO TOOL"}[i], 0xFFA79F8E);
             return;
         }
-        send(Kit.DRAW, i, 0);
-        Worn.guess(p.getId(), h != null && h.out == i ? -1 : i); // (starts at once: the server's word only confirms it)
+        boolean away = h != null && h.out == i;
+        send(Kit.DRAW, i, away ? 2 : 1);
+        Worn.guess(p.getId(), away ? -1 : i); // (starts at once: the server's word only confirms it)
     }
 
     /** What's in this one's hands is one of the four, or was a moment ago: it's Worn that shows it. */
@@ -229,7 +230,7 @@ public final class KitClient {
 
     /** The wheel's up: the mouse is its. */
     public static boolean wheel(double dx, double dy) {
-        if (!Wheel.open()) return false;
+        if (!Wheel.open()) return Wheel.early(dx, dy);
         Wheel.steer(dx, dy);
         return true;
     }
