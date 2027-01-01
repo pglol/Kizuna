@@ -120,6 +120,7 @@ final class CarView extends EntityRenderer<Car> {
         java.util.Arrays.fill(part, m.peek().copy());
         if (far < 2 && car.driven()) driver(car, mesh, m, to, light);
         if ((broken >> Car.BONNET & 1) != 0) part[CarMesh.BONNET] = hinge(m, 0, s.deck(s.wsBase), s.wsBase + .08, RotationAxis.NEGATIVE_X.rotationDegrees(48));
+        if (car.bootOpen() && s.name.equals("van")) part[CarMesh.BOOT] = part[CarMesh.BACKLIGHT] = hinge(m, 0, s.roof - .04, s.rwBase, RotationAxis.POSITIVE_X.rotationDegrees(98));
         for (int i = 0; i < 2; i++) {
             int f = i == 0 ? 1 : -1;
             if ((broken >> Car.DOORS + i & 1) != 0) part[CarMesh.DOOR_L + i] = part[CarMesh.PANE_DL + i] = part[CarMesh.MIRROR_L + i] = hinge(m, f * s.w, 0, s.doors[0], RotationAxis.POSITIVE_Y.rotationDegrees(-f * 38));

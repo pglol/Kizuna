@@ -6,7 +6,6 @@ Morita; morita; 70 6 301; 3 School Road
 Maeda; home_fuji; 70 5 323; 4 School Road
 Sugawara; home_tsuta; 70 5 345; 5 School Road
 Taguchi; home_sora; 204 5 234; 1 Playground Lane
-Yokota; home_matsu; 228 5 234; 2 Playground Lane
 Kurata; home_kurata; 246 5 205; the Lanes, the old timber house
 Seto; home_seto; 208 5 203; the Lanes, the white house
 Onishi; home_onishi; 227 5 174; the Lanes, the tin house at the bend
