@@ -29,32 +29,37 @@ import java.util.Map;
 
 /**
  * Weapons to be found: never sold and never made. A few lie about the town at a time, each in the sort of place its category says
- * (kata_core/weapon_categories.json, "found"): a bokken by a dojo wall, a bat down an alley, and up on the roofs, where the climb's worth
- * something. Once one's been taken, another turns up somewhere else a good while after. Some of those who'd rob you have one as well.
+ * (kata_core/weapon_categories.json, "found"), and there where somebody would leave it: in a dojo's rack, by the bed, on a workbench, on the
+ * desk of whoever runs the block (tools/city/finds.py). Indoors, never on a street. Once one's been taken, another turns up somewhere else a good while after. Some of those who'd rob you have one as well.
  */
 final class Finds {
     private Finds() {}
 
     /** How many lie about at once; ticks till a taken one's made up for (and as much again, by luck); how near somebody has to be for it to be there. */
-    private static final int MOST = 32, AGAIN = 20 * 60 * 8, NEAR = 56, GONE = 72;
+    private static final int MOST = 24, AGAIN = 20 * 60 * 8, NEAR = 56, GONE = 72;
     private static final String TAG = "kata_find";
+
+    /** The free floor by it, which way it faces from there (away from the wall, or what it's on), and how high what it's on is. */
+    private record Place(String pose, Vec3d at, float yaw, float high) { }
 
     private static final class Find {
         final ItemStack what;
         final String kind;
+        final Place place;
         final Vec3d at;
         ItemEntity here;
 
-        Find(ItemStack what, String kind, Vec3d at) {
+        Find(ItemStack what, String kind, Place place) {
             this.what = what;
             this.kind = kind;
-            this.at = at;
+            this.place = place;
+            at = place.at;
         }
     }
 
     private static final List<Find> ALL = new ArrayList<>();
     private static final List<Integer> DUE = new ArrayList<>();
-    private static Map<String, List<Vec3d>> places;
+    private static Map<String, List<Place>> places;
     private static boolean begun;
 
     static void register() {
@@ -103,8 +108,11 @@ final class Finds {
             if (f.here == null) {
                 BlockPos b = BlockPos.ofFloored(f.at);
                 if (!near || !w.shouldTickEntity(b)) return false;
-                Vec3d at = floor(w, f.at);
-                f.here = new ItemEntity(w, at.x, at.y + 0.05, at.z, f.what.copy(), 0, 0, 0);
+                Arms.Left how = Arms.Left.valueOf(f.place.pose.toUpperCase(java.util.Locale.ROOT));
+                f.here = new ItemEntity(w, f.at.x, f.at.y + (how == Arms.Left.RACK ? 0.55 : f.place.high + 0.02), f.at.z, f.what.copy(), 0, 0, 0);
+                f.here.setNoGravity(true);
+                f.here.setYaw(f.place.yaw);
+                f.here.setPitch(how.pitch);
                 f.here.addCommandTag(TAG);
                 f.here.setNeverDespawn();
                 f.here.setPickupDelayInfinite();
@@ -147,12 +155,14 @@ final class Finds {
 
     /** This one, somewhere of this sort. */
     private static boolean put(ServerWorld w, String item, String kind) {
-        List<Vec3d> at = places().getOrDefault(kind, List.of());
-        for (int i = 0; i < 12 && !at.isEmpty(); i++) {
-            Vec3d v = at.get(w.random.nextInt(at.size()));
+        List<Place> at = new ArrayList<>(places().getOrDefault(kind, List.of()));
+        at.removeIf(q -> !fits(item, q.pose));
+        for (int i = 0; i < 24 && !at.isEmpty(); i++) {
+            Place q = at.get(w.random.nextInt(at.size()));
+            Vec3d v = q.at;
             // (Small places have room for a couple of different things; the same thing twice is never close by. And not in front of anybody.)
-            if (!DUE.isEmpty() && near(w, v, NEAR + 8) || ALL.stream().anyMatch(f -> f.at.squaredDistanceTo(v) < (Registries.ITEM.getId(f.what.getItem()).toString().equals(item) ? 60 * 60 : 12 * 12))) continue;
-            ALL.add(new Find(new ItemStack(Registries.ITEM.get(Identifier.of(item))), kind, v));
+            if (!DUE.isEmpty() && near(w, v, NEAR + 8) || ALL.stream().anyMatch(f -> f.at.squaredDistanceTo(v) < (Registries.ITEM.getId(f.what.getItem()).toString().equals(item) ? 40 * 40 : 5 * 5))) continue;
+            ALL.add(new Find(new ItemStack(Registries.ITEM.get(Identifier.of(item))), kind, q));
             return true;
         }
         return false;
@@ -164,7 +174,7 @@ final class Finds {
         float sum = 0;
         for (var e : Arms.all().entrySet()) {
             Weapon a = e.getValue();
-            if (e.getKey().charAt(0) == '#' || a.found().isEmpty() || a.often() <= 0 || kind != null && !a.found().contains(kind)) continue;
+            if (e.getKey().charAt(0) == '#' || a.found().isEmpty() || a.often() <= 0 || kind != null && a.found().stream().noneMatch(f -> kind.contains(f))) continue;
             l.add(e);
             sum += a.often();
         }
@@ -176,60 +186,29 @@ final class Finds {
     /** One of those who hang about in alleys, with something on him. */
     static void maybe(Dummy d, Random r, float often) {
         if (r.nextFloat() >= often) return;
-        var e = any(r, "alley");
+        var e = any(r, "hideout store");
         if (e != null) Disarm.give(d, new ItemStack(Registries.ITEM.get(Identifier.of(e.getKey()))));
     }
 
-    /** By the wall, if there's one within a couple of blocks: not in the middle of where people walk. */
-    private static Vec3d floor(ServerWorld w, Vec3d at) {
-        BlockPos b = BlockPos.ofFloored(at), best = null;
-        double far = 99;
-        for (BlockPos q : BlockPos.iterate(b.add(-2, 0, -2), b.add(2, 0, 2))) {
-            if (!clear(w, q) || !clear(w, q.up()) || clear(w, q.down())) continue;
-            for (Direction f : Direction.Type.HORIZONTAL) {
-                BlockPos n = q.offset(f);
-                if (!w.getBlockState(n).isFullCube(w, n) || q.getSquaredDistance(b) >= far) continue;
-                far = q.getSquaredDistance(b);
-                best = q.toImmutable();
-            }
-        }
-        return best == null ? at : Vec3d.ofBottomCenter(best);
+    /** Something small goes on top of things; a long one leans, or hangs in a rack. */
+    private static boolean fits(String item, String pose) {
+        Weapon a = Arms.of(new ItemStack(Registries.ITEM.get(Identifier.of(item))));
+        return (a != null && (a.both() || a.tail() != null)) == pose.equals("top");
     }
 
-    private static boolean clear(ServerWorld w, BlockPos q) {
-        return w.getBlockState(q).getCollisionShape(w, q).isEmpty();
-    }
-
-    private static String sort(String zone, String kind) {
-        if (kind.equals("alley")) return "alley";
-        if (!kind.equals("stand") && !kind.equals("browse")) return null;
-        return zone.startsWith("dojo_") ? "dojo" : zone.startsWith("school_") ? "school" : zone.startsWith("forest_") ? "forest" : switch (zone) {
-            case "bath_park" -> "park";
-            case "harbour" -> "harbour";
-            case "building_site", "works_higashi" -> "works";
-            case "neon_gate", "festival" -> "night";
-            case "station_yard" -> "station";
-            default -> null;
-        };
-    }
-
-    private static Map<String, List<Vec3d>> places() {
+    private static Map<String, List<Place>> places() {
         if (places != null) return places;
-        Map<String, List<Vec3d>> m = new HashMap<>();
-        for (CityPlan.Spot s : CityPlan.spots()) {
-            String k = sort(s.zone(), s.kind());
-            if (k != null) m.computeIfAbsent(k, q -> new ArrayList<>()).add(Vec3d.ofBottomCenter(s.stand()));
-        }
-        // Where the ways over the roofs go from and to, well up off the street.
+        Map<String, List<Place>> m = new HashMap<>();
         CityPlan.Placed g = CityPlan.PLACED.get("town_ground");
-        try (var in = Finds.class.getResourceAsStream("/city/town_ground.runs")) {
+        try (var in = Finds.class.getResourceAsStream("/city/town_ground.finds")) {
             if (in != null && g != null) for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
                 String[] a = line.trim().split(" ");
-                if (a.length < 7 || Integer.parseInt(a[5]) < 10) continue;
-                m.computeIfAbsent("roof", q -> new ArrayList<>()).add(new Vec3d(g.x() + Integer.parseInt(a[4]) + .5, g.y() + Integer.parseInt(a[5]), g.z() + Integer.parseInt(a[6]) + .5));
+                if (a.length < 8) continue;
+                m.computeIfAbsent(a[0], q -> new ArrayList<>()).add(new Place(a[1], new Vec3d(g.x() + Integer.parseInt(a[3]) + .5, g.y() + Integer.parseInt(a[4]), g.z() + Integer.parseInt(a[5]) + .5),
+                    Direction.byName(a[6]).asRotation(), Float.parseFloat(a[7])));
             }
         } catch (java.io.IOException | RuntimeException e) {
-            net.pglol.kata.KataCore.LOG.warn("The ways over the roofs can't be read", e);
+            net.pglol.kata.KataCore.LOG.warn("Where weapons are left can't be read", e);
         }
         return places = m;
     }

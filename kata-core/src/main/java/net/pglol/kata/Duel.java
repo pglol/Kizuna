@@ -29,12 +29,13 @@ public final class Duel {
     /** The ways a blow can go (forward: high; left; back: low; right), as they're sent. */
     public static final int HIGH = 0, LEFT = 1, LOW = 2, RIGHT = 3;
     /** Ticks: locked together before the first blow of a round (of the first round), how long a press is waited for past its time (it has a
-     *  way to come), from the word to the blow landing, from the last blow to what comes of it, to the last one of all landing. */
-    public static final int LOCK = 17, FIRST = 26, GRACE = 3, LANDS = 4, AFTER = 12, LAST = 9;
+     *  way to come), from the word to the blow landing, the least there is between two blows, from the last blow to what comes of it, to the
+     *  last one of all landing. */
+    public static final int LOCK = 11, FIRST = 17, GRACE = 3, LANDS = 4, LEAST = 7, AFTER = 8, LAST = 8;
     public static final double GAP = 1.5;
     /** What a message is about. */
     public static final int ROUND = 0, BLOW = 1, WON = 2, OFF = 3;
-    private static final int[] PACE = {23, 20, 17, 15, 13, 12, 11};
+    private static final int[] PACE = {16, 14, 12, 11, 10, 9, 8};
     private static final int MOST = 9, AGAIN = 20 * 14;
 
     public static int pace(int round) {
@@ -47,15 +48,13 @@ public final class Duel {
         Vec3d at;
         float yaw;
         int round, start, blow, idle;
+        /** When the blow that's waited on was open to be pressed for, and when an NPC on either side will have made its mind up. */
+        int open, byAt, onAt;
         final int[] keys = new int[3];
         /** What each has pressed, blow by blow: 0 nothing yet, 1 right, -1 wrong. */
         int[] byDid = new int[3], onDid = new int[3];
         int over = -1;
         LivingEntity won;
-
-        int due(int i) {
-            return lock(round) + (i + 1) * pace(round);
-        }
     }
 
     public static int lock(int round) {
@@ -122,16 +121,29 @@ public final class Duel {
             do s.keys[i] = s.by.getRandom().nextInt(4); while (i == 2 && s.keys[0] == s.keys[1] && s.keys[1] == s.keys[2]); // (never the same three times)
             packed |= s.keys[i] << i * 2;
         }
+        open(s, s.start + lock(s.round));
         tell(s, ROUND, packed);
+    }
+
+    /** The next blow's there to be pressed for, as from `at`. */
+    private static void open(Scene s, int at) {
+        s.open = at;
+        s.byAt = at + quick(s.by, s);
+        s.onAt = at + quick(s.on, s);
+    }
+
+    /** How long an NPC takes over it: the better, the sooner. */
+    private static int quick(LivingEntity e, Scene s) {
+        float k = e instanceof Dummy d ? MathHelper.clamp(0.95f - 0.07f * d.skill, 0.4f, 0.95f) : 1;
+        return Math.round(pace(s.round) * k * (0.6f + 0.4f * e.getRandom().nextFloat()));
     }
 
     /** KataNet.CLASH_KEY: the way they pressed (b), for this blow (a: the round, and which of the three). */
     static void press(ServerPlayerEntity p, int a, int way) {
         int i = a & 3;
         for (Scene s : SCENES) if ((s.by == p || s.on == p) && s.won == null) {
-            if (i > 2 || i < s.blow || a >> 2 != s.round) return;
-            int now = p.getServer().getTicks() - s.start;
-            if (now < (i == 0 ? lock(s.round) : s.due(i - 1)) - 4) return;
+            if (i > 2 || i != s.blow || a >> 2 != s.round) return;
+            if (p.getServer().getTicks() < s.open - 4) return;
             int[] did = s.by == p ? s.byDid : s.onDid;
             if (did[i] == 0) did[i] = way == s.keys[i] ? 1 : -1;
             return;
@@ -155,17 +167,20 @@ public final class Duel {
             }
             stand(a, s, -GAP / 2, s.yaw);
             stand(b, s, GAP / 2, s.yaw + 180);
-            int t = now - s.start;
             if (s.won != null) {
                 if (now - s.over >= LAST) end(s);
                 continue;
             }
             if (s.blow < 3) {
-                if (t < s.due(s.blow) + GRACE) continue;
+                // As soon as they've both made their minds up: the quicker they are, the quicker it goes.
+                int been = now - s.open;
+                boolean both = (a instanceof ServerPlayerEntity ? s.byDid[s.blow] != 0 : now >= s.byAt) && (b instanceof ServerPlayerEntity ? s.onDid[s.blow] != 0 : now >= s.onAt);
+                if (been < pace(s.round) + GRACE && (!both || been < (s.blow == 0 ? 2 : LEAST))) continue;
                 blow(s, s.blow++);
+                open(s, now);
                 continue;
             }
-            if (t < s.due(2) + GRACE + AFTER) continue;
+            if (now < s.open + AFTER) continue;
             settle(s, now);
         }
     }

@@ -499,6 +499,8 @@ for _f in sorted((pathlib.Path(__file__).resolve().parent / 'kits').glob('*.py')
         import traceback; print(f'KIT {_f.name} IS BROKEN and left out:', ''.join(traceback.format_exception_only(type(_e), _e)).strip(), 'line', next((q.lineno for q in reversed(traceback.extract_tb(_e.__traceback__)) if q.filename == str(_f)), '?'))
         for _k in set(BLOCKS) - _had[0]: del BLOCKS[_k]
         for _k in set(TEX) - _had[1]: del TEX[_k]
+# a post in the line of a wall: the wall goes through, and it stands out of both sides (a bare post there lets the daylight in either side of it)
+prop('wallpost_earth', 'Clay Wall, Post', [el(0, 0, 0, 16, 16, 16, 'old_earth'), el(4, 0, -1, 12, 16, 0, 'c:brown'), el(4, 0, 16, 12, 16, 17, 'c:brown')]); prop('wallpost_red', 'Red Wall, Post', [el(0, 0, 0, 16, 16, 16, 'wood_red'), el(4, 0, -1, 12, 16, 0, 'c:red'), el(4, 0, 16, 12, 16, 17, 'c:red')])
 # ---- a block put against what it's near, or given the bracket, cord or foot that holds it to it (joins.py finds which; mends/PLACE.json lists them)
 # (pots, boxes and vines have the same leaves as the trees)
 for _k in ('plant_1', 'plant_2', 'planter', 'line_vine', 'reeds'): BLOCKS[_k]['els'] = [dict(e, t={'c:leaf': 'leaf_bush', 'c:deepleaf': 'leaf_hedge'}.get(e['t'], e['t'])) for e in BLOCKS[_k]['els']]

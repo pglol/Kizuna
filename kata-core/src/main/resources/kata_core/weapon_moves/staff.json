@@ -29,7 +29,7 @@
     "airEnd": "y10 c42,6,0 r-4,0,12,60 k18,0,-12,64 g-4,9,-7 d0,.75,-.65 o6",
     "rest": "y20 c0,0,0 r8,0,8,8 k-10,0,-8,12 g-7,6,-5 d0,-1,-.05 l6,0,-10,20"
   },
-  "clash": ["great_wheel", "side_sweep", "reed_cutter", "other_end"],
+  "clash": ["great_wheel", "side_sweep", "reed_cutter", "other_end", "battering"],
   "moves": [
     {"id": "crown", "name": "Crown strike", "path": "overhand", "kind": "light", "contact": 0.27, "length": 0.54, "damage": 3.2, "push": 0.3, "keys": "0.10 high | 0.16 high | 0.27 strike | 0.35 strikeEnd | 0.54 buttLoad"},
     {"id": "other_end", "name": "Other end", "path": "backfist", "kind": "light", "contact": 0.22, "length": 0.46, "damage": 2.8, "push": 0.3, "keys": "0.07 buttLoad | 0.12 buttLoad | 0.22 butt | 0.30 buttEnd | 0.46 thrustLoad"},

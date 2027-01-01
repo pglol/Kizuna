@@ -25,7 +25,7 @@
     "airDown": "y0 c46,0,0 a-62,10,0,6 l-62,-10,0,6 r-8,0,12,60 k18,0,-12,62",
     "shake": "y16 c4,0,0 h10,0 a-20,-10,14,60 l-10,0,-12,34 r10,0,6,10 k-12,0,-6,14"
   },
-  "clash": ["check_hook", "cross", "body_shot", "jab"],
+  "clash": ["check_hook", "cross", "body_shot", "jab", "haymaker"],
   "moves": [
     {"id": "jab", "name": "Brass jab", "path": "straight", "hand": "lead", "kind": "light", "contact": 0.17, "length": 0.36, "damage": 2.2, "push": 0.2, "keys": "0.05 stand | 0.09 stand y14 c18,-8,0 | 0.17 jab | 0.22 jab | 0.36 load"},
     {"id": "cross", "name": "Brass cross", "path": "straight", "hand": "rear", "kind": "light", "contact": 0.21, "length": 0.44, "damage": 3.2, "push": 0.35, "keys": "0.07 load | 0.11 load | 0.21 cross | 0.28 cross | 0.44 hookLoadL"},

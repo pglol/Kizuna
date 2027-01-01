@@ -28,7 +28,7 @@
     "airEnd": "y-14 c40,-26,0 r-4,0,10,58 k18,0,-10,62 g1,10,-9 d.3,.75,-.6 l24,0,-28,56",
     "tuck": "y20 c2,0,0 h4,0 r8,0,6,8 k-10,0,-6,12 g-6,5,-4 d-.1,-.5,.86 l-10,0,-10,28"
   },
-  "clash": ["helicopter", "crosswind", "ankle_biter", "snap_back"],
+  "clash": ["helicopter", "crosswind", "ankle_biter", "snap_back", "whipcrack"],
   "moves": [
     {"id": "flick", "name": "Flick", "path": "overhand", "kind": "light", "contact": 0.2, "length": 0.4, "damage": 2.4, "push": 0.2, "keys": "0.06 overUp | 0.10 overUp | 0.20 flick | 0.27 flickEnd | 0.40 armpit"},
     {"id": "snap_back", "name": "Snap back", "path": "backfist", "kind": "light", "contact": 0.19, "length": 0.4, "damage": 2.6, "push": 0.25, "keys": "0.05 armpit | 0.09 armpit | 0.19 back | 0.26 backEnd | 0.40 sideLoad"},

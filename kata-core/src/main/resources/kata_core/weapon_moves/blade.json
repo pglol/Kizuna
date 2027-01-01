@@ -27,7 +27,7 @@
     "chiburi": "y20 c4,10,0 r10,0,6,10 k-12,0,-6,14 a10,0,26,14 l-10,0,-10,30 g-9,10,-3 d-.5,.8,-.3 o-99",
     "turned": "y26 c8,0,0 h20,0 r8,0,5,8 k-10,0,-6,14 g-6,11,-2 d-.2,.95,-.2 o-99 l4,0,-10,22"
   },
-  "clash": ["do_cut", "kesa", "rising_cut", "gyaku_kesa"],
+  "clash": ["do_cut", "kesa", "rising_cut", "gyaku_kesa", "men_split"],
   "moves": [
     {"id": "kesa", "name": "Shoulder cut", "path": "hook", "kind": "light", "contact": 0.27, "length": 0.55, "damage": 3.4, "push": 0.3, "keys": "0.10 hasso | 0.16 hasso | 0.27 kesa | 0.35 kesaEnd | 0.55 kesaEnd g4,7,-7"},
     {"id": "gyaku_kesa", "name": "Return cut", "path": "backfist", "kind": "light", "contact": 0.25, "length": 0.52, "damage": 3.6, "push": 0.35, "keys": "0.08 leftUp | 0.14 leftUp | 0.25 back | 0.33 backEnd | 0.52 backEnd g-6,8,-6"},

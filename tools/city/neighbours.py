@@ -78,7 +78,7 @@ def tengu():
     # the hall, red posts and nothing between them but the wind; the far wall's the hill's
     p.box(4, F, 15, 19, F, 26, 'deck'); p.box(6, F, 17, 17, F, 25, 'tatami'); [p.set(x, F, 14, 'flagstone_slab', half='bottom') for x in range(8, 16)]
     for x in (4, 9, 14, 19):
-        for z in (15, 26) if x not in (4, 19) else (15, 19, 22, 26): p.box(x, F + 1, z, x, F + 4, z, 'red_post')
+        for z in (15, 26) if x not in (4, 19) else (15, 19, 22, 26): p.box(x, F + 1, z, x, F + 4, z, 'wallpost_red' if z == 26 and x in (9, 14) else 'red_post')
     for x in range(5, 19): x in (9, 14) or p.box(x, F + 1, 26, x, F + 4, 26, 'wood_red')
     for x in range(4, 20): [p.set(x, F + 5, z, 'wood_red') for z in (15, 26)]
     for z in range(16, 26): [p.set(x, F + 5, z, 'wood_red') for x in (4, 19)]
@@ -107,8 +107,8 @@ def chikurin():
     # the house: mud walls, deep eaves, a veranda along the front of it and one side
     X0, X1, Z0, Z1 = -6, 8, 14, 24; p.box(X0 - 2, 0, Z0 - 2, X1, 0, Z1, 'gravel'); p.box(X0 - 2, 1, Z0 - 2, X1, 1, Z1, 'old_floor'); p.box(X0 + 1, 1, Z0 + 1, X1 - 1, 1, Z1 - 1, 'tatami'); [p.set(x, 1, Z0 - 3, 'flagstone_slab', half='bottom') for x in range(-1, 3)]
     p.walls(X0, 2, Z0, X1, 5, Z1, 'old_earth')
-    for x in (X0, -2, 3, X1): p.box(x, 2, Z0, x, 5, Z0, 'timber'); p.box(x, 2, Z1, x, 5, Z1, 'timber')
-    for z in (Z0 + 5,): p.box(X0, 2, z, X0, 5, z, 'timber'); p.box(X1, 2, z, X1, 5, z, 'timber')
+    for x in (X0, -2, 3, X1): k = 'timber' if x in (X0, X1) else 'wallpost_earth'; p.box(x, 2, Z0, x, 5, Z0, k); p.box(x, 2, Z1, x, 5, Z1, k)
+    for z in (Z0 + 5,): p.box(X0, 2, z, X0, 5, z, 'wallpost_earth', 'west'); p.box(X1, 2, z, X1, 5, z, 'wallpost_earth', 'west')
     p.box(-1, 2, Z0, 2, 4, Z0, None); [p.door(x, 2, Z0, 'shoji_wide') for x in range(-1, 3)]
     for a in (-5, 4): p.win(a + 1, 3, a + 2, 4, Z0, frame='brown')
     for z in (Z0 + 2, Z0 + 7): p.win(z, 3, z + 1, 4, X0, 'west', frame='brown'); p.win(z, 3, z + 1, 4, X1, 'east', frame='brown')

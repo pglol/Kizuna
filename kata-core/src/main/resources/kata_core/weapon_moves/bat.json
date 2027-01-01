@@ -25,7 +25,7 @@
     "point": "y14 c-4,0,0 h2,0 r10,0,8,8 k-12,0,-8,10 g-3,-1,-11 d0,-.45,-.9 l6,0,-24,70",
     "admire": "y8 c-8,-10,0 h-18,0 r8,0,8,8 k-10,0,-8,12 g-6,0,-2 d-.1,-.5,.86 l-120,30,-10,60"
   },
-  "clash": ["home_run", "swing", "kneecap", "backhand"],
+  "clash": ["home_run", "swing", "kneecap", "backhand", "home_run"],
   "moves": [
     {"id": "swing", "name": "Line drive", "path": "hook", "kind": "light", "contact": 0.3, "length": 0.6, "damage": 3.8, "push": 0.45, "keys": "0.11 load | 0.18 load | 0.30 swing | 0.39 swingEnd | 0.60 backLoad"},
     {"id": "backhand", "name": "Backhand", "path": "backfist", "kind": "light", "contact": 0.27, "length": 0.55, "damage": 3.4, "push": 0.4, "keys": "0.08 backLoad | 0.15 backLoad | 0.27 backSwing | 0.35 backEnd | 0.55 backEnd g-6,-1,-4 d-.3,-.8,.5"},

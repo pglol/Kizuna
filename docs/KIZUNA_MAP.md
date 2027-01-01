@@ -137,7 +137,9 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
 - **One home, one family**, by name, on the plate by the door. `tools/city/people.py` has the families (FAMILIES) and writes `city/homes.txt`; `/kata home` lists them, `/kata home hayashi` says who lives there and where the door is. In code: `Residents.family(name)`.
 
 ## Weapons to find (`Finds`)
-- Eighteen lie about the town at a time, by a wall, at least 34 blocks from one another. A category says what sort of place (`found` in `weapon_categories.json`): dojo, school, alley, park, harbour, works, night, forest, station, roof. The heavy ones are up on the roofs, in the forest and at the harbour, and rare.
+- Twenty-four about the town at a time, each where somebody would leave it, indoors, never on a street: swords in the dojos' racks, staffs by the hall's wall, bats in the school's club stores,
+  by a workbench or a bed, knuckles on the desks and tables of those who run the block, a kanabo by a shrine's altar. Long ones lean on the wall or hang in the rack; small ones lie on top of things.
+  `tools/city/finds.py` picks the places (`city/town_ground.finds`, 119 of them) from the furniture that's there.
 - One that's taken is made up for somewhere else 8 to 16 minutes after. `/kata finds` lists them (operators).
 
 ## Hanging things

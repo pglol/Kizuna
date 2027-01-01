@@ -119,21 +119,25 @@ Two heavies that meet lock the two of them up (always with a player in it, now a
 clashes in a row with a player in them. Then it's between the two: nobody else can touch either.
 - A **round** is three blows. One throws, the other gets out of the way. Each blow has a way it goes, one of the movement keys, the same
   key for both: forward is high (ducked under), left and right go to the thrower's left and right (slipped away from), back is low
-  (hopped back off). All three are shown from the start of the round; the next one has an edge closing in on it. One press a blow.
-- Pressed right and dodged wrong, it lands. Both right, it goes past. Thrown wrong, it's wide, and they stumble after it.
-- **Won** by whoever has all three when the other missed at least two: a last punch or kick that sends them flying (always the kick with a
-  weapon in the hands). Anything else is a stalemate: the sides change over and the next round's quicker (`Duel.PACE`, ticks a blow).
+  (hopped back off). All three are shown from the start of the round; the next one has an edge closing in on it. One press a blow. A blow goes
+  as soon as both have pressed, so the quicker you are the quicker the battle; one pressed while the last is still landing is kept for the next.
+- They're at it the whole time: shoving and driving each other about in the lock, then hand against hand (a reach knocked aside, a grab turned,
+  a shoulder in) till one of them goes for it, turning round each other as they do.
+- Pressed right and dodged wrong, it lands. Both right, it goes past. Thrown wrong, it's caught on the
+  guard. Every blow goes dead on at where they stand; they're only out of it at the last moment.
+- **Won** by whoever has all three when the other missed at least two: a last punch or kick that sends them flying, or with a
+  weapon in the hands, the weapon. Anything else is a stalemate: the sides change over and the next round's quicker (`Duel.PACE`, ticks a blow).
 - From the sixth round being the better of the two at all is enough; after nine, or two rounds with nothing right from either, they
   shove off each other. The same two can't lock up again for 14 seconds.
 - An NPC gets a blow right 60% of the time and 7.5% more for each step of skill, less as it quickens.
-- With a weapon the blows are the weapon's own (`"clash"` in its moves file: high, left, low, right).
+- With a weapon the blows are the weapon's own (`"clash"` in its moves file: high, left, low, right, and the one that wins it).
 - To look at: `/kata clash <who> <whom>`, `/kata clash goes first|second|nobody|any`.
 
 ## What's carried (`Kit.CARRY`, `Arms`, `Worn`, `Wheel`)
 - **Drawing** (`Worn.Way`): the hand goes to where it's worn, takes the grip, and has it from there on: slid clear along its own length,
   then swung round, a long one outside the arm. Put back the same way. Sat meditating, it lies across the knees.
 - **Never through the one holding it** (`ArmsForm.clear`): a weapon whose line would go through the body or head is brought round the near side.
-- **Found** (`Finds`, kata): one of each in every sort of place it belongs to (`"found"`), 32 about the town; `/kata finds` says where.
+- **Found** (`Finds`, kata): each in every sort of place it belongs to (`"found"`), where somebody would leave it: a rack, a bench, by a bed. `/kata finds` says where.
 - Four things, ready to hand: healing (up), a weapon (right), an extra (down), a tool (left). They're filled in the menu, and there are no quick slots. The cross of them is always at the bottom left.
 - **Tab held**: the wheel. The mouse is pushed towards one, Tab's let go, and it's out. Pushed towards what's already out, it's put away. **Tab tapped**: the list of who's on, and tapped again, away.
 - **X**: the last one chosen comes out (the weapon, if that place is empty), or what's out goes back. **X held**: whatever heals comes out.

@@ -27,7 +27,7 @@
     "airEnd": "y-8 c54,-8,0 r-4,0,14,66 k18,0,-14,70 g-1,12,-10 d0,.8,-.6 o-4",
     "lean": "y20 c8,0,0 h10,0 r10,0,8,10 k-14,0,-8,16 g-7,7,-6 d-.1,.98,-.1 l-6,0,-12,24"
   },
-  "clash": ["spin", "sweep", "drag_up", "return"],
+  "clash": ["spin", "sweep", "drag_up", "return", "landslide"],
   "moves": [
     {"id": "sweep", "name": "Clear the road", "path": "hook", "kind": "light", "contact": 0.38, "length": 0.78, "damage": 4.8, "push": 0.7, "keys": "0.14 haul | 0.24 haul | 0.38 sweep | 0.49 sweepEnd | 0.78 carryL"},
     {"id": "return", "name": "And back", "path": "backfist", "kind": "light", "contact": 0.35, "length": 0.74, "damage": 4.8, "push": 0.7, "keys": "0.10 carryL | 0.20 carryL | 0.35 return | 0.46 returnEnd | 0.74 returnEnd g-4,-2,-2 d-.3,-.6,.75"},

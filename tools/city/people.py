@@ -220,3 +220,4 @@ for home, (fam, address) in FAMILIES.items():
     else: c = next(tuple(s[8:11]) if len(s) > 10 else tuple(s[-3:]) for s in out if s[0] == home and s[1] == 'bed')
     zone = dict(home_tiled='hayashi', home_modern='aoki', home_corner='morita').get(home, home); where.append(f"{fam}; {zone}; {' '.join(map(str, c))}; {address}")
 (kit.RES / 'city/homes.txt').write_text('\n'.join(where) + '\n', encoding='utf8', newline='\n'); print('families:', len(where))
+import finds; finds.find(at, own, can, tall, roofed)

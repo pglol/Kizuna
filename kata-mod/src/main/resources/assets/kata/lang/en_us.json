@@ -4548,6 +4548,8 @@
   "block.kata.station_note_platforms": "Notice: Over the Bridge",
   "block.kata.station_flat_lead": "Lead Roof",
   "block.kata.station_bedroll": "Futon, Rolled Up",
+  "block.kata.wallpost_earth": "Clay Wall, Post",
+  "block.kata.wallpost_red": "Red Wall, Post",
   "block.kata.building_ladder_wall": "Steel Ladder, on a Wall",
   "block.kata.building_ladder_by": "Steel Ladder, Turned",
   "block.kata.festival_ladder_wall": "Green Bamboo Ladder, on a Wall",

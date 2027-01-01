@@ -40,6 +40,23 @@ public final class Arms {
     /** Where something is and how it's turned: x to the left of the body, y down, z behind it. */
     public record Spot(String on, float[] pos, float[] rot, float scale) { }
 
+    /** How one that's been left somewhere is left: on top of something, leant on a wall, in a rack. (The item there has this pitch, and the yaw
+     *  it faces; one that was only dropped has neither, and lies as it fell.) */
+    public enum Left {
+        TOP(10), LEAN(20), RACK(30);
+
+        public final float pitch;
+
+        Left(float pitch) {
+            this.pitch = pitch;
+        }
+
+        public static Left of(net.minecraft.entity.ItemEntity e) {
+            for (Left l : values()) if (Math.abs(e.getPitch() - l.pitch) < 2) return l;
+            return null;
+        }
+    }
+
     /** The far half of something on a chain: its own model, hung from this far up the handle. */
     public record Tail(Identifier model, float[] at, float chain) { }
 

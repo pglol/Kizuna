@@ -4,6 +4,7 @@
   "package": "net.pglol.kata.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "LeftShadowMixin",
     "ModelPartMixin",
     "ModelPartAccessor",
     "CuboidAccessor", "SpriteContentsAccessor",

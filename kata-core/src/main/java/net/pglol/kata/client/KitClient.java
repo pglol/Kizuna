@@ -369,6 +369,9 @@ public final class KitClient {
             if (d > 4.5 || d < 1e-3) continue;
             double cos = to.dotProduct(look) / d;
             if (cos < 0.93) continue;
+            // (Not through a wall: what's on the far side of one isn't there to be had.)
+            var hit = p.getWorld().raycast(new net.minecraft.world.RaycastContext(eye, e.getPos().add(0, 0.25, 0), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, p));
+            if (hit.getType() != HitResult.Type.MISS && hit.getPos().squaredDistanceTo(e.getPos().add(0, 0.25, 0)) > 0.3) continue;
             double score = (1 - cos) * 12 + d * 0.15;
             if (score < best) {
                 best = score;

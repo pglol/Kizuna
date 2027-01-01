@@ -24,6 +24,7 @@ import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.Dummy;
 import net.pglol.kata.Kit;
 import net.pglol.kata.KataNet;
+import net.pglol.kata.WeaponMoves;
 import net.pglol.kata.api.Arms;
 import net.pglol.kata.client.mixin.ModelPartAccessor;
 import net.pglol.kata.rig.Bone;
@@ -699,6 +700,25 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     public static boolean lying(ItemEntity e, float td, MatrixStack ms, VertexConsumerProvider vcp, int light) {
         Arms.Weapon w = Arms.of(e.getStack());
         if (w == null) return false;
+        Arms.Left left = Arms.Left.of(e);
+        if (left != null) {
+            WeaponMoves.Set set = WeaponMoves.of(e.getStack());
+            float k = 0.9375f * w.hold().scale(), px = k * w.scale() / 16, tip = (set != null && set.json().has("tip") ? set.json().get("tip").getAsFloat() : 14) * 0.9375f / 16;
+            float butt = set != null && set.json().has("both_ends") ? tip : 4 * px;
+            Matrix4f at = new Matrix4f().rotateY(-e.getYaw() * DEG);
+            switch (left) {
+                case TOP -> at.translate(0, 0.07f, -0.95f).rotateY((25 + Math.floorMod(e.getUuid().hashCode(), 50)) * DEG).rotateX(90 * DEG);
+                case LEAN -> { // the far end on the floor, the grip up by the wall
+                    float lean = 11 * DEG, s = MathHelper.sin(lean), c = MathHelper.cos(lean);
+                    at.translate(0.1f, tip * c + 0.01f, -0.42f + (butt * s) + 0.04f).rotateX((float) Math.PI - lean);
+                }
+                case RACK -> at.translate((tip - butt) * 0.5f, 0.45f + 0.06f, -0.5f - 12.2f / 16).rotateZ(90 * DEG);
+            }
+            ms.push();
+            draw(ms, vcp, light, e, e.getStack(), at, k, null, false);
+            ms.pop();
+            return true;
+        }
         float air = e.isOnGround() ? 0 : (e.age + td) * 31, yaw = Math.floorMod(e.getUuid().hashCode(), 360);
         ms.push();
         draw(ms, vcp, light, e, e.getStack(), new Matrix4f().translate(0, 0.07f, 0).rotateY(yaw * DEG).rotateX((90 + air) * DEG), 0.9375f * w.hold().scale(), null, false);
