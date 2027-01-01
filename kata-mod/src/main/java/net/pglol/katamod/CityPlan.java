@@ -58,6 +58,7 @@ public final class CityPlan {
     private static int beat;
     /** Every upright link laid, till it's known which of them hang (see Hung). */
     private static final List<BlockPos> LINES = new ArrayList<>();
+    private static final List<BlockPos> WET = new ArrayList<>();
 
     private static int pieces;
 
@@ -105,6 +106,8 @@ public final class CityPlan {
         TOWN.add(() -> { // (what hangs, once everything it might hang from is there)
             Hung.settle(w, LINES);
             LINES.clear();
+            CityKit.Wet.fill(w, WET);
+            WET.clear();
         });
         TOWN.add(() -> src.sendFeedback(() -> Text.literal("The town stands."), true));
         return pieces = TOWN.size();
@@ -203,12 +206,15 @@ public final class CityPlan {
                     }
                     world.setBlockState(pos.set(at.getX() + px, at.getY() + y, at.getZ() + pz), s, FLAGS);
                     if (Hung.loose(s)) LINES.add(pos.toImmutable());
+                    if (s.getBlock() instanceof CityKit.Wet) WET.add(pos.toImmutable());
                 }
             }
         }
         if (!laying()) {
             Hung.settle(world, LINES);
             LINES.clear();
+            CityKit.Wet.fill(world, WET);
+            WET.clear();
         }
         PLACED.put(plan, new Placed(world.getRegistryKey().getValue().toString(), at.getX(), at.getY(), at.getZ(), turn));
         SPOTS = null;

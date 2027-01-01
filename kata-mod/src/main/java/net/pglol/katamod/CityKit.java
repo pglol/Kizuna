@@ -93,6 +93,51 @@ public final class CityKit {
         }
     }
 
+    /** What stands or floats in the water and doesn't fill its block: the water comes right up to it, round whatever shape it is. */
+    static final class Wet extends Thing implements net.minecraft.block.Waterloggable {
+        /** (Nothing hollow: an open boat would have the sea in it.) */
+        static final String WHICH = "harbour_bow_.*|harbour_tetra.*|borders_tetra.*|canal_(pile|grille|gate|barge|turtle).*|forestarena_(log|stone).*|building_raft|pillar|timber_steel";
+
+        Wet(Settings s, double[] b, boolean walk) {
+            super(s, b, walk);
+            setDefaultState(getDefaultState().with(Properties.WATERLOGGED, false));
+        }
+
+        @Override
+        protected void appendProperties(StateManager.Builder<Block, BlockState> b) {
+            super.appendProperties(b);
+            b.add(Properties.WATERLOGGED);
+        }
+
+        @Override
+        protected net.minecraft.fluid.FluidState getFluidState(BlockState s) {
+            return s.get(Properties.WATERLOGGED) ? net.minecraft.fluid.Fluids.WATER.getStill(false) : super.getFluidState(s);
+        }
+
+        /** Lets the water in to those that have it beside them, and on from each to the next. */
+        static void fill(net.minecraft.world.World w, java.util.Collection<BlockPos> at) {
+            java.util.Set<BlockPos> dry = new java.util.HashSet<>(at);
+            for (boolean more = true; more; ) {
+                more = false;
+                for (var i = dry.iterator(); i.hasNext(); ) {
+                    BlockPos p = i.next();
+                    BlockState s = w.getBlockState(p);
+                    if (!(s.getBlock() instanceof Wet) || s.get(Properties.WATERLOGGED)) {
+                        i.remove();
+                        continue;
+                    }
+                    for (Direction d : Direction.Type.HORIZONTAL) {
+                        if (!w.getFluidState(p.offset(d)).isStill()) continue;
+                        w.setBlockState(p, s.with(Properties.WATERLOGGED, true), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+                        i.remove();
+                        more = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     /** A pipe or a post: gone up hand over hand. */
     static final class Held extends Thing implements net.pglol.kata.api.Upright {
         Held(Settings s, double[] b) {
@@ -212,7 +257,7 @@ public final class CityKit {
                 case "bag" -> new Hung.PunchBag(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a));
                 case "bar" -> new Bar(s.nonOpaque().sounds(BlockSoundGroup.METAL));
                 case "hold" -> new Held(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a));
-                case "prop", "walk" -> name.startsWith("play_") ? new Play(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), name) : new Thing(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk"));
+                case "prop", "walk" -> name.startsWith("play_") ? new Play(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), name) : name.matches(Wet.WHICH) ? new Wet(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk")) : new Thing(s.nonOpaque().suffocates(Blocks::never).blockVision(Blocks::never), box(a), kind.equals("walk"));
                 default -> new Block(s);
             };
             if (kind.equals("clear")) CLEAR.add(b);
