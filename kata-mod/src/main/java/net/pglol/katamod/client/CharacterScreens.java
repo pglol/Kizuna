@@ -25,10 +25,11 @@ final class CharacterScreens {
             }
             case "wardrobe", "shop" -> {
                 boolean shop = m.what().equals("shop");
-                if (p == null) return;
-                // (bought something: the same screen, as it is now)
-                if (mc.currentScreen instanceof CharacterRail r && r.shop() == shop) r.heard(p, m.owned(), m.money());
-                else mc.setScreen(new CharacterRail(shop, p, m.owned(), m.money()));
+                if (p != null) mc.setScreen(new CharacterRail(shop, p, m.owned(), m.money()));
+            }
+            // (only if they're still in there)
+            case "till" -> {
+                if (p != null && mc.currentScreen instanceof CharacterRail r && r.shop()) r.heard(p, m.owned(), m.money());
             }
             default -> { }
         }
