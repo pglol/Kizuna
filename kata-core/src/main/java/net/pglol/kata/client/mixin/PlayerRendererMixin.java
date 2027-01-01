@@ -17,7 +17,7 @@ public abstract class PlayerRendererMixin {
     /** Dead: not drawn (its body lies in its place, see Corpses), never the red tip-over. */
     @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("HEAD"), cancellable = true)
     private void kata$dead(net.minecraft.client.network.AbstractClientPlayerEntity player, float yaw, float tickDelta, net.minecraft.client.util.math.MatrixStack ms, net.minecraft.client.render.VertexConsumerProvider vcp, int light, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-        if (net.pglol.kata.client.Corpses.hidden(player.getId()) || net.pglol.kata.client.Dissolve.hiding(player) || net.pglol.kata.client.Fx.vanished(player)) {
+        if (net.pglol.kata.client.Corpses.hidden(player.getId()) || net.pglol.kata.client.Dissolve.unseen(player) || net.pglol.kata.client.Fx.vanished(player)) {
             net.pglol.kata.client.Rig.current = null;
             ci.cancel();
         }
@@ -31,6 +31,12 @@ public abstract class PlayerRendererMixin {
     @Inject(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("RETURN"))
     private void kata$end(AbstractClientPlayerEntity player, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vcp, int light, CallbackInfo ci) {
         Rig.current = null;
+    }
+
+    /** Just come: drawn in pieces, coming together. */
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "render(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("HEAD"), argsOnly = true)
+    private VertexConsumerProvider kata$forming(VertexConsumerProvider vcp, AbstractClientPlayerEntity player, float yaw, float tickDelta, MatrixStack matrices) {
+        return net.pglol.kata.client.Dissolve.through(player, matrices, vcp);
     }
 
     /** Limp, crouch held: Minecraft would draw a sneaking body lower; a limp body lies where it lies. */

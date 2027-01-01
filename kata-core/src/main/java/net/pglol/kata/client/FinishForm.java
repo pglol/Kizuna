@@ -18,7 +18,7 @@ import java.util.Map;
 final class FinishForm {
     private FinishForm() {}
 
-    private static final int F = 0, U = 1, Z = 2, T = 3, W = 4, Y = 5, C = 6, H = 9, A = 11, L = 15, R = 19, K = 23, N = 36;
+    static final int F = 0, U = 1, Z = 2, T = 3, W = 4, Y = 5, C = 6, H = 9, A = 11, L = 15, R = 19, K = 23, N = 36;
     /** What's in their hands (see ArmsForm): the grip, which way it points, the other hand along it; and whether each is held there. */
     static final int G = 27, D = 30, O = 33, G_ON = 34, O_ON = 35;
 

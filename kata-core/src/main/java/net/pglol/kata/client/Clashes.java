@@ -169,7 +169,7 @@ final class Clashes {
         FinishForm.grip(out, v, w);
     }
 
-    private static Matrix4f root(Pose p) {
+    static Matrix4f root(Pose p) {
         return new Matrix4f().translate(p.offset[0], p.offset[1], p.offset[2]).translate(0, 24, 0).rotate(new Quaternionf().rotationZYX((float) Math.toRadians(p.get(Bone.ROOT, Pose.ROLL)),
             (float) Math.toRadians(p.get(Bone.ROOT, Pose.YAW)), (float) Math.toRadians(p.get(Bone.ROOT, Pose.PITCH)))).translate(0, -24, 0);
     }

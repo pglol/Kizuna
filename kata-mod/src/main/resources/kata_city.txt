@@ -5340,7 +5340,6 @@ pole_m31787 hold 0 5 0 5 11 16 11
 pole_m519f9 hold 0 5 0 5 11 16 11
 pole_mdeb67 hold 0 5 0 5 11 16 11
 pole_mdef4e hold 0 5 0 5 11 16 11
-pole_mec649 hold 0 5 0 5 11 16 11
 rail_steel_m192b2 prop 0 0 0 14 16 16 16
 rail_steel_m28766 prop 0 0 0 14 16 16 16
 rail_steel_m5a6ba prop 0 0 0 14 16 16 16

@@ -13,7 +13,7 @@ import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.api.Arms;
 
 /**
- * Weapons changing hands. One's kept till whoever has it is killed (it falls where they do, and it's not theirs to go back for), or till
+ * Weapons changing hands. One's kept till whoever has it is killed (it falls where they do, and lies there a few minutes), or till
  * it's got off them:
  *  - a blow with it met by a perfect block: taken out of their hand by a bare-handed fighter, knocked out of it by an armed one
  *    (a heavy blow always, a light one every other time)

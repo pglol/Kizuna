@@ -28,7 +28,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * On the way: the bus to school, from the moment the game starts until you're in the town. Whoever's playing sits by the aisle, in their own
- * skin, half asleep; the kid next to them is reading, the rest mess about, and now and then one goes tearing down the aisle. The sun comes
+ * skin, eating, asleep, boxing nobody or reading, something else each ride; the kid next to them is reading, the rest mess about, and now and then one goes tearing down the aisle. The sun comes
  * in low through the windows and slides over all of it as the trees go by. A ring and a thin bar in the middle, and no words.
  * It's drawn by itself, in flat coloured squares (a skin a pixel at a time), into a picture of its own: so it can be up before the game has
  * anything loaded, and can be faded off the world at the end of it.
@@ -47,7 +47,12 @@ public final class BusRide {
     static void reached(float k) { goal = Math.max(goal, k); }
 
     /** The whole screen of it: this much of it there (1 but for the end, as it gives way to the world). */
-    public static void draw(DrawContext c, float alpha) {
+    public static void draw(DrawContext c, float alpha) { draw(c, alpha, true); }
+
+    private static float going = 1;
+
+    /** on: on the way somewhere (the ring, and how far); or not: only the bus, and the name over it. */
+    static void draw(DrawContext c, float alpha, boolean on) {
         if (alpha <= .002f) return;
         long now = System.nanoTime();
         if (began == 0) began = now;
@@ -55,6 +60,7 @@ public final class BusRide {
         lastBar = now;
         shown += (goal - shown) * (1 - (float) Math.exp(-dt * 4));
         float t = (now - began) / 1e9f;
+        going += ((on ? 1 : 0) - going) * (1 - (float) Math.exp(-dt * 6));
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
         c.draw();
         boolean there = false;
@@ -75,11 +81,11 @@ public final class BusRide {
         c.fillGradient(0, h * 3 / 5, w, h, Ui.alpha(dark, 0), Ui.alpha(dark, .6f * alpha));
         c.draw();
         // The name, faint, coming up slowly over the top of it.
-        float named = MathHelper.clamp((t - .9f) / 2.6f, 0, 1), px = Math.max(1.5f, h / 130f);
-        int soft = Ui.alpha(0xF4EFE4, .46f * named * named * (3 - 2 * named) * alpha);
-        if (named > 0) Ui.batch(c, () -> net.pglol.kata.client.PixelFont.centered(c, "KATA", w / 2f, h * .085f, px, 4.2f, soft));
+        float named = MathHelper.clamp((t - .9f) / 2.6f, 0, 1), px = Math.max(1.5f, h / 130f) * (2.1f - 1.1f * going);
+        int soft = Ui.alpha(0xF4EFE4, (.46f + .44f * (1 - going)) * named * named * (3 - 2 * named) * alpha);
+        if (named > 0) Ui.batch(c, () -> net.pglol.kata.client.PixelFont.centered(c, "KATA", w / 2f, h * (.085f + .1f * (1 - going)), px, 4.2f, soft));
         c.draw();
-        ring(w / 2f, h / 2f, Math.max(11, h * .05f), t, alpha);
+        if (going > .01f) ring(w / 2f, h / 2f, Math.max(11, h * .05f), t, alpha * going);
         float in = Math.min(1, t / 1.2f);
         if (in < 1) c.fill(0, 0, w, h, Ui.alpha(0x000000, (1 - in) * (1 - in) * alpha));
     }
@@ -571,10 +577,10 @@ public final class BusRide {
     }
 
     /** One somebody: everything's turned from here. Angles in degrees: lean (+ forward), twist, tilt; the head's nod, turn and tilt; each arm
-     *  and leg its swing (+ forward and up), out to the side, and bend. */
+     *  and leg its swing (+ forward and up), out to the side, and bend; an arm, how far it's turned in across them first. */
     private static final class Pose {
         float lean, twist, tilt, nod, turn, cock;
-        final float[] ra = new float[3], la = new float[3], rl = new float[3], ll = new float[3];
+        final float[] ra = new float[4], la = new float[4], rl = new float[3], ll = new float[3];
 
         Pose arms(float a, float out, float bend) { ra[0] = la[0] = a; ra[1] = la[1] = out; ra[2] = la[2] = bend; return this; }
         Pose legs(float a, float out, float bend) { rl[0] = ll[0] = a; rl[1] = ll[1] = out; rl[2] = ll[2] = bend; return this; }
@@ -584,24 +590,19 @@ public final class BusRide {
 
     private static void people(float t) {
         float hip = .41f + .12f + jolt * .25f;
-        // Whoever's playing: slid down in the seat, hands in their lap, the head going with the road; now and then a look out of the window.
-        Pose p = new Pose().arms(24, 6, 62).legs(80, 9, 72);
-        float look = step(6, 7, t % 13) * (1 - step(10, 11, t % 13)), nodding = jolt * 220;
-        p.lean = -15 + jolt * 30;
-        p.nod = 25 - 22 * look + MathHelper.sin(t * 1.1f) * 2.2f + nodding;
-        p.turn = -38 * look + MathHelper.sin(t * .37f) * 4;
-        p.cock = 5 * MathHelper.sin(t * .8f) * (1 - look) + 3;
-        p.rl[1] = 13;
-        p.la[0] = 20;
-        p.ra[2] = 70;
-        person(mine, -.97f, hip, -.05f, .0586f, p, true);
-        // The one by the window, reading.
+        // Whoever's playing, at whatever it is this time; and the one by the window, with a comic, or nosy about yours.
+        int doing = doing();
+        me(doing, t, hip);
         Pose r = new Pose().arms(46, -6, 58).legs(84, 4, 80);
+        float peek = doing == READS ? 1 - step(5, 6, t % 11) * (1 - step(8.4f, 9.4f, t % 11)) : doing == CHIPS ? step(3, 3.7f, t % 9) * (1 - step(5.5f, 6.2f, t % 9)) : doing == JABS ? step(6.2f, 6.8f, t % 9) * (1 - step(8, 8.7f, t % 9)) : 0;
         r.lean = -5;
-        r.nod = 20 + MathHelper.sin(t * .5f) * 2 + nodding * .6f;
-        r.turn = MathHelper.sin(t * .6f) * 9;
+        r.nod = (doing == READS ? 5 + 13 * peek : 27 - 18 * peek) + MathHelper.sin(t * .5f) * 2 + jolt * 130;
+        r.turn = MathHelper.sin(t * .6f) * 5 * (1 - peek) + 38 * peek - (doing == READS ? 24 * (1 - peek) : 0);
+        if (doing == READS) { reach(r, -1, -2.2f, 2.3f, 5.4f); reach(r, 1, 2.3f, 2.1f, 5.3f); }
+        Matrix4f comic = book(t + 3);
+        if (doing != READS) holds(r, comic, t + 3);
         Matrix4f at = person(kids[0], -1.93f, hip - .02f, -.05f, .052f, r, true);
-        paper(at, t);
+        if (doing != READS) paper(at.mul(comic), t + 3, 0xC4573F);
         int n = 1;
         for (int row = 1; row < ROWS; row++) for (int s = -1; s <= 1; s += 2) for (int seat = 0; seat < 2; seat++) {
             int id = row * 7 + (s + 1) * 3 + seat * 5;
@@ -611,6 +612,135 @@ public final class BusRide {
         sitting(40, 4, .99f, hip - .02f, -.05f, t, 1, true);
         sitting(41, 6, 1.91f, hip - .02f, -.05f, t, -1, true);
         runners(t);
+    }
+
+    // ---- what you do on the way ----
+
+    private static final int CHIPS = 0, SLEEPS = 1, JABS = 2, READS = 3, WAYS = 4;
+    private static int doing = -1;
+
+    private static Path last() { return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("kizuna").resolve("bus_last.txt"); }
+
+    /** Something else each ride: never what it was the last time. (-Dkata.bus=0..3: that one.) */
+    private static int doing() {
+        if (doing >= 0) return doing;
+        int was = -1;
+        try {
+            if (Files.exists(last())) was = Integer.parseInt(Files.readString(last()).trim());
+        } catch (Exception ignored) {
+        }
+        doing = Integer.getInteger("kata.bus", -1);
+        if (doing < 0 || doing >= WAYS) {
+            java.util.Random q = new java.util.Random();
+            do doing = q.nextInt(WAYS); while (doing == was);
+        }
+        try {
+            Files.createDirectories(last().getParent());
+            Files.writeString(last(), "" + doing);
+        } catch (Exception ignored) {
+        }
+        return doing;
+    }
+
+    /** Another ride: it comes up out of the dark again, and you're at something else. */
+    static void another() {
+        doing = -1;
+        began = 0;
+        again();
+    }
+
+    private static void me(int doing, float t, float hip) {
+        float x = -.97f, z = -.05f, px = .0586f, road = jolt * 170;
+        Pose p = new Pose().arms(24, 6, 62).legs(80, 9, 72);
+        p.lean = -11 + jolt * 30;
+        p.rl[1] = 13;
+        switch (doing) {
+            case CHIPS -> {
+                // A bag in the left hand; the right goes in, has a feel about, comes up with one, and it's gone in two bites.
+                float u = t % 3.4f, in = step(.15f, .6f, u) * (1 - step(1.15f, 1.3f, u)), up = step(1.2f, 1.75f, u) * (1 - step(2.25f, 2.8f, u)), chew = u > 1.95f || u < .5f ? 1 : 0;
+                float look = step(6, 7, t % 13) * (1 - step(10, 11, t % 13));
+                p.nod = 15 - 10 * look + 7 * in - 4 * up + chew * 2.6f * MathHelper.sin(t * 15) + road;
+                p.turn = -34 * look * (1 - in) + 5 * MathHelper.sin(t * .4f) + 9 * in;
+                p.cock = 3;
+                float bx = 2.2f, by = 3.6f + .35f * MathHelper.sin(t * 1.3f) + in * .5f, bz = 8.6f;
+                reach(p, 1, bx + 1.6f, by, bz - .2f);
+                Vector3f m = mouth(p);
+                float ix = bx - .5f + .5f * MathHelper.sin(t * 13) * in, iy = by + 2.6f - .9f * in + .35f * MathHelper.sin(t * 17) * in, rx = -3.4f, ry = 4.6f, rz = 7.6f;
+                float hx = rx + (ix - rx) * in, hy = ry + (iy - ry) * in + 1.6f * 4 * in * (1 - in), hz = rz + (bz - .4f - rz) * in;
+                reach(p, -1, hx + (m.x - .7f - hx) * up, hy + (m.y - .6f - hy) * up, hz + (m.z + .7f - hz) * up + 1.2f * 4 * up * (1 - up));
+                Matrix4f body = person(mine, x, hip, z, px, p, true), bag = new Matrix4f(body).translate(bx, by, bz).rotateX(-16 * RAD).rotateZ(4 * RAD);
+                block(bag, -2.7f, -3.4f, -1.1f, 5.4f, 6.0f, 2.2f, 0xC23B2E);
+                block(bag, -2.75f, -1.8f, -1.15f, 5.5f, 2.1f, 2.3f, 0xF0D27A);
+                block(bag, -1.0f, -1.3f, 1.15f, 2.0f, 1.1f, .08f, 0xC9852F);
+                block(bag, -2.6f, 2.6f, .85f, 5.2f, .8f, .25f, 0xD9DCE0); // (its mouth, torn open)
+                block(bag, -2.6f, 2.6f, -1.1f, 5.2f, 1.0f, .25f, 0xD9DCE0);
+                block(bag, -2.4f, 2.55f, -.85f, 4.8f, .1f, 1.7f, 0x5A4220);
+                if (u > 1.1f && u < 2.12f) block(new Matrix4f(hands[0]).translate(.4f, -6.5f, .6f).rotateZ(.5f), -1.0f, -.9f, 0, u < 1.9f ? 2.0f : 1.1f, 1.7f, .35f, 0xEBC05A);
+            }
+            case SLEEPS -> {
+                // Gone. The head sinks and sinks, over towards the window; a bump has it up again, for about as long as it takes to look round.
+                float u = t % 10.6f, far = step(.9f, 6.5f, u), wake = (1 - step(.05f, .9f, u)) * (t > 10 ? 1 : 0), breath = MathHelper.sin(t * 1.25f);
+                far = Math.max(far, t < 10 ? .7f : 0);
+                float roll = MathHelper.sin(t * .8f) * 2;
+                p.lean = -14 + 1.3f * breath + jolt * 40;
+                p.nod = 12 + 24 * far - 14 * wake + 1.4f * breath + road * .8f;
+                p.cock = 4 + 15 * far + roll;
+                p.tilt = 5 * far + roll * .3f;
+                p.turn = -8 * far + 26 * wake * MathHelper.sin(u * 5);
+                // Hands fallen in the lap, one over the other, riding up and down with it.
+                reach(p, -1, -1.6f, 2.6f + .25f * breath, 5.6f);
+                reach(p, 1, 1.9f, 2.0f + .25f * breath, 5.2f);
+                p.rl[1] = 16; p.ll[1] = 15;
+                person(mine, x, hip - .012f, z, px, p, true);
+            }
+            case JABS -> {
+                // Up off the back of the seat, hands up, at nobody: one, one-two, a slip, one-two again; and a breather.
+                float u = t % 6.4f, rest = step(4.9f, 5.4f, u) * (1 - step(6f, 6.4f, u)), slip = blip(u, 2.35f, .26f) - blip(u, 2.95f, .26f);
+                float l = Math.max(Math.max(blip(u, .5f, .15f), blip(u, 1.35f, .15f)), Math.max(blip(u, 3.5f, .14f), blip(u, 3.85f, .14f))), q = Math.max(blip(u, 1.63f, .17f), blip(u, 4.16f, .18f)), bob = MathHelper.sin(t * 6.4f) * (1 - rest);
+                p.lean = 3 + 5 * Math.max(l, q) + bob * .8f - 10 * rest;
+                p.twist = (16 * q - 11 * l) * 1;
+                p.tilt = 9 * slip + bob * 1.2f;
+                p.nod = 9 + 2 * bob - 2 * rest + road * .5f;
+                p.turn = -p.twist * .8f + 14 * rest * MathHelper.sin(t * 2);
+                float low = 4.2f * rest, sh = .35f * bob;
+                reach(p, 1, 2.7f - 1.9f * l, 10.1f + 1.3f * l - low + sh, 6.0f + 4.6f * l);
+                reach(p, -1, -2.5f + 1.9f * q, 9.9f + 1.5f * q - low - sh, 5.4f + 5.2f * q);
+                p.ll[0] = 78 + 3 * bob;
+                person(mine, x, hip + .004f * bob, z, px, p, true);
+            }
+            default -> {
+                // A book, held open low in front; the eyes along the lines and down the page, and then over it goes.
+                float down = (t % 6.5f) / 6.5f, line = (t * .55f) % 1;
+                p.lean = -6 + jolt * 30;
+                p.nod = 27 + 6 * down + road * .5f;
+                p.turn = (line < .85f ? 4 - line / .85f * 8 : -4 + (line - .85f) / .15f * 8);
+                p.cock = 1.5f * MathHelper.sin(t * .5f);
+                Matrix4f book = book(t);
+                holds(p, book, t);
+                Matrix4f body = person(mine, x, hip, z, px, p, true);
+                paper(new Matrix4f(body).mul(book), t, 0x2F5570);
+            }
+        }
+    }
+
+    /** Out and back again: a jab's worth of it, about then, this long each way. */
+    private static float blip(float u, float at, float way) {
+        float k = Math.abs(u - at) / way;
+        return k >= 1 ? 0 : u < at ? 1 - k * k * k : (1 - k) * (1 - k) * (1 + 2 * k);
+    }
+
+    /** Where their mouth is, off the body. */
+    private static Vector3f mouth(Pose p) { return new Matrix4f().translate(0, 12, 0).rotateY(p.turn * RAD).rotateX(p.nod * RAD).rotateZ(p.cock * RAD).transformPosition(new Vector3f(0, 1.7f, 4.4f)); }
+
+    /** A hand put somewhere (off the body, a pixel of them a step): the arm turned that way, and bent as much as it takes. */
+    private static void reach(Pose p, int side, float x, float y, float z) {
+        float in = -side * (x - side * 6), dy = y - 10, out = MathHelper.sqrt(in * in + z * z), d = MathHelper.clamp(MathHelper.sqrt(out * out + dy * dy), 3.2f, 9.95f), a = 4, b = 6;
+        float[] arm = side < 0 ? p.ra : p.la;
+        arm[3] = (float) MathHelper.atan2(in, z) / RAD;
+        arm[1] = 0;
+        float to = (float) MathHelper.atan2(out, -dy), at = (float) Math.acos(MathHelper.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), elbow = (float) Math.acos(MathHelper.clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
+        arm[0] = (to - at) / RAD;
+        arm[2] = 180 - elbow / RAD;
     }
 
     /** A kid in a seat: talking to the one beside them (that way: which side they're on), asleep, or up on their knees for a look. */
@@ -698,9 +828,12 @@ public final class BusRide {
         return body;
     }
 
+    /** Whoever was drawn last: their forearms, right and left (the hand's six down). */
+    private static final Matrix4f[] hands = {new Matrix4f(), new Matrix4f()};
+
     private static void arm(Skin s, Matrix4f body, int side, float[] a, int w, int u, int v, int u2, int v2, boolean near) {
-        Matrix4f m = new Matrix4f(body).translate(side * (4 + w / 2f), 10, 0).rotateX(-a[0] * RAD).rotateZ(side * a[1] * RAD);
-        limb(s, m, w, 2, a[2], u, v, u2, v2, near, -1);
+        Matrix4f m = new Matrix4f(body).translate(side * (4 + w / 2f), 10, 0).rotateY(-side * a[3] * RAD).rotateX(-a[0] * RAD).rotateZ(side * a[1] * RAD);
+        hands[side < 0 ? 0 : 1].set(limb(s, m, w, 2, a[2], u, v, u2, v2, near, -1));
     }
 
     private static void leg(Skin s, Matrix4f root, int side, float[] a, int u, int v, int u2, int v2, boolean near) {
@@ -709,7 +842,7 @@ public final class BusRide {
     }
 
     /** An arm or a leg in two halves, bent in the middle (the elbow forward, the knee back). */
-    private static void limb(Skin s, Matrix4f m, int w, int over, float bend, int u, int v, int u2, int v2, boolean near, int way) {
+    private static Matrix4f limb(Skin s, Matrix4f m, int w, int over, float bend, int u, int v, int u2, int v2, boolean near, int way) {
         int up = over > 0 ? 6 : 6;
         part(s, m, -w / 2f, over - up, -2, w, up, 4, u, v, 0, 12, 0, true, false);
         if (near) part(s, m, -w / 2f, over - up, -2, w, up, 4, u2, v2, 0, 12, .25f, true, false);
@@ -717,6 +850,7 @@ public final class BusRide {
         Matrix4f k = new Matrix4f(m).translate(0, over - up, way * 2f).rotateX(way * bend * RAD).translate(0, 0, -way * 2f);
         part(s, k, -w / 2f, -6, -2, w, 6, 4, u, v, up, 12, 0, false, true);
         if (near) part(s, k, -w / 2f, -6, -2, w, 6, 4, u2, v2, up, 12, .25f, false, true);
+        return k;
     }
 
     private static final Vector3f A = new Vector3f(), B = new Vector3f(), C = new Vector3f(), Q = new Vector3f();
@@ -767,20 +901,39 @@ public final class BusRide {
         face(plain, m, x, y, z + d, w, 0, 0, 0, 0, -d, 3, 3, 0, 0);
     }
 
-    /** What the one by the window's reading: a comic, open, its cover to us; a page turned over now and then. */
-    private static void paper(Matrix4f body, float t) {
-        Matrix4f m = new Matrix4f(body).translate(0, 5.0f, 9.6f).rotateX(-24 * RAD);
+    /** How long between pages, and how long one takes to go over. */
+    private static final float PAGE = 6.5f, OVER = .75f;
+
+    /** Where a book's held (off the body): its top away from them, so that the pages are to their face, and the outside of it to us. */
+    private static Matrix4f book(float t) { return new Matrix4f().translate(0, 5.2f + .15f * MathHelper.sin(t * 1.2f), 8.4f).rotateX(24 * RAD); }
+
+    /** How far over the page is: lying on the left of it, up towards them, and down on the right. */
+    private static float over(float t) { return (16 + 148 * step(0, 1, (t % PAGE) / OVER)) * RAD; }
+
+    /** A hand to each side of it, and the left one taking the page across when it's time. */
+    private static void holds(Pose p, Matrix4f book, float t) {
+        Vector3f r = book.transformPosition(new Vector3f(-4.7f, -1.4f, -1.5f)), l = book.transformPosition(new Vector3f(4.7f, -1.4f, -1.5f));
+        float u = t % PAGE, with = step(PAGE - .35f, PAGE, u) + (u < 1.3f ? 1 - step(OVER * .8f, 1.3f, u) : 0);
+        if (with > 0) l.lerp(new Matrix4f(book).rotateY(Math.min(over(u > 2 ? 0 : u), 112 * RAD)).transformPosition(new Vector3f(3.9f, .4f, -.5f)), with);
+        reach(p, -1, r.x, r.y, r.z);
+        reach(p, 1, l.x, l.y, l.z);
+    }
+
+    /** What somebody's reading, open, its covers to us and the pages to them; one turned over now and then, on their side of it. */
+    private static void paper(Matrix4f at, float t, int cover) {
+        int dark = shade(cover, .72f), cream = 0xEFE7D2;
         for (int s = -1; s <= 1; s += 2) {
-            Matrix4f p = new Matrix4f(m).rotateY(s * 17 * RAD);
-            block(p, s < 0 ? -6.4f : 0, -4, 0, 6.4f, 8.4f, .3f, s < 0 ? 0xC4573F : 0xE7D9A8);
-            block(p, s < 0 ? -5.6f : .9f, s < 0 ? -2.6f : -3, .3f, 4.7f, s < 0 ? 4.2f : 1.1f, .06f, s < 0 ? 0xEFE6CF : 0x3E5A78);
-            if (s < 0) block(p, -5.6f, 2.5f, .3f, 4.7f, 1.0f, .06f, 0x2C2A30);
-            else block(p, .9f, -1.2f, .3f, 4.7f, 4.6f, .06f, 0xB98A52);
+            Matrix4f p = new Matrix4f(at).rotateY(s * 16 * RAD);
+            float x = s < 0 ? -5.0f : .25f;
+            block(p, x, -3.4f, -.3f, 4.75f, 6.8f, .3f, cover);
+            block(p, s < 0 ? -4.7f : .1f, -3.1f, -1.0f, 4.6f, 6.2f, .7f, cream); // (the pages, a little short of the covers all round)
+            if (s < 0) { // the front of it: a plate for its name, and a band
+                block(p, -4.1f, .6f, 0, 3.0f, 1.5f, .05f, cream);
+                block(p, -3.6f, 1.15f, .05f, 2.0f, .35f, .03f, dark);
+                block(p, -5.0f, -2.6f, 0, 4.75f, .5f, .05f, dark);
+            } else block(p, .25f, -2.6f, 0, 4.75f, .5f, .05f, dark);
         }
-        float u = (t % 6.5f) / .7f;
-        if (u < 1) {
-            Matrix4f p = new Matrix4f(m).rotateY((17 - 214 * u) * RAD);
-            block(p, 0, -3.8f, -.2f, 6.2f, 8f, .1f, 0xF0EBDD);
-        }
+        block(at, -.45f, -3.4f, -.25f, .9f, 6.8f, .4f, dark); // its back
+        if (t % PAGE < OVER) block(new Matrix4f(at).translate(0, 0, -.9f).rotateY(over(t)), .1f, -3.0f, -.03f, 4.5f, 6.0f, .06f, 0xF7F1E2);
     }
 }

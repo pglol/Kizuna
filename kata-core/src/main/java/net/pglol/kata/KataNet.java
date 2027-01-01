@@ -414,6 +414,8 @@ public final class KataNet {
     public static final int CLASH_KEY = 90;
     /** Just before a CLASH, of each of the two: what they were throwing (a: the move | its right limb << 8 | ticks they're pressed together << 9). */
     public static final int CLASH_WITH = 91;
+    /** This one's only just come (joined, respawned, from another world, set down): they're to be seen forming. Sent before they are. */
+    public static final int ARRIVED = 92;
 
     /** Tell them what there is for them to find, as it stands. */
     public static void sense(net.minecraft.server.network.ServerPlayerEntity p) {

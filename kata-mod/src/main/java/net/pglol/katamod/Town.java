@@ -75,7 +75,7 @@ public final class Town {
     /** How far from the middle anything the mod ever built here reaches: all of it is cleared for a new town. */
     private static final int FAR = 448;
     /** Bump to rebuild the town on every server that has an older one. (10: the city drawn by hand.) */
-    public static final int VERSION = 19;
+    public static final int VERSION = 21;
     /** On whoever's been in this one. */
     private static final String SEEN = "kata_town_" + VERSION;
 
@@ -172,6 +172,7 @@ public final class Town {
         TownEdits.was = v > 0 ? v : VERSION;
         if (v == VERSION && intact()) {
             ready = true;
+            keepWhole();
             KataCore.LOG.info("Town ready");
         } else {
             boolean old = v > 0 || !intactGround();
@@ -237,6 +238,12 @@ public final class Town {
         KataCore.LOG.info("Building the town: {} steps{}", jobsTotal, clear ? " (clearing the old one first)" : "");
     }
 
+    /** Nothing that burns or tramples of itself: what a fight breaks is put back (Walls), and nothing else breaks. */
+    private static void keepWhole() {
+        server.getGameRules().get(net.minecraft.world.GameRules.DO_FIRE_TICK).set(false, server);
+        server.getGameRules().get(net.minecraft.world.GameRules.DO_MOB_GRIEFING).set(false, server);
+    }
+
     /** Built, and open. */
     static boolean ready() {
         return ready;
@@ -250,6 +257,7 @@ public final class Town {
     private static void finish() {
         building = false;
         ready = true;
+        keepWhole();
         letGo();
         try {
             Files.createDirectories(file.getParent());

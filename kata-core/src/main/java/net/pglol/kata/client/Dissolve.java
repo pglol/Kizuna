@@ -23,12 +23,10 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Bodies made of their own skin, coming apart and coming together. When a body goes (a death's end, a
- * departure), it's swapped for a copy of itself made of every pixel of its skin, each a tiny cube exactly where
- * and what colour it is on the body; then a wave runs up it from the feet and the pixels peel away one by one,
- * flare ember-hot as they go, cool to ash, shrink and drift off on a swirling draft. Arriving (logging in,
- * respawning, a teleport) is the same played backwards: ash drawn in out of the air, settling pixel by pixel
- * into the body from the head down, colour coming into it, and then the body itself.
+ * Bodies coming together and coming apart. Somebody who's just come (joined, respawned, a teleport) forms where they stand, out of their own
+ * body (see Forming); only the server knows who has (KataNet.ARRIVED): whoever was here before you were is simply there. A body that's lain its
+ * time goes the same way, backwards. Where somebody teleported from there's no body left to draw, so a copy of it made of every pixel of its
+ * skin is what goes: each peels away, flares, cools to ash and drifts off on a swirling draught.
  */
 public final class Dissolve {
     private Dissolve() {}
@@ -86,21 +84,65 @@ public final class Dissolve {
     private static final Map<Identifier, Integer> SKIN_W = new HashMap<>();
     private static final Random R = new Random();
 
-    /** Is this body hidden right now (it's being made of ash: arriving, or gone in a departure)? */
-    /** ...or about to be: a body new here and close by is kept out of sight from its very first frame, so it
-     *  never shows whole for a moment before its ash comes in. */
-    public static boolean hiding(LivingEntity e) {
+    /** Who's forming (or going, for good): since when, and how long it takes. */
+    private record Coming(long since, float length, boolean leaving) {
+        float through() {
+            return (Clock.now() - since) / 1e9f / length;
+        }
+    }
+
+    private static final Map<Integer, Coming> COMING = new HashMap<>();
+    /** Told of before they were here themselves. */
+    private static final Map<Integer, Long> TOLD = new HashMap<>();
+    private static final float COME = 1.35f;
+
+    /** KataNet.ARRIVED: this one's only just come. */
+    static void arrived(int id) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || Corpses.is(e.getId())) return hiding(e.getId());
-        if (Clock.cut()) return false;
-        if (e == mc.player && self != mc.player) return true;
-        if (e != mc.player && !LAST_AT.containsKey(e.getId()) && e.age < 10 && e.isAlive() && e.squaredDistanceTo(mc.player) < 40 * 40) return true;
-        return hiding(e.getId());
+        if (mc.player == null || mc.player.getId() == id || Clock.cut()) return;
+        if (TOLD.size() > 64) TOLD.clear();
+        TOLD.put(id, Clock.now());
+    }
+
+    /** What they're drawn through: pieces, while they're forming; or as they are. */
+    public static VertexConsumerProvider through(LivingEntity e, MatrixStack ms, VertexConsumerProvider vcp) {
+        Long told = TOLD.remove(e.getId());
+        if (told != null && Clock.now() - told < 3_000_000_000L && e.isAlive()) COMING.put(e.getId(), new Coming(Clock.now(), COME, false));
+        Coming c = COMING.get(e.getId());
+        if (c == null) return vcp;
+        float k = c.through();
+        if (k >= 1 && !c.leaving) {
+            COMING.remove(e.getId());
+            return vcp;
+        }
+        return new Forming(vcp, ms, MathHelper.clamp(k, 0, 1), c.leaving);
+    }
+
+    /** Not to be seen at all yet: you, till your own skin's here to form out of. */
+    public static boolean unseen(LivingEntity e) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return e == mc.player && self != mc.player && !Clock.cut();
+    }
+
+    /** Not all there (no name, no aura, nothing to lock on to). */
+    public static boolean hiding(LivingEntity e) {
+        return unseen(e) || hiding(e.getId());
     }
 
     public static boolean hiding(int id) {
-        for (Cloud c : CLOUDS) if (c.entity == id && c.age() < c.whole() && !c.struck()) return true;
-        return false;
+        Coming c = COMING.get(id);
+        return c != null && (c.leaving || c.through() < 0.8f);
+    }
+
+    /** A body that's lain its time goes: true once there's nothing left of it. */
+    static boolean gone(LivingEntity e, float seconds) {
+        Coming c = COMING.get(e.getId());
+        if (c == null || !c.leaving) {
+            COMING.put(e.getId(), c = new Coming(Clock.now(), seconds, true));
+        }
+        if (c.through() < 1) return false;
+        COMING.remove(e.getId());
+        return true;
     }
 
     /** The body goes: its pixels peel away from the feet up and drift off as ash. */
@@ -114,11 +156,9 @@ public final class Dissolve {
         if (c != null) add(c);
     }
 
-    /** The body arrives: ash drawn in, settling into it from the head down; the body's hidden till it's whole. */
+    /** They form, there. */
     public static void arrive(LivingEntity e, float seconds) {
-        CLOUDS.removeIf(c -> c.entity == e.getId());
-        Cloud c = build(e, 1, true, seconds, e.getId(), Vec3d.ZERO);
-        if (c != null) add(c);
+        COMING.put(e.getId(), new Coming(Clock.now(), seconds, false));
     }
 
     private static void add(Cloud c) {
@@ -398,6 +438,8 @@ public final class Dissolve {
     static void forget() {
         CLOUDS.clear();
         LAST_AT.clear();
+        COMING.clear();
+        TOLD.clear();
     }
 
     /** Every tick: a body appearing close by (joined, respawned, a fighter set down) comes together out of ash;
@@ -406,6 +448,7 @@ public final class Dissolve {
         if (mc.world == null || mc.player == null) {
             LAST_AT.clear();
             CLOUDS.clear();
+            COMING.clear();
             self = null;
             return;
         }
@@ -416,13 +459,13 @@ public final class Dissolve {
             var fetch = mc.getSkinProvider().fetchSkinTextures(mc.player.getGameProfile());
             boolean skinIn = fetch.isDone() && !fetch.isCompletedExceptionally()
                 && mc.player.getSkinTextures().texture().equals(fetch.getNow(null).texture()) && skin(fetch.getNow(null).texture()) != null;
-            if (skinIn || ++skinWait > 100) {
+            if (skinIn || ++skinWait > 30) {
                 self = mc.player;
                 skinWait = 0;
-                arrive(mc.player, 1.6f);
+                arrive(mc.player, 1.5f);
                 // You see yourself come together: the camera round in front for it, and you stay where you are
                 // till you're whole (no walking off ahead of your own ash).
-                selfUntil = Clock.now() + (long) (1.6f * 0.75f * 1.42f * 1e9) + 250_000_000L;
+                selfUntil = Clock.now() + 1_500_000_000L;
                 selfAt = mc.player.getPos();
                 if (mc.options.getPerspective() == net.minecraft.client.option.Perspective.FIRST_PERSON) {
                     viewBefore = net.minecraft.client.option.Perspective.FIRST_PERSON;
@@ -455,11 +498,7 @@ public final class Dissolve {
             }
             Vec3d at = p.getPos(), was = LAST_AT.put(p.getId(), at);
             if (!p.isAlive() || p.isSpectator() || p == mc.player && was == null) continue;
-            if (was == null) {
-                // New here and close by (one walking in from out of sight comes in at the edge of it, far off).
-                if (p.age < 10 && !Clock.cut() && p.squaredDistanceTo(mc.player) < 40 * 40) arrive(p, 1.4f);
-                continue;
-            }
+            if (was == null) continue;
             if (was.squaredDistanceTo(at) > 8 * 8 && !p.hasVehicle() && !Clock.cut()) {
                 depart(p, 1, 1.2f, was.subtract(at));
                 arrive(p, 1.1f);
@@ -469,6 +508,15 @@ public final class Dissolve {
         // Smoke: every flake that's burning trails it, from where it is now in its flight; the thick of it low
         // where the body's coming apart, thinning as it rises.
         float time = Clock.now() / 1e9f;
+        // A few embers let go of, off whoever's forming.
+        for (var en : COMING.entrySet()) {
+            Coming c = en.getValue();
+            if (!(mc.world.getEntityById(en.getKey()) instanceof LivingEntity e) || c.through() > 0.85f || Clock.cut()) continue;
+            for (int i = 0; i < 3; i++) {
+                double a = R.nextDouble() * Math.PI * 2, far = 0.35 + R.nextDouble() * 0.45, y = c.leaving ? 0.2 + R.nextDouble() * 0.8 : Math.min(1.8, c.through() * 2.2) * (0.3 + 0.7 * R.nextDouble());
+                mc.world.addParticle(R.nextInt(3) == 0 ? net.pglol.kata.KataFx.FLAKE : net.pglol.kata.KataFx.EMBER, e.getX() + Math.cos(a) * far, e.getY() + y, e.getZ() + Math.sin(a) * far, -Math.sin(a) * 0.05, 0.04 + R.nextDouble() * 0.05, Math.cos(a) * 0.05);
+            }
+        }
         for (Cloud c : CLOUDS) {
             float wave = MathHelper.clamp(c.age() / (c.length * 0.75f), 0, 1.2f);
             Vec3d d = c.anchor != null ? c.anchor.getPos().subtract(c.from) : Vec3d.ZERO;

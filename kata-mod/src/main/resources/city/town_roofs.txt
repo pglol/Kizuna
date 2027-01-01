@@ -60,7 +60,6 @@ line_rope[z]
 rail_wood_m01be7[north]
 line_cable_m4efcf[z]
 line_cable_me0f78[z]
-pole_mec649[west]
 building_plank_me493a[north]
 
 1 -62 226 1 0
@@ -4088,7 +4087,7 @@ building_plank_me493a[north]
 22 124 393 1 22
 22 129 121 1 1
 22 130 109 1 0
-22 180 99 1 62
+22 180 99 1 6
 22 200 129 1 30
 22 200 133 1 30
 22 200 136 1 30
@@ -4696,7 +4695,7 @@ building_plank_me493a[north]
 40 19 230 1 22
 40 26 158 1 2
 40 27 100 1 0
-40 32 222 1 63
+40 32 222 1 62
 40 32 223 7 12
 40 35 100 1 0
 40 35 125 1 1

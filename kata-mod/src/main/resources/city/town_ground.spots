@@ -2576,7 +2576,7 @@ town pave 290 1 -5 north 0 290 1 -5
 town pave 95 1 52 north 0 95 1 52
 town pave 78 1 111 north 0 78 1 111
 town pave 256 1 36 north 0 256 1 36
-town pave 258 5 189 north 0 258 5 189
+town pave 258 4 189 north 0 258 4 189
 town pave 99 1 64 north 0 99 1 64
 town pave 258 1 106 north 0 258 1 106
 town pave 95 2 154 north 0 95 2 154
@@ -2607,7 +2607,7 @@ town pave 371 1 -21 north 0 371 1 -21
 town pave 361 1 115 north 0 361 1 115
 town pave 373 1 228 north 0 373 1 228
 town pave 256 1 139 north 0 256 1 139
-town pave 257 3 169 north 0 257 3 169
+town pave 257 4 169 north 0 257 4 169
 town pave 141 1 -4 north 0 141 1 -4
 town pave 184 5 207 north 0 184 5 207
 town pave 95 1 7 north 0 95 1 7
@@ -3201,7 +3201,7 @@ town walk 159 1 -61 north 0 159 1 -61
 town walk 211 5 509 north 0 211 5 509
 town walk 197 5 331 north 0 197 5 331
 town walk 288 1 15 north 0 288 1 15
-town walk 256 4 178 north 0 256 4 178
+town walk 256 5 178 north 0 256 5 178
 town walk 321 5 509 north 0 321 5 509
 town walk 233 5 290 north 0 233 5 290
 town walk 249 1 25 north 0 249 1 25
@@ -3405,6 +3405,7 @@ town walk 218 1 -65 north 0 218 1 -65
 town walk 61 5 295 north 0 61 5 295
 town walk 282 8 360 north 0 282 8 360
 town walk 54 2 64 north 0 54 2 64
+town walk 102 5 166 north 0 102 5 166
 town walk 163 5 339 north 0 163 5 339
 town walk 282 25 321 north 0 282 25 321
 town walk 292 2 112 north 0 292 2 112
@@ -3453,7 +3454,6 @@ town walk 75 5 340 north 0 75 5 340
 town walk 275 27 328 north 0 275 27 328
 town walk 1 2 -17 north 0 1 2 -17
 town walk 283 6 250 north 0 283 6 250
-town walk 103 4 164 north 0 103 4 164
 town walk 52 5 268 north 0 52 5 268
 town walk 247 6 376 north 0 247 6 376
 town walk 227 2 142 north 0 227 2 142

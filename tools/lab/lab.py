@@ -95,6 +95,10 @@ def client(name, fps=120, w=1280, h=720):
     # The owner's own keys and options, but windowed, and running on when it isn't in front.
     put = {'fullscreen': 'false', 'pauseOnLostFocus': 'false', 'renderDistance': '8', 'maxFps': str(fps), 'guiScale': '2', 'chatVisibility': '1', 'enableVsync': 'false', 'graphicsMode': '1', 'renderClouds': '"false"', 'biomeBlendRadius': '0', 'mipmapLevels': '4', 'simulationDistance': '6', 'soundCategory_master': '0.0'}
     put |= dict(k.split('=') for k in os.environ.get('LAB_KEYS', '').split(',') if k) # (a key of its own for a script to press: LAB_KEYS=key_key.kata_core.focus=key.keyboard.right.bracket)
+    if (g / 'resourcepacks' / 'live').exists():  # (shaders and textures being worked on: F3+T has them again, no build)
+        put['resourcePacks'] = '["vanilla","fabric","file/live"]'
+    for kv in filter(None, os.environ.get('LAB_KEYS', '').split(',')):  # (Windows lets go of a posted Shift by itself: LAB_KEYS=key_key.sprint=key.keyboard.y)
+        put[kv.split('=')[0]] = kv.split('=')[1]
     out = [l for l in (INST / 'options.txt').read_text().splitlines() if l.split(':')[0] not in put]
     (g / 'options.txt').write_text('\n'.join(out + [f'{k}:{v}' for k, v in put.items()]) + '\n')
     (g / 'natives').mkdir(exist_ok=True)
@@ -106,6 +110,9 @@ def client(name, fps=120, w=1280, h=720):
     args = [str(JAVA), '-Dkata.stay=true', f"-Dkata.stance={os.environ.get('KATA_STANCE', '0')}", '-Xmx4G', '-XX:+UseG1GC', '-DFabricMcEmu=net.minecraft.client.main.Main', f'-Djava.library.path={n}', f'-Dorg.lwjgl.system.SharedLibraryExtractPath={n}',
         '-cp', os.pathsep.join(classpath()), 'net.fabricmc.loader.impl.launch.knot.KnotClient', '--username', name, '--version', VER, '--gameDir', str(g),
         '--assetsDir', str(MC / 'assets'), '--assetIndex', index, '--uuid', offline(name), '--accessToken', '0', '--userType', 'legacy', '--versionType', 'lab', '--quickPlayMultiplayer', f'127.0.0.1:{PORT}', '--width', str(w), '--height', str(h)]
+    if os.environ.get('LAB_OWN') == '1': # (LAB_OWN=1: in by Kata's own way, its intro and its own connecting, as players do; to the lab's server, never the real one)
+        f = g / 'config/kata/address.txt'; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(f'127.0.0.1:{PORT}')
+        i = args.index('--quickPlayMultiplayer'); del args[i:i + 2]; args.remove('-Dkata.stay=true')
     if os.environ.get('LAB_REPLAY') == 'watch': i = args.index('--quickPlayMultiplayer'); del args[i:i + 2] # (LAB_REPLAY=watch: at the title, nobody's server joined)
     with open(g / 'client.log', 'w') as log:
         p = subprocess.Popen(args, cwd=g, stdout=log, stderr=subprocess.STDOUT)

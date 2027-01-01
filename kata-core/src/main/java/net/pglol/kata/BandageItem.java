@@ -40,13 +40,13 @@ public final class BandageItem extends Item {
     public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
         if (!world.isClient && user instanceof ServerPlayerEntity p) {
             int n = Injuries.bandage(p, 2);
-            if (n == 0) {
-                p.sendMessage(Text.literal("Nothing to bandage").formatted(Formatting.GRAY), true);
+            if (n == 0 && p.getHealth() >= p.getMaxHealth()) {
+                p.sendMessage(Text.literal("You're not hurt").formatted(Formatting.GRAY), true);
                 return stack;
             }
             p.heal(2);
             world.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), SoundCategory.PLAYERS, 1f, 1.1f);
-            p.sendMessage(Text.literal(n == 1 ? "Bandaged" : "Bandaged two injuries").formatted(Formatting.WHITE), true);
+            p.sendMessage(Text.literal(n < 2 ? "Bandaged" : "Bandaged two injuries").formatted(Formatting.WHITE), true);
             stack.decrementUnlessCreative(1, p);
         }
         return stack;

@@ -39,7 +39,7 @@
     "defaultRequire": 1
   },
   "mixins": [
-    "SolidWorldMixin", "SolidMoveMixin",
+    "TrackersAccessor", "TrackerInvoker", "SolidWorldMixin", "SolidMoveMixin",
     "FlightMixin",
     "AirMoveMixin",
     "MoveCheckMixin",

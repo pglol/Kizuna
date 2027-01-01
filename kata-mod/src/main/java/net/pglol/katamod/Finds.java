@@ -30,13 +30,14 @@ import java.util.Map;
 /**
  * Weapons to be found: never sold and never made. A few lie about the town at a time, each in the sort of place its category says
  * (kata_core/weapon_categories.json, "found"), and there where somebody would leave it: in a dojo's rack, by the bed, on a workbench, on the
- * desk of whoever runs the block (tools/city/finds.py). Indoors, never on a street. Once one's been taken, another turns up somewhere else a good while after. Some of those who'd rob you have one as well.
+ * desk of whoever runs the block (tools/city/finds.py); and smaller things everybody can use, bandages and a few notes. Indoors, never on a street. Once one's been
+ * taken, another turns up somewhere else a good while after; and one nobody's taken moves on in time as well. What's dropped in the street is gone in five minutes. Some of those who'd rob you have one as well.
  */
 final class Finds {
     private Finds() {}
 
     /** How many lie about at once; ticks till a taken one's made up for (and as much again, by luck); how near somebody has to be for it to be there. */
-    private static final int MOST = 24, AGAIN = 20 * 60 * 8, NEAR = 56, GONE = 72;
+    private static final int MOST = 26, SMALL = 16, STAYS = 20 * 60 * 25, AGAIN = 20 * 60 * 8, NEAR = 56, GONE = 72;
     private static final String TAG = "kata_find";
 
     /** The free floor by it, which way it faces from there (away from the wall, or what it's on), and how high what it's on is. */
@@ -47,6 +48,8 @@ final class Finds {
         final String kind;
         final Place place;
         final Vec3d at;
+        /** When it's been there long enough: it goes (once nobody's by), and another's somewhere else. */
+        int until;
         ItemEntity here;
 
         Find(ItemStack what, String kind, Place place) {
@@ -58,7 +61,7 @@ final class Finds {
     }
 
     private static final List<Find> ALL = new ArrayList<>();
-    private static final List<Integer> DUE = new ArrayList<>();
+    private static final List<Integer> DUE = new ArrayList<>(), DUE_SMALL = new ArrayList<>();
     private static Map<String, List<Place>> places;
     private static boolean begun;
 
@@ -74,7 +77,7 @@ final class Finds {
             if (w != null && !w.getPlayers().isEmpty()) tick(w, s.getTicks());
         });
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(CommandManager.literal("kata").requires(c -> c.hasPermissionLevel(2)).then(CommandManager.literal("finds").executes(c -> {
-            StringBuilder b = new StringBuilder(ALL.size() + " weapons lying about");
+            StringBuilder b = new StringBuilder(ALL.size() + " things lying about");
             for (Find f : ALL) b.append(String.format(java.util.Locale.ROOT, "\n%s (%s) at %.0f %.0f %.0f", f.what.getName().getString(), f.kind, f.at.x, f.at.y, f.at.z));
             c.getSource().sendFeedback(() -> Text.literal(b.toString()), false);
             return ALL.size();
@@ -84,6 +87,7 @@ final class Finds {
     private static void forget() {
         ALL.clear();
         DUE.clear();
+        DUE_SMALL.clear();
         places = null;
         begun = false;
     }
@@ -101,10 +105,18 @@ final class Finds {
             for (var e : Arms.all().entrySet())
                 if (e.getKey().charAt(0) != '#' && e.getValue().often() > 0) for (String kind : e.getValue().found()) if (ALL.size() < MOST) put(w, e.getKey(), kind);
             while (ALL.size() < MOST && add(w)) { }
+            for (int i = 0; i < SMALL; i++) small(w);
+            for (Find f : ALL) f.until = now + STAYS / 2 + w.random.nextInt(STAYS);
         }
         DUE.removeIf(at -> now >= at && add(w));
+        DUE_SMALL.removeIf(at -> now >= at && small(w));
+        for (Find f : ALL) if (f.until == 0) f.until = now + STAYS / 2 + w.random.nextInt(STAYS);
         ALL.removeIf(f -> {
             boolean near = near(w, f.at, f.here == null ? NEAR : GONE);
+            if (f.here == null && !near && now > f.until) {
+                (weapon(f.what) ? DUE : DUE_SMALL).add(now);
+                return true;
+            }
             if (f.here == null) {
                 BlockPos b = BlockPos.ofFloored(f.at);
                 if (!near || !w.shouldTickEntity(b)) return false;
@@ -123,7 +135,8 @@ final class Finds {
                 var why = f.here.getRemovalReason();
                 f.here = null;
                 if (why == net.minecraft.entity.Entity.RemovalReason.KILLED || why == net.minecraft.entity.Entity.RemovalReason.DISCARDED) {
-                    DUE.add(now + AGAIN + w.random.nextInt(AGAIN));
+                    int wait = weapon(f.what) ? AGAIN : AGAIN / 3;
+                    (weapon(f.what) ? DUE : DUE_SMALL).add(now + wait + w.random.nextInt(wait));
                     return true;
                 }
                 return false; // (only out of sight)
@@ -153,16 +166,36 @@ final class Finds {
         return false;
     }
 
+    private static boolean weapon(ItemStack s) { return Arms.of(s) != null; }
+
+    /** Something everybody can use, left on a bedside or a bench: a bandage or two, or a few notes. */
+    private static boolean small(ServerWorld w) {
+        boolean cash = w.random.nextInt(5) < 2;
+        ItemStack s = new ItemStack(cash ? Money.CASH : net.pglol.kata.Injuries.BANDAGE, cash ? 1 : 1 + w.random.nextInt(2));
+        if (cash) {
+            var nbt = new net.minecraft.nbt.NbtCompound();
+            nbt.putInt("yen", 20 + 10 * w.random.nextInt(9));
+            s.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA, net.minecraft.component.type.NbtComponent.of(nbt));
+        }
+        List<String> kinds = List.of("bedroom", "hideout", "hideout", "workshop", "hall");
+        for (int i = 0; i < 8; i++) if (put(w, s, kinds.get(w.random.nextInt(kinds.size())))) return true;
+        return false;
+    }
+
+    private static boolean put(ServerWorld w, String item, String kind) { return put(w, new ItemStack(Registries.ITEM.get(Identifier.of(item))), kind); }
+
     /** This one, somewhere of this sort. */
-    private static boolean put(ServerWorld w, String item, String kind) {
+    private static boolean put(ServerWorld w, ItemStack what, String kind) {
+        boolean small = !weapon(what);
+        double apart = small ? 9 : 40;
         List<Place> at = new ArrayList<>(places().getOrDefault(kind, List.of()));
-        at.removeIf(q -> !fits(item, q.pose));
+        at.removeIf(q -> !fits(what, q.pose));
         for (int i = 0; i < 24 && !at.isEmpty(); i++) {
             Place q = at.get(w.random.nextInt(at.size()));
             Vec3d v = q.at;
             // (Small places have room for a couple of different things; the same thing twice is never close by. And not in front of anybody.)
-            if (!DUE.isEmpty() && near(w, v, NEAR + 8) || ALL.stream().anyMatch(f -> f.at.squaredDistanceTo(v) < (Registries.ITEM.getId(f.what.getItem()).toString().equals(item) ? 40 * 40 : 5 * 5))) continue;
-            ALL.add(new Find(new ItemStack(Registries.ITEM.get(Identifier.of(item))), kind, q));
+            if ((!DUE.isEmpty() || !DUE_SMALL.isEmpty()) && near(w, v, NEAR + 8) || ALL.stream().anyMatch(f -> f.at.squaredDistanceTo(v) < (f.what.isOf(what.getItem()) ? apart * apart : small ? 2 : 5 * 5))) continue;
+            ALL.add(new Find(what, kind, q));
             return true;
         }
         return false;
@@ -191,9 +224,9 @@ final class Finds {
     }
 
     /** Something small goes on top of things; a long one leans, or hangs in a rack. */
-    private static boolean fits(String item, String pose) {
-        Weapon a = Arms.of(new ItemStack(Registries.ITEM.get(Identifier.of(item))));
-        return (a != null && (a.both() || a.tail() != null)) == pose.equals("top");
+    private static boolean fits(ItemStack s, String pose) {
+        Weapon a = Arms.of(s);
+        return (a == null || (a.both() || a.tail() != null)) == pose.equals("top");
     }
 
     private static Map<String, List<Place>> places() {

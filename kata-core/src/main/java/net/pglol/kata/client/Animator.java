@@ -502,7 +502,7 @@ public final class Animator {
         Fight.breathLayer(p, td, dt, out); // out of breath: it shows // squared up in your style (over the fight's own guard)
         Rigging.repin(p, td, out); // holding on: the hands stay on the chain through a kick
         Clips.pose(p, out); // authored animations: a move's own, or one an addon plays
-        ArmsForm.apply(p, td, out, Fight.engagedOf(p) || !themselves, themselves && Fight.guardUpOf(p), themselves && Fight.walking(p)); // a weapon's own stance, block and moves
+        ArmsForm.apply(p, td, out, Fight.engagedOf(p) || Duels.on(p.getId()) || !themselves, themselves && Fight.guardUpOf(p), themselves && Fight.walking(p)); // a weapon's own stance, block and moves
         if (themselves) Worn.over(p, td, out); // squared up with a weapon; getting something out or putting it back; seeing to a hurt
         net.pglol.kata.api.client.KataClientApi.runLayers(p, td, out); // addons' layers (a weapon held, a power)
         Fight.react(p, out); // a hit landing: the body reacts to where and how it was struck
@@ -518,6 +518,7 @@ public final class Animator {
             Pummels.pose(p, td, out);
             Duels.pose(p, td, out);
             Clashes.pose(p, td, out);
+            ArmsForm.past(p, td, out); // got out of the way of: it goes by them, not through
         }
         // Going over, the whole of them goes over: nothing a fight lays on top (a stance squared up, a guard, a blow taken)
         // holds the top half back from it. It's let in again as they come up.

@@ -19,7 +19,7 @@ import java.nio.file.Path;
 
 /**
  * Starting Kata: the bus to school (BusRide) from the game's first loading until you're in the town, signing in and reaching the server on
- * the way, so it never cuts away. Back here after leaving (or failing to reach the server): the name, and Enter the dojo, Options, Quit
+ * the way, so it never cuts away. Back here after leaving (or failing to reach the server): the same bus, with the name over it, and Enter the dojo, Options, Quit
  * game. Kata is played on its server only.
  */
 public final class KataBoot extends Screen {
@@ -52,6 +52,38 @@ public final class KataBoot extends Screen {
 
     private static KataBoot pending;
 
+    private long backAt = System.nanoTime();
+
+    @Override
+    public void onDisplayed() {
+        backAt = System.nanoTime();
+    }
+
+    /** Out of the world: the bus again, from the moment it's gone. */
+    public static Screen leaving() {
+        joiningSeen = 0;
+        BusRide.another();
+        return new Screen(Text.literal("Kata")) {
+            @Override
+            public void render(DrawContext c, int mx, int my, float d) {
+                BusRide.draw(c, 1, false);
+            }
+
+            @Override
+            public boolean shouldCloseOnEsc() {
+                return false;
+            }
+        };
+    }
+
+    /** Called off on the way in, by whoever's waiting. */
+    public static void callOff() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        joiningSeen = 0;
+        if (mc.world != null) mc.world.disconnect();
+        mc.disconnect(title(null));
+    }
+
     @Override
     public boolean shouldCloseOnEsc() {
         return false;
@@ -68,9 +100,8 @@ public final class KataBoot extends Screen {
     private int steady;
 
     private void warm() {
-        if (openedAt != 0) return;
+        if (openedAt != 0 || !intro) return;
         long now = System.nanoTime();
-        if (!intro) { openedAt = now; return; }
         if (client != null && client.getOverlay() != null) {
             steady = 0;
             lastFrame = now;
@@ -127,9 +158,9 @@ public final class KataBoot extends Screen {
             if (openedAt != 0) connect();
             return;
         }
-        float since = openedAt == 0 ? 0 : t;
-        titleScene(c, since, MathHelper.clamp(since / 0.5f, 0, 1), null);
-        menu(c, mx, my, t);
+        // (left, or called off: the same bus, and what there is to do)
+        BusRide.draw(c, 1, false);
+        menu(c, mx, my, (System.nanoTime() - backAt) / 1e9f);
     }
 
     /** The buttons: Replays too when Replay Mod is in (its own button lives on the title screen this replaces). */
@@ -187,100 +218,10 @@ public final class KataBoot extends Screen {
         return true;
     }
 
-    // ---- the scenes ----
-
     private static float ease(float x) {
         x = MathHelper.clamp(x, 0, 1);
         return x < 0.5f ? 4 * x * x * x : 1 - (float) Math.pow(-2 * x + 2, 3) / 2;
     }
-
-    private static int a(int rgb, float k) {
-        return Ui.alpha(rgb, MathHelper.clamp(k, 0, 1));
-    }
-
-    /**
-     * The name, in the interface's colours: ink, a vermilion band, the kanji faint behind, KATA in block
-     * letters, gold rules; and under it what's happening (statuses, the last one live), if any.
-     */
-    static void titleScene(DrawContext c, float t, float alpha, String[] statuses) {
-        Ui.batch(c, () -> titleSceneIn(c, t, alpha, statuses));
-    }
-
-    private static void titleSceneIn(DrawContext c, float t, float alpha, String[] statuses) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
-        TextRenderer tr = mc.textRenderer;
-        c.fillGradient(0, 0, w, h, a(0x0F1012, alpha), a(0x17130F, alpha));
-        float cx = w / 2f, cy = h * 0.4f;
-        // The band, brushed in from the left.
-        float sweep = ease(t / 0.7f);
-        int bandH = Math.max(34, h / 7);
-        for (int i = 0; i < 32; i++) {
-            float u = i / 32f;
-            if (u > sweep) break;
-            float k = 1 - Math.abs(i - 15.5f) / 16f;
-            c.fill((int) (w * u), (int) (cy - bandH / 2f), (int) (w * (i + 1) / 32f) + 1, (int) (cy + bandH / 2f), a(0xC8342B, alpha * 0.55f * k * k));
-        }
-        c.fill(0, (int) (cy + bandH / 2f), (int) (w * sweep), (int) (cy + bandH / 2f) + 1, a(0xE0A64A, alpha * 0.35f));
-        // The kanji, huge and faint, settling.
-        float ks = h / 34f, kk = ease(t / 1.2f);
-        String kj = "型";
-        Ui.text(c, tr, kj, cx - tr.getWidth(kj) * ks / 2, cy - 4.5f * ks - 6 * (1 - kk), ks, a(0xE0A64A, alpha * 0.07f * kk));
-        // The emblem turning slowly behind.
-        KataBrand.emblem(c, cx, cy, Math.min(w, h) * 0.5f, 0, a(0xE0A64A, alpha * 0.045f));
-        // Embers.
-        for (int i = 0; i < 30; i++) {
-            float sx = (MathHelper.sin(i * 12.99f) * 0.5f + 0.5f) * w;
-            float life = (t * (0.05f + 0.04f * (i % 5) / 5f) + i * 0.137f) % 1f;
-            float sy = h - life * h * 1.1f;
-            float k = MathHelper.sin(life * MathHelper.PI);
-            c.fill((int) (sx + MathHelper.sin(t + i) * 10), (int) sy, (int) (sx + MathHelper.sin(t + i) * 10) + 1 + i % 2, (int) sy + 1 + i % 2, a(i % 4 == 0 ? 0xC8342B : 0xE0A64A, alpha * 0.6f * k));
-        }
-        // KATA, rising in letter by letter.
-        float px = Math.max(3, Math.min(w / 46f, h / 26f));
-        String name = "KATA";
-        float nw = PixelFont.width(name, px, 2.2f), x = cx - nw / 2, ny = cy - 3.5f * px;
-        for (int i = 0; i < name.length(); i++) {
-            float k = ease((t - 0.15f - i * 0.09f) / 0.5f);
-            String ch = String.valueOf(name.charAt(i));
-            float lx = x + i * 7.2f * px;
-            PixelFont.draw(c, ch, lx + px * 0.6f, ny + px * 0.6f + 10 * (1 - k), px, 0, a(0x000000, alpha * 0.6f * k));
-            PixelFont.draw(c, ch, lx, ny + 10 * (1 - k), px, 0, a(0xF2ECE0, alpha * k));
-        }
-        float rk = ease((t - 0.5f) / 0.6f);
-        float rw = nw * 0.6f * rk;
-        c.fill((int) (cx - rw), (int) (ny - 3 * px), (int) (cx + rw), (int) (ny - 3 * px) + 1, a(0xE0A64A, alpha * 0.8f));
-        KataBrand.diamond(c, cx, ny - 3 * px + 0.5f, px * 0.8f * rk, a(0xE0A64A, alpha));
-        c.fill((int) (cx - rw * 0.5f), (int) (ny + 10 * px), (int) (cx + rw * 0.5f), (int) (ny + 10 * px) + 1, a(0xE0A64A, alpha * 0.4f));
-        if (statuses == null || statuses.length == 0) return;
-        // What's happening: one line, the newest; a change crossfades (the old one drifting up and out,
-        // the new one in), never a list growing.
-        String now = statuses[statuses.length - 1];
-        long nowN = System.nanoTime();
-        if (!now.equals(shownStatus)) {
-            oldStatus = shownStatus;
-            shownStatus = now;
-            statusAt = nowN;
-        }
-        float ck = ease((nowN - statusAt) / 1e9f / 0.45f);
-        float sy = ny + 13 * px;
-        if (oldStatus != null && ck < 1) {
-            float ow = PixelFont.width(oldStatus, 1, 1.6f);
-            PixelFont.draw(c, oldStatus, cx - ow / 2, sy - 6 * ck, 1, 1.6f, a(0x8E887C, alpha * (1 - ck)));
-        }
-        float sw = PixelFont.width(now, 1, 1.6f);
-        PixelFont.draw(c, now, cx - sw / 2, sy + 6 * (1 - ck), 1, 1.6f, a(0xF2ECE0, alpha * ck));
-        float pulse = 0.55f + 0.45f * MathHelper.sin(nowN / 1e9f * 4);
-        KataBrand.diamond(c, cx - sw / 2 - 8, sy + 3.5f + 6 * (1 - ck), 2.5f, a(0xC8342B, alpha * ck * pulse));
-        // A working line under it: a gold shimmer gliding along it.
-        float lw = 120, lx = cx - lw / 2, ly = sy + 16;
-        float run = (nowN / 1e9f * 0.6f) % 1f;
-        c.fill((int) lx, (int) ly, (int) (lx + lw), (int) ly + 1, a(0xF2ECE0, alpha * 0.12f));
-        c.fill((int) (lx + lw * Math.max(0, run - 0.3f)), (int) ly, (int) (lx + lw * run), (int) ly + 1, a(0xE0A64A, alpha * 0.9f));
-    }
-
-    private static String shownStatus, oldStatus;
-    private static long statusAt;
 
     /** The last frame the joining screen was up (the world fades in from it). */
     static long joiningSeen;
@@ -307,7 +248,7 @@ public final class KataBoot extends Screen {
         // (nobody can say how long this takes: most of the way at once, and then less and less)
         BusRide.reached(joining ? .82f + .15f * (1 - (float) Math.exp(-t / 5)) : .64f + .16f * (1 - (float) Math.exp(-t / 3)));
         BusRide.draw(c, 1);
-        if (!joining && t > 6) {
+        if (t > 3) {
             String esc = "ESC  CANCEL";
             PixelFont.draw(c, esc, c.getScaledWindowWidth() - PixelFont.width(esc, 1, 1.5f) - 12, c.getScaledWindowHeight() - 14, 1, 1.5f, Ui.alpha(0xF2ECE0, 0.35f));
         }

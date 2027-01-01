@@ -3758,6 +3758,10 @@ public final class Fight {
             if (mc.player != null && entity == mc.player.getId()) slowDown();
             return;
         }
+        if (kind == KataNet.ARRIVED) {
+            Dissolve.arrived(entity);
+            return;
+        }
         if (kind == KataNet.CLASH_WITH) {
             Clashes.with(entity, a);
             return;

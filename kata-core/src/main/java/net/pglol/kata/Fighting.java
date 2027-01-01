@@ -484,6 +484,9 @@ public final class Fighting {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(Fighting::tick);
         // Someone coming into view gets the fighter's state as it is now (guard, stance), not only changes.
         net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.register((e, viewer) -> {
+            // (Only whoever's really just come, and only to somebody who was here already: to one just in themselves, everybody's simply there.)
+            if ((e instanceof ServerPlayerEntity q && !q.isSpectator() || e instanceof Dummy n && !n.quiet()) && e.age < 10 && viewer.age > 60 && e.squaredDistanceTo(viewer) < 48 * 48 && ServerPlayNetworking.canSend(viewer, KataNet.FightOf.ID))
+                ServerPlayNetworking.send(viewer, new KataNet.FightOf(e.getId(), KataNet.ARRIVED, 0));
             if (!(e instanceof ServerPlayerEntity p) || !ServerPlayNetworking.canSend(viewer, KataNet.FightOf.ID)) return;
             ServerPlayNetworking.send(viewer, new KataNet.FightOf(p.getId(), KataNet.GUARD, guardPacked(p)));
             // (None as well: healed out of sight, or a fresh body after dying, they'd still be seen limping.)

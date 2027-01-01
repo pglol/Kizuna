@@ -407,6 +407,12 @@ public final class Contact {
             : lateral > 0 ? DefenceForm.LEFT : DefenceForm.RIGHT, t);
     }
 
+    /** Whoever's just got out of the way of this one's strike (-1: nobody). */
+    static int evaded(int attacker) {
+        for (var en : EVADES.entrySet()) if (en.getValue()[0] == attacker && (Clock.now() - en.getValue()[1]) / 1e9f < 0.4f) return en.getKey();
+        return -1;
+    }
+
     /** Who's struck a block in the last moment (for the attacker's hit-stop). */
     static boolean justStopped(Entity e) {
         Long t = STOPPED.get(e.getId());

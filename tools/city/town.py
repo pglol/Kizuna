@@ -101,30 +101,35 @@ def layer(p, x, z, h, n, f='north'):
 LOW = ('dojo_lake',) # (water, well below the road: the pavement stays up where it is, on its wall)
 dry = [] # (strips of what lies lower than the bare ground: x, from, to)
 def meet(road, pave, own, L, flat, top):
-    """How much higher (or lower) than its street the pavement lies, so it comes up (or down) to whatever's walked on beyond it: nothing at the kerb, all of it
-    at the far side. Where what's beyond is a wall, or a whole storey off, it's left alone."""
-    walk = pave & ~own; gap = np.where(flat, top - L, 0.); hold = flat & (np.abs(gap) <= 2.3) & cv2.dilate(walk.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
-    near = cv2.dilate(road.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & walk; fixed = road | near | hold; val = np.where(hold & ~road, gap, 0.); M = (walk | fixed).astype(float); c = val.copy()
-    for _ in range(500):
+    """The pavement's own lie: worked out at the corners of its blocks, so it's all one piece. At the kerb a corner is as high as the street, where a place begins
+    it's as high as the place's ground, and in between it's the smoothest there is. Something stood on that ground (a barrel, a post) is still ground under it: as
+    high as what's either side. Where what's beyond is a wall, or a whole storey off, it's left alone. Gives how much each block is off its street, and the corners."""
+    walk = pave & ~own; W, D = L.shape; wide = lambda m, n: cv2.dilate(m.astype(np.uint8), np.ones((n, n), np.uint8)).astype(bool)
+    rim = own & wide(walk, 3); hold = flat & rim & (np.abs(top - L) <= 2.3); high = np.where(hold, top, 0.); known = hold.astype(float)
+    for _ in range(3): # along the edge, over whatever's stood on it
+        a, b = cv2.blur(known, (3, 3)) * 9, cv2.blur(high * known, (3, 3)) * 9; new = rim & (known == 0) & (a > 0) & (np.abs(b / np.maximum(a, 1) - L) <= 2.3) & (wide(hold, 7)) & (top >= b / np.maximum(a, 1) - .3); high = np.where(new, b / np.maximum(a, 1), high); known = np.where(new, 1., known)
+    near = road | wide(road, 3) & walk; cells = lambda m: np.stack([np.pad(m, 1)[:-1, :-1], np.pad(m, 1)[1:, :-1], np.pad(m, 1)[:-1, 1:], np.pad(m, 1)[1:, 1:]]) # (the four blocks round each corner)
+    mean = lambda v, m: (cells(v * m).sum(0) / np.maximum(cells(m.astype(float)).sum(0), 1), cells(m.astype(float)).sum(0) > 0)
+    at_kerb = mean(L, near)[1]; place, at_place = mean(high, known > 0); own_L, free = mean(L, walk); fixed = (at_kerb | at_place) & free
+    lift = np.where(at_place & ~at_kerb & free, place - own_L, 0.); c = lift.copy(); M = free.astype(float)
+    for _ in range(700):
         q, m = np.pad(c * M, 1), np.pad(M, 1); n = m[:-2, 1:-1] + m[2:, 1:-1] + m[1:-1, :-2] + m[1:-1, 2:]
-        c = np.where(fixed, val, np.where(walk, (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / np.maximum(n, 1), 0))
-    return np.where(walk & (np.abs(c) > .1), c, 0.)
-def slopes(road, pave, own, L, C, flat, top):
-    """How high each corner of every tilted piece of pavement is, so that it's seen as one smooth slope (client.SlopeView): as its street has it where it
-    touches the street's own, as the place beyond has it where it meets that, and in between, halfway between its neighbours."""
-    walk = pave & ~own; street = road | walk & (C == 0); tilt = walk & (C != 0); h = L + C; out = []
-    def corner(i, j):
-        near = [(a, b) for a in (i - 1, i) for b in (j - 1, j) if 0 <= a < L.shape[0] and 0 <= b < L.shape[1]]; mean = lambda l: sum(l) / len(l); here = mean([h[q] for q in near if tilt[q]])
-        if any(street[q] for q in near): v = mean([L[q] for q in near if street[q] or tilt[q]]); return v if abs(v - here) < .8 else here
-        o = [top[q] for q in near if flat[q] and abs(top[q] - here) < .8]; return mean(o) if o else here
-    for i, j in zip(*np.nonzero(tilt)): out.append(f'{i + X0} {j + Z0} ' + ' '.join(str(int(round(float(corner(i + a, j + b)) * 100))) for a, b in ((0, 0), (0, 1), (1, 1), (1, 0))))
+        c = np.where(fixed, lift, np.where(free, (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / np.maximum(n, 1), 0))
+    loose = free & ~fixed
+    for _ in range(12): # nowhere steeper than two in five: where a yard starts all at once beside a post, the rise to it begins sooner, and isn't a lump
+        q = np.pad(np.where(free, c, -99), 1, constant_values=-99); up = np.maximum.reduce([q[:-2, 1:-1], q[2:, 1:-1], q[1:-1, :-2], q[1:-1, 2:]]); c = np.where(loose & (c > .02), np.maximum(c, up - .4), c)
+    for _ in range(4): q, m = np.pad(c * M, 1), np.pad(M, 1); n = m[:-2, 1:-1] + m[2:, 1:-1] + m[1:-1, :-2] + m[1:-1, 2:]; c = np.where(loose & (c > .02), .5 * c + .5 * (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / np.maximum(n, 1), c)
+    four = np.stack([c[:-1, :-1], c[:-1, 1:], c[1:, 1:], c[1:, :-1]]); C = four.mean(0); return np.where(walk & (np.abs(four).max(0) > .03), np.where(C == 0, 1e-6, C), 0.), c + own_L
+def slopes(road, pave, own, C, corner):
+    """How high each corner of every tilted piece of pavement is, so that it's seen as one smooth slope (client.SlopeView)."""
+    out = [f'{i + X0} {j + Z0} ' + ' '.join(str(int(round(float(corner[i + a, j + b]) * 100))) for a, b in ((0, 0), (0, 1), (1, 1), (1, 0))) for i, j in zip(*np.nonzero(pave & ~own & (C != 0)))]
     (kit.RES / 'city/town_slopes.txt').write_text('\n'.join(out) + '\n', encoding='utf8', newline='\n'); print('slopes:', len(out))
 def ground(own, base, edge, bare, flat, top):
     """Streets, yards and hills: everything between the places."""
     p = Plan('town_ground'); W, D = X1 - X0, Z1 - Z0; road = np.zeros((W, D), bool); XX, ZZ = np.meshgrid(np.arange(X0, X1), np.arange(Z0, Z1), indexing='ij')
     for a, b, c in EW: road[a - X0:b + 1 - X0, c - 6 - Z0:c + 7 - Z0] = True
     for a, b, c in NS: road[c - 6 - X0:c + 7 - X0, a - Z0:b + 1 - Z0] = True
-    pave = cv2.dilate(road.astype(np.uint8), np.ones((13, 13), np.uint8)).astype(bool) & ~road; L = rise(XX, ZZ); C = meet(road, pave, own, L, flat, top); tilt = C != 0; slopes(road, pave, own, L, C, flat, top)
+    pave = cv2.dilate(road.astype(np.uint8), np.ones((13, 13), np.uint8)).astype(bool) & ~road; L = rise(XX, ZZ); C, corner = meet(road, pave, own, L, flat, top); tilt = C != 0; slopes(road, pave, own, C, corner)
     pad = np.pad(np.where(own, np.minimum(top, base + 9), np.where(road | pave, L + C, 99)), 1, constant_values=99); beside = np.minimum.reduce([pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]]) # (the lowest thing next to each block)
     def under(x, z, y):
         """What holds a street up where there's a drop beside it: stone, all the way down."""
@@ -156,7 +161,7 @@ def ground(own, base, edge, bare, flat, top):
     side = lambda i, j: next((s for s, (a, b) in STEP.items() if 0 <= i + a < W and 0 <= j + b < D and road[i + a, j + b]), None)
     for i, j in zip(*np.nonzero(pave & ~own)):
         x, z = i + X0, j + Z0; f = side(i, j)
-        if tilt[i, j]: y = layer(p, x, z, float(L[i, j] + C[i, j]), 'paving'); e = y + ((x, y + 1, z) in p.at); [p.set(x, k, z, 'soil') for k in range(y - 1, e)]; under(x, z, e); continue
+        if tilt[i, j]: y = layer(p, x, z, float(L[i, j] + C[i, j]), 'paving'); e = y + ((x, y + 1, z) in p.at); [p.set(x, k, z, 'soil') for k in range(y - 1, e)]; under(x, z, e); e > y and corner[i:i + 2, j:j + 2].min() < y and p.set(x, y, z, 'paving'); continue # (what holds a piece of it up, where a corner of that dips lower: of the same, so it's cut to the slope too)
         n = 'kerb' if f else 'concrete' if worn[i, j] > .78 and not slope(x, z) else 'paving'; street(x, z, n, f or 'north', f)
     for x in range(264, 271): # the forest road comes through the pavement
         for z in range(224, 230): p.set(x, 4, z, 'asphalt')

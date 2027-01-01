@@ -669,6 +669,10 @@ public final class Aura extends Spirit {
             flame(NOWHERE, ms.peek().getPositionMatrix(), cam, e, l, at, style, c, now, tall, wide * big, big, me);
             return;
         }
+        // And it's in the air round them: a little of it always, and out in great rays when it bursts.
+        double out = Math.max(0.7 * l.burst, l.flash); // (the moment it goes is the brightest: held, there's still a fight to be seen through it)
+        double rays = l.level * l.leaks * (0.28 + 0.14 * l.swell + 0.40 * l.push + 0.35 * l.boil) + 0.16 * l.burst + 1.0 * Math.max(0, l.flash - 0.42);
+        WeatherView.lamp(e.getId(), at.add(0, 1.05 * big, 0), mix(BODY[c], EDGE[c], 0.35f), rays * (inside ? 0.3 : 1), (3.2 + 1.2 * l.swell + 2 * l.push + 11 * out) * big);
         if (!inside && vcp instanceof VertexConsumerProvider.Immediate drawn) drawn.draw(); // (the body itself first: it hides whatever's drawn behind it later)
         if (!inside) it.skin(vcp.getBuffer(FLOW), ms.peek().getPositionMatrix(), cam, e, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false));
         if (!inside) flame(vcp.getBuffer(FLOW), ms.peek().getPositionMatrix(), cam, e, l, at, style, c, now, tall, wide * big, big, me);

@@ -135,6 +135,12 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
                 net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, h.out >= 0 ? 1.15f : 0.9f, false);
         }
         for (int i = 0; i < 4 && i < m.four().size(); i++) h.four[i] = m.four().get(i);
+        // (no longer theirs, dropped or lost: not seen being put away, and not left where it was worn)
+        if (h.was >= 0 && h.four[h.was].isEmpty() && (h.was == WEAPON || h.was == TOOL || h.out < 0 && Fight.secs(h.at) > 1)) {
+            h.was = -1;
+            h.wasOf = ItemStack.EMPTY;
+            if (h.out < 0) h.at = 0;
+        }
         if (h.snatched != 0 && Fight.secs(h.snatched) < 1) {
             h.at = h.snatched = 0;
             h.was = -1;
@@ -152,7 +158,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         if (Arms.of(s) == null) s = ItemStack.EMPTY;
         if (h == null && s.isEmpty()) return;
         // (Still in hand till the last blow's been seen through and there's a breath after it: then it goes back, no hurry.)
-        if (d.inFight() || Finish.on(d.getId()) || Clashes.on(d.getId())) FOUGHT.put(d.getId(), Clock.now());
+        if (d.inFight() || Finish.on(d.getId()) || Duels.on(d.getId()) || Clashes.on(d.getId())) FOUGHT.put(d.getId(), Clock.now());
         Long at = FOUGHT.get(d.getId());
         int out = !s.isEmpty() && at != null && Fight.secs(at) < 1.8f ? WEAPON : -1;
         if (h == null || h.out != out || !ItemStack.areItemsEqual(h.four[WEAPON], s)) heard(new KataNet.ArmsOf(d.getId(), java.util.List.of(ItemStack.EMPTY, s.copy(), ItemStack.EMPTY, ItemStack.EMPTY), out));
@@ -211,7 +217,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
 
     private static float seconds(int slot, ItemStack s) {
         Arms.Weapon w = Arms.of(s);
-        return w != null ? w.seconds() * 0.7f : slot == TOOL ? 0.38f : 0.34f;
+        return w != null ? w.seconds() * 0.36f : slot == TOOL ? 0.24f : 0.2f;
     }
 
     private static float grab(ItemStack s) {
@@ -222,7 +228,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     private static Now now(Has h) {
         ItemStack in = h.out < 0 ? ItemStack.EMPTY : h.four[h.out];
         if (h.at == 0) return new Now(h.out, in, 1, 0, -1, ItemStack.EMPTY);
-        float s = Fight.secs(h.at), put = h.was < 0 || h.wasOf.isEmpty() ? 0 : seconds(h.was, h.wasOf) * (h.out < 0 ? 0.9f : 0.6f); // (one for the other: quicker away)
+        float s = Fight.secs(h.at), put = h.was < 0 || h.wasOf.isEmpty() ? 0 : seconds(h.was, h.wasOf) * (h.out < 0 ? 0.9f : 0.3f); // (one for the other: dropped back where it goes, and the next is on its way)
         if (s < put) {
             float u = s / put, let = 0.64f, x = 1 - smooth(u / let);
             return new Now(u < let ? h.was : -1, u < let ? h.wasOf : ItemStack.EMPTY, x, u < let ? hold(x) : 1 - smooth((u - let) / (1 - let)), h.was, h.wasOf);
@@ -630,30 +636,32 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             y = MathHelper.lerp(take, y, 9.6f);
             rx -= 1.1f * take;
             rz -= 1.1f * take;
-            Vector3f roll = round(at, rx, y, rz), free = f < 0.6f || t.tight > 0 ? round(at, rx + 1.7f, y, rz + 1.7f) : round(MathHelper.PI * 2 * ARM_ROUND * u, rx + 2.6f, y - 2 * take, rz + 2.6f);
+            Vector3f roll = round(at, rx, y, rz), free = f < 0.6f || t.tight > 0 ? round(at, rx + HELD, y, rz + HELD) : round(MathHelper.PI * 2 * ARM_ROUND * u, rx + 2.6f, y - 2 * take, rz + 2.6f);
             boolean other = part == 2;
             Animator.reach(out, other ? Bone.RIGHT_ARM : Bone.LEFT_ARM, other ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, other ? RIGHT : LEFT, limb.transformPosition(free), inv, w, new Vector3f(other ? -0.6f : 0.6f, 0.9f, 0.3f));
-            wound(h, out, limb, part, t, roll, other ? Ragdoll.RH : Ragdoll.LH, round(at, rx + 1.7f, y, rz + 1.7f), t.tight > 0 || f < 0.6f ? w : 0);
+            wound(h, out, limb, part, t, roll, other ? Ragdoll.RH : Ragdoll.LH, round(at, rx + HELD, y, rz + HELD), t.tight > 0 || f < 0.6f ? w : 0);
             return;
         }
         for (int i = 0; i < 2; i++) {
             boolean r = i == 0, mine = r != left || t.tight > 0;
             float back = smooth(t.in * 2 % 1 / 0.9f); // (let go of: back round its own side to where it comes to it next)
             float a = mine ? at : r ? MathHelper.PI * (2 - back) : MathHelper.PI * (1 - back);
-            float o = mine ? 1.7f : 1 + 2.2f * MathHelper.sin(MathHelper.PI * back);
+            float o = mine ? HELD : 1 + 2.2f * MathHelper.sin(MathHelper.PI * back);
             Vector3f to = round(a, rx + o, y, rz + o);
             if (part == 4 && !mine) to.y = Y0[part] + STEP[part] * t.turns + WIDE / 2 + 3.4f * smooth(0.5f - 0.75f * MathHelper.cos(a));
             if (t.tight > 0 && !r) to = round(MathHelper.PI * 0.35f, hx + 1.2f, y, 3.2f); // (flat on it while the other pulls it tight)
             Vector3f pole = part == 4 ? new Vector3f(r ? -1.3f : 1.3f, 0.55f + 0.3f * MathHelper.cos(a), 0.4f - 0.4f * MathHelper.cos(a)) : new Vector3f(r ? -0.8f : 0.8f, 0.6f, 0.4f);
             Animator.reach(out, r ? Bone.RIGHT_ARM : Bone.LEFT_ARM, r ? Bone.RIGHT_FOREARM : Bone.LEFT_FOREARM, r ? RIGHT : LEFT, limb.transformPosition(to), inv, w, pole);
         }
-        wound(h, out, limb, part, t, round(at, rx, y, rz), left && t.tight <= 0 ? Ragdoll.LH : Ragdoll.RH, round(at, rx + 1.7f, y, rz + 1.7f), w);
+        wound(h, out, limb, part, t, round(at, rx, y, rz), left && t.tight <= 0 ? Ragdoll.LH : Ragdoll.RH, round(at, rx + HELD, y, rz + HELD), w);
     }
 
     /** Where it starts along each part, how much further each turn goes, how wide the strip is, and how many times round (pixels). */
     private static final float[] Y0 = {0.9f, 0.9f, 3.6f, 3.6f, 3.4f}, STEP = {0.8f, 0.8f, 1, 1, 1.25f};
     private static final float WIDE = 2.6f, ARM_ROUND = 0.6f;
     private static final int ROUNDS = 3;
+    /** How far past the middle of the roll the hand's end is (the fingers are round it). */
+    private static final float HELD = 0.3f;
 
     /** How far on the winding is: turns so far, how far into this one, the angle the roll's at (from the front, round by the left), pulled tight. */
     private static final class Turn {
@@ -739,7 +747,7 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
         Matrix4f chest = body.peek().getPositionMatrix();
         Now n = now(h);
         for (int i = 0; i < 4; i++) {
-            ItemStack s = n.slot == i ? n.stack : i == h.was && h.at != 0 && h.out != i && n.slot != i && h.four[i].isEmpty() ? h.wasOf : h.four[i];
+            ItemStack s = n.slot == i ? n.stack : i == h.was && h.at != 0 && Fight.secs(h.at) < 1.5f && h.out != i && n.slot != i && h.four[i].isEmpty() ? h.wasOf : h.four[i];
             if (i == WEAPON && !s.isEmpty() && Arms.of(s) instanceof Arms.Weapon w && w.sheath() != null && shows(w.worn()) && (n.slot != i || w.worn().on().equals("hip"))) // (its scabbard: at the hip it's there whether it's in it or not; over a spear's blade it's off while that's out)
                 part(ms, vcp, light, w.sheath(), new Matrix4f(chest).mul(wornAt(w.worn())).scale(w.worn().scale() * w.scale()));
             if (s.isEmpty() || n.slot == i || i == HEAL || i == EXTRA) continue;
@@ -762,6 +770,17 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
             if (n.slot == HEAL && h.roll != null && h.wrapW > 0.05f) { // (being wound: wherever it's got to, the strip coming off it)
                 ms.push();
                 put(ms, blocks(h.roll).scale(h.size, 0.64f, h.size));
+                mc.getItemRenderer().renderItem(n.stack, ModelTransformationMode.NONE, light, OverlayTexture.DEFAULT_UV, ms, vcp, e.getWorld(), e.getId());
+                ms.pop();
+                return;
+            }
+            if (n.stack.getItem() instanceof net.pglol.kata.BandageItem) { // (in the fist: across the palm in the curl of the fingers, the hand still seen round it)
+                MatrixStack arm = new MatrixStack();
+                model.setArmAngle(Arm.RIGHT, arm);
+                var cubes = ((ModelPartAccessor) (Object) model.rightArm).kata$cuboids();
+                arm.translate(cubes.isEmpty() ? 0 : (cubes.get(0).minX + cubes.get(0).maxX) / 32, 9.5f / 16, -1.8f / 16);
+                ms.push();
+                put(ms, new Matrix4f(arm.peek().getPositionMatrix()).rotateZ(90 * DEG).scale(0.7f));
                 mc.getItemRenderer().renderItem(n.stack, ModelTransformationMode.NONE, light, OverlayTexture.DEFAULT_UV, ms, vcp, e.getWorld(), e.getId());
                 ms.pop();
                 return;
@@ -871,7 +890,20 @@ public final class Worn<T extends LivingEntity> extends FeatureRenderer<T, Playe
     /** A weapon on the ground: flat where it lies, turning over on its way down (nothing hovers). False: not one. */
     public static boolean lying(ItemEntity e, float td, MatrixStack ms, VertexConsumerProvider vcp, int light) {
         Arms.Weapon w = Arms.of(e.getStack());
-        if (w == null) return false;
+        if (w == null) {
+            if (Arms.Left.of(e) != Arms.Left.TOP) return false;
+            ms.push(); // (something small, left on top of something: it lies there too)
+            ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-e.getYaw()));
+            ms.translate(0, 0.04f, -0.95f);
+            ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(Math.floorMod(e.getUuid().hashCode(), 90)));
+            boolean roll = e.getStack().getItem() instanceof net.pglol.kata.BandageItem;
+            if (roll) ms.translate(0, 0.05f, 0);
+            else ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
+            ms.scale(0.55f, 0.55f, 0.55f);
+            MinecraftClient.getInstance().getItemRenderer().renderItem(e.getStack(), ModelTransformationMode.NONE, light, OverlayTexture.DEFAULT_UV, ms, vcp, e.getWorld(), e.getId());
+            ms.pop();
+            return true;
+        }
         Arms.Left left = Arms.Left.of(e);
         if (left != null) {
             WeaponMoves.Set set = WeaponMoves.of(e.getStack());

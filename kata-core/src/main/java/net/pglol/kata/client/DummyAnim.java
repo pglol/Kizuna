@@ -474,7 +474,7 @@ public final class DummyAnim {
             if (s.stepping > 0.8f) Fluid.striding(d.getId());
         }
         s.prev = out.copy();
-        if (!Daily.off(d) && d.down() <= 0 && d.splatted() <= 0) ArmsForm.apply(d, td, out, d.inFight(), d.guarding(), s.stepping > 0.2f);
+        if (!Daily.off(d) && d.down() <= 0 && d.splatted() <= 0) ArmsForm.apply(d, td, out, d.inFight() || Duels.on(d.getId()), d.guarding(), s.stepping > 0.2f);
         Clips.pose(d, out); // authored animations an addon plays on it
         net.pglol.kata.api.client.KataClientApi.runLayers(d, td, out);
         Fight.react(d, out); // a hit landing on it
@@ -489,6 +489,7 @@ public final class DummyAnim {
         Pummels.pose(d, td, out);
         Duels.pose(d, td, out);
         Clashes.pose(d, td, out);
+        ArmsForm.past(d, td, out);
         if (!Finish.on(d.getId()) && !Pummels.giving(d.getId())) Physique.apply(d, td, out); // its weight: sway, blows, contact
         Animator.ground(d, td, dt, out, d.down() <= 0 && d.splatted() <= 0 && !Daily.off(d) && !Fight.kicking(d) && !Finish.on(d.getId()) && !Pummels.giving(d.getId())); // its feet on the real ground under them
         Fluid.settle(d.getId(), out); // last: nothing jumps from one frame to the next

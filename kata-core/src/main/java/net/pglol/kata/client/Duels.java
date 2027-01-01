@@ -13,6 +13,7 @@ import net.pglol.kata.Duel;
 import net.pglol.kata.Fighting;
 import net.pglol.kata.KataNet;
 import net.pglol.kata.WeaponMoves;
+import net.pglol.kata.rig.Bone;
 import net.pglol.kata.rig.Pose;
 
 import java.util.ArrayList;
@@ -33,7 +34,7 @@ final class Duels {
         final long[] at = new long[3];
         Vec3d mid;
         float yaw;
-        long began, wonAt, when;
+        long began, first, wonAt, when;
         boolean won, byWon, kick, heard;
         final boolean[] rang = new boolean[3];
         /** Pressed while the one before was still going: it's for the next. */
@@ -65,18 +66,46 @@ final class Duels {
             return MathHelper.clamp(open() / pace(), 0, 1);
         }
 
-        /** They go round each other as they're at it, and drive each other to and fro. */
+        /** Since they first locked up: what they do together never starts over with a round. */
+        float all() {
+            return secs(first);
+        }
+
+        /** They go slowly round each other as they're at it, and heave each other to and fro. */
         float turned() {
-            return yaw + 17 * MathHelper.sin(s() * 1.9f + round * 1.3f) * smooth(s() / 0.4f) * (won ? 1 - smooth(secs(wonAt) / 0.3f) : 1);
+            float t = all();
+            return yaw + 20 * MathHelper.sin(t * 0.85f) * (won ? 1 - smooth(secs(wonAt) / 0.35f) : 1);
+        }
+
+        float heave() {
+            float t = all();
+            return (MathHelper.sin(t * 1.9f) + 0.35f * MathHelper.sin(t * 4.3f)) * smooth(t / 0.4f);
         }
 
         float drive() {
-            float t = s(), lock = lock(), d = blows == 0 && t < lock ? 0.26f * MathHelper.sin(t / lock * 6.28f) : 0.1f * MathHelper.sin(t * 5.3f);
-            return won ? d * (1 - smooth(secs(wonAt) / 0.2f)) : d;
+            return ((round & 1) == 0 ? 0.1f : -0.1f) * heave() * (won ? 1 - smooth(secs(wonAt) / 0.25f) : 1);
         }
     }
 
+    /** One of the two as they've been drawn: kept from one round into the next, so nothing about them ever jumps. */
+    private static final class Man {
+        float[] v, vel;
+        long at;
+        float dt, hands, bind, parry, body = 1, drop;
+        Vec3d[] joints;
+        final Foot[] feet = {new Foot(), new Foot()};
+    }
+
+    private static final class Foot {
+        Vec3d at, from;
+        float u = 1, take;
+    }
+
+    private static final java.util.Map<Integer, Man> MEN = new java.util.HashMap<>();
+
     private static final float LANDS = Duel.LANDS / 20f, LAST = Duel.LAST / 20f;
+    /** How long a blow has them before they're tied up again. */
+    private static final float BACK = 0.46f;
     private static final List<Scene> SCENES = new ArrayList<>();
 
     private static float secs(long at) {
@@ -87,6 +116,7 @@ final class Duels {
         Scene s = null;
         for (Scene q : SCENES) if (q.by == m.by() && q.on == m.on() || q.by == m.on() && q.on == m.by()) s = q;
         if (m.kind() == Duel.ROUND) {
+            Scene was = s;
             SCENES.removeIf(q -> q.by == m.by() || q.on == m.on() || q.by == m.on() || q.on == m.by());
             s = new Scene();
             s.by = m.by();
@@ -96,6 +126,11 @@ final class Duels {
             s.mid = new Vec3d(m.x(), m.y(), m.z());
             s.yaw = m.yaw();
             s.began = Clock.now();
+            s.first = was != null && m.round() > 0 ? was.first : s.began;
+            if (m.round() == 0) {
+                MEN.remove(s.by);
+                MEN.remove(s.on);
+            }
             SCENES.add(s);
             for (int i = 0; i < 4; i++) DOWN[i] = true; // (a key still held from before is no answer)
             return;
@@ -148,7 +183,10 @@ final class Duels {
     }
 
     static void frame(MinecraftClient mc) {
-        if (mc.world == null || SCENES.isEmpty()) return;
+        if (mc.world == null || SCENES.isEmpty()) {
+            MEN.clear();
+            return;
+        }
         SCENES.removeIf(s -> s.won ? secs(s.wonAt) > LAST + 0.75f : (s.blows == 0 ? s.s() : secs(s.at[s.blows - 1])) > 5);
         for (Scene s : SCENES) {
             for (int i = 0; i < s.blows; i++) if (!s.rang[i] && secs(s.at[i]) > LANDS - 0.05f) {
@@ -161,8 +199,14 @@ final class Duels {
             if (beat != s.beat) {
                 s.beat = beat;
                 float v = beat == 1 ? 0.9f : 0.34f;
-                mc.world.playSound(s.mid.x, s.mid.y + 1.2, s.mid.z, beat == 1 ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, SoundCategory.PLAYERS, v, beat == 1 ? 0.75f + 0.05f * s.round : 0.95f + 0.25f * (beat % 3) / 3f, false);
+                if (beat == 1 || beat % 3 == 0) mc.world.playSound(s.mid.x, s.mid.y + 1.2, s.mid.z, beat == 1 ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, SoundCategory.PLAYERS, v, beat == 1 ? 0.75f + 0.05f * s.round : 0.95f + 0.25f * (beat % 3) / 3f, false);
                 if (beat == 1 && s == mine()) ImpactFrames.jolt(0, -1.6f, 0.7f);
+            }
+            Man one = MEN.get(s.by), two = MEN.get(s.on);
+            if (one != null && two != null && one.bind > 0.7f && two.bind > 0.7f && mc.world.random.nextFloat() < 0.16f) {
+                var q = mc.world.random;
+                mc.world.addParticle(net.pglol.kata.KataFx.SPARK, s.mid.x, s.mid.y + 1.36, s.mid.z, (q.nextDouble() - 0.5) * 0.4, q.nextDouble() * 0.3, (q.nextDouble() - 0.5) * 0.4);
+                if (q.nextFloat() < 0.3f) mc.world.playSound(s.mid.x, s.mid.y + 1.3, s.mid.z, SoundEvents.BLOCK_GRINDSTONE_USE, SoundCategory.PLAYERS, 0.1f, 1.6f + 0.2f * q.nextFloat(), false);
             }
             if (s.won && !s.heard && secs(s.wonAt) > LAST) {
                 s.heard = true;
@@ -261,22 +305,20 @@ final class Duels {
         FOOT0 = "f-.1 y-30 c-8,24,0 h4,8 a-40,10,20,80 l-60,-12,-8,90 r-112,0,8,116 k6,0,-8,14", FOOT1 = "f.5 y-54 c-30,10,-14 h16,42 a10,0,46,30 l-50,-10,-20,70 r-98,0,10,0 k14,0,-6,10",
         PROUD = "f.3 c6,-14,0 h2,12 a-30,0,14,50 l-36,-8,-10,66 r14,0,8,16 k-20,0,-8,22";
 
-    /** In between: a hand out and it's knocked aside, a grab at the collar and that's turned, a shoulder in and it's braced against. In step, each
-     *  of the one throwing's with the other's answer to it. */
-    private static final String[] TRADE = {
-        "f.24 c12,26,0 h0,-22 a-52,10,8,112 l-88,14,0,18 r26,0,8,12 k-34,0,-7,36", "f.02 c10,6,2 h0,-6 a-66,10,8,98 l-74,-10,-6,90 r6,0,8,38 k-18,0,-8,30",
-        "f.28 z.06 c14,-30,0 h0,26 a-86,-16,0,22 l-58,-10,-6,106 r36,0,7,10 k-24,0,-8,34", "f.36 u-.05 c34,-10,6 h-22,8 a-70,-22,10,72 l-70,22,-10,72 r44,0,8,20 k-46,0,-8,46"
-    }, ANSWER = {
-        "f.06 c4,-24,5 h-2,22 a-56,12,8,112 l-84,28,-4,54 r-16,0,9,40 k-22,0,-9,42", "f-.06 u-.05 c16,0,0 h-10,0 a-64,14,8,106 l-64,-14,-8,106 r-32,0,9,60 k-10,0,-9,46",
-        "f.06 z-.05 c4,24,-5 h-2,-22 a-84,-28,4,54 l-56,-12,-8,112 r-26,0,9,46 k-12,0,-9,36", "f.2 u-.04 c30,12,-6 h-20,-10 a-72,-18,10,70 l-72,18,-10,70 r20,0,8,34 k-56,0,-8,40"
-    };
     private static final float BEAT = 0.17f;
+    /** In between: tied up with each other, heads all but together, a hand behind the neck and one on the arm, leaning in; pushing, and being pushed. */
+    private static final String PUSH = "f.2 c33,-9,3 h-25,7 a-82,-24,12,52 l-66,22,-12,70 r46,0,7,24 k-48,0,-8,34", GIVE = "f.13 c19,8,-3 h-13,-6 a-74,-16,12,64 l-60,16,-12,78 r26,0,8,34 k-34,0,-9,44";
 
     private static float[] trade(Scene s, boolean by) {
-        float t = Math.max(0, s.s() - s.lock()) / BEAT * (1 + 0.05f * s.round);
-        int i = (int) t;
-        String[] of = by ? TRADE : ANSWER;
-        return mix(shape(of[i % 4]), shape(of[(i + 1) % 4]), smooth((t - i) / 0.72f)); // (there quickly, and a touch held)
+        float t = s.all(), push = s.heave() * ((s.round & 1) == 0 == by ? 1 : -1), own = by ? 0 : 2.1f;
+        float[] v = mix(shape(GIVE), shape(PUSH), smooth(0.5f + 0.42f * push));
+        // The shoulders working against each other, the head going with it, breath, and the strain of it.
+        v[FinishForm.C + 1] += 7 * MathHelper.sin(t * 1.5f + own);
+        v[FinishForm.C + 2] += 4 * MathHelper.sin(t * 1.15f + own * 2);
+        v[FinishForm.H + 1] -= 5 * MathHelper.sin(t * 1.5f + own);
+        v[FinishForm.C] += 1.6f * MathHelper.sin(t * 6.2f + own) + 0.35f * MathHelper.sin(t * 47 + own);
+        v[FinishForm.H] += 0.7f * MathHelper.sin(t * 41 + own);
+        return v;
     }
 
     private static float[] mix(float[] a, float[] b, float k) {
@@ -300,21 +342,16 @@ final class Duels {
             return s.kick ? key(x, 0, READY, 0.24, FOOT0, 0.34, FOOT0, LAST, FOOT1, LAST + 0.16, FOOT1, LAST + 0.5, PROUD, LAST + 0.75, PROUD)
                 : key(x, 0, READY, 0.24, FIST0, 0.36, FIST0, LAST, FIST1, LAST + 0.18, FIST1, LAST + 0.5, PROUD, LAST + 0.75, PROUD);
         }
-        float sway = MathHelper.sin(t * 21) * 0.5f + 0.5f;
         float[] ready = trade(s, by);
-        if (s.blows == 0 && t < lock) { // arm against arm, neither giving; then a step apart out of it
-            float[] v = mix(shape(LOCK), shape(LOCK2), by ? sway : 1 - sway);
-            v = mix(shape(by ? TRADE[3] : ANSWER[3]), v, FinishForm.ease(t / 0.14f));
-            return mix(v, ready, FinishForm.ease((t - lock + 0.16f) / 0.16f));
-        }
+        if (s.blows == 0 && t < lock - 0.1f) return ready; // heaving at each other, neither giving
         int next = s.blows;
         // Hand against hand till one of them goes for it: loaded up as soon as it's pressed (it shows in the shoulders before that).
         boolean me = MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.getId() == (by ? s.by : s.on);
         float go = next > 2 ? 0 : me && s.did[next] != 0 ? smooth(secs(s.when) / 0.09f) : 0;
-        float[] wait = next > 2 ? ready : mix(ready, shape(by ? LOAD[s.keys[next]] : AWAY[s.keys[next]]), by ? Math.max(0.22f + 0.3f * s.in(), go) : 0.1f * go);
+        float[] wait = next > 2 ? ready : mix(ready, shape(by ? LOAD[s.keys[next]] : AWAY[s.keys[next]]), by ? Math.max(0.34f * smooth(s.in() * 1.3f - 0.2f), go) : 0.12f * go);
         if (next == 0) return wait;
         int i = next - 1, way = s.keys[i];
-        float x = secs(s.at[i]), back = 0.42f;
+        float x = secs(s.at[i]), back = BACK;
         boolean thrown = (s.came[i] & 1) != 0, away = (s.came[i] & 2) != 0;
         if (x > back) return wait;
         if (by) {
@@ -327,10 +364,24 @@ final class Duels {
             }
             return key(x, 0, mix(ready, shape(LOAD[way]), 0.5f), LANDS * 0.45, LOAD[way], LANDS, full, LANDS + 0.08, past, LANDS + 0.13, past, back, wait);
         }
-        // Stood there till it's all but on them.
-        if (away) return key(x, 0, ready, LANDS * 0.55, ready, LANDS * 1.05, AWAY[way], LANDS + 0.13, AWAY[way], back, wait);
+        // Stood there till it's all but on them. (The longer what's coming, the further they've to go, and the sooner.)
+        if (away) {
+            float more = longer(s.by);
+            float[] gone = shape(AWAY[way]).clone();
+            if (way == Duel.LOW) gone[0] -= 0.6f * more;
+            else if (way != Duel.HIGH) gone[2] += Math.signum(gone[2]) * 0.34f * more;
+            else gone[0] -= 0.25f * more;
+            return key(x, 0, ready, LANDS * (0.5f - 0.35f * more), ready, LANDS, gone, LANDS + 0.15, gone, back, wait);
+        }
         if (!thrown) return key(x, 0, ready, LANDS * 0.45, ready, LANDS * 0.95, GUARD[way == Duel.LOW ? 1 : 0], LANDS + 0.05, GUARD[way == Duel.LOW ? 1 : 0], LANDS + 0.12, GUARD[way == Duel.LOW ? 1 : 0], back, wait);
         return key(x, 0, ready, LANDS, ready, LANDS + 0.05, way == Duel.LOW ? WINDED : CAUGHT, LANDS + 0.13, way == Duel.LOW ? WINDED : CAUGHT, back, wait);
+    }
+
+    /** How much longer than a wooden sword what they're swinging is (1: as long as they come). */
+    private static float longer(int id) {
+        var w = MinecraftClient.getInstance().world;
+        WeaponMoves.Set set = w != null && w.getEntityById(id) instanceof LivingEntity e ? ArmsForm.set(e) : null;
+        return set == null || !set.json().has("tip") ? 0 : MathHelper.clamp((set.json().get("tip").getAsFloat() - 15) / 11, 0, 1);
     }
 
     /** With a weapon it's the weapon's own blows: which of its moves goes this way (the file's "clash": high, left, low, right). */
@@ -354,45 +405,98 @@ final class Duels {
         if (e.getId() != s.by) return;
         int next = s.blows;
         float x = next == 0 ? 9 : secs(s.at[next - 1]);
-        if (next > 0 && x < 0.42f) {
+        if (next > 0 && x < BACK - 0.06f) {
             Fighting.Move m = move(set, s.keys[next - 1]);
             if (m == null) return;
             // From wound up to its contact as it lands, and on through.
-            float at = x < LANDS ? m.contact() * (0.62f + 0.38f * x / LANDS) : m.contact() + (x - LANDS);
+            float at = x < LANDS ? m.contact() * (0.5f + 0.5f * x / LANDS) : m.contact() + ((s.came[next - 1] & 2) != 0 ? x - LANDS : 0.15f * (x - LANDS)); // (caught, or landed: it stops there)
             ArmsForm.strike(e, m, at, 0, 0);
-        } else if (next < 3 && s.s() > s.lock() - 0.2f) {
+        } else if (next < 3 && (s.did[next] != 0 && mineIs(s.by) || s.in() > 0.6f)) { // drawn back for it, out of the bind
             Fighting.Move m = move(set, s.keys[next]);
-            if (m != null) ArmsForm.strike(e, m, 0, MathHelper.clamp(0.42f + 0.3f * s.in() + 0.34f * MathHelper.sin(s.s() * 3.14f / BEAT * 0.9f), 0.05f, 1), 0);
+            if (m != null) ArmsForm.strike(e, m, 0, mineIs(s.by) && s.did[next] != 0 ? 0.9f : smooth((s.in() - 0.6f) / 0.4f) * 0.6f + 0.05f, 0);
         }
+    }
+
+    private static boolean mineIs(int id) {
+        var p = MinecraftClient.getInstance().player;
+        return p != null && p.getId() == id;
     }
 
     static void pose(LivingEntity e, float td, Pose out) {
         Scene s = of(e.getId());
         if (s == null) return;
-        boolean by = e.getId() == s.by;
-        float w = smooth((s.round == 0 && !s.won ? s.s() : 1) / 0.12f);
+        boolean by = e.getId() == s.by, armed = ArmsForm.set(e) != null;
+        Man m = MEN.computeIfAbsent(e.getId(), k -> new Man()), other = MEN.get(by ? s.on : s.by);
+        long now = Clock.now();
+        float dt = m.at == 0 ? 1 : (now - m.at) / 1e9f;
+        if (dt > 0.003f) {
+            m.at = now;
+            m.dt = Math.min(dt, 0.1f);
+        } else m.dt = 0; // (drawn again in the same frame)
+        float since = s.won ? secs(s.wonAt) : s.blows > 0 ? secs(s.at[s.blows - 1]) : 9;
+        boolean striking = s.won || since < BACK - 0.08f;
+        float w = smooth((s.round == 0 && !s.won ? s.s() : 1) / 0.14f);
         if (s.won) w *= 1 - smooth((secs(s.wonAt) - LAST - 0.45f) / 0.3f);
-        float[] v = body(s, by);
-        boolean armed = ArmsForm.set(e) != null;
-        if (!armed) FinishForm.pose(out, v, w, false);
-        else {
-            // (A blow with the weapon is all the weapon's; waiting for one, only the feet and the lean are theirs, and it feints by itself: arm().)
-            boolean whole = !by || s.won || s.blows == 0 && s.s() < s.lock(), striking = s.won ? by == s.byWon : by && s.blows > 0 && secs(s.at[s.blows - 1]) < 0.42f; // the weapon stays in the hands as its stance has it: the rest of the body does it
-            Pose full = out.copy();
-            FinishForm.pose(full, v, striking ? 0 : whole ? w : 0.8f * w * smooth((s.blows == 0 ? 1 : secs(s.at[s.blows - 1]) - 0.42f) / 0.1f), false);
-            for (var b : new net.pglol.kata.rig.Bone[] {net.pglol.kata.rig.Bone.ROOT, net.pglol.kata.rig.Bone.CHEST, net.pglol.kata.rig.Bone.HEAD, net.pglol.kata.rig.Bone.RIGHT_LEG, net.pglol.kata.rig.Bone.RIGHT_SHIN,
-                net.pglol.kata.rig.Bone.LEFT_LEG, net.pglol.kata.rig.Bone.LEFT_SHIN}) if (!striking && (whole || b != net.pglol.kata.rig.Bone.CHEST && b != net.pglol.kata.rig.Bone.HEAD)) out.set(b, full.get(b, Pose.PITCH), full.get(b, Pose.YAW), full.get(b, Pose.ROLL));
-            if (!striking) System.arraycopy(full.offset, 0, out.offset, 0, 3);
-            if (whole) out.headFollow = full.headFollow;
+        // What the body's to do; and it getting there as a body does: nothing starts, stops or turns round at once.
+        float[] to = body(s, by);
+        float quick = striking ? 36 : s.did[Math.min(2, s.blows)] != 0 && mineIs(e.getId()) ? 24 : 11;
+        if (m.v == null || m.dt > 0.09f) {
+            m.v = to.clone();
+            m.vel = new float[to.length];
+        } else if (m.dt > 0) {
+            float k = (float) Math.exp(-quick * m.dt);
+            for (int i = 0; i < to.length; i++) {
+                float off = m.v[i] - to[i], go = (m.vel[i] + quick * off) * m.dt;
+                m.vel[i] = (m.vel[i] - quick * go) * k;
+                m.v[i] = to[i] + (off + go) * k;
+            }
         }
+        float[] v = m.v;
         float yaw = MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw);
         Vec3d is = e.getLerpedPos(td);
+        if (!armed) FinishForm.pose(out, v, w, false);
+        else {
+            // (A blow with the weapon is all the weapon's: the body's let go to it, and taken back after.)
+            boolean swings = s.won ? by == s.byWon : by && striking;
+            m.body += ((swings ? 0 : 1) - m.body) * (1 - (float) Math.exp(-m.dt * (swings ? 26 : 12)));
+            Pose full = out.copy();
+            FinishForm.pose(full, v, w * m.body, false);
+            for (Bone b : new Bone[] {Bone.ROOT, Bone.CHEST, Bone.HEAD, Bone.RIGHT_LEG, Bone.RIGHT_SHIN, Bone.LEFT_LEG, Bone.LEFT_SHIN}) out.set(b, full.get(b, Pose.PITCH), full.get(b, Pose.YAW), full.get(b, Pose.ROLL));
+            System.arraycopy(full.offset, 0, out.offset, 0, 3);
+            out.headFollow = full.headFollow;
+        }
         put(s, by, v, is, yaw, w, out);
         if (!armed) aim(s, by, is, yaw, w, out);
-        else if (!s.won && s.blows == 0 && ArmsForm.grips(ArmsForm.set(e))) { // weapon against weapon, till one of them gives
-            Vec3d mid = stood(s, true).add(stood(s, false)).multiply(0.5);
-            Clashes.weapon(e, out, Animator.toModel(new Vec3d(mid.x, is.y + 1.4 + 0.015 * MathHelper.sin(s.s() * 61), mid.z), is, yaw), w * (1 - FinishForm.ease((s.s() - s.lock() + 0.16f) / 0.16f)));
+        feet(s, m, out, is, yaw, w, striking);
+        LivingEntity o = MinecraftClient.getInstance().world != null && MinecraftClient.getInstance().world.getEntityById(by ? s.on : s.by) instanceof LivingEntity l ? l : null;
+        boolean grips = armed && ArmsForm.grips(ArmsForm.set(e)), both = grips && o != null && ArmsForm.set(o) != null && ArmsForm.grips(ArmsForm.set(o));
+        boolean going = !s.won && s.blows < 3 && (s.did[s.blows] != 0 && mineIs(e.getId()) || by && s.in() > 0.6f);
+        // Blade against blade, sliding on each other, whenever neither's swinging.
+        m.bind += ((both && !striking && !(going && by) ? 1 : 0) - m.bind) * (1 - (float) Math.exp(-m.dt * (striking ? 30 : 12)));
+        // One that's met: put in the way of it.
+        boolean caught = grips && !by && !s.won && s.blows > 0 && s.came[s.blows - 1] == 0 && since < LANDS + 0.16f;
+        m.parry += ((caught ? 1 : 0) - m.parry) * (1 - (float) Math.exp(-m.dt * (caught ? 24 : 12)));
+        Vec3d mid = stood(s, true).add(stood(s, false)).multiply(0.5), way = Vec3d.fromPolar(0, s.turned()), side = new Vec3d(-way.z, 0, way.x);
+        float t = s.all();
+        if (m.bind > 0.01f) Clashes.weapon(e, out, Animator.toModel(new Vec3d(mid.x, is.y + 1.36 + 0.09 * MathHelper.sin(t * 2.3f) + 0.006 * MathHelper.sin(t * 61), mid.z).add(side.multiply(0.09 * MathHelper.sin(t * 1.6f))), is, yaw), w * m.bind);
+        if (m.parry > 0.01f) Clashes.weapon(e, out, Animator.toModel(new Vec3d(mid.x, is.y + (s.blows > 0 && s.keys[s.blows - 1] == Duel.LOW ? 0.75 : 1.55), mid.z).add(way.multiply(0.2)), is, yaw), w * m.parry);
+        // Bare hands: one behind their neck, one on their arm, really there.
+        boolean bare = !armed && o != null && ArmsForm.set(o) == null;
+        m.hands += ((bare && !striking ? 1 : 0) - m.hands) * (1 - (float) Math.exp(-m.dt * (striking ? 26 : 9)));
+        if (m.hands > 0.01f && other != null && other.joints != null && bare) {
+            float load = by && s.blows < 3 ? going ? 1 : 0 : 0;
+            boolean left = s.blows < 3 && s.keys[s.blows] == Duel.RIGHT;
+            Vec3d neck = other.joints[Ragdoll.NECK].lerp(other.joints[Ragdoll.LS], 0.55), arm = other.joints[Ragdoll.RE].lerp(other.joints[Ragdoll.RH], 0.25);
+            var in = Animator.armFrame(out).invert();
+            Animator.reach(out, Bone.RIGHT_ARM, Bone.RIGHT_FOREARM, new org.joml.Vector3f(-5, 2, 0), Animator.toModel(neck.add(0, 0.05, 0), is, yaw), in, w * m.hands * (1 - (left ? 0 : 0.85f * load)), new org.joml.Vector3f(-0.9f, 0.8f, 0.2f));
+            Animator.reach(out, Bone.LEFT_ARM, Bone.LEFT_FOREARM, new org.joml.Vector3f(5, 2, 0), Animator.toModel(arm, is, yaw), in, w * m.hands * (1 - (left ? 0.85f * load : 0)), new org.joml.Vector3f(0.9f, 1, 0.2f));
         }
+        // Missed: it goes by them.
+        if (grips && by) ArmsForm.past(e, td, out, !s.won && s.blows > 0 && since < BACK && (s.came[s.blows - 1] & 2) != 0 && other != null ? whole(other.joints) : null);
+        m.joints = new Vec3d[Ragdoll.N];
+        var jj = Ragdoll.joints(out);
+        for (int i = 0; i < jj.length; i++) m.joints[i] = Ragdoll.toWorld(jj[i], is, yaw);
+        Fluid.own(e.getId());
         // The blow lights up as any does.
         int limb = -1;
         float d = 9;
@@ -408,6 +512,55 @@ final class Duels {
         }
         if (limb >= 0 && !armed && d > (end ? -0.3f : -0.12f) && d < (end ? 0.22f : 0.08f)) StrikeGlow.set(e.getId(), limb, end, d < 0 ? 0.35f + d : 1 - d / (end ? 0.22f : 0.08f), 0, 1);
         else StrikeGlow.clear(e.getId());
+    }
+
+    private static Vec3d[] whole(Vec3d[] j) {
+        return j == null ? null : new Vec3d[] {j[Ragdoll.HEAD], j[Ragdoll.NECK], j[Ragdoll.PELVIS], j[Ragdoll.RK], j[Ragdoll.LK], j[Ragdoll.RF], j[Ragdoll.LF]};
+    }
+
+    /**
+     * Each foot stays where it's put. When the body's gone far enough from over it, it's picked up and set down again under it, one and then the
+     * other, and the hips come down as far as the legs need to reach. (A foot that's up, kicking, is the kick's.)
+     */
+    private static void feet(Scene s, Man m, Pose out, Vec3d is, float yaw, float w, boolean fast) {
+        var j = Ragdoll.joints(out);
+        float[] free = new float[2];
+        Vec3d[] to = new Vec3d[2];
+        for (int i = 0; i < 2; i++) {
+            Foot f = m.feet[i], o = m.feet[1 - i];
+            Vec3d h = Ragdoll.toWorld(j[i == 0 ? Ragdoll.RF : Ragdoll.LF], is, yaw);
+            free[i] = smooth((float) (h.y - is.y - 0.2) / 0.2f);
+            h = new Vec3d(h.x, is.y, h.z);
+            if (f.at == null || free[i] > 0.95f) {
+                f.at = h;
+                f.u = 1;
+            }
+            double far = h.subtract(f.at).horizontalLength();
+            if (f.u >= 1 && (far > (fast ? 0.2 : 0.15) && o.u >= 1 || far > 0.5)) {
+                f.from = f.at;
+                f.u = 0;
+                f.take = fast ? 0.13f : 0.25f;
+            }
+            double up = 0;
+            if (f.u < 1) {
+                f.u = Math.min(1, f.u + m.dt / f.take);
+                f.at = f.from.lerp(h, smooth(f.u));
+                up = Math.sin(Math.PI * f.u) * (0.035 + 0.16 * Math.min(0.5, f.from.distanceTo(h)));
+            }
+            to[i] = new Vec3d(f.at.x, is.y + up, f.at.z);
+        }
+        float need = 0;
+        org.joml.Vector3f[] at = new org.joml.Vector3f[2];
+        for (int i = 0; i < 2; i++) {
+            at[i] = Animator.toModel(to[i], is, yaw);
+            var hip = j[i == 0 ? Ragdoll.RHIP : Ragdoll.LHIP];
+            float x = at[i].x - hip.x, z = at[i].z - hip.z, can = (float) Math.sqrt(Math.max(36, 11.85 * 11.85 - x * x - z * z));
+            need = Math.max(need, (at[i].y - hip.y - can) * (1 - free[i]));
+        }
+        m.drop += (Math.min(need, 5) - m.drop) * (1 - (float) Math.exp(-m.dt * 26));
+        out.offset[1] += m.drop * w;
+        for (int i = 0; i < 2; i++) Animator.kickLeg(out, i == 0 ? Bone.RIGHT_LEG : Bone.LEFT_LEG, i == 0 ? Bone.RIGHT_SHIN : Bone.LEFT_SHIN, new org.joml.Vector3f(i == 0 ? -1.9f : 1.9f, 12, 0), at[i], Clashes.root(out).invert(),
+            w * (1 - free[i]), new org.joml.Vector3f(i == 0 ? -0.3f : 0.3f, 0, -1));
     }
 
     /** Where the scene has them, with what the shape adds to it. */
@@ -527,13 +680,13 @@ final class Duels {
             boolean by = p.getId() == s.by;
             float look = s.yaw + 0.5f * (s.turned() - s.yaw);
             Vec3d way = Vec3d.fromPolar(0, by ? look : look + 180), right = new Vec3d(-way.z, 0, way.x), mid = s.mid.add(0, 1.2, 0);
-            float in = Math.min(1, (s.blows + s.in()) / 3), far = 3.5f - 0.45f * in;
+            float in = Math.min(1, (s.blows + s.in()) / 3), far = 2.1f - 0.28f * in - 0.09f * MathHelper.sin(s.all() * 0.9f);
             if (seen == null) {
                 side = KataCam.shoulderSign() < 0 ? -1 : 1;
                 if (Finish.room(p, mid, way.multiply(-2.6).add(right.multiply(side * 2.0))) < 2) side = -side;
             }
             seen = s;
-            Vec3d o = way.multiply(-0.79 * far).add(right.multiply(side * 0.61 * far)).add(0, 0.5, 0);
+            Vec3d o = way.multiply(-0.66 * far).add(right.multiply(side * 0.78 * far)).add(0, 0.3 + 0.08 * MathHelper.sin(s.all() * 0.7f), 0);
             double len = o.length(), ok = Finish.room(p, mid, o);
             lens = Double.isNaN(lens) || ok < lens ? ok : lens + (ok - lens) * (1 - Math.exp(-dt * 5));
             Vec3d at = mid.add(o.multiply(lens / len)), to = mid.subtract(at);

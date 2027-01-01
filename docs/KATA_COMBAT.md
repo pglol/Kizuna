@@ -107,7 +107,7 @@ Players and NPCs alike, with two or more on them.
 - **Glass** (`Glass.java`, `client/Shards.java`): a limp body going into it at 3.5 m/s across (9 down on to a roof of it) goes through and
   on, a little slower and 1.5 health down; strikes put it out too. What's glass is the block tag `kata_core:shatters` (any mod's windows
   can be added); `kata_core:chips` is windows only painted on, which spray and hold. It takes the pane joined on within a block, leaves
-  teeth round the frame, and is back after 30 s once nobody's within 20 blocks (2 minutes at most). `tools/lab/glass.py` throws bodies at it,
+  teeth round the frame, and is back after 30 s once nobody's within 20 blocks (2 minutes at most). What's broken is written down by name, so it's put back after a crash or an update too. `tools/lab/glass.py` throws bodies at it,
   and `glass.py fights` counts dodges against the strikes they were for.
 - Your own death: the view goes round your body, no red; what did it, and two words to choose from (Get back up, Leave).
 - The warning is on the attacker's nameplate: a bold `!` (`!!` for a heavy), the plate edged gold or red,
@@ -144,9 +144,9 @@ clashes in a row with a player in them. Then it's between the two: nobody else c
 - **Never through the one holding it** (`ArmsForm.clear`): a weapon whose line would go through the body or head is brought round the near side.
 - **Found** (`Finds`, kata): each in every sort of place it belongs to (`"found"`), where somebody would leave it: a rack, a bench, by a bed. `/kata finds` says where.
 - Four things, ready to hand: healing (up), a weapon (right), an extra (down), a tool (left). They're filled in the menu, and there are no quick slots. The cross of them is always at the bottom left.
-- **Tab held**: the wheel. The mouse is pushed towards one, Tab's let go, and it's out. Pushed towards what's already out, it's put away. **Tab tapped**: the list of who's on, and tapped again, away.
-- **X**: the last one chosen comes out (the weapon, if that place is empty), or what's out goes back. **X held**: whatever heals comes out.
-- **Healing**: out, then left click held. A bandage goes round what's worst hurt, stood still (down on a knee for a leg) or on the move at three quarters of the pace; let go and it's not done. It stays on them a minute and a half.
+- **Tab held**: the wheel. The mouse is pushed towards one, Tab's let go, and it's out. Pushed towards what's already out, it's put away. The middle is neutral: let go there and nothing changes. **Tab tapped**: the list of who's on, and tapped again, away.
+- **X**, the moment it's pressed: the last one chosen comes out (the weapon, if that place is empty), or what's out goes back. **X held**: whatever heals comes out.
+- **Healing**: out, then either mouse button held, in a fight as well (blows don't stop it, being knocked down does). One press, one bandage; on somebody who isn't hurt it's wound all the same and not used up. A bandage goes round what's worst hurt, stood still (down on a knee for a leg) or on the move at three quarters of the pace; let go and it's not done. It stays on them a minute and a half.
 - Everything comes out from where it's worn, by its category: over the shoulder, across from the hip, from behind the belt, out of a pocket. What's worn shows, and what's out is shown to everybody.
 - With a weapon out it's the weapon you fight with, not your deck: see below.
 - Nothing comes out while hanging, sat down or knocked flat.
@@ -163,7 +163,7 @@ clashes in a row with a player in them. Then it's between the two: nobody else c
 
 ## Weapons change hands (`Disarm`)
 - **Found**, never sold and never made. One picked up (F) goes straight to the weapon's place if that's empty.
-- **Kept till they're killed.** Then every weapon they had falls where they did, for anybody but them (`/gamerule kataLoseWeapons`).
+- **Kept till they're killed.** Then every weapon they had falls where they did, for whoever's there first, them included if they're back in time (five minutes). `/gamerule kataLoseWeapons`.
 - **A perfect block** on a blow with a weapon gets it out of their hand: always if the blow was heavy, every other time if it was light. Bare-handed, you have it now; with one out yourself, it's knocked away. NPCs manage it a third as often.
 - **A charged heavy on the arm** knocks it out of their hand, and two times in five so does putting them down.
 - **In a hold, X**: wrenched off them once their grip's under half (or they're limp). Before that every pull wears them down a bit.

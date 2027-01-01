@@ -295,7 +295,7 @@ public final class Walls {
             StringBuilder sb = new StringBuilder();
             for (Broken b : BROKEN)
                 sb.append(b.dim.getValue()).append(' ').append(b.pos.getX()).append(' ').append(b.pos.getY()).append(' ').append(b.pos.getZ())
-                    .append(' ').append(Block.getRawIdFromState(b.state)).append('\n');
+                    .append(' ').append(net.minecraft.command.argument.BlockArgumentParser.stringifyBlockState(b.state)).append('\n');
             Files.writeString(f, sb.toString(), StandardCharsets.UTF_8);
         } catch (Exception e) {
             KataCore.LOG.warn("Couldn't note the broken walls", e);
@@ -312,7 +312,8 @@ public final class Walls {
                 ServerWorld w = s.getWorld(RegistryKey.of(RegistryKeys.WORLD, Identifier.of(t[0])));
                 if (w == null) continue;
                 BlockPos pos = new BlockPos(Integer.parseInt(t[1]), Integer.parseInt(t[2]), Integer.parseInt(t[3]));
-                BlockState st = Block.getStateFromRawId(Integer.parseInt(t[4]));
+                // (by name: the numbers aren't the same from one version of the mods to the next)
+                BlockState st = t[4].matches("[0-9]+") ? Block.getStateFromRawId(Integer.parseInt(t[4])) : net.minecraft.command.argument.BlockArgumentParser.block(net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(), t[4], false).blockState();
                 if (w.getBlockState(pos).isAir() && !st.isAir()) w.setBlockState(pos, st, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
             }
             Files.deleteIfExists(f);

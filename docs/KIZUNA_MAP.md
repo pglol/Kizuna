@@ -137,10 +137,10 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
 - **One home, one family**, by name, on the plate by the door. `tools/city/people.py` has the families (FAMILIES) and writes `city/homes.txt`; `/kata home` lists them, `/kata home hayashi` says who lives there and where the door is. In code: `Residents.family(name)`.
 
 ## Weapons to find (`Finds`)
-- Twenty-four about the town at a time, each where somebody would leave it, indoors, never on a street: swords in the dojos' racks, staffs by the hall's wall, bats in the school's club stores,
+- Twenty-six about the town at a time, and sixteen small things (bandages, a little money); each moves on after 12 to 37 minutes with nobody near, and what's taken is made up for elsewhere. Weapons are each where somebody would leave it, indoors, never on a street: swords in the dojos' racks, staffs by the hall's wall, bats in the school's club stores,
   by a workbench or a bed, knuckles on the desks and tables of those who run the block, a kanabo by a shrine's altar. Long ones lean on the wall or hang in the rack; small ones lie on top of things.
   `tools/city/finds.py` picks the places (`city/town_ground.finds`, 119 of them) from the furniture that's there.
-- One that's taken is made up for somewhere else 8 to 16 minutes after. `/kata finds` lists them (operators).
+- One that's taken is made up for somewhere else 8 to 16 minutes after (small things 3 to 5). `/kata finds` lists them (operators).
 
 ## Hanging things
 - An upright chain, rope or vine held only at its top hangs: it moves in the wind, swings when somebody brushes it and goes straight under whoever's on it. One held at both ends stays as it's laid. `Hung.settle` sorts them out as the town is built, and a punching bag's chain is part of the bag.
@@ -152,6 +152,9 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
 ## Weather (`Weather`, client `WeatherView`)
 - It goes with the game's own: rain, thunder (storm), one wet day in six snow. Dry days have their own: fog or mist some mornings and evenings, a breeze, a golden evening; mist after rain.
 - `/kata weather clear|mist|fog|breeze|haze|rain|storm|snow|auto` (op) to look at one.
+- **Fog, mist and the haze in rain** fill the air (`shaders/core/fog`, `WeatherView.air`): it builds up with how far off a thing is, in slow banks, lies on the streets, and the higher up you are the more of it there is below you. Needs the depth of what's drawn, so it goes on after a shader pack is done.
+- **Sunlight in the air**: the same pass follows the sun through the air, shut out by roofs and trees (a map of shade made from the heights around you), so it comes down between buildings in shafts; each weather has its own amount.
+- **Auras light the air** too (`WeatherView.lamp`, from `Aura`): rays around the body, longer when let out, brightest the moment it bursts, then calmer so a fight can still be seen. The four nearest, anywhere, not only in the town.
 - Everything near is made of small blocks with lit sides, drawn in the world itself so it's there with shaders on. Leaves come off the trees that are really there, blow along, land and are picked up again.
 
 With shaders on, the weather is drawn after the shader pack has finished (`GameRendererMixin`, `WeatherView.after`), so a pack can't light it its own way. The mist on the ground is flat scraps that thin out to nothing at their edges, not blocks.
@@ -161,3 +164,5 @@ With shaders on, the weather is drawn after the shader pack has finished (`GameR
 
 ## Loading (`BusRide`, `KataBoot`)
 - One scene from the first loading frame till you're in the town: a school bus, you on the seat, the ring and bar in the middle, KATA faint at the top.
+- You're doing one of four things, never the same twice running: eating chips, asleep, little jabs, reading (`-Dkata.bus=0..3` picks one).
+- Esc calls it off (said at the bottom after 3 s). Leaving, calling it off or failing to get in all show the same bus, behind the menu.

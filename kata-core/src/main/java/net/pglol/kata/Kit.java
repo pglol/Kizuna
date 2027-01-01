@@ -340,7 +340,6 @@ public final class Kit {
     public static final net.minecraft.world.GameRules.Key<net.minecraft.world.GameRules.BooleanRule> LOSE_WEAPONS =
         net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry.register("kataLoseWeapons", net.minecraft.world.GameRules.Category.PLAYER,
             net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory.createBooleanRule(true));
-    private static final String LOST = "kata_lost_";
 
     /** The weapon that's in their hand, or null. */
     static ItemStack weaponOut(ServerPlayerEntity p) {
@@ -372,14 +371,13 @@ public final class Kit {
         sync(p);
     }
 
-    /** Killed: every weapon they had falls where they did, for anybody but them. */
+    /** Killed: every weapon they had falls where they did, for whoever's there first (them too, if they're back before it's gone). */
     static void loseWeapons(ServerPlayerEntity p) {
         var w = p.getServerWorld();
         if (p.isCreative() || p.isSpectator() || !w.getGameRules().getBoolean(LOSE_WEAPONS)) return;
         // (what Minecraft has already thrown down out of the storage)
         for (ItemEntity i : w.getEntitiesByClass(ItemEntity.class, p.getBoundingBox().expand(3), i -> i.getItemAge() <= 1 && net.pglol.kata.api.Arms.of(i.getStack()) != null)) {
             i.setPickupDelayInfinite();
-            i.addCommandTag(LOST + p.getUuidAsString());
         }
         List<Integer> all = storageSlots(p);
         for (int d : CARRY) all.add(DOLL_BASE + d);
@@ -390,7 +388,7 @@ public final class Kit {
             s = s.copy();
             put(p, a, ItemStack.EMPTY);
             double r = w.random.nextDouble() * Math.PI * 2;
-            Disarm.drop(w, p.getPos().add(0, 0.8, 0), new net.minecraft.util.math.Vec3d(Math.cos(r) * 0.09, 0.2, Math.sin(r) * 0.09), s).addCommandTag(LOST + p.getUuidAsString());
+            Disarm.drop(w, p.getPos().add(0, 0.8, 0), new net.minecraft.util.math.Vec3d(Math.cos(r) * 0.09, 0.2, Math.sin(r) * 0.09), s);
         }
         sync(p); // (off their back on everybody's screen as well)
     }
@@ -756,6 +754,10 @@ public final class Kit {
             return;
         }
         if (!kata(p)) return;
+        if (Duel.on(p) && op != WRAP) { // locked together with somebody: nothing's put away, or got out
+            sync(p);
+            return;
+        }
         switch (op) {
             case WORK -> {
                 if ((arg & 1) != 0) {
@@ -947,6 +949,10 @@ public final class Kit {
         ItemStack s = at(p, slot);
         var food = s.get(net.minecraft.component.DataComponentTypes.FOOD);
         if (useKind(s) == 0) {
+            if (!consumes(p, s)) {
+                p.sendMessage(net.minecraft.text.Text.literal("Not hurt: bandage kept").formatted(net.minecraft.util.Formatting.GRAY), true);
+                return;
+            }
             Injuries.bandage(p, 1);
             p.heal(3);
             s = s.copy();
@@ -968,8 +974,8 @@ public final class Kit {
         ItemStack s = p.getInventory().getStack(HAND);
         int kind = useKind(s);
         if (kind < 0 || !DRAWN.containsKey(p.getUuid()) || USING.containsKey(p.getUuid())) return;
-        if (!consumes(p, s)) {
-            p.sendMessage(net.minecraft.text.Text.literal(kind == 0 ? "Nothing to bandage" : "You're fine as you are").formatted(net.minecraft.util.Formatting.GRAY), true);
+        if (kind != 0 && !consumes(p, s)) { // (a bandage goes on all the same: it's only not used up)
+            p.sendMessage(net.minecraft.text.Text.literal("You're fine as you are").formatted(net.minecraft.util.Formatting.GRAY), true);
             return;
         }
         int part = kind == 0 ? Math.max(0, Injuries.worst(p) + 1) : 0;
@@ -1037,10 +1043,6 @@ public final class Kit {
     static void pickup(ServerPlayerEntity p, int entity) {
         if (!(p.getWorld().getEntityById(entity) instanceof ItemEntity item) || !item.isAlive()) return;
         if (item.squaredDistanceTo(p.getEyePos()) > 5.5 * 5.5) return;
-        if (item.getCommandTags().contains(LOST + p.getUuidAsString())) {
-            p.sendMessage(net.minecraft.text.Text.literal("You lost that one. Find another").formatted(net.minecraft.util.Formatting.GRAY), true);
-            return;
-        }
         ItemStack s = item.getStack().copy();
         int n = s.getCount();
         if (kata(p)) {

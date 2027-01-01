@@ -1,5 +1,7 @@
 package net.pglol.katamod.client;
 
+import com.mojang.blaze3d.platform.GlConst;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -26,8 +28,8 @@ import org.joml.Matrix4f;
 /**
  * How the town's weather looks (which there is: Weather). All of it one hand, and the world's own: made of blocks, with sides to them that
  * take the light, out in the street and not on the glass. It's drawn in the world itself, so that it's the same with shaders as without.
- *  - fog: banks of soft blocks, drifting along the streets, swelling and sinking; low slabs of it round the ankles; and only far off a
- *    haze that takes what's behind it
+ *  - fog: the air itself thick with it, drifting, and a sea of it to look down into from up high; banks of soft blocks going along the
+ *    streets, swelling and sinking; and wisps round the ankles
  *  - wind: a run of little blocks that curls over, and what it carries: leaves shaken off the trees that are really there, falling, blown
  *    along, come to rest and picked up again (Leaf)
  *  - rain: falling slivers, and where each lands a few crumbs of it jump. Snow: small cubes, turning over, in no hurry
@@ -38,21 +40,21 @@ public final class WeatherView {
     private WeatherView() {}
 
     /** What a weather's made of. */
-    private static final int VEIL = 0, LOW = 1, WIND = 2, RAIN = 3, SNOW = 4, PETALS = 5, LEAVES = 6, DUST = 7, WARM = 8, GREY = 9, STROKES = 10, TALL = 11, N = 12;
+    private static final int VEIL = 0, LOW = 1, WIND = 2, RAIN = 3, SNOW = 4, PETALS = 5, LEAVES = 6, DUST = 7, WARM = 8, GREY = 9, STROKES = 10, TALL = 11, SHAFT = 12, N = 13;
     private static final float[][] OF = new float[Weather.NAMES.size()][N];
 
     private static void of(int k, double... v) { for (int i = 0; i < N; i++) OF[k][i] = (float) v[i]; }
 
     static {
-        //                  veil low  wind rain snow petal leaf dust warm grey stroke tall
-        of(Weather.CLEAR,   0,   0,   .25, 0,   0,   0,    0,   0,   0,   0,   0,     1);
-        of(Weather.MIST,    .3,  .85, .2,  0,   0,   0,    0,   0,   .25, 0,   0,     .55);
-        of(Weather.FOG,     1,   1,   .15, 0,   0,   0,    0,   0,   0,   .25, 0,     1.5);
-        of(Weather.BREEZE,  0,   0,   .8,  0,   0,   1,    0,   0,   0,   0,   1,     1);
-        of(Weather.HAZE,    .3,  .12, .15, 0,   0,   0,    0,   1,   1,   0,   0,     1.4);
-        of(Weather.RAIN,    .38, .4,  .5,  .6,  0,   0,    0,   0,   0,   .6,  0,     1.5);
-        of(Weather.STORM,   .55, .35, 1.5, 1,   0,   0,    1,   0,   0,   1,   1,     1.8);
-        of(Weather.SNOW,    .42, .3,  .3,  0,   1,   0,    0,   0,   0,   .15, 0,     1.5);
+        //                  veil low  wind rain snow petal leaf dust warm grey stroke tall shaft
+        of(Weather.CLEAR,   0,   0,   .25, 0,   0,   0,    0,   0,   0,   0,   0,     1,   1);
+        of(Weather.MIST,    .3,  .85, .2,  0,   0,   0,    0,   0,   .25, 0,   0,     .55,   1.1);
+        of(Weather.FOG,     1,   1,   .15, 0,   0,   0,    0,   0,   0,   .25, 0,     1.5,   .7);
+        of(Weather.BREEZE,  0,   0,   .8,  0,   0,   1,    0,   0,   0,   0,   1,     1,   1);
+        of(Weather.HAZE,    .3,  .12, .15, 0,   0,   0,    0,   1,   1,   0,   0,     1.4,   1.5);
+        of(Weather.RAIN,    .38, .4,  .5,  .6,  0,   0,    0,   0,   0,   .6,  0,     1.5,   .1);
+        of(Weather.STORM,   .55, .35, 1.5, 1,   0,   0,    1,   0,   0,   1,   1,     1.8,   0);
+        of(Weather.SNOW,    .42, .3,  .3,  0,   1,   0,    0,   0,   0,   .15, 0,     1.5,   .25);
     }
 
     private static int set = -1;
@@ -64,8 +66,10 @@ public final class WeatherView {
     private static ClientWorld in;
 
     static void init() {
+        net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.EVENT.register(c -> c.register(net.minecraft.util.Identifier.of("kata", "fog"), VertexFormats.POSITION_TEXTURE, p -> program = p));
         ClientPlayNetworking.registerGlobalReceiver(Weather.Now.ID, (p, ctx) -> set = p.kind());
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> set = -1);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(c -> behind());
         WorldRenderEvents.AFTER_TRANSLUCENT.register(c -> { if (!shaded()) render(c); else { seen = c; at.set(c.positionMatrix()); through.set(c.projectionMatrix()); } });
     }
 
@@ -216,7 +220,18 @@ public final class WeatherView {
     private static int top(double x, double z) { return world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(x), MathHelper.floor(z)); }
 
     private static void render(WorldRenderContext ctx) {
-        if (!ours() || ctx.matrixStack() == null) { in = null; return; }
+        if (ctx.matrixStack() == null) { LAMPS.clear(); return; }
+        if (!ours()) {
+            in = null;
+            if (!LAMPS.isEmpty()) { // (an aura's light is in the air anywhere)
+                cam = ctx.camera().getPos();
+                m = ctx.matrixStack().peek().getPositionMatrix();
+                java.util.Arrays.fill(is, 0);
+                beams = 0;
+                air(ctx, Clock.now() / 1e9 % 36000, 0);
+            }
+            return;
+        }
         long now = Clock.now();
         float dt = last == 0 ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, .25f);
         last = now;
@@ -224,8 +239,8 @@ public final class WeatherView {
         cam = ctx.camera().getPos();
         follow(world, dt, cam);
         float some = 0;
-        for (int i : new int[] {VEIL, LOW, RAIN, SNOW, PETALS, LEAVES, DUST, STROKES, WIND}) some += is[i];
-        if (some < .01f) return;
+        for (int i : new int[] {VEIL, LOW, RAIN, SNOW, PETALS, LEAVES, DUST, STROKES, WIND, SHAFT}) some += is[i];
+        if (some < .01f && LAMPS.isEmpty()) return;
         double t = now / 1e9 % 36000;
         // The colour of it: the sky's own light, grey under cloud, gold with the sun low.
         double a = world.getSkyAngle(ctx.tickCounter().getTickDelta(false)) * Math.PI * 2;
@@ -237,10 +252,11 @@ public final class WeatherView {
         double dim = 1 - .30 * is[GREY] * (.4 + .6 * day);
         red *= dim; green *= dim; blue *= dim * .99 + .01;
         m = ctx.matrixStack().peek().getPositionMatrix();
+        sun(ctx, a);
+        if (is[VEIL] > .01f || beams > .004 || !LAMPS.isEmpty()) air(ctx, t, a);
         try (var mem = new net.minecraft.client.util.BufferAllocator(1 << 20)) {
         var vcp = VertexConsumerProvider.immediate(mem);
         to = vcp.getBuffer(LAYER);
-        if (is[VEIL] > .01f) veils(t);
         banks(t, dt);
         if (is[RAIN] > .01f) rain(t);
         if (is[SNOW] > .01f) snow(t);
@@ -253,47 +269,153 @@ public final class WeatherView {
 
     private static double mix(double a, double b, double k) { return a + (b - a) * k; }
 
-    private static final int ROUND = 48, VEILS = 13;
-    private static final double[] HIGH = {-14, -1, 3, 8, 16, 34};
+    // ---- the fog that fills the air (shaders/core/fog) ----
 
-    /** Fog: veils round the eye, far ones first. Each hides a little of what's behind it, so the further off the less there is to see. */
-    private static void veils(double t) {
-        double much = is[VEIL], tall = is[TALL];
-        // The ground it lies on: the one under whoever's looking, not the roof they're on.
-        double floor = ground() - cam.y;
-        for (int s = VEILS - 1; s >= 0; s--) {
-            double near = mix(40, 24, much), r = near * Math.pow(230 / near, s / (VEILS - 1.0));
-            // (close to, thin: no wall of it in front of the face; further off as thick as the day says)
-            double al = mix(.06, .28, ease((s + 1) / 6.0)) * Math.pow(much, 1.15) * (s < 5 ? open : .35 + .65 * open);
-            // Far ones are a shade lighter, one behind another like hills on a screen.
-            double f = s / (VEILS - 1.0) * .07;
-            int rgb = tint(red + f * day, green + f * day, blue + f * day);
-            double[] px = new double[ROUND + 1], pz = new double[ROUND + 1], thick = new double[ROUND + 1];
-            for (int i = 0; i <= ROUND; i++) {
-                int q = i % ROUND;
-                double an = q * Math.PI * 2 / ROUND, cx = Math.cos(an), sz = Math.sin(an);
-                // Its edge wanders: in tongues, and slowly along with the wind.
-                double n = clouds((cam.x + cx * r) * .045 + blown * .09 + s * 7.3, (cam.z + sz * r) * .045 + t * .02);
-                double rr = r * (.74 + .6 * n);
-                px[i] = cx * rr;
-                pz[i] = sz * rr;
-                thick[i] = al * (.15 + 1.7 * n);
-            }
-            for (int h = 0; h < HIGH.length - 1; h++) {
-                double k0 = up(h, r), k1 = up(h + 1, r), y0 = floor + HIGH[h] * (h < 2 ? 1 : tall) * (1 + r / 120), y1 = floor + HIGH[h + 1] * (h + 1 < 2 ? 1 : tall) * (1 + r / 120);
-                for (int i = 0; i < ROUND; i++) {
-                    if (thick[i] + thick[i + 1] < .006) continue;
-                    v(px[i], y0, pz[i], rgb, thick[i] * k0);
-                    v(px[i + 1], y0, pz[i + 1], rgb, thick[i + 1] * k0);
-                    v(px[i + 1], y1, pz[i + 1], rgb, thick[i + 1] * k1);
-                    v(px[i], y1, pz[i], rgb, thick[i] * k1);
-                }
-            }
-        }
+    private static net.minecraft.client.gl.ShaderProgram program;
+    private static net.minecraft.client.gl.Framebuffer depth;
+    /** The streets' height: what the fog lies on. */
+    private static final double STREET = Town.AT.getY() + 1;
+
+    /** How far off everything solid is, kept before the glass and the water go over it: the air behind a window's seen through it. */
+    private static void behind() {
+        if (program == null || !ours() && LAMPS.isEmpty()) return;
+        var mc = MinecraftClient.getInstance();
+        var main = mc.getFramebuffer();
+        int w = main.textureWidth, h = main.textureHeight;
+        if (depth == null) depth = new net.minecraft.client.gl.SimpleFramebuffer(w, h, true, MinecraftClient.IS_SYSTEM_MAC);
+        else if (depth.textureWidth != w || depth.textureHeight != h) depth.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+        GlStateManager._glBindFramebuffer(GlConst.GL_READ_FRAMEBUFFER, main.fbo);
+        GlStateManager._glBindFramebuffer(GlConst.GL_DRAW_FRAMEBUFFER, depth.fbo);
+        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GlConst.GL_DEPTH_BUFFER_BIT, GlConst.GL_NEAREST);
+        main.beginWrite(false);
     }
 
-    /** How thick a veil is at each of its heights: whole at the ground, nothing at the top. */
-    private static double up(int h, double r) { return h <= 2 ? 1 : h == 3 ? .8 : h == 4 ? .42 : 0; }
+    /** Over everything that's been drawn, by how far off it is. Up high it's what's below that goes: you look down into it. */
+    private static void air(WorldRenderContext ctx, double t, double angle) {
+        if (program == null) return;
+        if (depth == null) return;
+        double high = ease((cam.y - STREET - 7) / 27);
+        program.getUniformOrDefault("Back").set(new Matrix4f(ctx.projectionMatrix()).mul(ctx.positionMatrix()).mul(m).invert());
+        program.getUniformOrDefault("Grid").set((float) MathHelper.floorMod(cam.x * .021 - blown * .05, 289), (float) MathHelper.floorMod(cam.y * .055 + t * .012, 289), (float) MathHelper.floorMod(cam.z * .021 - blown * .018, 289));
+        program.getUniformOrDefault("Air").set((float) Math.pow(is[VEIL], 1.15), (float) Math.max(45 * is[TALL], MathHelper.clamp(cam.y - STREET, 0, 90) * 1.25 + 34 * is[TALL]), (float) (STREET - cam.y), (float) mix(26, 4, open));
+        program.getUniformOrDefault("Tint").set((float) red, (float) green, (float) blue, (float) high);
+        program.getUniformOrDefault("Sun").set((float) sunX, (float) sunY, (float) sunZ, (float) (ease(Math.cos(angle) * 3 + .4) * (1 - .8 * is[GREY])));
+        var lamps = new java.util.ArrayList<>(LAMPS.values());
+        LAMPS.clear();
+        lamps.sort(java.util.Comparator.comparingDouble(l -> l.at.squaredDistanceTo(cam) / (l.reach * l.reach * (.1 + l.much))));
+        for (int i = 0; i < 4; i++) {
+            Lamp l = i < lamps.size() ? lamps.get(i) : null;
+            if (l != null) program.getUniformOrDefault("Lamp" + i).set((float) (l.at.x - cam.x), (float) (l.at.y - cam.y), (float) (l.at.z - cam.z), (float) l.reach);
+            program.getUniformOrDefault("Glow" + i).set(l == null ? 0 : (l.rgb >> 16 & 255) / 255f, l == null ? 0 : (l.rgb >> 8 & 255) / 255f, l == null ? 0 : (l.rgb & 255) / 255f, l == null ? 0 : (float) l.much);
+        }
+        program.getUniformOrDefault("Turn").set((float) (t * .11 % 289), (float) (-t * .34 % 289 + 289), (float) (t * .07 % 289));
+        double warm = MathHelper.clamp(1.15 - sunY * 1.1 + is[WARM] * .3, 0, 1);
+        program.getUniformOrDefault("Beam").set((float) mix(1, 1, warm), (float) mix(.95, .82, warm), (float) mix(.84, .56, warm), (float) beams);
+        program.getUniformOrDefault("Over").set((float) (shadeX - cam.x), (float) (shadeZ - cam.z), (float) WIDE, (float) -cam.y);
+        program.getUniformOrDefault("Roof").set((float) (cam.x - Town.AT.getX() + blown * .15), (float) (cam.z - Town.AT.getZ()), (float) (STREET + 24 - cam.y));
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+        RenderSystem.disableCull();
+        RenderSystem.setShaderTexture(0, depth.getDepthAttachment());
+        if (shade != 0) RenderSystem.setShaderTexture(1, shade);
+        RenderSystem.setShader(() -> program);
+        var b = net.minecraft.client.render.Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+        b.vertex(-1, -1, 0).texture(0, 0);
+        b.vertex(1, -1, 0).texture(1, 0);
+        b.vertex(1, 1, 0).texture(1, 1);
+        b.vertex(-1, 1, 0).texture(0, 1);
+        net.minecraft.client.render.BufferRenderer.drawWithGlobalProgram(b.end());
+        RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+
+    // ---- the sun in the air: how high up the shade of the houses comes, everywhere near ----
+
+    private record Lamp(Vec3d at, int rgb, double much, double reach) { }
+
+    private static final java.util.Map<Integer, Lamp> LAMPS = new java.util.HashMap<>();
+
+    /** Somebody's aura this frame, as a light in the air: where the middle of it is, its colour, how strong, how far it's seen going (blocks). */
+    static void lamp(int id, Vec3d at, int rgb, double much, double reach) {
+        if (much > .01) LAMPS.put(id, new Lamp(at, rgb, much, reach));
+    }
+
+    private static final int WIDE = 192;
+    private static final float[] tops = new float[WIDE * WIDE], shades = new float[WIDE * WIDE];
+    private static int shade, shadeX, shadeZ;
+    private static long shadeAt, topsAt;
+    private static double sunX, sunY = 1, sunZ, beams;
+    /** How far the sun's path leans in the shader pack (degrees). */
+    private static final double TILT = 0;
+
+    /** Where it is, how much of it there is to see, and (a few times a second) the shade everything throws. */
+    private static void sun(WorldRenderContext ctx, double angle) {
+        double tilt = Math.toRadians(shaded() ? TILT : 0);
+        sunX = -Math.sin(angle);
+        sunY = Math.cos(angle) * Math.cos(tilt);
+        sunZ = -Math.cos(angle) * Math.sin(tilt);
+        beams = .0165 * is[SHAFT] * ease(sunY * 7 - .1) * (1 - .35 * ease(sunY * 2 - 1)) * (1 - .9 * is[GREY]);
+        if (beams < .004) return;
+        int x0 = (MathHelper.floor(cam.x) >> 3 << 3) - WIDE / 2, z0 = (MathHelper.floor(cam.z) >> 3 << 3) - WIDE / 2;
+        boolean moved = shade == 0 || x0 != shadeX || z0 != shadeZ;
+        if (!moved && last - shadeAt < 250_000_000L) return;
+        if (moved || last - topsAt > 2_000_000_000L) {
+            topsAt = last;
+            // (chunk by chunk: one of them not here yet throws no shade)
+            for (int cz = z0 >> 4; cz <= z0 + WIDE - 1 >> 4; cz++) for (int cx = x0 >> 4; cx <= x0 + WIDE - 1 >> 4; cx++) {
+                var c = world.getChunkManager().getWorldChunk(cx, cz);
+                var h = c == null ? null : c.getHeightmap(Heightmap.Type.MOTION_BLOCKING);
+                for (int z = Math.max(z0, cz << 4); z < Math.min(z0 + WIDE, (cz << 4) + 16); z++) for (int x = Math.max(x0, cx << 4); x < Math.min(x0 + WIDE, (cx << 4) + 16); x++)
+                    tops[(z - z0) * WIDE + x - x0] = h == null ? -64 : h.get(x & 15, z & 15);
+            }
+        }
+        shadeAt = last;
+        shadeX = x0;
+        shadeZ = z0;
+        // Each spot's shade is its neighbour's towards the sun, a bit lower down.
+        boolean alongX = Math.abs(sunX) >= Math.abs(sunZ);
+        double most = Math.max(1e-3, Math.max(Math.abs(sunX), Math.abs(sunZ))), aside = (alongX ? sunZ : sunX) / most;
+        float drop = (float) Math.min(64, sunY / most);
+        int to = (alongX ? sunX : sunZ) > 0 ? 1 : -1, one = alongX ? 1 : WIDE, other = alongX ? WIDE : 1, lean = (int) Math.floor(aside);
+        float k = (float) (aside - lean);
+        for (int n = 0; n < WIDE; n++) {
+            int i = to > 0 ? WIDE - 1 - n : n;
+            for (int j = 0; j < WIDE; j++) {
+                int me = i * one + j * other;
+                if (n == 0) { shades[me] = -64; continue; }
+                int a = (i + to) * one + MathHelper.clamp(j + lean, 0, WIDE - 1) * other, b = (i + to) * one + MathHelper.clamp(j + lean + 1, 0, WIDE - 1) * other;
+                float sa = Math.max(tops[a], shades[a]), sb = Math.max(tops[b], shades[b]);
+                shades[me] = Math.max(-64, sa + (sb - sa) * k - drop);
+            }
+        }
+        var buf = org.lwjgl.system.MemoryUtil.memAllocFloat(WIDE * WIDE);
+        try {
+            buf.put(shades).flip();
+            boolean fresh = shade == 0;
+            if (fresh) shade = GlStateManager._genTexture();
+            RenderSystem.activeTexture(GlConst.GL_TEXTURE0);
+            RenderSystem.bindTexture(shade);
+            org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+            GlStateManager._pixelStore(GlConst.GL_UNPACK_ROW_LENGTH, 0);
+            GlStateManager._pixelStore(GlConst.GL_UNPACK_SKIP_ROWS, 0);
+            GlStateManager._pixelStore(GlConst.GL_UNPACK_SKIP_PIXELS, 0);
+            GlStateManager._pixelStore(GlConst.GL_UNPACK_ALIGNMENT, 4);
+            org.lwjgl.opengl.GL11.glTexImage2D(GlConst.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL30.GL_R32F, WIDE, WIDE, 0, org.lwjgl.opengl.GL11.GL_RED, org.lwjgl.opengl.GL11.GL_FLOAT, buf);
+            if (fresh) {
+                RenderSystem.texParameter(GlConst.GL_TEXTURE_2D, GlConst.GL_TEXTURE_MIN_FILTER, GlConst.GL_LINEAR);
+                RenderSystem.texParameter(GlConst.GL_TEXTURE_2D, GlConst.GL_TEXTURE_MAG_FILTER, GlConst.GL_LINEAR);
+                RenderSystem.texParameter(GlConst.GL_TEXTURE_2D, GlConst.GL_TEXTURE_WRAP_S, GlConst.GL_CLAMP_TO_EDGE);
+                RenderSystem.texParameter(GlConst.GL_TEXTURE_2D, GlConst.GL_TEXTURE_WRAP_T, GlConst.GL_CLAMP_TO_EDGE);
+            }
+        } finally {
+            org.lwjgl.system.MemoryUtil.memFree(buf);
+        }
+    }
 
     private static double stood = Double.NaN;
 

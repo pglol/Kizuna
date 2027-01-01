@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.Fighting;
 import net.pglol.kata.Fighting.Move;
 import net.pglol.kata.KataCore;
@@ -77,6 +78,12 @@ final class ArmsForm {
     // ---- the bodies
 
     private static final class Body {
+        /** As it's held this frame; and turned out of its line past somebody who's dodged it (degrees, which way). */
+        float[] used;
+        float leftNow, tilt;
+        Vector3f tiltWay;
+        boolean tilting;
+        long tiltAt;
         float[] shown, from;
         Object doing;
         long since, last, seen, ended;
@@ -266,11 +273,104 @@ final class ArmsForm {
         v = over(v, left);
         // On the move with nothing being thrown: the legs are the walk's, and the hips go with them.
         b.walk += ((walk && m == null ? 1 : 0) - b.walk) * (fresh ? 1 : 1 - (float) Math.exp(-dt * 14));
+        b.used = v;
+        b.leftNow = left;
         put(out, v, left, b.w, b.walk, e.isOnGround() || m != null && m.from() != net.pglol.kata.Fighting.From.AIR);
         b.dir = v[G_ON] > 0.5f ? new Vector3f(v[D], v[D + 1], v[D + 2]).normalize() : null;
         if (b.dir != null && !b.dir.isFinite()) b.dir = new Vector3f(0, -1, 0);
         if (!still) Fluid.own(id);
         b.seen = now;
+    }
+
+    private static final int[] WHOLE = {Ragdoll.HEAD, Ragdoll.NECK, Ragdoll.PELVIS, Ragdoll.RK, Ragdoll.LK, Ragdoll.RF, Ragdoll.LF};
+
+    /** In a fight: somebody's got out of the way of this. */
+    static void past(LivingEntity e, float td, Pose out) {
+        Body b = BODIES.get(key(e));
+        if (b == null || Duels.on(e.getId())) return;
+        int who = b.doing instanceof Move ? Contact.evaded(e.getId()) : -1;
+        Vec3d[] them = null;
+        if (who >= 0) {
+            them = new Vec3d[WHOLE.length];
+            for (int i = 0; i < WHOLE.length; i++) if ((them[i] = Contact.joint(who, WHOLE[i])) == null) {
+                them = null;
+                break;
+            }
+        }
+        past(e, td, out, them);
+    }
+
+    /**
+     * Dodged: as long as some of these are, a blade swung at where somebody was still goes through where they are. It's tilted past them, the
+     * nearest way round (over the top, or to one side), no more than it has to be, and comes back to its own line after.
+     */
+    static void past(LivingEntity e, float td, Pose out, Vec3d[] them) {
+        Body b = BODIES.get(key(e));
+        if (b == null || b.used == null || b.used[G_ON] < 0.5f || b.set == null || them == null && Math.abs(b.tilt) < 0.01f) return;
+        long now = Clock.now();
+        float dt = MathHelper.clamp((now - b.tiltAt) / 1e9f, 0, 0.1f);
+        b.tiltAt = now;
+        float[] v = b.used;
+        Vector3f g = new Vector3f(v[G], v[G + 1], v[G + 2]), d = new Vector3f(v[D], v[D + 1], v[D + 2]).normalize();
+        if (!d.isFinite()) return;
+        float want = 0;
+        if (them != null) {
+            float tip = b.set.json().has("tip") ? b.set.json().get("tip").getAsFloat() : 14;
+            var in = Animator.armFrame(out).invert();
+            float yaw = MathHelper.lerpAngleDegrees(td, e.prevBodyYaw, e.bodyYaw);
+            Vec3d is = e.getLerpedPos(td);
+            Vector3f[] p = new Vector3f[them.length + 2];
+            for (int i = 0; i < them.length; i++) p[i] = in.transformPosition(Animator.toModel(them[i], is, yaw));
+            p[them.length] = new Vector3f(p[1]).lerp(p[2], 0.33f); // (the body between neck and hips)
+            p[them.length + 1] = new Vector3f(p[1]).lerp(p[2], 0.67f);
+            if (!b.tilting) { // which way round: whichever's the least of a turn, and it keeps to that
+                float least = 999;
+                for (Vector3f way : new Vector3f[] {new Vector3f(0, -1, 0), new Vector3f(1, -0.3f, 0), new Vector3f(-1, -0.3f, 0)}) {
+                    float a = round(g, d, way, tip, p) * (way.x == 0 ? 0.85f : 1);
+                    if (a < least) {
+                        least = a;
+                        b.tiltWay = way;
+                    }
+                }
+                b.tilting = least > 0;
+            }
+            want = b.tilting ? round(g, d, b.tiltWay, tip, p) : 0;
+        }
+        b.tilt += (want - b.tilt) * (1 - (float) Math.exp(-dt * (want > b.tilt ? 45 : 9)));
+        if (them == null && b.tilt < 1) b.tilting = false;
+        if (b.tilt < 0.3f || b.tiltWay == null) return;
+        Vector3f to = tilted(d, b.tiltWay, b.tilt);
+        float[] o = v.clone();
+        o[D] = to.x;
+        o[D + 1] = to.y;
+        o[D + 2] = to.z;
+        FinishForm.grip(out, o, b.w, b.leftNow);
+        b.dir = to;
+    }
+
+    private static Vector3f tilted(Vector3f d, Vector3f way, float a) {
+        Vector3f axis = new Vector3f(d).cross(way);
+        return axis.lengthSquared() < 1e-5f ? new Vector3f(d) : new Vector3f(d).rotateAxis((float) Math.toRadians(a), axis.normalize().x, axis.y, axis.z);
+    }
+
+    /** How far it has to turn that way (degrees) to be clear of all of them. */
+    private static float round(Vector3f g, Vector3f d, Vector3f way, float tip, Vector3f[] p) {
+        float best = 0, most = -99;
+        for (float a = 0; a <= 100; a += 4) {
+            Vector3f q = tilted(d, way, a);
+            float near = 99;
+            for (int i = 0; i < p.length; i++) {
+                Vector3f o = new Vector3f(p[i]).sub(g);
+                float t = MathHelper.clamp(o.dot(q), 0, tip), big = i == 0 ? 7 : i >= 3 && i < p.length - 2 ? 4.2f : 6.4f;
+                near = Math.min(near, o.sub(q.x * t, q.y * t, q.z * t).length() - big);
+            }
+            if (near >= 0) return a;
+            if (near > most) {
+                most = near;
+                best = a;
+            }
+        }
+        return best;
     }
 
     /**
@@ -362,6 +462,8 @@ final class ArmsForm {
         b.left = Math.min(b.left, 1 - w);
         b.last = Clock.now();
         b.doing = "pressed";
+        b.used = v;
+        b.leftNow = 0;
         Vector3f d = new Vector3f(v[D], v[D + 1], v[D + 2]).normalize();
         b.dir = b.dir == null || w > 0.99f ? d : new Vector3f(b.dir).lerp(d, w).normalize();
         if (b.shown != null) for (int i = G; i <= O_ON; i++) b.shown[i] = MathHelper.lerp(w, b.shown[i], v[i]);

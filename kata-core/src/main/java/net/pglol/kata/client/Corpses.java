@@ -129,7 +129,7 @@ public final class Corpses {
             }
             // Its time: it comes apart, pixel by pixel, into embers and ash (see Dissolve), and is gone.
             if (age > b.lie && r != null && !b.e.isRemoved() && b.e instanceof LivingEntity le) {
-                Dissolve.depart(le, 1, 1.9f);
+                if (!Dissolve.gone(le, 1.7f)) continue;
                 Ragdoll.stop(le);
                 w.removeEntity(b.e.getId(), Entity.RemovalReason.DISCARDED);
                 it.remove();

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 /**
  * Kata is played on its server: Minecraft's title screen, server list and world list never show. The
  * first time it's the dojo intro (straight on to the server); after leaving, or if the server couldn't
- * be reached (with why), Kata's own menu.
+ * be reached (with why), Kata's own menu, on the same bus.
  */
 @Mixin(MinecraftClient.class)
 public abstract class ScreenRouteMixin {
@@ -22,6 +22,8 @@ public abstract class ScreenRouteMixin {
     private Screen kata$route(Screen screen) {
         if (screen instanceof TitleScreen || screen instanceof MultiplayerScreen || screen instanceof SelectWorldScreen) return KataBoot.title(null);
         if (screen instanceof DisconnectedScreen d) return KataBoot.title(why(d));
+        // (out of the world: no Minecraft's grey screen in between)
+        if (screen instanceof net.minecraft.client.gui.screen.ProgressScreen || screen instanceof net.minecraft.client.gui.screen.MessageScreen && MinecraftClient.getInstance().world != null) return KataBoot.leaving();
         return screen;
     }
 

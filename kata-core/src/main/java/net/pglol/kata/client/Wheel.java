@@ -25,6 +25,8 @@ public final class Wheel {
     private static boolean open;
     private static float shown, mx, my;
     private static int over = -1;
+    /** Chosen with the mouse's wheel, not by pushing. */
+    private static boolean turned;
     private static final float[] LIT = new float[4], CROSS = new float[4];
     private static long last;
 
@@ -43,7 +45,14 @@ public final class Wheel {
             far = 46;
         }
         int was = over;
-        if (far > 15) over = Math.abs(mx) > Math.abs(my) ? mx > 0 ? 1 : 3 : my > 0 ? 2 : 0;
+        // The middle's nothing: pushed out of it to choose, back into it (or never out of it) and what you have stays as it is.
+        if (far > 19 || far > 13 && over >= 0 && !turned) {
+            over = Math.abs(mx) > Math.abs(my) ? mx > 0 ? 1 : 3 : my > 0 ? 2 : 0;
+            turned = false;
+        } else if (!turned || far > 6) {
+            over = -1;
+            turned = false;
+        }
         if (over != was && over >= 0) sound(1.5f, 0.25f);
     }
 
@@ -51,6 +60,7 @@ public final class Wheel {
         if (!open) return false;
         over = Math.floorMod((over < 0 ? chosen : over) + (by > 0 ? -1 : 1), 4);
         mx = my = 0;
+        turned = true;
         sound(1.5f, 0.25f);
         return true;
     }
@@ -62,26 +72,34 @@ public final class Wheel {
     /** How long it's been down (ticks), and whether the list of who's on is up. A tap turns that on and off; held past this, it's the wheel. */
     private static int held;
     private static boolean list;
-    private static final int HOLD = 4;
+    private static final int HOLD = 3;
+
+    /** (asked of the keyboard itself: it shares Tab with Minecraft's own list, and a key only ever reaches one of the two) */
+    private static boolean down(MinecraftClient mc) {
+        InputUtil.Key key = InputUtil.fromTranslationKey(KitClient.wheelKey.getBoundKeyTranslationKey());
+        return mc.player != null && KitClient.kata(mc.player) && mc.player.isAlive() && mc.currentScreen == null && (key.getCategory() == InputUtil.Type.KEYSYM ? key.getCode() >= 0 && InputUtil.isKeyPressed(mc.getWindow().getHandle(), key.getCode()) : KitClient.wheelKey.isPressed());
+    }
+
+    /** Let go of: what it was on starts coming out this very moment. */
+    private static void close(MinecraftClient mc) {
+        if (!open) return;
+        open = false;
+        if (mc.player != null && KitClient.kata(mc.player) && mc.player.isAlive() && mc.currentScreen == null && over >= 0) pick(mc, over);
+    }
 
     static void tick(MinecraftClient mc) {
-        boolean kata = mc.player != null && KitClient.kata(mc.player) && mc.player.isAlive();
+        boolean kata = mc.player != null && KitClient.kata(mc.player) && mc.player.isAlive(), down = down(mc);
         if (mc.player == null) list = false;
-        // (asked of the keyboard itself: it shares Tab with Minecraft's own list, and a key only ever reaches one of the two)
-        InputUtil.Key key = InputUtil.fromTranslationKey(KitClient.wheelKey.getBoundKeyTranslationKey());
-        boolean down = kata && mc.currentScreen == null && (key.getCategory() == InputUtil.Type.KEYSYM ? key.getCode() >= 0 && InputUtil.isKeyPressed(mc.getWindow().getHandle(), key.getCode()) : KitClient.wheelKey.isPressed());
         if (down && ++held == HOLD) {
             open = true;
             over = -1;
+            turned = false;
             mx = my = 0;
             sound(1.1f, 0.3f);
         } else if (!down) {
             if (held > 0 && held < HOLD && kata && mc.currentScreen == null) list = !list;
             held = 0;
-            if (open) {
-                open = false;
-                if (kata && mc.currentScreen == null && over >= 0) pick(mc, over);
-            }
+            close(mc);
         }
         boolean shared = mc.options.playerListKey.getBoundKeyTranslationKey().equals(KitClient.wheelKey.getBoundKeyTranslationKey());
         if (kata && (shared || list)) mc.options.playerListKey.setPressed(list && !open);
@@ -103,7 +121,8 @@ public final class Wheel {
         long now = Clock.now();
         float dt = last == 0 ? 0 : MathHelper.clamp((now - last) / 1e9f, 0, 0.1f);
         last = now;
-        shown = MathHelper.clamp(shown + (open ? dt / 0.16f : -dt / 0.22f), 0, 1);
+        if (open && !down(mc)) close(mc); // (not at the next tick)
+        shown = MathHelper.clamp(shown + (open ? dt / 0.12f : -dt / 0.09f), 0, 1);
         if (mc.player == null || mc.options.hudHidden || !KitClient.kata(mc.player) || mc.currentScreen != null) return;
         if (shown > 0) wheel(c, mc, ease(shown), dt);
     }
@@ -217,7 +236,7 @@ public final class Wheel {
         TextRenderer tr = mc.textRenderer;
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
         Worn.Has has = Worn.of(mc.player.getId());
-        int out = has == null ? -1 : has.out, look = over >= 0 ? over : out >= 0 ? out : chosen;
+        int out = has == null ? -1 : has.out, look = over;
         float R = Math.min(104, h * 0.36f), in = R * 0.56f;
         c.getMatrices().push();
         c.getMatrices().translate(0, 0, 300);
@@ -243,6 +262,13 @@ public final class Wheel {
         // The middle: what it is, and what it's good for.
         arc(c, 0, 0, 0, in - 5, 0, 360, Ui.alpha(INK, 0.62f * a), Ui.alpha(INK, 0.62f * a));
         c.getMatrices().translate(0, 0, 250);
+        if (look < 0) { // nothing chosen: only what's in hand now, and letting go changes none of it
+            String has1 = out >= 0 ? KitClient.doll(mc.player, Kit.CARRY[out]).getName().getString() : "Empty hands";
+            middle(c, tr, has1, 9, Math.min(0.8f, in * 1.5f / Math.max(1, tr.getWidth(has1))), Ui.alpha(SOFT, a));
+            if (open) plate(c, mx * (in - 7) / 46, my * (in - 7) / 46, 2.2f, Ui.alpha(SOFT, a));
+            c.getMatrices().pop();
+            return;
+        }
         ItemStack s = KitClient.doll(mc.player, Kit.CARRY[look]);
         middle(c, tr, NAMES[look], -26, 0.5f, Ui.alpha(over >= 0 ? VERMILION : SOFT, a));
         String name = s.isEmpty() ? "Nothing here" : s.getName().getString();

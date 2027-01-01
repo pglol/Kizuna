@@ -34,6 +34,10 @@ public abstract class FightInputMixin {
     private void kata$guard(CallbackInfo ci) {
         // A fighter (survival) uses F for every world action: right click is only the guard. Creative
         // keeps right click on blocks (building).
+        if (net.pglol.kata.client.KitClient.seeing()) { // (the same as left click: a bandage going on, KitClient sees to it)
+            ci.cancel();
+            return;
+        }
         boolean fighter = net.pglol.kata.client.KitClient.kata(((MinecraftClient) (Object) this).player);
         if (Fight.bareHands() && (fighter || Fight.limpNow() || crosshairTarget == null || crosshairTarget.getType() != HitResult.Type.BLOCK)) ci.cancel();
     }

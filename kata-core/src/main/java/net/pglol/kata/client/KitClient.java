@@ -188,13 +188,13 @@ public final class KitClient {
     // ---- the four carried ----
 
     private static int drawHeld;
-    private static boolean healed, using;
+    private static boolean healed, using, spent;
     private static int again;
 
     /** Get one of the four out (Kit.CARRY), or put it back if it's the one that's out. */
     static void draw(int i) {
         var p = MinecraftClient.getInstance().player;
-        if (p == null || Parkour.view(p).mode() == Parkour.Mode.RAGDOLL || net.pglol.kata.api.Seated.on(p) || !Worn.handsFree(p)) return;
+        if (p == null || Parkour.view(p).mode() == Parkour.Mode.RAGDOLL || net.pglol.kata.api.Seated.on(p) || !Worn.handsFree(p) || Duels.on(p.getId())) return;
         Worn.Has h = Worn.of(p.getId());
         if ((h == null || h.out != i) && doll(p, Kit.CARRY[i]).isEmpty()) {
             Hud.pop(new String[] {"NOTHING TO HEAL WITH", "NO WEAPON", "NOTHING EXTRA", "NO TOOL"}[i], 0xFFA79F8E);
@@ -209,7 +209,7 @@ public final class KitClient {
         return Worn.draws(p.getId());
     }
 
-    /** Something to use up is in the hand: left click held is that, not a punch. */
+    /** Something to use up is in the hand: either button held is that, not a punch or a guard. */
     public static boolean seeing() {
         var p = MinecraftClient.getInstance().player;
         if (p == null || !kata(p)) return false;
@@ -231,7 +231,17 @@ public final class KitClient {
     /** The server's word on it: 0 let go, 1 started, 2 done. */
     static void wrapped(int how) {
         using = how == 1;
+        if (how == 2) spent = true; // (one at a time: let go before the next)
         again = 8;
+    }
+
+    /** The draw key's gone down. */
+    private static void draws(MinecraftClient mc, ClientPlayerEntity p, Worn.Has h) {
+        if (Duels.on(p.getId())) { } // (locked together: what's out stays out)
+        else if (Grip.holding()) send(Kit.WRENCH, 0, 0); // got hold of somebody: at what's in their hand
+        else if (h != null && h.out >= 0) draw(h.out); // put it away
+        else if (!p.getInventory().getStack(Kit.HAND).isEmpty()) send(Kit.STOW, 0, 0);
+        else draw(!doll(p, Kit.CARRY[Wheel.chosen]).isEmpty() || doll(p, Kit.WEAPON).isEmpty() ? Wheel.chosen : 1); // (nothing there: the weapon)
     }
 
     private static void carried(MinecraftClient mc, ClientPlayerEntity p) {
@@ -239,26 +249,23 @@ public final class KitClient {
         Worn.Has h = Worn.of(p.getId());
         boolean tapped = false;
         while (drawKey.wasPressed()) tapped = true;
-        if (tapped && !drawKey.isPressed() && drawHeld == 0) drawHeld = 1; // (down and up again between two ticks)
         boolean down = drawKey.isPressed() && mc.currentScreen == null;
         if (down) {
-            drawHeld++;
-            if (drawHeld == 6 && !healed) { // held: what heals
+            if (drawHeld++ == 0) draws(mc, p, h); // (the moment it's pressed, not once it's let go of)
+            if (drawHeld == 9 && !healed) { // held: what heals
                 healed = true;
+                h = Worn.of(p.getId());
                 if (h == null || h.out != 0) draw(0);
             }
         } else {
-            if (drawHeld > 0 && !healed && mc.currentScreen == null) {
-                if (Grip.holding()) send(Kit.WRENCH, 0, 0); // got hold of somebody: at what's in their hand
-                else if (h != null && h.out >= 0) draw(h.out); // put it away
-                else if (!p.getInventory().getStack(Kit.HAND).isEmpty()) send(Kit.STOW, 0, 0);
-                else draw(!doll(p, Kit.CARRY[Wheel.chosen]).isEmpty() || doll(p, Kit.WEAPON).isEmpty() ? Wheel.chosen : 1); // (nothing there: the weapon)
-            }
+            if (drawHeld == 0 && tapped && mc.currentScreen == null) draws(mc, p, h); // (down and up again between two ticks)
             drawHeld = 0;
             healed = false;
         }
         if (again > 0) again--;
-        boolean want = seeing() && mc.currentScreen == null && mc.options.attackKey.isPressed() && Worn.handsFree(p) && !Wheel.open();
+        boolean held = mc.options.attackKey.isPressed() || mc.options.useKey.isPressed();
+        if (!held) spent = false;
+        boolean want = held && !spent && seeing() && mc.currentScreen == null && Worn.handsFree(p) && !Wheel.open();
         if (want && !using && again == 0) {
             send(Kit.WRAP, 1, 0);
             again = 10; // (till the server's said)
