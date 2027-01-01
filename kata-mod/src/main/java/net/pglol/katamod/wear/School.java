@@ -353,6 +353,13 @@ final class School {
      * cut as it's told; and the flat of it underneath. how: how many folds (0 to 2).
      */
     private static Box[] body(Paint p, int rgb, double out, double hem, Front o, int how, boolean edge) {
+        // a top goes into a hakama, and no further than the start of a skirt
+        boolean skirt = false;
+        for (Box b : p.boxes) skirt |= b.limb == Limb.SKIRT_FRONT;
+        if (out < 0.6 && hem > 9.3 && high(p) || out < 0.4 && hem > 11.2 && skirt) {
+            hem = high(p) ? 9.3 : 11.2;
+            edge = false;
+        }
         int rows = (int) Math.min(24, Math.round(hem * 2));
         for (int f : ROUND) for (int y = 0; y < rows; y++) for (int x = 0; x < Area.BODY.across(f); x++)
             if (f != FRONT || Math.abs(x + 0.5 - 8) / 2 >= o.at(y / 2.0 + 0.25)) p.cloth(Area.BODY, UNDER, f, x, y, rgb);
@@ -450,9 +457,15 @@ final class School {
         across(sew(on(p, Limb.HIPS, s, x, y, -2.44 - out, w, 1, 0.3), mul(rgb, 1.14f)), FRONT, -1, mul(rgb, 0.7f));
     }
 
+    /** A hakama or the like on, tied above the waist: whatever's worn goes into it. */
+    private static boolean high(Paint p) {
+        for (Box b : p.boxes) if (b.limb == Limb.HIPS && b.y < 7.5) return true;
+        return false;
+    }
+
     /** A belt or a waistband, out of the way of whatever hangs over it. */
     private static void overWaist(Paint p) {
-        p.boxes.removeIf(b -> b.limb == Limb.HIPS && b.y >= 8 && b.y + b.h <= 12.1);
+        if (!high(p)) p.boxes.removeIf(b -> b.limb == Limb.HIPS && b.y >= 8 && b.y + b.h <= 12.1);
     }
 
     /** A shirt's body and its flat; tucked, it blouses a little over the belt. */
@@ -593,7 +606,7 @@ final class School {
         overWaist(p);
         neck(p, o);
         Box[] b = body(p, c[0], 0.32, 11.9, o, 2, true);
-        round(b[2], 1, mul(c[0], 0.84f));
+        round(b[b.length - 1], b[b.length - 1].ph - 1, mul(c[0], 0.84f));
         shortSleeves(p, c[0], c[0], 0.36, 2.6);
         for (Limb l : UPPER) p.shell(l, 0.58, 2.1, 2.65).fill(c[1]);
         sew(p.box(Limb.CHEST, -0.5, 1, -2.46, 1, 2.5, 0.3), mul(c[0], 1.06f)).rect(FRONT, 0, 4, 1, 4, mul(c[0], 0.8f));
@@ -731,9 +744,10 @@ final class School {
             cut(p, Limb.CHEST, s, 0.45, -1, -0.1, -z, -4.5, -0.1, -z, 0, 2.4, -z, -1.5, 2.4, -z).sew(lit).hem(low);
             sew(on(p, Limb.CHEST, s, -4.5, -0.45, -z + 0.3, 1, 1.5, z + 2.6), lit);
         }
-        Box rim = sew(p.box(Limb.CHEST, -4.06, -0.45, z - 0.5, 8.12, 1.5, 1.2), lit);
+        double e = (z - 2.8) * 0.15; // (one hood over another: a little wider)
+        Box rim = sew(p.box(Limb.CHEST, -4.06 - e, -0.45 - e, z - 0.5, 8.12 + 2 * e, 1.5, 1.2), lit);
         rim.rect(TOP, 2, 0, rim.pw - 3, rim.pd - 1, mul(lining, 0.6f));
-        Box bag = sew(p.box(Limb.CHEST, -3.5, 0.9, z - 0.5, 7, 1.5, 1), rgb), tip = sew(p.box(Limb.CHEST, -2, 2.3, z - 0.5, 4, 1.2, 0.8), rgb);
+        Box bag = sew(p.box(Limb.CHEST, -3.5 - e, 0.9, z - 0.5, 7 + 2 * e, 1.5 + e, 1), rgb), tip = sew(p.box(Limb.CHEST, -2 - e, 2.3, z - 0.5, 4 + 2 * e, 1.2 + e, 0.8), rgb);
         for (Box x : new Box[] {bag, tip}) across(x.rect(BACK, x.pw / 2, 0, x.pw / 2, x.ph - 1, low), BACK, -1, low);
         across(rim, BACK, -1, mul(rgb, 0.8f));
     }
@@ -785,7 +799,7 @@ final class School {
         neck(p, o);
         int trim = c[1];
         Box[] b = body(p, c[0], 0.34, sleeves ? 12 : 12.4, o, 1, true);
-        round(b[2], 1, trim);
+        round(b[b.length - 1], b[b.length - 1].ph - 1, trim);
         for (int s = -1; s <= 1; s += 2) {
             sew(on(p, Limb.CHEST, s, -4.46, 2.5, -1, 0.3, 5.6, 2), trim);
             sew(on(p, Limb.HIPS, s, -4.66, 7.9, -1, 0.35, sleeves ? 4.1 : 4.5, 2), trim);
@@ -892,6 +906,7 @@ final class School {
 
     /** Cable knit with deep ribbing and patch pockets. big: wide, down over the hands, left undone; else close, and buttoned below a V. */
     private static void cardigan(Paint p, int[] c, boolean big) {
+        if (!big) flat(p);
         int rgb = c[0], band = mul(rgb, 1.08f), low = mul(rgb, 0.84f);
         double out = big ? 0.8 : 0.7, hem = big ? 13.2 : 12.4, z = -2.22 - out, zh = -2.4 - out;
         Front o = big ? opened(1.5, 2, 2, hem) : vee(2, 4.5);
@@ -952,6 +967,10 @@ final class School {
     /** The skirts of a long coat: behind, at the sides, and in front as far as this from the middle; lined, and going with the legs. */
     private static void skirts(Paint p, int rgb, int lining, double z, double top, double hem, double apart) {
         int low = mul(rgb, 0.8f);
+        // a skirt under it: away where the coat hides it, and hanging straight where it comes out below
+        java.util.function.Predicate<Box> under = b -> b.limb == Limb.SKIRT_BACK || b.limb == Limb.SKIRT_SIDE || b.limb == Limb.SKIRT_FRONT && (apart == 0 || Math.abs(b.x + b.w / 2) > apart - 0.3);
+        p.boxes.removeIf(b -> under.test(b) && b.y + b.h <= hem + 0.2);
+        for (Box b : p.boxes) if (under.test(b)) b.turn(0, 0, 0).taper(1, 1);
         for (int s = -1; s <= 1; s += 2) {
             int q = s < 0 ? RIGHT : LEFT;
             Piece a = cut(p, Limb.SKIRT_FRONT, s, 0.4, -apart, top, -z, -5, top, -z, -apart, hem, -z - 0.5, -5, hem, -z - 0.5).sew(rgb).line(0, low).hem(low);
@@ -971,6 +990,7 @@ final class School {
 
     /** Thick wool to the thigh: horn toggles in rope loops, a yoke over the shoulders, big pockets with flaps, a hood. */
     private static void duffle(Paint p, int[] c) {
+        untie(p);
         int rgb = c[0], lit = mul(rgb, 1.1f), low = mul(rgb, 0.7f), rope = c[2], horn = c[1];
         body(p, rgb, 0.9, 12, SHUT, 2, false);
         for (Area a : LEGS) p.wrap(a, UNDER, 0, 9, rgb);
@@ -1003,6 +1023,7 @@ final class School {
 
     /** Square and heavy, two rows of buttons, wide lapels that could be turned up, slanted pockets. */
     private static void peaCoat(Paint p, int[] c) {
+        flat(p);
         int rgb = c[0], lit = mul(rgb, 1.13f), low = mul(rgb, 0.7f);
         double out = 0.9, hem = 13.6, z = -2 - out;
         Front o = vee(2, 3.5);
@@ -1028,6 +1049,7 @@ final class School {
 
     /** Zipped to a stand-up collar. bold: a bright-edged yoke and two stripes down each sleeve; else one stripe and a name on the chest. */
     private static void trackTop(Paint p, int[] c, boolean bold) {
+        untie(p);
         int rgb = c[0], lit = mul(rgb, 1.13f), low = mul(rgb, 0.74f), trim = c[1];
         double out = 0.7;
         body(p, rgb, out, 11.5, SHUT, 2, false);
@@ -1356,6 +1378,14 @@ final class School {
     /** Off with whatever's tied there already. */
     private static void untie(Paint p) {
         p.boxes.removeIf(b -> b.hang == TIED);
+    }
+
+    /** Closed over: a bow that stands too far out to go under comes off; a tie stays. */
+    private static void flat(Paint p) {
+        for (Box b : p.boxes) if (b.hang == TIED && b.z < -2.9) {
+            untie(p);
+            return;
+        }
     }
 
     /** How far down it can hang before something closes over it. */
