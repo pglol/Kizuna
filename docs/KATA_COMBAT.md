@@ -120,6 +120,8 @@ Players and NPCs alike, with two or more on them.
 - To look at: `/kata clash meet A B taijutsu:straight taijutsu:roundhouse` (each one's move).
 
 ## Clash battles (`Duel`, client `Duels`)
+
+Where a player's in it, two lights that meet come to a battle 15 times in 100 (20 from the second in a row), two heavies always (CHG-196).
 Two heavies that meet lock the two of them up (always with a player in it, now and then between NPCs); so may two or more ordinary
 clashes in a row with a player in them. Then it's between the two: nobody else can touch either.
 - A **round** is three blows. One throws, the other gets out of the way. Each blow has a way it goes, one of the movement keys, the same
@@ -146,7 +148,7 @@ clashes in a row with a player in them. Then it's between the two: nobody else c
 - Four things, ready to hand: healing (up), a weapon (right), an extra (down), a tool (left). They're filled in the menu, and there are no quick slots. The cross of them is always at the bottom left.
 - **Tab held**: the wheel. The mouse is pushed towards one, Tab's let go, and it's out. Pushed towards what's already out, it's put away. The middle is neutral: let go there and nothing changes. **Tab tapped**: the list of who's on, and tapped again, away.
 - **X**, the moment it's pressed: the last one chosen comes out (the weapon, if that place is empty), or what's out goes back. **X held**: whatever heals comes out.
-- **Healing**: out, then either mouse button held, in a fight as well (blows don't stop it, being knocked down does). One press, one bandage; on somebody who isn't hurt it's wound all the same and not used up. A bandage goes round what's worst hurt, stood still (down on a knee for a leg) or on the move at three quarters of the pace; let go and it's not done. It stays on them a minute and a half.
+- **Healing**: out, then either mouse button held, in a fight as well (blows don't stop it, being knocked down does). One press, one bandage; on somebody who isn't hurt it's wound all the same and not used up. A bandage goes round what's worst hurt, stood still (down on a knee for a leg) or on the move at three quarters of the pace; let go and it's not done. It stays on them a minute and a half. The wrap and its bar start the moment you press, on your own screen, and go by the clock: a slow server or a long way to it doesn't hold them up (CHG-196).
 - Everything comes out from where it's worn, by its category: over the shoulder, across from the hip, from behind the belt, out of a pocket. What's worn shows, and what's out is shown to everybody.
 - With a weapon out it's the weapon you fight with, not your deck: see below.
 - Nothing comes out while hanging, sat down or knocked flat.

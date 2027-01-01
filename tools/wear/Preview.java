@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * Pictures of hair and clothes without the game.   tools/wear/look.sh OUT.png [size=N: 20 or more, only the head] [blink=1|2] PERSON PERSON ...
- * A PERSON is words joined by commas: hair=ID  hc=0..17 (colour)  tip=N  skin=0..7  build=0..3  face=N eyes=N brows=N mouth=N mark=N  height=0..1
+ * A PERSON is words joined by commas: hair=ID  hc=0..17 (colour)  tip=N (second colour) dye=1..6 (where: Dye.WAYS)  skin=0..7  build=0..3  face=N eyes=N brows=N mouth=N mark=N  height=0..1
  * and garments, ID or ID:COLOUR. Each is shown from the front, the front corner, the side, behind, and walking (legs and arms swung).
  * all=hair | all=SLOT | all=TAG  shows every one of those instead (with=... for what else they have on, hc=, skin=).
  */
@@ -68,7 +68,8 @@ public final class Preview {
             switch (k) {
                 case "hair" -> { if (Rail.hairOf(v) == null) throw new IllegalArgumentException("no hair called " + v); p.hair = v; }
                 case "hc" -> p.hairColour = Integer.parseInt(v);
-                case "tip" -> p.tip = Integer.parseInt(v);
+                case "tip" -> { p.tip = Integer.parseInt(v); if (p.dye == 0) p.dye = 1; }
+                case "dye" -> p.dye = Integer.parseInt(v);
                 case "skin" -> p.skin = Integer.parseInt(v);
                 case "build" -> p.build = Integer.parseInt(v);
                 case "face" -> p.face = Integer.parseInt(v);

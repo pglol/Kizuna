@@ -22,10 +22,22 @@ are the floor for quality, not the ceiling.
   Silhouette matters most: make loose things loose (shell 0.7 to 1.2 out, taper, a hem that stands away), fitted things close.
 - `Box.cloth(rgb, how)` gives clean anime cloth; work over it with rect/px/band for stitching, checks, knit, prints, piping. Patterns
   are crisp and deliberate, never noise. Mark little things `.small()` (they're left out from far off).
-- Pieces: a garment 12 to 60, hair 80 to 260. Hair is made of curved, tapering locks: `Paint.lock` and `Paint.rope` with a `Tone` (see
-  `layer`, `crown`, `windswept`, `wolf` in Hairs.java, and copy those helpers' ideas), in overlapping layers with a clear shape, a
-  crown that closes with no flat top, strands that break the outline. Each style must be told from the others by its outline alone.
+- Pieces: a garment 12 to 60, hair 80 to 260.
+- Hair is BLOCKY. The owner on smooth curved locks: "way too much smoothness for hair, I still want blockyness with 3d connection but
+  just not wildly blocky like trove". So: square columns lined up with the head, joined side by side into one mass, in two or three
+  layers that each stand a step further off, their ends cut to different lengths so the edge goes up and down in steps. That's
+  `Paint.comb`, with `Paint.top` for the crown and a FEW `Paint.tuft`s to break the outline (see windswept and wolf in Hairs.java: the
+  floor, not the ceiling). Don't use `lock` for it (only, sparingly, for a hanging tail). Columns 1 to 2 wide; not one big slab, not
+  hundreds of slivers, not loose chips at odd angles. Each style must be told from the others by its outline alone.
 - Keep hair off the eyes themselves unless that's the style: a fringe may cross an eye with a tip or two, not cover both.
+- One world: it all has to look as if Minecraft had made it. The owner on the first eyes: "a bit too round and away from minecraft's
+  universe, make sure to keep the consistency and hold variants for alternatives for all stuff". So the whole Minecraft pixel (two of
+  ours each way) is the unit things are drawn in: big flat square areas, straight edges, few tones; half pixels only for an accent (a
+  glint, a stitch, a thin edge). No rounding off, no soft shading, no fine texture. Faces, hair, clothes, shoes and bags must look like
+  one set by one hand.
+- Variants: of every kind of thing keep two or three real alternatives (another cut, another way of doing the same idea, plainer and
+  bolder), each its own id, so the owner can choose and nothing that was liked is lost. Don't replace a thing when asked for another
+  take on it: add one beside it.
 - Eyes, whatever their kind, keep to one place and size (see Looks2D): nothing else may be drawn there.
 - Nothing may stick out far behind the upper back or the right hip: weapons are carried there (swords at the left hip, long
   ones across the back). Long coats and skirts: SKIRT_* limbs below the hips, so that legs never come through when walking.
