@@ -22,9 +22,13 @@ are the floor for quality, not the ceiling.
   Silhouette matters most: make loose things loose (shell 0.7 to 1.2 out, taper, a hem that stands away), fitted things close.
 - `Box.cloth(rgb, how)` gives clean anime cloth; work over it with rect/px/band for stitching, checks, knit, prints, piping. Patterns
   are crisp and deliberate, never noise. Mark little things `.small()` (they're left out from far off).
-- Pieces: a garment 12 to 60, hair 80 to 260. Hair is made of curved, tapering locks: `Paint.lock` and `Paint.rope` with a `Tone` (see
-  `layer`, `crown`, `windswept`, `wolf` in Hairs.java, and copy those helpers' ideas), in overlapping layers with a clear shape, a
-  crown that closes with no flat top, strands that break the outline. Each style must be told from the others by its outline alone.
+- Pieces: a garment 12 to 60, hair 80 to 260.
+- Hair is BLOCKY. The owner on smooth curved locks: "way too much smoothness for hair, I still want blockyness with 3d connection but
+  just not wildly blocky like trove". So: square columns lined up with the head, joined side by side into one mass, in two or three
+  layers that each stand a step further off, their ends cut to different lengths so the edge goes up and down in steps. That's
+  `Paint.comb`, with `Paint.top` for the crown and a FEW `Paint.tuft`s to break the outline (see windswept and wolf in Hairs.java: the
+  floor, not the ceiling). Don't use `lock` for it (only, sparingly, for a hanging tail). Columns 1 to 2 wide; not one big slab, not
+  hundreds of slivers, not loose chips at odd angles. Each style must be told from the others by its outline alone.
 - Keep hair off the eyes themselves unless that's the style: a fringe may cross an eye with a tip or two, not cover both.
 - Eyes, whatever their kind, keep to one place and size (see Looks2D): nothing else may be drawn there.
 - Nothing may stick out far behind the upper back or the right hip: weapons are carried there (swords at the left hip, long
