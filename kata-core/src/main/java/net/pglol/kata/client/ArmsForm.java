@@ -81,10 +81,15 @@ final class ArmsForm {
         /** As it's held this frame; and turned out of its line past somebody who's dodged it (degrees, which way). */
         float[] used;
         float leftNow, tilt;
+        int end = 1;
+        long endAt;
         Vector3f tiltWay;
         boolean tilting;
         long tiltAt;
         float[] shown, from;
+        /** What it was in the middle of: it's still turning as the next takes it over. */
+        Move was;
+        float wasS;
         Object doing;
         long since, last, seen, ended;
         float w, walk, over, s, wind, aim;
@@ -133,7 +138,9 @@ final class ArmsForm {
     /** How much it's in the left hand. */
     static float left(LivingEntity e) {
         Body b = BODIES.get(key(e));
-        return b == null ? 0 : ease(b.left);
+        if (b == null) return 0;
+        float l = ease(b.left), p = b.used == null || b.w < 0.5f ? 0 : b.used[FinishForm.P];
+        return l + p - 2 * l * p;
     }
 
     /** They're stood the other way round (a clash and a finisher are drawn one way only). */
@@ -181,7 +188,21 @@ final class ArmsForm {
         if (d == null) return null;
         Body b = BODIES.get(key(e));
         float far = b.set.json().has("tip") ? b.set.json().get("tip").getAsFloat() : 14;
-        return Animator.armFrame(out).transformDirection(new Vector3f(d)).mul(far * (b.shown != null && b.shown[D + 2] > 0.5f && b.doing instanceof Move && b.set.json().has("both_ends") ? -1 : 1)).add(hand);
+        return Animator.armFrame(out).transformDirection(new Vector3f(d)).mul(far * end(b)).add(hand);
+    }
+
+    /** Which end of it the light runs off: the one that lands, or the one it's been running off as one blow goes into the next. */
+    private static int end(Body b) {
+        long now = Clock.now();
+        if (now - b.endAt > 120_000_000L) b.end = b.doing instanceof Move m && other(b.set, m) ? -1 : 1;
+        b.endAt = now;
+        return b.end;
+    }
+
+    /** It's the other end of this that lands it. */
+    private static boolean other(WeaponMoves.Set set, Move m) {
+        FinishForm.At[] k = forms(set).keys.get(m.id());
+        return k != null && set.json().has("both_ends") && FinishForm.value(k, m.contact())[D + 2] > 0.3f;
     }
 
     private static float ease(float x) {
@@ -256,13 +277,25 @@ final class ArmsForm {
             b.doing = doing;
         }
         if (doing != b.doing) {
+            b.was = b.doing instanceof Move p && (b.from == null || (b.last - b.since) / 1e9f > 0.1f) && f.keys.containsKey(p.id()) ? p : null;
+            b.wasS = b.over;
             b.from = b.shown.clone();
-            b.from[Y] += 360 * Math.round((to[Y] - b.from[Y]) / 360); // (a whole turn round is no turn at all)
             b.since = now;
             b.doing = doing;
         }
         float a = b.from == null || still ? 1 : ease((now - b.since) / 1e9f / take);
+        if (a < 1 && b.was != null) b.from = FinishForm.value(f.keys.get(b.was.id()), b.wasS + (now - b.since) / 1e9f).clone();
+        if (a < 1) b.from[Y] += 360 * Math.round((to[Y] - b.from[Y]) / 360); // (a whole turn round is no turn at all)
         for (int i = 0; i < to.length; i++) b.shown[i] = a >= 1 ? to[i] : MathHelper.lerp(a, b.from[i], to[i]);
+        if (a < 1 && b.from[G_ON] > 0.5f && to[G_ON] > 0.5f) { // (which way it points: turned there, not cut across)
+            Vector3f d0 = new Vector3f(b.from[D], b.from[D + 1], b.from[D + 2]).normalize(), d1 = new Vector3f(to[D], to[D + 1], to[D + 2]).normalize();
+            if (d0.isFinite() && d1.isFinite()) {
+                new org.joml.Quaternionf().slerp(new org.joml.Quaternionf().rotationTo(d0, d1), a).transform(d0);
+                b.shown[D] = d0.x;
+                b.shown[D + 1] = d0.y;
+                b.shown[D + 2] = d0.z;
+            }
+        }
         // Changing stance passes it across to the other hand; mid-blow it stays where it is.
         boolean turned = want && other(e);
         if (fresh || still) b.left = turned ? 1 : 0;

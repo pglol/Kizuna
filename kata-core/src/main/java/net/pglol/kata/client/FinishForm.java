@@ -18,9 +18,11 @@ import java.util.Map;
 final class FinishForm {
     private FinishForm() {}
 
-    static final int F = 0, U = 1, Z = 2, T = 3, W = 4, Y = 5, C = 6, H = 9, A = 11, L = 15, R = 19, K = 23, N = 36;
+    static final int F = 0, U = 1, Z = 2, T = 3, W = 4, Y = 5, C = 6, H = 9, A = 11, L = 15, R = 19, K = 23, N = 41;
     /** What's in their hands (see ArmsForm): the grip, which way it points, the other hand along it; and whether each is held there. */
     static final int G = 27, D = 30, O = 33, G_ON = 34, O_ON = 35;
+    /** A weapon spun: how far round it's turned from where d points (degrees, as many turns as it likes), about what; and passed to the other hand (1). */
+    static final int S = 36, X = 37, P = 40;
 
     private static final Map<String, float[]> SHAPES = new HashMap<>();
 
@@ -33,7 +35,7 @@ final class FinishForm {
             if (s.isEmpty()) continue;
             int at = switch (s.charAt(0)) {
                 case 'f' -> F; case 'u' -> U; case 'z' -> Z; case 't' -> T; case 'w' -> W; case 'y' -> Y;
-                case 'c' -> C; case 'h' -> H; case 'a' -> A; case 'l' -> L; case 'r' -> R; case 'k' -> K; case 'g' -> G; case 'd' -> D; case 'o' -> O;
+                case 'c' -> C; case 'h' -> H; case 'a' -> A; case 'l' -> L; case 'r' -> R; case 'k' -> K; case 'g' -> G; case 'd' -> D; case 'o' -> O; case 's' -> S; case 'x' -> X; case 'p' -> P;
                 default -> throw new IllegalArgumentException(s);
             };
             String[] n = s.substring(1).split(",");
@@ -311,7 +313,21 @@ final class FinishForm {
             for (int i = 0; i < n; i++) v[i] = run[i].v[c];
             o[c] = FlipForm.key(s, t, v);
         }
+        spun(o);
         return o;
+    }
+
+    /** The turn of it put into which way it points, and done with. */
+    private static void spun(float[] v) {
+        if (v[S] == 0) return;
+        Vector3f x = new Vector3f(v[X], v[X + 1], v[X + 2]), d = new Vector3f(v[D], v[D + 1], v[D + 2]);
+        if (x.lengthSquared() > 1e-4f) {
+            d.rotateAxis((float) Math.toRadians(v[S]), x.normalize().x, x.y, x.z);
+            v[D] = d.x;
+            v[D + 1] = d.y;
+            v[D + 2] = d.z;
+        }
+        v[S] = 0;
     }
 
     /** Where the scene has them: along the line, across it (blocks) and up. */
@@ -367,6 +383,7 @@ final class FinishForm {
      * both have it then, and the one lets go as the other's got it.
      */
     static void grip(Pose out, float[] v, float w, float left) {
+        left += v[P] - 2 * left * v[P];
         if (w * v[G_ON] < 0.005f) return;
         Vector3f g = new Vector3f(v[G], v[G + 1], v[G + 2]), d = new Vector3f(v[D], v[D + 1], v[D + 2]);
         if (d.lengthSquared() < 1e-6f) d.set(0, -1, 0);

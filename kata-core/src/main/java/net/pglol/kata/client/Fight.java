@@ -4130,7 +4130,8 @@ public final class Fight {
 
     /** The same for a weapon: behind the end of it, for as long as it's swinging. */
     static void weaponTrail(LivingEntity e, Move m, float s) {
-        if (s < m.contact() * 0.6f || s > m.contact() + 0.1f) return;
+        boolean staff = WeaponMoves.of(m).json().has("both_ends"); // (that never stops turning)
+        if (s < m.contact() * (staff ? 0 : 0.6f) || s > m.contact() + (staff ? 0.34f : 0.1f)) return;
         TRAIL.put(e.getId(), new int[] {m.lead() != ArmsForm.left(e) > 0.5f ? Ragdoll.LH : Ragdoll.RH, m.heavy() ? 1 : 0, 1});
     }
 

@@ -9,4 +9,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface TrackerInvoker {
     @Invoker("updateTrackedStatus")
     void kata$look(ServerPlayerEntity p);
+
+    @Invoker("stopTracking")
+    void kata$drop(ServerPlayerEntity p);
 }

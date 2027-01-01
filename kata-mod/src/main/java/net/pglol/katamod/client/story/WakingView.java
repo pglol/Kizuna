@@ -119,7 +119,7 @@ public final class WakingView {
         });
         KataClientApi.layer(WakingView::pose);
         // (a staff in the hands that have the box in them: no)
-        KataClientApi.bare = id -> at != At.NONE && at != At.HOME && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.getId() == id;
+        KataClientApi.bare = id -> at != At.NONE && at != At.HOME && at != At.FREE && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.getId() == id;
     }
 
     // ---- how it goes ----

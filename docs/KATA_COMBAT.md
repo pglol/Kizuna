@@ -157,6 +157,7 @@ clashes in a row with a player in them. Then it's between the two: nobody else c
 - **Every weapon has a whole set of its own**, and nothing else is thrown while it's out: a front right string and a front left one (three lights and a held heavy each), three in the air, one off a run, a launcher, a guard, a stance and two finishers (a long one and a quick one). Your deck is untouched, and back when the weapon's put away.
 - Only the two front stances: nobody turns their back with a weapon up.
 - The sets: **Kenjutsu** (blades), **Batter up** (bats), **Oni's club** (big two-handers), **Long staff**, **Iron hands** (knuckles), **Loose links** (chains). Each kind of weapon says which it fights with (`moves`).
+- **The long staff spins**: wheels down both sides of the body, whirls overhead and round the waist, goes from hand to hand, and every blow comes out of a turn and lands dead ahead. One blow's turn runs on into the next.
 - NPCs with a weapon fight with the same sets, stance and finishers.
 - **The stance** is stood in still; walking, the legs are the walk's and the top of the body keeps the weapon up. Hands are solved onto the grip and the weapon lies where the pose points it, so they can't come apart.
 - One pose always runs into the next from where the body has got to: no jump between a strike and the one after it.

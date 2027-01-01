@@ -27,7 +27,7 @@ final class Around {
         ServerPlayerEntity who;
         Object world;
         Vec3d at;
-        int till;
+        int till, shown;
     }
 
     private static final Map<UUID, Come> COME = new HashMap<>();
@@ -38,12 +38,22 @@ final class Around {
             if (s.getTicks() % EVERY != 0) return;
             for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {
                 Come c = COME.computeIfAbsent(p.getUuid(), k -> new Come());
+                // (Back from the dead, or through to another world, they keep their number; and a server mod that puts off telling players
+                // things can say the old one's gone after the new one's come. So a moment later everybody's shown them over again.)
+                if (c.who != null && (c.who != p || c.world != p.getWorld())) c.shown = s.getTicks() + 6;
                 if (c.who != p || c.world != p.getWorld() || c.at.squaredDistanceTo(p.getPos()) > 32 * 32) c.till = s.getTicks() + FOR;
                 c.who = p;
                 c.world = p.getWorld();
                 c.at = p.getPos();
                 if (s.getTicks() > c.till) continue;
                 var all = ((TrackersAccessor) p.getServerWorld().getChunkManager().chunkLoadingManager).kata$trackers();
+                if (c.shown != 0 && s.getTicks() >= c.shown) {
+                    c.shown = 0;
+                    if (all.get(p.getId()) instanceof TrackerInvoker t) for (ServerPlayerEntity o : p.getServerWorld().getPlayers()) if (o != p) {
+                        t.kata$drop(o);
+                        t.kata$look(o);
+                    }
+                }
                 for (Entity e : p.getServerWorld().getOtherEntities(p, p.getBoundingBox().expand(REACH), e -> true))
                     if (all.get(e.getId()) instanceof TrackerInvoker t) t.kata$look(p);
             }

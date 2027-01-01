@@ -82,7 +82,8 @@ A set of your own is `kata/weapon_moves/NAME.json`, named in your category as `"
 - `id`, `name`, `color`, `blurb`; `tip`: how far the end of it is from the hand (pixels), for the trail.
 - `poses`: named poses. `stand` (the stance) and `guard` are needed. A pose is words: a letter, then numbers with commas between.
   `f` forward, `z` to the side, `u` up (blocks); `y` turned (degrees); `c` chest, `h` head (pitch, yaw, roll); `a` right arm, `l` left arm, `r` right leg, `k` left leg (pitch, yaw, roll, bend);
-  `g` where the right hand holds it (pixels in the chest's frame: x to the body's left, y down, z behind); `d` which way it points from there; `o` how far along it the left hand is (`o-99`: off it).
+  `g` where the right hand holds it (pixels in the chest's frame: x to the body's left, y down, z behind); `d` which way it points from there; `o` how far along it the left hand is (`o-99`: off it);
+  `s` how far it's spun round from where `d` points (degrees, as many turns as you like), `x` the line it spins about (`x1,0,0` rolls forward, `x0,-1,0` sweeps flat from right to left, `x0,0,1` turns like a propeller in front), `p1` it's in the left hand for now. Land the blow on a whole turn (`s0`, `s360`, `s720`), and only change `x` on one.
 - `moves`: `id`, `name`, `path` (what the blow is like to take: `hook`, `straight`, `upper`...), `kind` (`light`, `heavy`), `contact` and `length` (seconds), `damage`, `push`, and if wanted `lift`, `knockdown`, `low` (at the legs),
   `from` (`air`), `run` (the one off a run), `hand` (`lead`: the left). `keys`: `"0.10 pose | 0.27 pose word word | ..."`, seconds, a pose, and any words that are different this time.
 - `starter`: which moves are thrown from where: `top_right`, `top_left` (three lights, then the heavy), `air`.
@@ -90,12 +91,13 @@ A set of your own is `kata/weapon_moves/NAME.json`, named in your category as `"
 - `finishers`: `by` and `on` are the keys of the one doing it and the one it's done to; `hits` when it lands (ticks); `quick` for a short one.
 
 `python tools/weapons/look.py out.png NAME [move ...]` draws a set as stick figures, and says how far off the blow is.
+`python tools/weapons/spin.py out.png NAME [move ...]` draws the moves as they play, spins and all, and says whether it cuts through the body, leaves the hands, goes in the floor or turns too fast.
 
 ## The four carried
 
 Everybody carries four things ready to hand: something that heals, a weapon, a tool and one extra. An item is a weapon by the above; what
 heals is any food or drink, a bandage, or an item in `#kata_core:gear/heal`; tools are pickaxes, axes, shovels, hoes and `#kata_core:gear/tool`. The extra
-takes anything. `/kata carry <item>` puts one in its place.
+takes anything. `/kata carry <item>` puts one in its place. `/kata loose` knocks what's out of your hand, the way a fight does.
 
 ## How a body is drawn each frame (the layers)
 

@@ -166,6 +166,7 @@ public final class Waking {
     static boolean stop(ServerPlayerEntity p) {
         if (!in(p)) return false;
         end(p, "stopped");
+        send(p, "off", null);
         return true;
     }
 
