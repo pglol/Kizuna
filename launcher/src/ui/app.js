@@ -389,7 +389,7 @@
     $('friends-count').hidden = !on.length;
     const shown = rows.filter((r) => !q || r.n.toLowerCase().includes(q));
     if (!rows.length) {
-      list.innerHTML = '<div class="fempty">No friends yet. Add people in game: the System tab of the meditation menu.</div>';
+      list.innerHTML = '<div class="fempty">No friends yet. Add people by their Minecraft name with the button above, or in game.</div>';
       return;
     }
     if (!shown.length) {
@@ -434,6 +434,8 @@
         sm.textContent = where + (src ? ` · from ${src.short || src.name}` : '');
         txt.append(b, sm);
         row.append(img, txt);
+        const acts = document.createElement('div');
+        acts.className = 'acts';
         const inParty = state.pty && state.pty.party && state.pty.party.members.some((m) => m.name.toLowerCase() === r.n.toLowerCase());
         if (r.pr && r.pr.online && !inParty) {
           const inv = document.createElement('button');
@@ -441,15 +443,19 @@
           inv.textContent = 'Invite';
           inv.title = 'Invite to your party';
           inv.addEventListener('click', () => K.party({ t: 'invite', name: r.n }).then((ok) => ok && toast(`Invited ${r.n}`)));
-          row.append(inv);
+          acts.append(inv);
         }
-        if (r.pr && r.pr.state === 'playing' && r.at) {
+        if (r.pr && r.pr.state === 'playing' && r.at && !(inParty && sameGame(r.pr))) {
           const join = document.createElement('button');
           join.className = 'act on';
           join.textContent = 'Join';
-          join.title = `Join ${r.n} in ${r.at.name}`;
-          join.addEventListener('click', () => joinPlaying({ name: r.n, game: r.pr.game, channel: r.pr.channel, address: r.pr.address }));
-          row.append(join);
+          join.title = `Join ${r.n} in ${r.at.name}, in their party`;
+          join.addEventListener('click', async () => {
+            followSkip = true; // (you're going to them, wherever the party's leader is)
+            await K.party({ t: 'join', name: r.n });
+            joinPlaying({ name: r.n, game: r.pr.game, channel: r.pr.channel, address: r.pr.address });
+          });
+          acts.prepend(join);
         }
         if (!r.from) {
           const x = document.createElement('button');
@@ -462,6 +468,10 @@
             renderFriends();
           });
           row.append(x);
+        }
+        if (acts.children.length) {
+          row.classList.add('can');
+          row.append(acts);
         }
         if (r.at) {
           row.title = `Double-click to open ${r.at.name}`;
@@ -605,7 +615,12 @@
   }
 
   // Following: when your party leader goes into a game, you go too (or, joining a party, straight away).
-  let followSig = '', joinOnAccept = '';
+  let followSig = '', joinOnAccept = '', followSkip = false;
+  /** You're in the same build of the same game as they are. */
+  function sameGame(who) {
+    const s = state.playing && state.playingId === who.game && state.servers.find((x) => x.id === who.game);
+    return !!(s && channelOf(s).id === who.channel);
+  }
   function follow() {
     const p = state.pty && state.pty.party;
     if (!p) return (followSig = '');
@@ -618,6 +633,7 @@
     const sig = [lead.game, lead.channel, lead.address].join('|');
     if (sig === followSig && !joining) return;
     followSig = sig;
+    if (followSkip && !joining) return void (followSkip = false);
     if (followOn || joining) joinPlaying(lead);
   }
   async function joinPlaying(who) {
@@ -626,7 +642,10 @@
     const ch = (s.channels || []).find((c) => c.id === who.channel) || (s.channels || [])[0];
     if (!ch || ch.locked || ch.soon) return toast(`${who.name} is on ${s.name} (${ch ? ch.name : who.channel}). You need access to that build.`);
     const host = (ch.addresses || []).find((a) => a.address === who.address);
-    if (state.playing && state.playingId === s.id && channelOf(s).id === ch.id) return;
+    // (from in the game there's no seeing a toast: said as a notification as well)
+    const told = (t) => (toast(t), K.notify('Kizuna', t));
+    if (sameGame(who)) return told(`You’re in ${s.name} already: you and ${who.name} are in one party there.`);
+    if (state.playing) return told(`Close your game first, then press Join again to go to ${who.name} in ${s.name}.`);
     state.settings = await K.settings({ channels: { ...(state.settings.channels || {}), [s.id]: ch.id }, ...(host ? { hosts: { ...(state.settings.hosts || {}), [`${s.id}:${ch.id}`]: host.label } } : {}) });
     select(s.id);
     toast(`Joining ${who.name} in ${s.name}`);
@@ -655,6 +674,9 @@
         state.friends = f;
         renderFriends();
       });
+    } else if (m.t === 'joined') {
+      toast(`${m.name} joined your party`);
+      K.notify('Party', `${m.name} joined your party.`);
     } else if (m.t === 'kicked') toast(`${m.by} removed you from the party`);
     else if (m.t === 'error' && m.msg) toast(m.msg);
   });

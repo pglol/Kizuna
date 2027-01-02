@@ -1,4 +1,9 @@
 {
+  "0.81.0": [
+    "Join puts you in your friend's party as well as their game, and says so if you're already in the same one.",
+    "One friends list and one party: what you do in the launcher counts on the server you play on, and the other way round.",
+    "Friends have their buttons in a row of their own, with room for names, and you can add people from here again."
+  ],
   "0.80.0": [
     "Server console: a Restart button (stops the server cleanly, then starts it again), and the status badge sits level with the text beside it."
   ],

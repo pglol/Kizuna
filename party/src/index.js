@@ -102,6 +102,7 @@ export class Hub extends DurableObject {
       watch: () => this.watch(ws, me, m),
       invite: () => this.invite(me, m),
       accept: () => this.accept(me, m),
+      join: () => this.join(me, m),
       decline: () => this.decline(me, m),
       leave: () => this.leave(me.key),
       kick: () => this.kick(me, m),
@@ -212,6 +213,32 @@ export class Hub extends DurableObject {
     p.members.push(me.key);
     p.names[me.key] = me.name;
     await this.save(p);
+  }
+
+  /** Going to a friend where they are: into their party, asked or not (or the two of you are one now). */
+  async join(me, m) {
+    const to = key(m.name);
+    if (to === me.key) return;
+    const them = this.find(to);
+    if (!them) return `${clip(m.name, 16)} isn’t online.`;
+    if (!this.mutual(me.key, to)) return `Add ${them.a.name} as a friend first (and they need to add you).`;
+    let p = this.partyOf(to);
+    if (p && p.members.includes(me.key)) return;
+    if (p && p.members.length >= MAX_PARTY) return `${them.a.name}’s party is full.`;
+    await this.leave(me.key);
+    if (!p) {
+      p = { id: crypto.randomUUID(), leader: to, members: [to], names: { [to]: them.a.name }, invites: {} };
+      this.parties.set(p.id, p);
+    }
+    delete p.invites[me.key];
+    p.members.push(me.key);
+    p.names[me.key] = me.name;
+    if (them.a.status && them.a.status.state === 'playing') p.played = true;
+    await this.save(p);
+    for (const k of p.members) {
+      const s = k !== me.key && this.find(k);
+      if (s) send(s.ws, { t: 'joined', name: me.name });
+    }
   }
 
   async decline(me, m) {

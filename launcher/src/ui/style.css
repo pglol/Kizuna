@@ -211,14 +211,18 @@ body.social-folded .xp { right: 28px; }
 .fgroup i { font-style: normal; font-family: var(--pixel); color: var(--text2); }
 .fbox { border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); padding: 4px; }
 .fbox:not(.off) { box-shadow: inset 3px 0 0 var(--fc); }
-.friend { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 9px; }
+.friend { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 6px 8px; border-radius: 9px; }
 .friend:hover { background: rgba(255, 255, 255, 0.06); }
 .friend > div { min-width: 0; flex: 1; }
+/* What you can do about a friend: a row of its own under them, always there, so nothing's squeezed and nothing jumps. */
+.friend > .acts { flex: 1 0 100%; display: flex; gap: 6px; margin: 7px 0 3px; }
+.friend .acts .act { flex: 1; height: 28px; font-size: 12px; }
+.friend.can + .friend, .friend + .friend.can { margin-top: 4px; }
 .friend b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.friend small { display: block; font-size: 11px; color: var(--soft); }
+.friend small { display: block; font-size: 11px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .friend.on small { color: var(--ok); }
-.friend .x { width: 22px; height: 22px; color: var(--soft); opacity: 0; font-size: 11px; }
-.friend:hover .x { opacity: 1; }
+.friend .x { display: none; width: 24px; height: 24px; color: var(--soft); font-size: 11px; }
+.friend:hover .x { display: block; }
 .friend .x:hover { color: var(--red); }
 .friend.off .face { filter: grayscale(1); opacity: 0.55; }
 .fempty { color: var(--soft); font-size: 12px; padding: 16px 6px; line-height: 1.5; }
@@ -357,12 +361,7 @@ pre { max-height: 300px; overflow: auto; font-size: 11px; background: #0e0e11; c
 .act:hover { color: #fff; border-color: var(--line2); }
 .act.on { background: var(--ok); border-color: transparent; color: #06210f; }
 .act.on:hover { filter: brightness(1.1); }
-.friend .act { opacity: 0; }
-.friend:hover .act, .invite .act, .phd .act { opacity: 1; }
 .reqs { display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
-.reqs .act { opacity: 1; }
 .stab .badge { position: absolute; top: 2px; right: 18%; min-width: 15px; height: 15px; padding: 0 3px; display: grid; place-items: center; border-radius: 8px; background: var(--red); color: #fff; font: 700 9.5px var(--pixel); font-style: normal; }
 .fbox.lobby { box-shadow: inset 3px 0 0 #8c8880; }
 .pty .fbox { box-shadow: inset 3px 0 0 var(--ok); }
-.friend .act { display: none; }
-.friend:hover .act, .reqs .friend .act { display: inline-block; }

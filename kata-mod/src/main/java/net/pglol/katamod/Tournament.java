@@ -356,9 +356,24 @@ public final class Tournament {
                     if (world.getServer().getTicks() % 40 == 0) p.sendMessage(Text.literal("Both sides are full."), true);
                     return;
                 }
-                sides.put(p.getUuid(), red >= blue ? 0 : 1);
+                // (with their own party, as long as there's room)
+                int with = -1;
+                for (ServerPlayerEntity q : gathered) if (with < 0 && Party.same(p.getUuid(), q.getUuid())) with = sides.getOrDefault(q.getUuid(), 0);
+                sides.put(p.getUuid(), with == 0 && red > 0 ? 0 : with == 1 && blue > 0 ? 1 : red >= blue ? 0 : 1);
             } else if (gathered.size() >= 8) return;
             gathered.add(p);
+        }
+
+        /** The host's party, wherever they've got to: asked along, and put on the mat if they'll come. */
+        private void call(ServerPlayerEntity p) {
+            for (ServerPlayerEntity q : Party.mates(p)) {
+                if (gathered.contains(q) || boutOf(q) != null || !q.isAlive() || q.isSpectator() || net.pglol.katamod.story.Waking.in(q)) continue;
+                int secs = Math.max(6, (gatherUntil - world.getServer().getTicks()) / 20);
+                Talk.soft(q, p, nameOf(p), "Your party's going on the mat.", List.of("I'm in.", "Not this time."), secs * 20, i -> {
+                    if (i != 0 || phase != Phase.LINEUP || host != p || q.isRemoved() || q.hasVehicle()) return;
+                    q.teleport(world, p.getX(), y, p.getZ(), p.getYaw(), 0); // (onto it beside them: gathered like anybody who steps on)
+                });
+            }
         }
 
         void sideChosen(ServerPlayerEntity p, int side) {
@@ -887,6 +902,7 @@ public final class Tournament {
                 gatherUntil = now + (mode == BoutNet.BRAWL && brawlTeams == 0 ? 600 : 160);
                 phase = Phase.LINEUP;
                 call(w, mode == BoutNet.SURVIVAL ? "生存" : "乱戦", mode == BoutNet.SURVIVAL ? "SEIZON" : "RANSEN", "Step onto the mat to join in", 0, true);
+                call(p);
                 lobby();
                 return;
             }

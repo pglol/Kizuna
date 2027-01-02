@@ -59,40 +59,83 @@ public final class SocialPanel implements MeditationScreen.Tab {
         if (now - readAt < 500) return;
         readAt = now;
         Path f = DIR.resolve("party.json");
-        if (here) return;
         try {
             if (!Files.exists(f)) {
-                linked = false;
+                mirror = null;
+                if (!here) linked = false;
                 return;
             }
             long t = Files.getLastModifiedTime(f).toMillis();
             if (t == fileTime) return;
             fileTime = t;
-            take(JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject());
+            mirror = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
+            take(here ? said : mirror);
         } catch (Exception ignored) {
         }
     }
 
     /** The server you're on keeps friends and parties itself (see Party): what it says goes, whatever the launcher's up to. */
     private static boolean here;
+    /** What each last said: the launcher, the server. */
+    private static JsonObject mirror, said;
+    /** What the server's been told of the launcher's (Party.Mine), and when. */
+    private static String told = "", under = "";
+    private static long toldAt;
+
+    /** The launcher's on the line to its friends. */
+    private static boolean launched() {
+        return mirror != null && bool(mirror, "connected");
+    }
+
+    private static boolean has(JsonObject o, String list, String name) {
+        for (JsonElement e : arr(o, list)) if (name.equalsIgnoreCase(e.isJsonObject() ? str(e.getAsJsonObject(), list.equals("invites") ? "from" : "name") : e.getAsString())) return true;
+        return false;
+    }
+
+    /** What the launcher has, to the server (and after that, friends made here to the launcher). */
+    private static void pass() {
+        if (!here || !launched() || !mirror.has("mine") || !net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(net.pglol.katamod.Party.Mine.ID)) return;
+        List<String> mine = new ArrayList<>(), with = new ArrayList<>();
+        for (JsonElement e : arr(mirror, "mine")) if (e.getAsString().length() <= 16 && mine.size() < 300) mine.add(e.getAsString());
+        for (JsonElement e : arr(mirror, "members")) if (with.size() < 5) with.add(str(e.getAsJsonObject(), "name"));
+        String now = mine + "|" + with + "|" + str(mirror, "leader");
+        if (!now.equals(told)) {
+            told = now;
+            toldAt = net.pglol.kata.client.Clock.millis();
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.pglol.katamod.Party.Mine(mine, with, str(mirror, "leader")));
+        }
+        // In somebody's party here: in it on the launcher as well.
+        String lead = "";
+        if (said != null) for (JsonElement e : arr(said, "members")) if (bool(e.getAsJsonObject(), "leader") && !bool(e.getAsJsonObject(), "you")) lead = str(e.getAsJsonObject(), "name");
+        if (!lead.equalsIgnoreCase(under)) {
+            under = lead;
+            if (!lead.isEmpty() && !has(mirror, "members", lead)) launcher("join", "name", lead);
+        }
+        if (said != null && net.pglol.kata.client.Clock.millis() - toldAt > 2000) for (JsonElement e : arr(said, "friends")) {
+            JsonObject f = e.getAsJsonObject();
+            if (!bool(f, "pending") && !has(mirror, "mine", str(f, "name")) && TOLD.add(str(f, "name").toLowerCase())) launcher("add", "name", str(f, "name"));
+        }
+    }
+
     /** Friends the launcher's been told of since the game began. */
     private static final java.util.Set<String> TOLD = new java.util.HashSet<>();
 
     static void heard(net.pglol.katamod.Party.State m) {
         try {
             here = true;
-            take(JsonParser.parseString(m.json()).getAsJsonObject());
+            said = JsonParser.parseString(m.json()).getAsJsonObject();
+            take(said);
         } catch (Exception e) {
             return;
         }
         net.pglol.kata.client.Fight.party(new java.util.HashSet<>(m.mates()));
         if (!m.say().isEmpty()) say(m.say(), "");
-        // (the launcher's list has whoever's really your friend here too)
-        for (Person p : friends) if (!p.pending && TOLD.add(p.name.toLowerCase())) launcher("add", "name", p.name);
     }
 
     static void left() {
         here = linked = connected = false;
+        said = null;
+        told = under = "";
         fileTime = -1;
         for (List<?> l : List.of(party, friends, requests, invited, invites)) l.clear();
         net.pglol.kata.client.Fight.party(java.util.Set.of());
@@ -129,7 +172,24 @@ public final class SocialPanel implements MeditationScreen.Tab {
             for (JsonElement e : arr(j, "invited")) invited.add(e.getAsString());
             invites.clear();
             for (JsonElement e : arr(j, "invites")) invites.add(str(e.getAsJsonObject(), "from"));
+            if (here && launched()) also();
             SENT.clear();
+    }
+
+    /** What the launcher knows that the server doesn't: friends who've never been here (or aren't now), its invites, a party that's somewhere else. */
+    private static void also() {
+        for (JsonElement e : arr(mirror, "friends")) {
+            Person f = person(e.getAsJsonObject());
+            int i = 0;
+            while (i < friends.size() && !friends.get(i).name.equalsIgnoreCase(f.name)) i++;
+            if (i == friends.size()) friends.add(f);
+            else if (f.online && !f.pending && (friends.get(i).pending || !friends.get(i).online)) friends.set(i, friends.get(i).online ? new Person(friends.get(i).name, true, false, "playing", "town", false, false) : f);
+        }
+        requests.removeIf(n -> has(mirror, "mine", n));
+        for (JsonElement e : arr(mirror, "invites")) if (!has(said, "invites", str(e.getAsJsonObject(), "from"))) invites.add(str(e.getAsJsonObject(), "from"));
+        for (JsonElement e : arr(mirror, "invited")) if (invited.stream().noneMatch(n -> n.equalsIgnoreCase(e.getAsString()))) invited.add(e.getAsString());
+        if (party.isEmpty() && arr(mirror, "members").size() > 1) for (JsonElement e : arr(mirror, "members")) party.add(person(e.getAsJsonObject()));
+        invites.removeIf(n -> party.stream().anyMatch(p -> p.name.equalsIgnoreCase(n)));
     }
 
     private static Person person(JsonObject o) {
@@ -162,7 +222,21 @@ public final class SocialPanel implements MeditationScreen.Tab {
         /** Hand an action to the launcher (it picks them up every second). */
     static void act(String t, String key, String name) {
         if (here) {
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.pglol.katamod.Party.Act(t, name == null ? "" : name));
+            // The launcher's party and this one are kept the same: what's done to the one's done to the other, as far as it has to do with it.
+            boolean there = launched() && switch (t) {
+                case "invite" -> friends.stream().anyMatch(f -> f.name.equalsIgnoreCase(name)) && arr(mirror, "friends").asList().stream().map(e -> person(e.getAsJsonObject())).anyMatch(f -> f.name.equalsIgnoreCase(name) && f.online && !f.pending);
+                case "accept", "decline" -> has(mirror, "invites", name);
+                case "add" -> true;
+                case "leave" -> !arr(mirror, "members").isEmpty();
+                case "kick", "promote" -> has(mirror, "members", name);
+                default -> false;
+            };
+            var line = MinecraftClient.getInstance().getNetworkHandler();
+            boolean on = name == null || line != null && line.getPlayerList().stream().anyMatch(p -> p.getProfile().getName().equalsIgnoreCase(name));
+            if (there) launcher(t, key, name);
+            if (there && t.equals("invite") && !on) say("Invited " + name, "on their launcher");
+            if (!there || t.equals("leave") || t.equals("add") && on || on && !(t.equals("accept") || t.equals("decline")) || said != null && name != null && has(said, "invites", name))
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.pglol.katamod.Party.Act(t, name == null ? "" : name));
             if (name != null) SENT.put(t + ":" + name.toLowerCase(), net.pglol.kata.client.Clock.millis());
             if (t.equals("remove")) {
                 TOLD.remove(name.toLowerCase());
@@ -305,6 +379,7 @@ public final class SocialPanel implements MeditationScreen.Tab {
 
     static void tick() {
         read();
+        pass();
         if (!linked) return;
         java.util.Set<String> now = new java.util.HashSet<>();
         for (String r : requests) now.add("r:" + r.toLowerCase());

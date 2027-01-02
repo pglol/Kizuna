@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ACTIONS = new Set(['watch', 'invite', 'accept', 'decline', 'leave', 'kick', 'promote']);
+const ACTIONS = new Set(['watch', 'invite', 'join', 'accept', 'decline', 'leave', 'kick', 'promote']);
 
 let url = '';
 let ws = null;
@@ -18,6 +18,7 @@ let onFatal = async () => false; // a chance to refresh the sign-in; true = try 
 let onFriend = () => {}; // (op 'add' | 'remove', name): the game changed the friends list
 let status = { state: 'launcher' };
 let watch = [];
+let watched = false; // (the list's really been read: not just empty for now)
 let gameDir = null;
 let last = null;
 let retry = 0;
@@ -119,7 +120,9 @@ function setStatus(s) {
 
 function setWatch(names) {
   watch = (names || []).slice(0, 300);
+  watched = true;
   raw({ t: 'watch', names: watch });
+  writeGameFile();
 }
 
 function act(m) {
@@ -178,6 +181,8 @@ function writeGameFile() {
     friends: last ? (last.friends || []).map((f) => ({ name: f.name, online: !!f.online, pending: !!f.pending, state: f.state || 'offline', game: f.gameName || '' })) : [],
     requests: last ? last.requests || [] : [],
     invites: last ? last.invites || [] : [],
+    // (everybody you've added: the server you play on takes your word for your side of it)
+    mine: watched ? watch : undefined,
   };
   try {
     const dir = path.join(gameDir, 'config', 'kizuna');
