@@ -41,10 +41,19 @@ public abstract class ChatLookMixin {
         c.fill(2, top, w, top + 1, 0x55E0A64A);
     }
 
+    /** Going by while you play, it's clear over what you carry (the four in the corner); opened, it's where it always is. */
+    @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method = "render")
+    private void kata$clear(DrawContext c, int tick, int mx, int my, boolean focused, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> draw) {
+        c.getMatrices().push();
+        if (!focused) c.getMatrices().translate(0, -38, 0);
+        draw.call(c, tick, mx, my, focused);
+        c.getMatrices().pop();
+    }
+
     /** Only what players say and what commands answer (see ChatOnly). */
     @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V")
     private void kata$only(Text message, MessageSignatureData signature, MessageIndicator indicator, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> add) {
-        if (net.pglol.katamod.client.ChatOnly.shows(message, signature != null)) add.call(message, signature, indicator);
+        if (net.pglol.katamod.client.ChatOnly.shows(message, signature != null)) add.call(net.pglol.katamod.client.ChatOnly.look(message), signature, indicator);
     }
 
     @ModifyVariable(method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)

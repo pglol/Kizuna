@@ -1,10 +1,12 @@
 package net.pglol.katamod;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.entity.ItemEntity;
@@ -15,6 +17,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -24,12 +27,13 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import net.pglol.kata.Dummy;
 import net.pglol.kata.Injuries;
+import net.pglol.kata.Kit;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Money: what's in your pocket in town (not credits, which are the shop's). Everyone who fights in the street carries some.
+ * Money: what's in your pocket in town (not credits, which are the shop's). A number, never a thing in a slot: notes only exist lying on the ground. Everyone who fights in the street carries some.
  * Put them down and it's on the ground: walk over it and it's yours. It can be taken off you as well (see Muggers).
  */
 public final class Money {
@@ -58,6 +62,12 @@ public final class Money {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> LYING.clear());
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             if (!LYING.isEmpty() && s.getTicks() % 2 == 0) tick();
+            if (s.getTicks() % 40 == 0) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) empty(p);
+        });
+        net.pglol.kata.api.KataApi.onPickup((p, i) -> {
+            if (!i.getStack().isOf(CASH)) return false;
+            pocket(p, i);
+            return true;
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
             if (!(e instanceof Dummy d) || !(d.life instanceof Purse p) || !(d.getWorld() instanceof ServerWorld w)) return;
@@ -74,7 +84,42 @@ public final class Money {
             ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
             c.getSource().sendFeedback(() -> Text.literal(yen(of(p)) + " in your pocket"), false);
             return 1;
-        })));
+        })
+            // /cash get 5000: into your own pocket. /cash give NAME 5000: into theirs.
+            .then(CommandManager.literal("get").requires(s -> s.hasPermissionLevel(2)).then(CommandManager.argument("amount", IntegerArgumentType.integer(1)).executes(c ->
+                give(c.getSource(), List.of(c.getSource().getPlayerOrThrow()), IntegerArgumentType.getInteger(c, "amount")))))
+            .then(CommandManager.literal("give").requires(s -> s.hasPermissionLevel(2)).then(CommandManager.argument("players", EntityArgumentType.players()).then(CommandManager.argument("amount", IntegerArgumentType.integer(1)).executes(c ->
+                give(c.getSource(), EntityArgumentType.getPlayers(c, "players"), IntegerArgumentType.getInteger(c, "amount"))))))));
+    }
+
+    private static int give(ServerCommandSource by, java.util.Collection<ServerPlayerEntity> to, int n) {
+        for (ServerPlayerEntity p : to) {
+            add(p, n);
+            p.sendMessage(Text.literal("+" + yen(n)).withColor(COLOUR).append(Text.literal("   " + yen(of(p))).withColor(0x8E887C)), true);
+            by.sendFeedback(() -> Text.literal("Gave " + p.getName().getString() + " " + yen(n) + ": " + yen(of(p)) + " now"), true);
+        }
+        return to.size();
+    }
+
+    private static int worth(ItemStack s) {
+        NbtCompound n = s.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
+        return n.contains("yen") ? n.getInt("yen") : 50;
+    }
+
+    /** Notes that are in a slot all the same (from before, or given as a thing): into the pocket, where they belong. */
+    private static void empty(ServerPlayerEntity p) {
+        int got = 0;
+        for (int i = 0; i < p.getInventory().size() + Kit.packSize(p); i++) {
+            int slot = i < p.getInventory().size() ? i : Kit.PACK_BASE + i - p.getInventory().size();
+            ItemStack s = slot < Kit.PACK_BASE ? p.getInventory().getStack(slot) : Kit.get(p, slot);
+            if (!s.isOf(CASH)) continue;
+            got += worth(s) * s.getCount();
+            if (slot < Kit.PACK_BASE) p.getInventory().setStack(slot, ItemStack.EMPTY);
+            else Kit.set(p, slot, ItemStack.EMPTY);
+        }
+        if (got == 0) return;
+        add(p, got);
+        p.sendMessage(Text.literal("+" + yen(got)).withColor(COLOUR).append(Text.literal("   " + yen(of(p))).withColor(0x8E887C)), true);
     }
 
     static String yen(long n) {
@@ -89,6 +134,7 @@ public final class Money {
         Shop.Profile f = Shop.of(p.getUuid());
         f.cash = Math.max(0, f.cash + n);
         Shop.save();
+        Shop.send(p);
     }
 
     /** Taken off someone: how much there was to take. */
@@ -121,16 +167,20 @@ public final class Money {
             if (i.getItemAge() < 14 || !(i.getWorld() instanceof ServerWorld w)) return false;
             for (ServerPlayerEntity p : w.getPlayers()) {
                 if (p.isSpectator() || !p.isAlive() || p.squaredDistanceTo(i) > 1.6 * 1.6) continue;
-                NbtComponent c = i.getStack().get(DataComponentTypes.CUSTOM_DATA);
-                int n = c == null ? 0 : c.copyNbt().getInt("yen");
-                add(p, n);
-                p.sendPickup(i, 1);
-                w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.35f, 1.5f);
-                p.sendMessage(Text.literal("+" + yen(n)).withColor(COLOUR).append(Text.literal("   " + yen(of(p))).withColor(0x8E887C)), true);
-                i.discard();
+                pocket(p, i);
                 return true;
             }
             return false;
         });
+    }
+
+    /** Off the ground and into the pocket. */
+    private static void pocket(ServerPlayerEntity p, ItemEntity i) {
+        int n = worth(i.getStack());
+        add(p, n);
+        p.sendPickup(i, 1);
+        p.getWorld().playSound(null, p.getBlockPos(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.35f, 1.5f);
+        p.sendMessage(Text.literal("+" + yen(n)).withColor(COLOUR).append(Text.literal("   " + yen(of(p))).withColor(0x8E887C)), true);
+        i.discard();
     }
 }

@@ -214,7 +214,7 @@ public final class Home {
             a.watch(by);
             a.busy = by != null ? 0 : a == h.mum ? Dummy.WORK : Dummy.BROWSE;
         }
-        if (!h.bye) for (ServerPlayerEntity p : l) if (Story.at(p, Story.OPENING) == Story.WORN && p.getPos().squaredDistanceTo(Waking.DOOR) < 9) {
+        if (!h.bye) for (ServerPlayerEntity p : l) if (Story.seen(p, Story.OPENING) == Story.WORN && p.getPos().squaredDistanceTo(Waking.DOOR) < 9) {
             h.bye = true;
             for (ServerPlayerEntity q : l) Spoken.say(q, h.mum.body, "Dinner's at seven. Don't get lost!");
             break;

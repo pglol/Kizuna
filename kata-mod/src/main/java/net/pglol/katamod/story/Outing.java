@@ -39,7 +39,8 @@ import java.util.UUID;
 /**
  * The first walk: headphones off the desk, out of the door, over the road and up the lane to the park, where some kids have a ball. Nothing
  * ever takes the keys: people do what they do as you come by, and it goes as fast as you walk. A party that's out together has one walk
- * between them: the same people, the same ball, and it gets there for all of them at once.
+ * between them, and it's the host's: the same people, the same ball. They wait for the host, and it's the host they ask; the others can say
+ * what they'd say (Talk.share).
  */
 public final class Outing {
     private Outing() {}
@@ -47,10 +48,10 @@ public final class Outing {
     /** Your headphones on their stand, and the places along the way. */
     public static final Vec3d PHONES = Cast.at(224.47, 11.31, 237.5), LANE = Cast.at(236.5, 5, 203), CROSSING = Cast.at(236.5, 5, 179), PARK_IN = Cast.at(244.5, 5, 172.5), FIELD = Cast.at(245.5, 5, 160);
 
-    /** Server -> you: how far you've got in the opening. */
-    public record At(int step) implements CustomPayload {
+    /** Server -> you: how far it's got round you, in the opening. yours: it's your own (not your party's host's). */
+    public record At(int step, boolean yours) implements CustomPayload {
         public static final Id<At> ID = new Id<>(Identifier.of("kata", "outing"));
-        public static final PacketCodec<RegistryByteBuf, At> CODEC = PacketCodec.of((v, b) -> b.writeVarInt(v.step), b -> new At(b.readVarInt()));
+        public static final PacketCodec<RegistryByteBuf, At> CODEC = PacketCodec.of((v, b) -> b.writeVarInt(v.step).writeBoolean(v.yours), b -> new At(b.readVarInt(), b.readBoolean()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -106,6 +107,7 @@ public final class Outing {
     private record Later(int at, Runnable what) { }
 
     private static final class Play {
+        /** Whose it is. */
         final UUID first;
         final Set<UUID> in = new LinkedHashSet<>();
         ServerWorld w;
@@ -147,7 +149,8 @@ public final class Outing {
 
     private static final List<Play> ON = new ArrayList<>();
     /** What each was last told of how far they are; and who's got their hands up to their ears (till when). */
-    private static final Map<UUID, Integer> TOLD = new HashMap<>(), PUTTING = new HashMap<>();
+    private static final Map<UUID, At> TOLD = new HashMap<>();
+    private static final Map<UUID, Integer> PUTTING = new HashMap<>();
     private static final Random DICE = new Random();
 
     static void register() {
@@ -171,7 +174,7 @@ public final class Outing {
 
     /** Out on it: nobody's to pick a fight with them till they've met everyone. */
     public static boolean in(ServerPlayerEntity p) {
-        int at = Story.at(p, Story.OPENING);
+        int at = Story.seen(p, Story.OPENING);
         return at >= Story.HOME && at < Story.MET;
     }
 
@@ -189,6 +192,18 @@ public final class Outing {
         return l;
     }
 
+    /** Whose walk it is, if they're about. */
+    private static ServerPlayerEntity chief(Play y) {
+        for (ServerPlayerEntity p : here(y)) if (p.getUuid().equals(y.first)) return p;
+        return null;
+    }
+
+    /** The same, if they're that near. */
+    private static ServerPlayerEntity chief(Play y, Vec3d to, double within) {
+        ServerPlayerEntity p = chief(y);
+        return p != null && p.getPos().squaredDistanceTo(to) < within * within ? p : null;
+    }
+
     private static void act(Play y, Entity who, String what, Entity at) {
         Act m = new Act(who.getId(), what, at == null ? -1 : at.getId());
         for (ServerPlayerEntity p : here(y)) if (ServerPlayNetworking.canSend(p, Act.ID)) ServerPlayNetworking.send(p, m);
@@ -202,8 +217,8 @@ public final class Outing {
     }
 
     /**
-     * Somebody's said something, and whoever's near could answer: each of you for yourself (and each is kept). It goes on (`then`, or nothing)
-     * once the one it was said to has, and they've been answered; or once it's plain they won't.
+     * Somebody's said something, and whose walk it is could answer (any of theirs who are near can say what they'd say). It goes on (`then`,
+     * or nothing) once they have, and they've been answered; or once it's plain they won't.
      */
     private static void ask(Play y, Cast.Actor who, ServerPlayerEntity to, String person, String about, int ticks, Runnable then, Opt... opts) {
         List<ServerPlayerEntity> all = here(y);
@@ -211,11 +226,11 @@ public final class Outing {
             if (then != null) then.run();
             return;
         }
-        for (ServerPlayerEntity p : all) if (p == to || p.squaredDistanceTo(who.body) < 14 * 14) Meeting.ask(p, person, who.body, about, ticks, all, o -> {
+        Meeting.ask(to, person, who.body, about, ticks, all, o -> {
             boolean reply = o != null && !o.reply().isEmpty();
-            if (o != null && o.label().startsWith("(")) act(y, p, o.label().startsWith("(Shrug") ? "shrug" : o.label().startsWith("(Wave") ? "wave" : "nod", who.body);
+            if (o != null && o.label().startsWith("(")) act(y, to, o.label().startsWith("(Shrug") ? "shrug" : o.label().startsWith("(Wave") ? "wave" : "nod", who.body);
             if (reply) y.in(26, () -> say(y, who, o.reply()));
-            if (p == to && then != null) y.in(reply ? 26 + Math.min(80, 20 + o.reply().length()) : 8, then);
+            if (then != null) y.in(reply ? 26 + Math.min(80, 20 + o.reply().length()) : 8, then);
         }, opts);
     }
 
@@ -240,7 +255,7 @@ public final class Outing {
 
     private static void did(ServerPlayerEntity p, String what) {
         if (what.equals("phones")) {
-            if (Story.at(p, Story.OPENING) != Story.HOME || PUTTING.containsKey(p.getUuid()) || p.getPos().squaredDistanceTo(PHONES) > 16) return;
+            if (Story.lead(p) != p || Story.at(p, Story.OPENING) != Story.HOME || PUTTING.containsKey(p.getUuid()) || p.getPos().squaredDistanceTo(PHONES) > 16) return;
             PUTTING.put(p.getUuid(), p.server.getTicks() + 60);
             Act m = new Act(p.getId(), "don", -1);
             for (ServerPlayerEntity o : p.getServerWorld().getPlayers(q -> q.squaredDistanceTo(p) < 48 * 48)) if (ServerPlayNetworking.canSend(o, Act.ID)) ServerPlayNetworking.send(o, m);
@@ -251,29 +266,32 @@ public final class Outing {
         kicked(y, p);
     }
 
-    /** Into their hair, or round their neck: what was on their head goes back in the wardrobe. */
-    private static void wear(ServerPlayerEntity p, String id, Slot off) {
-        wear(p, id, off, 0);
-    }
+    private static final String ON_EARS = "ex_headphones", ON_NECK = "ex_neck_headphones";
 
-    private static void off(ServerPlayerEntity p) {
+    /** The headphones are the story's, not clothes: on their ears, round their neck, or (null) put away. What they wear is as it was under them. */
+    private static void have(ServerPlayerEntity p, String id) {
         Characters.Sheet s = Characters.of(p);
-        if (s == null || s.persona.wearing.get(Slot.HEAD) == null) return;
-        s.owned.add(s.persona.wearing.get(Slot.HEAD));
-        s.persona.wearing.remove(Slot.HEAD);
+        Garment g = id == null ? null : Rail.of(id);
+        if (s == null || g == null && s.persona.having.isEmpty()) return;
+        s.persona.having.clear();
+        if (g != null) s.persona.having.put(g.slot(), id + ":0");
         Characters.changed(p);
     }
 
-    private static void wear(ServerPlayerEntity p, String id, Slot off, int as) {
+    /** Put away once the walk's done with, or begun again; and out of the wardrobe of whoever was given them as clothes, as it was at first. */
+    private static void things(ServerPlayerEntity p) {
         Characters.Sheet s = Characters.of(p);
-        Garment g = Rail.of(id);
-        if (s == null || g == null) return;
-        int colour = s.persona.garment(off) != null && s.persona.garment(off).id().contains("headphones") ? s.persona.colour(off) : as;
-        for (Slot k : new Slot[] {off, g.slot()}) if (s.persona.wearing.get(k) != null) s.owned.add(s.persona.wearing.get(k));
-        s.persona.wearing.remove(off);
-        s.persona.wear(id, colour);
-        s.owned.add(id + ":" + colour);
-        Characters.changed(p);
+        if (s == null) return;
+        int at = s.story(Story.OPENING);
+        if (s.story("had.phones") == 0) {
+            s.story.put("had.phones", 1);
+            boolean had = false;
+            for (String id : List.of(ON_EARS + ":0", ON_NECK + ":0")) had |= s.owned.remove(id) | s.persona.wearing.values().removeIf(id::equals);
+            if (had && at >= Story.WORN && at < Story.MET) s.persona.having.put(Slot.HEAD, ON_EARS + ":0");
+            if (had) Characters.changed(p);
+            else Characters.kept(p);
+        }
+        if (!s.persona.having.isEmpty() && !PUTTING.containsKey(p.getUuid()) && (at < Story.WORN || at >= Story.MET && of(p.getUuid()) == null)) have(p, null);
     }
 
     // ---- as it goes ----
@@ -287,17 +305,19 @@ public final class Outing {
                 continue;
             }
             int left = e.getValue() - s.getTicks();
-            if (left == 17) wear(p, "ex_headphones", Slot.HEAD);
+            if (left == 17) have(p, ON_EARS);
             if (left > 0) continue;
             it.remove();
             if (Story.at(p, Story.OPENING) == Story.HOME) Story.set(p, Story.OPENING, Story.WORN);
         }
         for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {
-            int at = Story.at(p, Story.OPENING);
-            if (!Integer.valueOf(at).equals(TOLD.get(p.getUuid())) && ServerPlayNetworking.canSend(p, At.ID)) {
-                TOLD.put(p.getUuid(), at);
-                ServerPlayNetworking.send(p, new At(at));
+            int at = Story.seen(p, Story.OPENING);
+            At now = new At(at, Story.lead(p) == p);
+            if (!now.equals(TOLD.get(p.getUuid())) && ServerPlayNetworking.canSend(p, At.ID)) {
+                TOLD.put(p.getUuid(), now);
+                ServerPlayNetworking.send(p, now);
             }
+            if (s.getTicks() % 10 == 3) things(p);
             if (s.getTicks() % 10 == 3 && at >= Story.WORN) out(p);
         }
         for (Play y : new ArrayList<>(ON)) {
@@ -310,19 +330,20 @@ public final class Outing {
         }
     }
 
-    /** Somebody who's got that far, in town and near any of it: on a walk of their own, or on the one their party's already on. */
+    /** Somebody who's got that far, in town and near any of it: on a walk of their own, or on their party's host's. */
     private static void out(ServerPlayerEntity p) {
         if (of(p.getUuid()) != null || !Cast.ready() || p.isSpectator() || !p.getWorld().getRegistryKey().equals(Town.WORLD)) return;
-        boolean met = Story.at(p, Story.OPENING) >= Story.MET;
+        boolean met = Story.seen(p, Story.OPENING) >= Story.MET;
+        UUID whose = Story.lead(p).getUuid();
         Vec3d at = p.getPos();
         if (met ? at.squaredDistanceTo(FIELD) > 44 * 44 : at.squaredDistanceTo(Waking.DOOR) > 130 * 130) return;
-        for (Play y : ON) if (y.in.stream().anyMatch(u -> Party.same(u, p.getUuid()))) {
+        for (Play y : ON) if (y.first.equals(whose)) {
             y.in.add(p.getUuid());
             if (y.ball != null && ServerPlayNetworking.canSend(p, Ball.ID)) ServerPlayNetworking.send(p, new Ball(y.ball, y.ball, 0, 0));
             KataCore.LOG.info("[outing] {} joins", p.getName().getString());
             return;
         }
-        Play y = new Play(p.getUuid());
+        Play y = new Play(whose);
         y.w = p.getServerWorld();
         y.in.add(p.getUuid());
         if (met) y.done.addAll(List.of("neighbour", "girls", "hail", "lead", "nearly", "told", "met", "away"));
@@ -369,7 +390,7 @@ public final class Outing {
     private static void step(Play y) {
         y.in.removeIf(u -> {
             ServerPlayerEntity p = y.w.getServer().getPlayerManager().getPlayer(u);
-            if (p != null && p.getWorld() == y.w && Story.at(p, Story.OPENING) >= Story.WORN) return false;
+            if (p != null && p.getWorld() == y.w && Story.lead(p).getUuid().equals(y.first) && Story.seen(p, Story.OPENING) >= Story.WORN) return false;
             if (p != null && ServerPlayNetworking.canSend(p, Ball.ID)) ServerPlayNetworking.send(p, new Ball(Vec3d.ZERO, Vec3d.ZERO, -1, 0)); // (theirs goes with them)
             return true;
         });
@@ -395,7 +416,7 @@ public final class Outing {
             Meeting.talks(y.neighbour, "kanda");
         }
         if (y.neighbour != null) {
-            ServerPlayerEntity p = nearest(y, y.neighbour.body.getPos(), 6.5);
+            ServerPlayerEntity p = chief(y, y.neighbour.body.getPos(), 6.5);
             if (p != null && p.getPos().z < Waking.DOOR.z - 2 && y.once("neighbour")) {
                 y.neighbour.busy = 0;
                 y.neighbour.watch(p);
@@ -482,7 +503,7 @@ public final class Outing {
     /** Riku, at the top of the lane: he sees you, and runs on ahead, waiting for you where you'd turn. */
     private static void lead(Play y, List<ServerPlayerEntity> all) {
         if (!y.done.contains("hail")) {
-            ServerPlayerEntity p = nearest(y, HAILS, 17);
+            ServerPlayerEntity p = chief(y, HAILS, 17);
             if (p != null && y.once("hail")) {
                 y.riku.watch(p);
                 act(y, y.riku.body, "wave", p);
@@ -502,20 +523,26 @@ public final class Outing {
                     new Opt("(Shrug.)", Meeting.Way.COOL, 0, "I'll take that as a yes. This way!")));
             }
         }
-        if (!y.done.contains("nearly") && nearest(y, HAILS, 7) != null && y.once("nearly")) for (ServerPlayerEntity p : all) if (Story.at(p, Story.OPENING) == Story.WORN && p.getPos().squaredDistanceTo(HAILS) < 30 * 30) Story.set(p, Story.OPENING, Story.PARK);
+        if (!y.done.contains("nearly") && chief(y, HAILS, 7) != null && y.once("nearly")) on(chief(y), Story.WORN, Story.PARK);
         if (!y.done.contains("lead")) {
             // (however they come in)
-            ServerPlayerEntity p = nearest(y, WAITS, y.done.contains("hail") ? 7.5 : 4);
-            if (p == null) p = nearest(y, FIELD, 12);
+            ServerPlayerEntity p = chief(y, WAITS, y.done.contains("hail") ? 7.5 : 4);
+            if (p == null) p = chief(y, FIELD, 12);
             if (p != null && y.once("lead")) {
                 y.done.add("hail");
                 ServerPlayerEntity q = p;
                 say(y, y.riku, "In here. We're one short!");
                 act(y, y.riku.body, "beckon", q);
                 y.in(16, () -> y.riku.dash(RIKU, 20, 0));
-                for (ServerPlayerEntity o : all) if (Story.at(o, Story.OPENING) == Story.WORN && o.squaredDistanceTo(q) < 30 * 30) Story.set(o, Story.OPENING, Story.PARK);
+                on(q, Story.WORN, Story.PARK);
             }
         }
+    }
+
+    /** Whose walk it is has got that far (from anywhere between). */
+    private static void on(ServerPlayerEntity p, int from, int to) {
+        int at = p == null ? 0 : Story.at(p, Story.OPENING);
+        if (at >= from && at < to) Story.set(p, Story.OPENING, to);
     }
 
     // ---- the ball ----
@@ -679,8 +706,9 @@ public final class Outing {
                 else if (n > 1 && DICE.nextInt(3) == 0) act(y, a.body, "thumb", p);
             });
         });
-        if (y.kicks == 1 && !y.done.contains("met")) talk(y, p);
-        else if (y.kicks >= 3) bye(y, p);
+        ServerPlayerEntity of = chief(y, FIELD, 16);
+        if (of != null && !y.done.contains("met") && y.once("talk")) talk(y, of);
+        else if (of != null && y.kicks >= 3) bye(y, of);
     }
 
     /** It went to the one who isn't playing. He lets it lie a moment, and sends it back harder than it came. */
@@ -715,7 +743,7 @@ public final class Outing {
     private static void small(Play y, ServerPlayerEntity p) {
         act(y, y.sota.body, "jump", p);
         say(y, y.sota, "I'm Sota! That's Taiga! Pass it to me! Me next!");
-        for (ServerPlayerEntity q : here(y)) if (q.squaredDistanceTo(y.sota.body) < 20 * 20) Meeting.meet(q, "sota", y.sota.body);
+        Meeting.meet(p, "sota", y.sota.body, here(y));
         y.in(100, () -> {
             act(y, y.kaito.body, "arms", null);
             frame(y, y.kaito, 30);
@@ -731,7 +759,7 @@ public final class Outing {
     private static void after(Play y, ServerPlayerEntity p) {
         act(y, y.mei.body, "shrug", y.kaito.body);
         say(y, y.mei, Meeting.with(p, "kaito") >= 1 ? "Careful, Kaito. You nearly smiled." : "Nobody asked them, Riku.");
-        for (ServerPlayerEntity q : here(y)) if (q.squaredDistanceTo(y.mei.body) < 20 * 20) Meeting.meet(q, "mei", y.mei.body);
+        Meeting.meet(p, "mei", y.mei.body, here(y));
         y.in(90, () -> {
             act(y, y.nao.body, "shrug", p);
             say(y, y.nao, "Don't mind those two. It took them a year to talk to me.");
@@ -764,19 +792,16 @@ public final class Outing {
             act(y, y.nao.body, "wave", p);
             say(y, y.nao, "Come back tomorrow! We need the numbers.");
             y.done.add("met");
-            for (ServerPlayerEntity q : here(y)) if (Story.at(q, Story.OPENING) >= Story.WORN && Story.at(q, Story.OPENING) < Story.MET && q.getPos().squaredDistanceTo(FIELD) < 40 * 40) Story.set(q, Story.OPENING, Story.MET);
+            on(chief(y), Story.WORN, Story.MET);
         });
     }
 
     /** Headphones down round the neck, to hear what's being said. */
     private static void down(Play y, ServerPlayerEntity p) {
         Characters.Sheet s = Characters.of(p);
-        if (s == null || s.persona.garment(Slot.HEAD) == null || !s.persona.garment(Slot.HEAD).id().equals("ex_headphones")) return;
+        if (s == null || !(ON_EARS + ":0").equals(s.persona.having.get(Slot.HEAD))) return;
         act(y, p, "doff", null);
-        int colour = s.persona.colour(Slot.HEAD);
-        y.in(8, () -> off(p)); // (in their hands)
-        y.in(27, () -> {
-            wear(p, "ex_neck_headphones", Slot.HEAD, colour);
-        });
+        y.in(8, () -> have(p, null)); // (in their hands)
+        y.in(27, () -> have(p, ON_NECK));
     }
 }

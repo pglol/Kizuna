@@ -640,6 +640,7 @@ public final class BusRide {
     private static Skin dressed(String json) {
         try {
             Persona p = new com.google.gson.Gson().fromJson(json, Persona.class);
+            p.having.clear(); // (what the story has them carrying stays with the story)
             p.wearing.remove(Slot.BAG); // (theirs is on the floor, or open on their lap)
             return made(p);
         } catch (Throwable e) {

@@ -107,7 +107,7 @@ public final class Shop {
 
     /** Your whole profile for the shop. claimed: one bit a tier (1 << tier). */
     public record WalletOf(long credits, int keys, int xp, boolean premium, long freeClaimed, long premClaimed, int pity,
-                           List<String> owned, String lastRoll, int packSize, int packMax) implements CustomPayload {
+                           List<String> owned, String lastRoll, int packSize, int packMax, long cash) implements CustomPayload {
         public static final Id<WalletOf> ID = new Id<>(Identifier.of(KataMod.ID, "wallet_of"));
         public static final PacketCodec<RegistryByteBuf, WalletOf> CODEC = PacketCodec.of((v, b) -> {
             b.writeVarLong(v.credits);
@@ -122,6 +122,7 @@ public final class Shop {
             b.writeString(v.lastRoll);
             b.writeVarInt(v.packSize);
             b.writeVarInt(v.packMax);
+            b.writeVarLong(v.cash);
         }, b -> {
             long cr = b.readVarLong();
             int keys = b.readVarInt(), xp = b.readVarInt();
@@ -130,7 +131,7 @@ public final class Shop {
             int pity = b.readVarInt(), n = b.readVarInt();
             List<String> owned = new ArrayList<>();
             for (int i = 0; i < n; i++) owned.add(b.readString());
-            return new WalletOf(cr, keys, xp, prem, fc, pc, pity, owned, b.readString(), b.readVarInt(), b.readVarInt());
+            return new WalletOf(cr, keys, xp, prem, fc, pc, pity, owned, b.readString(), b.readVarInt(), b.readVarInt(), b.readVarLong());
         });
 
         @Override
@@ -262,7 +263,7 @@ public final class Shop {
         Profile f = of(p.getUuid());
         if (ServerPlayNetworking.canSend(p, WalletOf.ID))
             ServerPlayNetworking.send(p, new WalletOf(f.credits, f.keys, f.xp, f.premium, f.freeClaimed, f.premClaimed, f.pity,
-                new ArrayList<>(f.owned), f.lastRoll, Kit.packSize(p), Kit.PACK_MAX));
+                new ArrayList<>(f.owned), f.lastRoll, Kit.packSize(p), Kit.PACK_MAX, f.cash));
     }
 
     private static void no(ServerPlayerEntity p) {

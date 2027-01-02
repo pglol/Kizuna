@@ -62,6 +62,9 @@ public final class KataClientApi {
     /** The number keys, while something's there to be picked with them (told which, 1 on): null whenever nothing is. */
     public static java.util.function.IntConsumer numbers;
 
+    /** Is it you who talks to people (not, in somebody else's party): if not, nobody's offered to be talked to. */
+    public static java.util.function.BooleanSupplier talks = () -> true;
+
     private static final List<java.util.function.Predicate<String>> HUDS = new ArrayList<>();
     private static final List<java.util.function.Predicate<LivingEntity>> UNSEEN = new ArrayList<>();
     private static final List<java.util.function.Supplier<Float>> WIDE = new ArrayList<>();

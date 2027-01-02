@@ -18,6 +18,7 @@ import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.WorldSavePath;
 import net.pglol.kata.Dummy;
 import net.pglol.kata.KataCore;
@@ -71,6 +72,33 @@ public final class Party {
         }
     }
 
+    /** One of a party as the others see them: entity id (-1: another world), which colour's theirs, how they're doing, where. */
+    public record Near(String name, int id, int slot, float health, Vec3d at, boolean here) { }
+
+    /** Server -> everybody in a party, four times a second: all of them, in the order they joined. hosting: you're the one who talks for it. */
+    public record Vitals(List<Near> all, boolean hosting) implements CustomPayload {
+        public static final Id<Vitals> ID = new Id<>(Identifier.of(KataMod.ID, "party_vitals"));
+        public static final PacketCodec<RegistryByteBuf, Vitals> CODEC = PacketCodec.of((v, b) -> {
+            b.writeBoolean(v.hosting);
+            b.writeCollection(v.all, (x, n) -> {
+            x.writeString(n.name);
+            x.writeVarInt(n.id + 1);
+            x.writeByte(n.slot);
+            x.writeFloat(n.health);
+            x.writeVec3d(n.at);
+            x.writeBoolean(n.here);
+            });
+        }, b -> {
+            boolean hosting = b.readBoolean();
+            return new Vitals(b.readCollection(ArrayList::new, x -> new Near(x.readString(), x.readVarInt() - 1, x.readByte(), x.readFloat(), x.readVec3d(), x.readBoolean())), hosting);
+        });
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /**
      * You -> server: what your launcher has: everybody you've added there, and the party you're in there (nobody: none) with who leads it.
      * It's only ever taken for your own side of things: two are friends, or in one party, when both their launchers say so.
@@ -102,6 +130,32 @@ public final class Party {
         final LinkedHashSet<UUID> in = new LinkedHashSet<>();
         /** Asked, and till when (server ticks). */
         final Map<UUID, Integer> asked = new LinkedHashMap<>();
+        /** Whose colour's which: the first free one as each joins, and kept while they're in. */
+        private final Map<UUID, Integer> slots = new HashMap<>();
+
+        int slot(UUID u) {
+            slots.keySet().retainAll(in);
+            for (UUID o : in) if (!slots.containsKey(o)) {
+                int n = 0;
+                while (slots.containsValue(n)) n++;
+                slots.put(o, n);
+            }
+            return slots.getOrDefault(u, 0);
+        }
+    }
+
+    private static void vitals(Group g) {
+        List<ServerPlayerEntity> on = new ArrayList<>();
+        for (UUID u : g.in) if (server.getPlayerManager().getPlayer(u) instanceof ServerPlayerEntity p) on.add(p);
+        for (ServerPlayerEntity p : on) {
+            if (!ServerPlayNetworking.canSend(p, Vitals.ID)) continue;
+            List<Near> all = new ArrayList<>();
+            for (ServerPlayerEntity q : on) {
+                boolean here = q.getWorld() == p.getWorld();
+                all.add(new Near(q.getGameProfile().getName(), here ? q.getId() : -1, g.slot(q.getUuid()), q.isAlive() ? q.getHealth() / Math.max(1, q.getMaxHealth()) : 0, q.getPos(), here));
+            }
+            ServerPlayNetworking.send(p, new Vitals(all, head(p) == p));
+        }
     }
 
     private static final int MOST = 5, ASKED = 20 * 120, FRIENDS = 200;
@@ -116,6 +170,7 @@ public final class Party {
         PayloadTypeRegistry.playC2S().register(Act.ID, Act.CODEC);
         PayloadTypeRegistry.playS2C().register(State.ID, State.CODEC);
         PayloadTypeRegistry.playC2S().register(Mine.ID, Mine.CODEC);
+        PayloadTypeRegistry.playS2C().register(Vitals.ID, Vitals.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Mine.ID, (m, ctx) -> mine(ctx.player(), m));
         ServerPlayNetworking.registerGlobalReceiver(Act.ID, (m, ctx) -> act(ctx.player(), m.what(), m.name()));
         // (the same by typing it: /party invite NAME, accept, leave ...)
@@ -159,6 +214,7 @@ public final class Party {
             tellAll();
         }));
         ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (s.getTicks() % 5 == 0) for (Group g : GROUPS) if (g.in.size() > 1) vitals(g);
             if (s.getTicks() % 20 != 0) return;
             boolean any = false;
             for (Group g : GROUPS) any |= g.asked.values().removeIf(t -> t < s.getTicks());
@@ -181,6 +237,12 @@ public final class Party {
     public static UUID host(UUID who) {
         Group g = of(who);
         return g == null || g.leader == null ? who : g.leader;
+    }
+
+    /** Whoever does the choosing for them: their party's leader if they're on, or themself. */
+    public static ServerPlayerEntity head(ServerPlayerEntity p) {
+        ServerPlayerEntity h = p.server.getPlayerManager().getPlayer(host(p.getUuid()));
+        return h == null ? p : h;
     }
 
     /** The others in their party who are on. */
@@ -331,6 +393,9 @@ public final class Party {
             if (q.getGameProfile().getName().equalsIgnoreCase(m.leader)) lead = q.getUuid();
         }
         if (all.size() < 2) return;
+        // (in the order they joined it over there)
+        List<String> order = m.party.stream().map(String::toLowerCase).toList();
+        all.sort(java.util.Comparator.comparingInt(u -> order.indexOf(book.names.getOrDefault(u, "").toLowerCase())));
         Group g = lead == null ? null : of(lead);
         for (UUID u : all) if (g == null) g = of(u);
         if (g == null) {
@@ -378,6 +443,7 @@ public final class Party {
         JsonArray members = new JsonArray(), friends = new JsonArray(), requests = new JsonArray(), invited = new JsonArray(), invites = new JsonArray();
         List<Integer> mates = new ArrayList<>();
         Group g = of(me);
+        if ((g == null || g.in.size() < 2) && ServerPlayNetworking.canSend(p, Vitals.ID)) ServerPlayNetworking.send(p, new Vitals(List.of(), true));
         if (g != null) {
             if (g.in.size() > 1) for (UUID u : g.in) {
                 JsonObject o = person(u);

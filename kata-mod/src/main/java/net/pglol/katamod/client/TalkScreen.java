@@ -106,6 +106,7 @@ public final class TalkScreen extends Screen {
             c.fill(x, y, x + 2, y + ROW - 2, Ui.alpha(GOLD, h * in));
             Ui.text(c, textRenderer, String.valueOf(i + 1), x + 9 + h * 3, y + 3.5f, 0.8f, Ui.alpha(GOLD, show));
             Ui.text(c, textRenderer, say.answers().get(i), x + 21 + h * 3, y + 3, 0.9f, Ui.alpha(h > 0.5f ? PAPER : 0xFFC9C2B4, show));
+            SoftTalk.hints(c, say.seq(), i, x + w - 6, y + 3, show, false); // (what the party would say)
         }
     }
 

@@ -1082,6 +1082,7 @@ public final class Kit {
     static void pickup(ServerPlayerEntity p, int entity) {
         if (!(p.getWorld().getEntityById(entity) instanceof ItemEntity item) || !item.isAlive()) return;
         if (item.squaredDistanceTo(p.getEyePos()) > 5.5 * 5.5) return;
+        if (net.pglol.kata.api.KataApi.pickedUp(p, item)) return;
         ItemStack s = item.getStack().copy();
         int n = s.getCount();
         if (kata(p)) {

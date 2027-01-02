@@ -31,10 +31,28 @@ public final class Nametags {
     public static Vec3d over(net.minecraft.entity.Entity e, float td) {
         Vec3d lies = e instanceof net.pglol.kata.Dummy d ? DummyAnim.lyingAt(d, td) : null, feet = lies != null ? lies : e.getLerpedPos(td);
         double far = feet.add(0, e.getHeight(), 0).distanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos());
-        return feet.add(0, e.getHeight() + 0.42 + 8 * 0.016 * Math.max(1, far / 12), 0);
+        if (e instanceof PlayerEntity p) return feet.add(0, clear(p) + PLATE * size(p, far), 0);
+        return feet.add(0, clear(e) + 0.1 + 8 * 0.016 * Math.max(1, far / 12), 0);
+    }
+
+    /** How high it is over their feet to be clear of their head and whatever hair or hat's on it: the foot of a plate goes here. */
+    private static double clear(net.minecraft.entity.Entity e) {
+        return e.getHeight() + 0.14 + (e instanceof net.minecraft.entity.LivingEntity l ? net.pglol.kata.api.client.Dress.crown(l) : 0);
+    }
+
+    /** A player's plate, top to bottom; and how big one of its pixels is (yours are kept to be read from further off). */
+    private static final int PLATE = 14;
+
+    private static float size(PlayerEntity e, double d) {
+        return Fight.mate(e.getId()) ? 0.022f * (float) Math.max(1, d / 9) : 0.022f;
     }
 
     private static final Map<Integer, Float> SHOWN = new HashMap<>(), BARS = new HashMap<>();
+    /** How much of the tag over them is showing (0..1). */
+    public static float shown(net.minecraft.entity.Entity e) {
+        return e.isInvisible() || e.isSpectator() ? 0 : SHOWN.getOrDefault(e.getId(), 0f);
+    }
+
     private static final Map<Integer, Long> HURT_AT = new HashMap<>();
     private static long last;
     private static final int LIGHT = LightmapTextureManager.MAX_LIGHT_COORDINATE;
@@ -55,8 +73,7 @@ public final class Nametags {
         for (Fight.Threat t : Fight.threats(mc.player)) threats.put(t.e().getId(), t);
         for (PlayerEntity e : mc.world.getPlayers()) {
             if (e == mc.player || Corpses.is(e.getId()) || Corpses.hidden(e.getId()) || Dissolve.hiding(e) || Fx.vanished(e)) continue;
-            Vec3d at = e.getLerpedPos(td).add(0, e.getHeight() + 0.42, 0);
-            double d = at.distanceTo(eye);
+            double d = e.getLerpedPos(td).add(0, e.getHeight(), 0).distanceTo(eye);
             boolean mate = Fight.mate(e.getId()); // (yours: known from right across the mat)
             boolean see = mate ? !e.isInvisible() && !e.isSpectator() && d < 32 : !e.isInvisible() && !e.isSpectator() && (!e.isSneaking() && d < 10 || threats.containsKey(e.getId()) && d < 12);
             float want = see && !focus ? MathHelper.clamp((float) ((mate ? 32 : 10) - d) / 4f, 0, 1) : 0;
@@ -65,10 +82,11 @@ public final class Nametags {
             SHOWN.put(e.getId(), a);
             if (a < 0.03f && !(focus && threats.containsKey(e.getId()))) continue; // (a blow on its way is told of, Focus or no)
 
+            float far = size(e, d);
+            Vec3d at = e.getLerpedPos(td).add(0, clear(e) + PLATE * far, 0); // (the bigger it's drawn, the higher it starts: never down into them)
             ms.push();
             ms.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);
             ms.multiply(cam.getRotation());
-            float far = mate ? 0.022f * (float) Math.max(1, d / 9) : 0.022f;
             ms.scale(far, -far, far); // facing the camera (the camera's rotation already turns it round)
             Matrix4f m = ms.peek().getPositionMatrix();
 
@@ -120,7 +138,7 @@ public final class Nametags {
             // height is allowed for at its size), never into the body.
             float sc = 0.016f * (float) Math.max(1, d0 / 12);
             float plateH = 16;
-            Vec3d at = feet.add(0, e.getHeight() + 0.42 + plateH * sc, 0);
+            Vec3d at = feet.add(0, clear(e) + 0.1 + plateH * sc, 0);
             ms.push();
             ms.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);
             ms.multiply(cam.getRotation());

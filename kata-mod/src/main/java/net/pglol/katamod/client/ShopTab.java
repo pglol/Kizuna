@@ -21,7 +21,7 @@ public final class ShopTab implements MeditationScreen.Tab {
     private static final String[] RARITY_NAME = {"COMMON", "RARE", "EPIC", "LEGENDARY"};
     private static final String[] SECTIONS = {"COSMETICS", "BATTLE PASS", "CRATES", "UTILITY"};
 
-    static Shop.WalletOf w = new Shop.WalletOf(0, 0, 0, false, 0, 0, 0, new ArrayList<>(), "", 18, 108);
+    static Shop.WalletOf w = new Shop.WalletOf(0, 0, 0, false, 0, 0, 0, new ArrayList<>(), "", 18, 108, 0);
     private static long rolledAt;
     private int section, send = 100;
     private float passScroll;
@@ -52,6 +52,7 @@ public final class ShopTab implements MeditationScreen.Tab {
         s.title(c, x, y, "SHOP", "", a);
         s.text(c, bal + "  CREDITS", x + w - 6 - bal.length() * 6 - 50, y + 1, 0.75f, GOLD, a);
         if (ShopTab.w.keys() > 0) s.text(c, ShopTab.w.keys() + " KEYS", x + w - 6 - bal.length() * 6 - 100, y + 1, 0.75f, PAPER, a);
+        s.text(c, "¥" + String.format(java.util.Locale.ROOT, "%,d", ShopTab.w.cash()) + " CASH", x + 40, y + 1, 0.75f, PAPER, a);
         int sx = x;
         for (int i = 0; i < SECTIONS.length; i++) {
             final int k = i;

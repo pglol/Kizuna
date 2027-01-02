@@ -74,6 +74,20 @@ public final class Story {
         return s == null ? 0 : s.story(what);
     }
 
+    /**
+     * Whose story it is that's going on round them: their party's host's, once both are moved in (the dream and the car are everybody's own);
+     * else theirs. What's theirs is kept as it was, and there again when they're on their own.
+     */
+    public static ServerPlayerEntity lead(ServerPlayerEntity p) {
+        ServerPlayerEntity h = net.pglol.katamod.Party.head(p);
+        return h != p && at(h, OPENING) >= HOME && at(p, OPENING) >= HOME ? h : p;
+    }
+
+    /** How far the story round them has got. */
+    public static int seen(ServerPlayerEntity p, String what) {
+        return at(lead(p), what);
+    }
+
     /** To that step. Of a quest, whoever's listening hears of it (and past its last step, it's done). */
     public static void set(ServerPlayerEntity p, String what, int step) {
         Characters.Sheet s = Characters.of(p);
@@ -143,8 +157,22 @@ public final class Story {
 
     public static void tell(ServerPlayerEntity p) {
         if (!ServerPlayNetworking.canSend(p, Now.ID)) return;
-        Quest q = present(p);
-        ServerPlayNetworking.send(p, q == null ? new Now("", "", false) : new Now(q.title(), q.step(at(p, q.id())).objective(), q.impact() == Quest.Impact.HIGH));
+        Now n = now(p);
+        LAST.put(p.getUuid(), n);
+        ServerPlayNetworking.send(p, n);
+    }
+
+    private static final Map<java.util.UUID, Now> LAST = new java.util.HashMap<>();
+
+    private static Now now(ServerPlayerEntity p) {
+        ServerPlayerEntity of = lead(p);
+        Quest q = present(of);
+        return q == null ? new Now("", "", false) : new Now(q.title(), q.step(at(of, q.id())).objective(), q.impact() == Quest.Impact.HIGH);
+    }
+
+    /** A party made or left, its host getting on with things: whoever that's different for now hears of it. */
+    private static void tick(net.minecraft.server.MinecraftServer s) {
+        if (s.getTicks() % 10 == 6) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) if (!now(p).equals(LAST.get(p.getUuid()))) tell(p);
     }
 
     private static int say(ServerCommandSource s, String what) {
@@ -167,6 +195,8 @@ public final class Story {
         Characters.MADE.add(Dream::begin);
         Characters.CHANGED.add(Story::tell);
         ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> tell(h.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> LAST.remove(h.player.getUuid()));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(Story::tick);
         CommandRegistrationCallback.EVENT.register((d, access, env) -> d.register(literal("kata").then(literal("story").requires(s -> s.hasPermissionLevel(2))
             .executes(c -> {
                 ServerPlayerEntity p = c.getSource().getPlayerOrThrow();

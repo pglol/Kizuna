@@ -67,9 +67,10 @@ public final class Talk {
 
     /**
      * What you could say back to something said out loud, while you go on doing what you're doing (client SoftTalk: quietly in the corner,
-     * 1 to 4). name and about: who they are, the first time you meet; no answers and no name: that's over.
+     * 1 to 4). name and about: who they are, the first time you meet; no answers and no name: that's over (ticks: which was picked, from 1).
+     * asked: whose answer it is, if it isn't yours: then it's only what you'd say, and they see it.
      */
-    public record Soft(int entity, int seq, String name, String about, List<String> answers, int ticks) implements CustomPayload {
+    public record Soft(int entity, int seq, String name, String about, List<String> answers, int ticks, String asked) implements CustomPayload {
         public static final Id<Soft> ID = new Id<>(Identifier.of(KataMod.ID, "say_soft"));
         public static final PacketCodec<RegistryByteBuf, Soft> CODEC = PacketCodec.of((v, b) -> {
             b.writeVarInt(v.entity);
@@ -78,11 +79,72 @@ public final class Talk {
             b.writeString(v.about);
             b.writeCollection(v.answers, (x, s) -> x.writeString(s));
             b.writeVarInt(v.ticks);
-        }, b -> new Soft(b.readVarInt(), b.readVarInt(), b.readString(), b.readString(), b.readCollection(ArrayList::new, x -> x.readString()), b.readVarInt()));
+            b.writeString(v.asked);
+        }, b -> new Soft(b.readVarInt(), b.readVarInt(), b.readString(), b.readString(), b.readCollection(ArrayList::new, x -> x.readString()), b.readVarInt(), b.readString()));
 
         @Override
         public Id<? extends CustomPayload> getId() {
             return ID;
+        }
+    }
+
+    /** To everybody in on it: what one of the party would say to that line (-1: nothing any more). */
+    public record Hint(int seq, String by, int choice) implements CustomPayload {
+        public static final Id<Hint> ID = new Id<>(Identifier.of(KataMod.ID, "say_hint"));
+        public static final PacketCodec<RegistryByteBuf, Hint> CODEC = PacketCodec.of((v, b) -> {
+            b.writeVarInt(v.seq);
+            b.writeString(v.by);
+            b.writeVarInt(v.choice + 1);
+        }, b -> new Hint(b.readVarInt(), b.readString(), b.readVarInt() - 1));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** What a host's being asked, and who of theirs is near enough to have a say in it. */
+    private record Watch(Entity who, int seq, int count, java.util.Set<UUID> mates) { }
+
+    private static final Map<UUID, Watch> WATCHED = new HashMap<>();
+    /** How near they've to be. */
+    private static final double NEAR = 16;
+
+    /** Theirs who are about (and aren't being asked something themselves) hear it too, and can say what they'd say. */
+    private static void share(ServerPlayerEntity p, Entity who, int seq, String name, String about, List<String> answers, int ticks) {
+        unshare(p, 0);
+        if (answers.isEmpty() || Party.head(p) != p) return;
+        java.util.Set<UUID> in = new java.util.HashSet<>();
+        for (ServerPlayerEntity m : Party.mates(p)) {
+            if (m.getWorld() != p.getWorld() || m.squaredDistanceTo(who) > NEAR * NEAR || ASKED.containsKey(m.getUuid()) || !ServerPlayNetworking.canSend(m, Soft.ID)) continue;
+            in.add(m.getUuid());
+            ServerPlayNetworking.send(m, new Soft(who.getId(), seq, name, about, answers, ticks, p.getGameProfile().getName()));
+        }
+        if (!in.isEmpty()) WATCHED.put(p.getUuid(), new Watch(who, seq, answers.size(), in));
+    }
+
+    /** It's been answered (picked: which, from 1), or it's too late. */
+    private static void unshare(ServerPlayerEntity p, int picked) {
+        Watch w = WATCHED.remove(p.getUuid());
+        if (w != null) for (UUID u : w.mates) over(p.server.getPlayerManager().getPlayer(u), w, picked);
+    }
+
+    private static void over(ServerPlayerEntity m, Watch w, int picked) {
+        if (m != null && ServerPlayNetworking.canSend(m, Soft.ID)) ServerPlayNetworking.send(m, new Soft(w.who.getId(), w.seq, "", "", List.of(), picked, ""));
+    }
+
+    private static void hint(ServerPlayerEntity by, Answer a) {
+        for (var e : WATCHED.entrySet()) {
+            Watch w = e.getValue();
+            if (w.seq != a.seq() || !w.mates.contains(by.getUuid())) continue;
+            Hint h = new Hint(w.seq, by.getGameProfile().getName(), a.choice() >= 0 && a.choice() < w.count ? a.choice() : -1);
+            List<UUID> to = new ArrayList<>(w.mates);
+            to.add(e.getKey());
+            for (UUID u : to) {
+                ServerPlayerEntity q = by.server.getPlayerManager().getPlayer(u);
+                if (q != null && ServerPlayNetworking.canSend(q, Hint.ID)) ServerPlayNetworking.send(q, h);
+            }
+            return;
         }
     }
 
@@ -96,18 +158,26 @@ public final class Talk {
         hush(p);
         int seq = ++seqs;
         if (!answers.isEmpty()) ASKED.put(p.getUuid(), new Asked(who, seq, answers.size(), p.server.getTicks() + ticks, which));
-        if (ServerPlayNetworking.canSend(p, Soft.ID)) ServerPlayNetworking.send(p, new Soft(who.getId(), seq, name, about, answers, ticks));
+        if (ServerPlayNetworking.canSend(p, Soft.ID)) ServerPlayNetworking.send(p, new Soft(who.getId(), seq, name, about, answers, ticks, ""));
+        if (!(who instanceof ServerPlayerEntity)) share(p, who, seq, name, about, answers, ticks); // (what one of you asks another is between them)
     }
 
     /** Whatever they were asked in passing: too late now. */
     public static void hush(ServerPlayerEntity p) {
         Asked a = ASKED.remove(p.getUuid());
         if (a == null) return;
-        if (ServerPlayNetworking.canSend(p, Soft.ID)) ServerPlayNetworking.send(p, new Soft(a.who.getId(), a.seq, "", "", List.of(), 0));
+        if (ServerPlayNetworking.canSend(p, Soft.ID)) ServerPlayNetworking.send(p, new Soft(a.who.getId(), a.seq, "", "", List.of(), 0, ""));
+        unshare(p, 0);
         a.which.accept(-1);
     }
 
     private static void tick(net.minecraft.server.MinecraftServer s) {
+        if (s.getTicks() % 10 == 0) for (Watch w : WATCHED.values()) w.mates.removeIf(u -> {
+            ServerPlayerEntity m = s.getPlayerManager().getPlayer(u);
+            if (m != null && m.getWorld() == w.who.getWorld() && m.squaredDistanceTo(w.who) < (NEAR + 6) * (NEAR + 6)) return false;
+            over(m, w, 0);
+            return true;
+        });
         if (ASKED.isEmpty()) return;
         for (UUID u : new ArrayList<>(ASKED.keySet())) {
             Asked a = ASKED.get(u);
@@ -136,16 +206,26 @@ public final class Talk {
         PayloadTypeRegistry.playS2C().register(Say.ID, Say.CODEC);
         PayloadTypeRegistry.playC2S().register(Answer.ID, Answer.CODEC);
         PayloadTypeRegistry.playS2C().register(Soft.ID, Soft.CODEC);
+        PayloadTypeRegistry.playS2C().register(Hint.ID, Hint.CODEC);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(Talk::tick);
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(s -> ASKED.clear());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
+            ASKED.clear();
+            WATCHED.clear();
+        });
         ServerPlayNetworking.registerGlobalReceiver(Answer.ID, (a, ctx) -> answered(ctx.player(), a));
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> {
+            unshare(h.getPlayer(), 0);
             CONVOS.remove(h.getPlayer().getUuid());
             ASKED.remove(h.getPlayer().getUuid());
         });
     }
 
+    /** In somebody else's party it's the host who does the talking: they've a word for you, and that's all. */
     public static void open(ServerPlayerEntity p, Dummy who, String role, Line line) {
+        if (Party.head(p) != p) {
+            Spoken.say(p, who, line.text());
+            return;
+        }
         Convo c = new Convo(who, role);
         CONVOS.put(p.getUuid(), c);
         say(p, c, line);
@@ -160,6 +240,7 @@ public final class Talk {
     /** Cut short (a fight's started, they've run off, you've walked away). */
     static void end(ServerPlayerEntity p) {
         Convo c = CONVOS.remove(p.getUuid());
+        if (c != null) unshare(p, 0);
         if (c != null) ServerPlayNetworking.send(p, new Say(c.who.getId(), ++seqs, "", "", "", List.of()));
     }
 
@@ -169,22 +250,33 @@ public final class Talk {
         List<String> answers = new ArrayList<>();
         for (Choice x : line.choices()) answers.add(x.label());
         ServerPlayNetworking.send(p, new Say(c.who.getId(), c.seq, c.who.getName().getString(), c.role, line.text(), answers));
+        share(p, c.who, c.seq, "", "", answers, 20 * 180);
+        Watch w = WATCHED.get(p.getUuid());
+        if (w != null) for (UUID u : w.mates) {
+            ServerPlayerEntity m = p.server.getPlayerManager().getPlayer(u);
+            if (m != null) Spoken.say(m, c.who, line.text());
+        }
     }
 
     private static void answered(ServerPlayerEntity p, Answer a) {
         Asked q = ASKED.get(p.getUuid());
         if (q != null && q.seq == a.seq()) {
             ASKED.remove(p.getUuid());
+            unshare(p, a.choice() + 1);
             q.which.accept(a.choice() >= 0 && a.choice() < q.count ? a.choice() : -1);
             return;
         }
         Convo c = CONVOS.get(p.getUuid());
-        if (c == null || a.seq() != c.seq) return; // (an answer to a line that's gone)
+        if (c == null || a.seq() != c.seq) {
+            hint(p, a); // (or it's an answer to a line that's gone)
+            return;
+        }
         boolean near = c.who.isAlive() && c.who.squaredDistanceTo(p) < 8 * 8;
         if (!near || a.choice() < 0 || a.choice() >= c.line.choices().length) {
             end(p);
             return;
         }
+        unshare(p, a.choice() + 1);
         Line next = c.line.choices()[a.choice()].then().apply(p);
         if (next != null) say(p, c, next);
         else end(p);

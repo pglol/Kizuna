@@ -69,13 +69,20 @@ public final class Fight {
         if (!lockable(target)) target = -1;
     }
 
+    /** A colour of their own for each of your party's names, by entity id. */
+    private static java.util.Map<Integer, Integer> colours = java.util.Map.of();
+
+    public static void colours(java.util.Map<Integer, Integer> theirs) {
+        colours = java.util.Map.copyOf(theirs);
+    }
+
     static boolean mate(int id) {
         return mates.contains(id) || sideColour == 0 && party.contains(id);
     }
 
     /** The colour someone's name is in: your side's if they're on it. */
     static int nameColour(int id, int otherwise) {
-        return !mate(id) ? otherwise : mates.contains(id) ? sideColour : 0x8FD0FF;
+        return !mate(id) ? otherwise : mates.contains(id) ? sideColour : colours.getOrDefault(id, 0x8FD0FF);
     }
 
     private static boolean lockable(int id) {

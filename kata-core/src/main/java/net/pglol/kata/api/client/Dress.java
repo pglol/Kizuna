@@ -45,6 +45,21 @@ public record Dress(Identifier skin, Identifier sheet, Build build, List<Piece> 
         LAID.put(body, d);
     }
 
+    private static final Map<Dress, Float> CROWNS = new java.util.WeakHashMap<>();
+
+    /** How far what's on somebody's head goes up past it, hair or hat, in blocks (0: as anybody's in Minecraft). For what's put over them. */
+    public static float crown(LivingEntity e) {
+        Dress d = of(e);
+        if (d == null) return 0;
+        Float up = CROWNS.get(d);
+        if (up == null) {
+            float top = -8;
+            for (Piece p : d.pieces) if (p.limb == Limb.HEAD && p.when == 0) for (int i = 1; i < p.corners.length; i += 5) top = Math.min(top, p.corners[i]);
+            CROWNS.put(d, up = Math.min(0.8f, (-8 - top) / 16 * 0.9375f));
+        }
+        return up * e.getScale();
+    }
+
     public static Dress of(LivingEntity e) {
         if (e == null) return null;
         Dress laid = e.getId() < 0 ? LAID.get(e.getId()) : null;

@@ -75,8 +75,15 @@ public final class Meeting {
         for (ServerPlayerEntity q : all) if (q.squaredDistanceTo(by) < 26 * 26) Spoken.as(q, by, who, what);
     }
 
-    /** A first meeting and nothing to answer. */
-    static void meet(ServerPlayerEntity p, String who, Entity body) {
+    /** A first meeting and nothing to answer: kept for whose walk it is, and everybody near is told who it is. */
+    static void meet(ServerPlayerEntity p, String who, Entity body, List<ServerPlayerEntity> all) {
+        if (met(p, who)) return;
+        Who w = PEOPLE.get(who);
+        meet(p, who, body);
+        if (!w.name.isEmpty()) for (ServerPlayerEntity q : all) if (q != p && q.squaredDistanceTo(body) < 20 * 20) Talk.soft(q, body, w.name, w.about, List.of(), 20 * 5, i -> { });
+    }
+
+    private static void meet(ServerPlayerEntity p, String who, Entity body) {
         if (met(p, who)) return;
         Story.set(p, "met." + who, 1);
         Who w = PEOPLE.get(who);
@@ -133,8 +140,9 @@ public final class Meeting {
     /** Somebody with a name, there to be talked to. */
     public static void talks(Cast.Actor a, String who) {
         a.talks(p -> {
-            meet(p, who, a.body);
-            return line(p, who);
+            ServerPlayerEntity of = Story.lead(p);
+            if (of == p) meet(p, who, a.body);
+            return line(of, who);
         });
     }
 

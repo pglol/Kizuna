@@ -141,12 +141,14 @@ public final class Characters {
             if (p.name.length() > 24) p.name = p.name.substring(0, 24).trim();
             p.height = Float.isNaN(p.height) ? 0.3f : Math.max(0, Math.min(1, p.height));
             if (Rail.hairOf(p.hair) == null) p.hair = "";
-            Map<Slot, String> on = new HashMap<>(p.wearing);
-            p.wearing.clear();
-            on.forEach((s, v) -> {
-                Garment g = v == null ? null : garment(v);
-                if (s != null && g != null && g.slot() == s && colour(v) >= 0) p.wearing.put(s, v);
-            });
+            for (Map<Slot, String> all : List.of(p.wearing, p.having)) {
+                Map<Slot, String> on = new HashMap<>(all);
+                all.clear();
+                on.forEach((s, v) -> {
+                    Garment g = v == null ? null : garment(v);
+                    if (s != null && g != null && g.slot() == s && colour(v) >= 0) all.put(s, v);
+                });
+            }
             return p;
         } catch (RuntimeException e) {
             return null;
@@ -264,6 +266,7 @@ public final class Characters {
                 }
                 Wardrobe.left(p); // (one to a visit)
                 Sheet n = new Sheet();
+                q.having.clear(); // (that's the story's to give)
                 // (only what a new one may start in: the rest is bought)
                 q.wearing.values().removeIf(v -> !starter(garment(v)));
                 n.persona = q;
@@ -277,6 +280,8 @@ public final class Characters {
                 Persona q = read(arg);
                 if (q == null || s == null || q.name.isEmpty() || !Wardrobe.in(p, "edit")) return;
                 q.wearing.values().removeIf(v -> !s.owned.contains(v));
+                q.having.clear();
+                q.having.putAll(s.persona.having);
                 s.persona = q;
                 changed(p);
             }

@@ -308,7 +308,7 @@ public final class SocialPanel implements MeditationScreen.Tab {
                     labels.add("REMOVE");
                     runs.add(() -> act("kick", "name", p.name));
                 }
-                yy = row(c, x, yy, w, a, (p.leader ? "★ " : "") + p.name, where, p.online ? (p.state.equals("playing") ? GREEN : GOLD) : DIM,
+                yy = row(c, x, yy, w, a, (p.leader ? "★ " : "") + p.name, where, PartyView.colour(p.name, p.online ? (p.state.equals("playing") ? GREEN : GOLD) : DIM),
                     labels.toArray(new String[0]), runs.toArray(new Runnable[0]));
             }
             for (String n : invited) yy = row(c, x, yy, w, a, n, "invited", DIM, new String[0], new Runnable[0]);

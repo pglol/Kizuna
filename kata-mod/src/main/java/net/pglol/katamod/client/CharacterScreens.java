@@ -18,6 +18,7 @@ final class CharacterScreens {
 
     private static void open(MinecraftClient mc, Characters.Open m) {
         Persona p = m.persona().isEmpty() ? null : Characters.read(m.persona());
+        if (p != null) p.having.clear(); // (the story's things aren't clothes of yours)
         switch (m.what()) {
             case "creator" -> mc.setScreen(new CharacterCreator(false, null, m.owned()));
             case "edit" -> {

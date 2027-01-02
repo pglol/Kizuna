@@ -66,6 +66,7 @@ public final class KataModClient implements ClientModInitializer {
         Aura.init();
         CarView.init();
         ThiefMark.init();
+        PartyView.init();
         WeatherView.init();
         WearView.init();
         CharacterScreens.init();

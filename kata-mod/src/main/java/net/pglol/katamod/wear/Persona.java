@@ -29,6 +29,8 @@ public final class Persona {
     public int tip = -1, dye;
     /** What's on: "id:which colour". */
     public final Map<Slot, String> wearing = new EnumMap<>(Slot.class);
+    /** What the story has them in for now, over what they have on there: seen on them, and no part of what they own, wear or pick from. */
+    public final Map<Slot, String> having = new EnumMap<>(Slot.class);
 
     /** Somebody grown up: just how big they are (0: by their height, as anybody at school). */
     public transient float grown;
@@ -44,17 +46,28 @@ public final class Persona {
     }
 
     public Garment garment(Slot s) {
-        String v = wearing.get(s);
+        return of(wearing.get(s));
+    }
+
+    private static Garment of(String v) {
         return v == null ? null : Rail.of(v.substring(0, v.indexOf(':') < 0 ? v.length() : v.indexOf(':')));
     }
 
     public int colour(Slot s) {
-        String v = wearing.get(s);
+        return which(wearing.get(s));
+    }
+
+    private static int which(String v) {
         try {
             return v == null || v.indexOf(':') < 0 ? 0 : Integer.parseInt(v.substring(v.indexOf(':') + 1));
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    /** As it's seen: what the story's put there, or what they're wearing. */
+    private String seen(Slot s) {
+        return having.getOrDefault(s, wearing.get(s));
     }
 
     private static int pick(int[] from, int i) {
@@ -75,11 +88,12 @@ public final class Persona {
         Looks2D.under(p);
         java.util.List<Box> socks = java.util.List.of(), bottom = java.util.List.of(), head = java.util.List.copyOf(p.boxes);
         for (Slot s : Slot.values()) {
-            Garment g = garment(s);
+            String v = seen(s);
+            Garment g = of(v);
             if (g == null) continue;
             java.util.Set<Box> was = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             was.addAll(p.boxes);
-            g.maker().make(p, g.colour(colour(s)));
+            g.maker().make(p, g.colour(which(v)));
             java.util.List<Box> put = p.boxes.stream().filter(b -> !was.contains(b)).toList();
             switch (s) {
                 case SOCKS -> socks = put;
@@ -89,7 +103,7 @@ public final class Persona {
                 }
                 case TOP -> untuck(p, bottom, put);
                 case SHOES -> {
-                    if (garment(Slot.BOTTOM) != null) Fit.shoes(p, garment(Slot.BOTTOM), bottom, g, put);
+                    if (of(seen(Slot.BOTTOM)) != null) Fit.shoes(p, of(seen(Slot.BOTTOM)), bottom, g, put);
                 }
                 case HEAD -> ties(p, head);
                 default -> {

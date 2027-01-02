@@ -50,6 +50,8 @@ public final class WalkView {
 
     private static final Map<Integer, Doing> ON = new HashMap<>(), HEADS = new HashMap<>();
     private static int step;
+    /** It's your own, and not your party's host's: theirs to take the headphones off the stand. */
+    private static boolean yours = true;
     private static Boxy phones, football;
     /** The ball: from, to, when, how long (s), how high. */
     private static Vec3d from, to;
@@ -63,7 +65,10 @@ public final class WalkView {
     private static Playing playing;
 
     public static void init() {
-        ClientPlayNetworking.registerGlobalReceiver(Outing.At.ID, (m, ctx) -> step = m.step());
+        ClientPlayNetworking.registerGlobalReceiver(Outing.At.ID, (m, ctx) -> {
+            step = m.step();
+            yours = m.yours();
+        });
         ClientPlayNetworking.registerGlobalReceiver(Outing.Act.ID, (m, ctx) -> act(m));
         ClientPlayNetworking.registerGlobalReceiver(Outing.Ball.ID, (m, ctx) -> {
             if (m.ticks() < 0) {
@@ -172,7 +177,7 @@ public final class WalkView {
     }
 
     private static boolean byPhones(ClientPlayerEntity p) {
-        return step == Story.HOME && !ON.containsKey(p.getId()) && p.getPos().subtract(Outing.PHONES).horizontalLength() < 2.5 && Math.abs(p.getEyeY() - Outing.PHONES.y) < 1.4;
+        return step == Story.HOME && yours && !ON.containsKey(p.getId()) && p.getPos().subtract(Outing.PHONES).horizontalLength() < 2.5 && Math.abs(p.getEyeY() - Outing.PHONES.y) < 1.4;
     }
 
     /** It's stopped by your feet, and nobody's standing over it. */

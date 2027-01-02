@@ -303,6 +303,18 @@ public final class KataApi {
         return out;
     }
 
+    private static final List<java.util.function.BiPredicate<net.minecraft.server.network.ServerPlayerEntity, net.minecraft.entity.ItemEntity>> PICKUPS = new ArrayList<>();
+
+    /** Something picked up with the interaction key that isn't to go into storage (money): true if it's been dealt with. */
+    public static void onPickup(java.util.function.BiPredicate<net.minecraft.server.network.ServerPlayerEntity, net.minecraft.entity.ItemEntity> takes) {
+        PICKUPS.add(takes);
+    }
+
+    public static boolean pickedUp(net.minecraft.server.network.ServerPlayerEntity p, net.minecraft.entity.ItemEntity i) {
+        for (var t : PICKUPS) if (t.test(p, i)) return true;
+        return false;
+    }
+
     /** A block of an add-on's that the interaction key works on: what it does now, in a word or two ("Open"), or null for nothing. */
     public interface Usable {
         String label(net.minecraft.block.BlockState state, net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos, net.minecraft.entity.player.PlayerEntity player);

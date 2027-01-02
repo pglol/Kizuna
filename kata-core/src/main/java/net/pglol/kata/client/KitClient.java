@@ -441,7 +441,7 @@ public final class KitClient {
         HitResult h = mc.crosshairTarget;
         if (h instanceof EntityHitResult eh) {
             Entity e = eh.getEntity();
-            if (e instanceof net.pglol.kata.Dummy d && d.talks() && !d.inFight() && d.down() <= 0) return new Target("Talk to " + d.getName().getString(), e, null);
+            if (e instanceof net.pglol.kata.Dummy d && d.talks() && !d.inFight() && d.down() <= 0 && net.pglol.kata.api.client.KataClientApi.talks.getAsBoolean()) return new Target("Talk to " + d.getName().getString(), e, null);
             if (e instanceof MerchantEntity || (e instanceof LivingEntity && !(e instanceof PlayerEntity) && !(e instanceof HostileEntity)
                 && !(e instanceof net.pglol.kata.Dummy) && e.hasCustomName())) return new Target("Talk", e, null);
             if (!(e instanceof net.pglol.kata.Dummy)) return null;
@@ -451,6 +451,7 @@ public final class KitClient {
             if (l != null) return new Target(l, null, bh);
         }
         // Someone you're near and roughly facing: no need to be dead on them to say hello.
+        if (!net.pglol.kata.api.client.KataClientApi.talks.getAsBoolean()) return null;
         Entity near = null;
         double bestTalk = 1e9;
         for (Entity e : mc.world.getOtherEntities(mc.player, mc.player.getBoundingBox().expand(3))) {

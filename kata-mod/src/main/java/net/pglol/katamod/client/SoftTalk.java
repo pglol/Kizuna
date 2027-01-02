@@ -12,7 +12,7 @@ import net.pglol.katamod.Talk;
 
 /**
  * What you could say back, softly in the bottom right while you go on walking (or whatever it is): 1 to 4 says it, nothing at all says
- * nothing. The first time you meet somebody, who they are is over it. Words and nothing else: no box, and it's gone again as quietly.
+ * nothing. In somebody's party it's the host who's asked: the same words, and 1 to 4 is what you'd say, which they see beside it. The first time you meet somebody, who they are is over it. Words and nothing else: no box, and it's gone again as quietly.
  */
 final class SoftTalk {
     private SoftTalk() {}
@@ -25,11 +25,39 @@ final class SoftTalk {
     private static int picked = -1;
     private static boolean done;
 
+    /** What the others in the party would say, by name; and to which line. */
+    private static final java.util.Map<String, Integer> HINTS = new java.util.LinkedHashMap<>();
+    private static int hinted;
+
+    /** Whoever would say this one, their mark and name, going left from x (or right). */
+    static void hints(DrawContext c, int seq, int choice, float x, float y, float a, boolean right) {
+        if (seq != hinted) return;
+        for (var e : HINTS.entrySet()) {
+            if (e.getValue() != choice) continue;
+            int rgb = PartyView.colour(e.getKey(), DIM);
+            float w = Letters.width(e.getKey()) * 0.75f + 9;
+            if (!right) x -= w;
+            PartyView.diamond(c, x + 3, y + 4, 3.4f, rgb, a);
+            write(c, e.getKey(), x + 8, y + 0.8f, 0.75f, rgb, a);
+            x += right ? w + 5 : -5;
+        }
+    }
+
     static void init() {
+        ClientPlayNetworking.registerGlobalReceiver(Talk.Hint.ID, (m, ctx) -> {
+            if (Clock.replaying()) return;
+            if (m.seq() != hinted) HINTS.clear();
+            hinted = m.seq();
+            HINTS.remove(m.by());
+            if (m.choice() >= 0) HINTS.put(m.by(), m.choice());
+        });
         ClientPlayNetworking.registerGlobalReceiver(Talk.Soft.ID, (m, ctx) -> {
             if (Clock.replaying()) return;
             if (m.name().isEmpty() && m.answers().isEmpty()) {
-                if (now != null && now.seq() == m.seq()) end();
+                if (now != null && now.seq() == m.seq() && !done) {
+                    if (!now.asked().isEmpty()) picked = m.ticks() - 1;
+                    end();
+                }
                 return;
             }
             now = m;
@@ -53,11 +81,12 @@ final class SoftTalk {
 
     private static void pick(int n) {
         if (now == null || done || n < 1 || n > now.answers().size() || secs(at) < 0.25f) return;
-        picked = n - 1;
-        if (ClientPlayNetworking.canSend(Talk.Answer.ID)) ClientPlayNetworking.send(new Talk.Answer(now.seq(), picked));
+        boolean mine = now.asked().isEmpty();
+        if (mine) picked = n - 1;
+        if (ClientPlayNetworking.canSend(Talk.Answer.ID)) ClientPlayNetworking.send(new Talk.Answer(now.seq(), n - 1));
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player != null) mc.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_WOOL_PLACE, 0.35f, 1.5f);
-        end();
+        if (mine) end(); // (what you'd say, you can think better of)
     }
 
     private static float secs(long since) {
@@ -86,9 +115,9 @@ final class SoftTalk {
         for (String s : now.answers()) wide = Math.max(wide, 14 + Letters.width(s) * 0.92f);
         float x = c.getScaledWindowWidth() - RIGHT - wide, y = c.getScaledWindowHeight() - FOOT - n * ROW, leaves = 1 - ease(gone / OUT);
         // A soft dark out of the corner behind it, no edge to it: it's to be read over sand and snow as well.
-        float dark = ease(t / IN) * (1 - ease((gone - 0.3f) / OUT)) * 0.11f, top = y - (now.name().isEmpty() ? 4 : 32), sw = c.getScaledWindowWidth(), sh = c.getScaledWindowHeight();
+        float dark = ease(t / IN) * (1 - ease((gone - 0.3f) / OUT)) * 0.1f, top = y - (now.name().isEmpty() ? 4 : 32), sw = c.getScaledWindowWidth(), sh = c.getScaledWindowHeight();
         for (int i = 0; i < 7; i++) {
-            int out = 26 - i * 6;
+            int out = (HINTS.isEmpty() || now.seq() != hinted ? 44 : 84) - i * 6; // (and over whoever's marked beside them)
             glow(c, x - out, top - out, sw, sh, dark);
         }
         if (!now.name().isEmpty()) {
@@ -101,8 +130,9 @@ final class SoftTalk {
             float left = x + (1 - in) * 7 + (i == picked ? ease(gone / 0.2f) * -4 : 0), ry = y + i * ROW;
             write(c, String.valueOf(i + 1), left, ry, 0.92f, GOLD, a * 0.95f);
             write(c, now.answers().get(i), left + 14, ry, 0.92f, i == picked ? PAPER : 0xDED7C9, a * 0.92f);
+            hints(c, now.seq(), i, left - 7, ry, a, false);
         }
-        if (n > 0 && !done) {
+        if (n > 0 && !done && all < 60) {
             // How long there is, as a hair of light running down under them.
             float left = MathHelper.clamp(1 - t / all, 0, 1), a = ease(t / IN) * 0.4f;
             MatrixStack m = c.getMatrices();

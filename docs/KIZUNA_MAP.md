@@ -144,7 +144,7 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   Hit the ones watching twice and they're all in it.
 - **What they say** (`Spoken`, `client/Subtitles`): over their head when they're within 13 blocks and in view, name and then the line, above
   their bar; at the foot of the screen when they aren't. Nothing behind it but its shadow, each speaker in a soft colour of their own, up for as
-  long as it takes to read. Chat (`client/ChatOnly`) is only what players say and what commands answer; whatever else would have gone there is
+  long as it takes to read. Chat (`client/ChatOnly`) is only what players say, what commands answer, and who's come or gone (a mark and "just got into town" / "headed home", in place of the yellow line); whatever else would have gone there is
   in the log as `[not chat]`.
   The lettering's `client/Letters` (Nunito, drawn to one sheet with its shadow by `tools/font/letters.py`): a little under the usual text's size, two lines at the most.
 - **Nobody disappears in front of you** (`Walks.mayGo`, the one rule for taking anybody out of the town): never in a fight or within
@@ -158,12 +158,12 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   One list, one party, with the launcher: its `party.json` goes up to the server (`Party.Mine`) whenever it changes. Two are friends, or in one party,
   when both their launchers say so (each only speaks for itself), and what's done in the game goes back to it (`party-actions.jsonl`). Joining a friend
   from the launcher (`join`, `party/src/index.js`) is joining their party. Anything played together asks `Party.same` and `Party.mates`: on the mat
-  the party's asked along and kept on one side. A stray blow on an ally is let go; four within six seconds is meant.
+  the party's asked along and kept on one side. Each has a colour by the order they joined (`client/PartyView`): a small mark over them, and a name and bar top left that goes while they're in front of you with their own bar showing. A stray blow on an ally is let go; four within six seconds is meant.
 - **Vaults and double jumps** (`Footpath.leapt`, `Dummy.clear`): allies, and fighters after you, vault what's up to 1.7 high with room
   beyond, double jump up two blocks or over what's higher, and leap gaps of up to four. Going round costs less if it's close. Townspeople walk.
 - **Tall characters** (`TallMixin`, `Stoop`): everybody fits where an ordinary height does, and the tall ones duck under the frame.
 - Runners (`Walks.on`) keep going past where the world stands still round the players: they carry a small chunk ticket with them.
-- **Money** (`Money`): yen, 1,000 to start with, `/cash`. Whoever's beaten drops what they had; walk over it.
+- **Money** (`Money`): yen, 1,000 to start with, a balance and never a thing in your bag (any cash item picked up or given goes straight into it). `/cash` says what you have; operators have `/cash get AMOUNT` and `/cash give PLAYER AMOUNT`. Whoever's beaten drops what they had; walk over it.
 
 ## Characters, hair and clothes
 
@@ -186,7 +186,8 @@ A player can have up to four characters, each with its own look, clothes and sto
 - **Who's home** (`Home`): your parents, and the dog. It follows you about the house and the front yard. When you go out it lies about on the front, waits by the gate, or goes in, and it comes to meet you. In a party, everyone has the leader's household.
 
 ## The walk (`story/Outing`, `client/story/WalkView`)
-- After the box: headphones from the stand in your room, out past the neighbour and over the road, up the lane, and Riku calls you in to the children's park. Riku, Nao, Taiga and Sota have you in the game; Kaito and Mei would rather not. Nothing's taken out of your hands: people wave, nod and turn as you pass, and the view gives a little to have them in it. A party does it together, and the ball goes round to each of you.
+- After the box: headphones from the stand in your room, out past the neighbour and over the road, up the lane, and Riku calls you in to the children's park. Riku, Nao, Taiga and Sota have you in the game; Kaito and Mei would rather not. Nothing's taken out of your hands: people wave, nod and turn as you pass, and the view gives a little to have them in it. A party does it together: people wait for the host before anything begins, and the ball goes round to each of you.
+- The headphones are the story's, not clothes: what the story has you carrying is `Persona.having`, drawn over what you wear, and never in the wardrobe, the equipment or the bus on the loading screen. They're put away once the walk's over.
 - They're there on later days as well. With the headphones on there's music, and the street's quieter (`HeadphonesMixin`). `/kata story walk` starts from the hall (operators).
 
 ## Talking (`Talk`, `story/Meeting`, `client/SoftTalk`, `client/TalkScreen`)
@@ -194,7 +195,8 @@ A player can have up to four characters, each with its own look, clothes and sto
 - The first time you meet somebody, their name and a few words of who they are are over the answers.
 - Right-click anybody with a name to stop and talk: their line and your answers to click (or 1 to 4).
 - What you answer is kept with the character (`Characters.Sheet.story`): `said.nao.ball` (which answer, -1: none), `with.nao` (how you stand with them), `way.warm`, `way.cool`, `way.bold` (how you've been about it). The story's turns and abilities are to read these.
-- In a party each of you is asked, answers for yourself, and it's kept for each of you; everybody hears it.
+- **In a party it's the host's story** (`Story.lead`, `Talk.share`): everybody in it sees the host's missions and how far they've got, the host's household, and the same people and ball on the walk. Each player's own story is kept as it was and is there again when they leave. The dream and the car ride are always everybody's own, and it's shared once both have moved in.
+- Only the host is asked, and only the host can go up to people and talk (`KataClientApi.talks`): nobody else is even offered it. Party members within 16 blocks see the same answers, and 1 to 4 is what they'd say: their mark and name go beside it for the host (and each other) until it's picked. They can change their mind.
 
 ## Running one way and looking another (`Heading`), and vaulting
 - At a full run the run has a heading of its own. Steering carves it. Whipping the view round behind you leaves it alone, with the same key down or swapped for the one that now means that way; a fresh key goes its own way at full speed.
