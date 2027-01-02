@@ -238,7 +238,8 @@ public final class Home {
     /** In at the end of the first day, with that face. */
     private static void late(MinecraftServer s, House h, ServerPlayerEntity p) {
         h.mum.watch(p);
-        all(s, h, h.mum, "There you are. You're late, and... what happened to your face?");
+        boolean clean = Story.at(p, "welcome.end") == 3; // (nobody's hit them today)
+        all(s, h, h.mum, clean ? "There you are. You're late. And you're bringing the whole park in with you." : "There you are. You're late, and... what happened to your face?");
         after(s, 30, () -> net.pglol.katamod.story.Meeting.ask(p, "mum", h.mum.body, "late", 20 * 12, about(s, h, 30), o -> {
             if (o != null) after(s, 26, () -> all(s, h, h.mum, o.reply()));
             after(s, 100, () -> all(s, h, h.dad, "Someone left a jacket for you. And here. For snacks. Don't tell your mum."));
@@ -246,9 +247,9 @@ public final class Home {
             after(s, 220, () -> {
                 if (s.getPlayerManager().getPlayer(h.host) instanceof ServerPlayerEntity q && Story.at(q, Story.OPENING) == Story.BACK) Story.finish(q, Story.OPENING);
             });
-        }, new net.pglol.katamod.story.Meeting.Opt("Made some friends.", net.pglol.katamod.story.Meeting.Way.WARM, 1, "With your FACE? ...Sit. Eat. Tell me their names."),
-            new net.pglol.katamod.story.Meeting.Opt("I fell.", net.pglol.katamod.story.Meeting.Way.COOL, 0, "Mm. And did the ground say sorry?"),
-            new net.pglol.katamod.story.Meeting.Opt("You should see the other guys.", net.pglol.katamod.story.Meeting.Way.BOLD, 1, "I'd rather not. Wash your hands.")));
+        }, new net.pglol.katamod.story.Meeting.Opt("Made some friends.", net.pglol.katamod.story.Meeting.Way.WARM, 1, clean ? "Already? ...Sit. Eat. Tell me their names." : "With your FACE? ...Sit. Eat. Tell me their names."),
+            new net.pglol.katamod.story.Meeting.Opt(clean ? "It's just sand." : "I fell.", net.pglol.katamod.story.Meeting.Way.COOL, 0, clean ? "It was just sand at the beach, too. Shoes. Off." : "Mm. And did the ground say sorry?"),
+            new net.pglol.katamod.story.Meeting.Opt(clean ? "Dad does it too." : "You should see the other guy.", net.pglol.katamod.story.Meeting.Way.BOLD, 1, clean ? "And look at him. Wash your hands." : "I'd rather not. Wash your hands.")));
     }
 
     private record Later(int at, Runnable what) { }

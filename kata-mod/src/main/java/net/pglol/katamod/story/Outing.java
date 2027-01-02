@@ -555,6 +555,11 @@ public final class Outing {
 
     // ---- the ball ----
 
+    /** It's let be where it lies, and nobody's offered it, while there's something else going on (until it's next kicked). */
+    static void rest(Play y) {
+        if (y.ball != null) send(y, new Ball(y.ball, y.ball, 0, -1));
+    }
+
     private static void send(Play y, Ball b) {
         for (ServerPlayerEntity p : here(y)) if (ServerPlayNetworking.canSend(p, Ball.ID)) ServerPlayNetworking.send(p, b);
     }
@@ -570,7 +575,7 @@ public final class Outing {
 
     static void go(Play y, Vec3d to, double speed, float high) {
         int t = Math.max(8, (int) (to.distanceTo(y.ball) / speed));
-        send(y, new Ball(y.ball, to, t, high));
+        send(y, new Ball(y.ball, to, t, y.still ? -1 : high)); // (-1: let be)
         y.ball = to;
         y.lands = y.age + t;
     }

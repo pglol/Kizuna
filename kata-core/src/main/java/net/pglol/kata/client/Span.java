@@ -68,11 +68,24 @@ final class Span {
     private static final Map<BlockPos, Bend> BENDS = new HashMap<>();
     private static World in;
 
-    /** What's really there: the block, or the link of a bent chain that isn't drawn just now. */
+    /** What's really there to take hold of: the block, or the link of a bent chain that isn't drawn just now. */
     static BlockState state(World w, BlockPos b) {
         BlockState s = w.getBlockState(b);
+        if (bagged(w, b, s)) return Blocks.AIR.getDefaultState();
         if (HIDDEN.isEmpty() || !s.isAir()) return s;
         return HIDDEN.getOrDefault(b, s);
+    }
+
+    /** A link of what a punching bag hangs on: that's there for the bag, and nobody takes hold of it (so, to hands and feet, it isn't there). */
+    private static boolean bagged(World w, BlockPos b, BlockState s) {
+        if (!(s.getBlock() instanceof ChainBlock) || s.get(Properties.AXIS) != Direction.Axis.Y) return false;
+        BlockPos.Mutable m = b.mutableCopy();
+        for (int i = 0; i < 48; i++) {
+            BlockState u = w.getBlockState(m.move(Direction.DOWN));
+            if (u.getBlock() instanceof net.pglol.kata.api.OnLine) return true;
+            if (!(u.getBlock() instanceof ChainBlock) || u.get(Properties.AXIS) != Direction.Axis.Y) return false;
+        }
+        return false;
     }
 
     private static boolean link(World w, BlockPos b, Direction.Axis a) {

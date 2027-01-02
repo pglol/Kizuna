@@ -193,7 +193,8 @@ A player can have up to four characters, each with its own look, clothes and sto
 - It all goes on in the open sand (`Outing.SAND` to `SAND_END`, x 239.5..252.6, z 152.6..161.5 in town coordinates): the octopus is south of it, the frame and the swings west. Nobody's place, and nowhere the ball can be sent, is outside it.
 
 ## Welcome Party, the rest of the first evening (`story/Welcome`, `Home.late`)
-- Steps 7 to 9 of the first quest. Genji, Doba and Pin come in by the gate after a "welcome fee". Whatever's answered it's a fight, with Kaito beside you: won or lost, nobody dies and the story goes on (`welcome.end`: 1 won, 2 lost; `said.genji.fee`). Money paid comes back. Walk off in the middle and it starts again when you're back.
+- Steps 7 to 9 of the first quest. Genji walks in with Doba and Pin to talk to Nao, whom he likes, and asks you for one clean round so she'll notice. Take it (one against one: nobody else's blows count) or turn him down, and then he shows off on Doba and kicks too hard. His teacher, who taught him never to hold back, rings with a job. Nao asks him to stay; he goes. Kaito tells you he used to play there.
+- What's remembered: `welcome.end` (1 won, 2 lost, 3 no round), `said.genji.meet`, `.round`, `.stop`, `.teacher`, `said.kaito.genji`. Walk off in the middle and it starts again when you're back. While it goes on the ball's let be (`Outing.rest`): nobody's offered it.
 - Then everybody sits down on the sand: what they're to call you (`said.nao.name`, used from then on: `Meeting.call`), and a jacket. Then home for dinner, and the reward. `/kata story step N` goes straight to a step (operators).
 
 ## The quest log (J: `client/QuestLog`, `Story.Log`)
@@ -222,6 +223,7 @@ A player can have up to four characters, each with its own look, clothes and sto
 
 ## Hanging things
 - An upright chain, rope or vine held only at its top hangs: it moves in the wind, swings when somebody brushes it and goes straight under whoever's on it. One held at both ends stays as it's laid. `Hung.settle` sorts them out as the town is built, and a punching bag's chain is part of the bag.
+- What a punching bag hangs on can't be taken hold of (`Span.state` leaves it out, for anything that's an `OnLine`): it still swings with the bag.
 - **Swinging** (`Swing`): the longer the chain the faster it goes, up to 0.86 blocks a tick; the legs drive it, so holding forward builds it in two or three goes. Caught near the top, the hands slip down to where there's enough to swing on.
 - **Going for one** (`Reach`): in the air the jump's followed ahead (36 ticks), and if it comes within about two and a half blocks of something to hold, the body doesn't go limp, is drawn in to it a little, and the hands go out to where they'll take it. Crouch, or push the other way, and it doesn't.
 - **One motion** (`SwingForm`): the reach, the catch, the swing, the let-go and the flight are one body with weight, never a row of poses: each bone is sprung after where it ought to be, the hips first and the shins last. One hand takes the chain, the other comes up after it, and they take turns to lead. The fall a catch stops runs the hands down the chain a little; what a throw adds to the speed comes over five ticks. Jump with no way held is an easy step off, for the roof right beside you.

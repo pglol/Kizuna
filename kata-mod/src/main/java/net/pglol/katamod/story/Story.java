@@ -30,7 +30,7 @@ import static net.minecraft.server.command.CommandManager.literal;
 public final class Story {
     private Story() {}
 
-    /** The opening, by step: 0 not begun, 1 the dream, 2 waking up in the car, 3 inside with the box in, 4 headphones on, 5 nearly at the park, 6 met who's there, 7 the welcome fee, 8 the welcome party, 9 home for dinner. */
+    /** The opening, by step: 0 not begun, 1 the dream, 2 waking up in the car, 3 inside with the box in, 4 headphones on, 5 nearly at the park, 6 met who's there, 7 Genji comes by, 8 the welcome party, 9 home for dinner. */
     public static final String OPENING = "opening";
     public static final int DREAM = 1, WAKING = 2, HOME = 3, WORN = 4, PARK = 5, MET = 6, CRASH = 7, PARTY = 8, BACK = 9;
 
@@ -273,9 +273,9 @@ public final class Story {
             new Quest.Step("worn", "Go see what this town's about", "The lady across the road already knew my whole life. Wild."),
             new Quest.Step("park", "See who's at the park", "Kids with a ball. One of them hates me. Cool."),
             new Quest.Step("met", "Stick around at the park", "Stayed for one more round. It was four more rounds."),
-            new Quest.Step("crash", "Deal with the welcome fee", "Three guys wanted a welcome fee. They got something."),
+            new Quest.Step("crash", "See what Genji wants", "Some guy came to impress Nao. I ended up in it. He's not that bad. His teacher is."),
             new Quest.Step("party", "Sit down with everyone", "Sat in the dirt with warm juice. Best party I've been to. Not telling them."),
-            new Quest.Step("back", "Get home for dinner", "Mum saw my face. Dad slipped me cash. We're good.")), List.of(), new Quest.Reward(2000, List.of("st_varsity:0"))));
+            new Quest.Step("back", "Get home for dinner", "Mum saw the state of me. Dad slipped me cash. We're good.")), List.of(), new Quest.Reward(2000, List.of("st_varsity:0"))));
         FINISHED.add((p, q, step) -> {
             if (ServerPlayNetworking.canSend(p, Done.ID)) ServerPlayNetworking.send(p, new Done(q.title(), prize(q.reward())));
         });

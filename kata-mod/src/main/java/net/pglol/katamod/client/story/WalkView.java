@@ -183,7 +183,7 @@ public final class WalkView {
 
     /** It's stopped by your feet, and nobody's standing over it. */
     private static boolean byBall(ClientPlayerEntity p) {
-        if (to == null || secs(sent) < takes * 0.8f || ON.containsKey(p.getId()) && ON.get(p.getId()).what.equals("kick") || p.getPos().squaredDistanceTo(to) > 2.1 * 2.1) return false;
+        if (to == null || high < 0 || secs(sent) < takes * 0.8f || ON.containsKey(p.getId()) && ON.get(p.getId()).what.equals("kick") || p.getPos().squaredDistanceTo(to) > 2.1 * 2.1) return false;
         return p.getWorld().getEntitiesByClass(net.pglol.kata.Dummy.class, net.minecraft.util.math.Box.of(to, 2, 2, 2), d -> d.getPos().squaredDistanceTo(to) < 0.9).isEmpty();
     }
 
