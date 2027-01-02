@@ -27,6 +27,8 @@ public final class Cast {
 
     /** People who are there for one player only: entity id, and whose. */
     private static final Map<Integer, Actor> ONLY = new ConcurrentHashMap<>();
+    /** Whoever's been made up by a command, as what (a persona's json). */
+    private static final Map<UUID, String> DRESSED = new ConcurrentHashMap<>();
     /** Players in a scene of their own: two of them don't see each other. */
     private static final Set<UUID> AWAY = ConcurrentHashMap.newKeySet();
 
@@ -35,6 +37,22 @@ public final class Cast {
             Actor a = ONLY.get(e.getId());
             if (a != null && a.persona != null && ServerPlayNetworking.canSend(to, Characters.PersonaOf.ID)) ServerPlayNetworking.send(to, new Characters.PersonaOf(e.getId(), Characters.json(a.persona)));
         });
+        EntityTrackingEvents.START_TRACKING.register((e, to) -> {
+            String made = DRESSED.get(e.getUuid());
+            if (made != null && ServerPlayNetworking.canSend(to, Characters.PersonaOf.ID)) ServerPlayNetworking.send(to, new Characters.PersonaOf(e.getId(), made));
+        });
+        // Somebody on a film set made up as a made character (see tools/lab/trailer/stage.py).
+        net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((d, access, env) -> d.register(net.minecraft.server.command.CommandManager.literal("kata")
+            .then(net.minecraft.server.command.CommandManager.literal("dress").requires(s -> s.hasPermissionLevel(2))
+                .then(net.minecraft.server.command.CommandManager.argument("who", net.minecraft.command.argument.EntityArgumentType.entity())
+                    .then(net.minecraft.server.command.CommandManager.argument("as", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                        if (!(net.minecraft.command.argument.EntityArgumentType.getEntity(c, "who") instanceof Dummy who)) return 0;
+                        String made = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "as");
+                        if (DRESSED.size() > 64) DRESSED.clear();
+                        DRESSED.put(who.getUuid(), made);
+                        for (ServerPlayerEntity to : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(who)) if (ServerPlayNetworking.canSend(to, Characters.PersonaOf.ID)) ServerPlayNetworking.send(to, new Characters.PersonaOf(who.getId(), made));
+                        return 1;
+                    }))))));
         EntityTrackingEvents.STOP_TRACKING.register((e, to) -> {
             Actor a = ONLY.get(e.getId());
             if (a != null && a.persona != null && ServerPlayNetworking.canSend(to, Characters.PersonaOf.ID)) ServerPlayNetworking.send(to, new Characters.PersonaOf(e.getId(), ""));

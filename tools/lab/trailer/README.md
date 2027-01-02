@@ -22,6 +22,8 @@ The moves, keys and lines are at the top of `trailer.py` and `stage.py`. The one
 | the tune made for it | `beat 8.8`: strolls to that second, then goes. A beat is .4 s: cut and land blows on those |
 | no sound at all (a song goes on when it's posted) | `music none` |
 | somebody flying through the picture | `throw` in `stage.py`: starts in the air out of sight, gone before he lands. He's seen about .2 s after the time written: set `slow=` by that |
+| somebody's own made character | `actor Ren 0 0 0 as=me.json` (the json a replay keeps of them), `world kata_core:tutorial` for another world |
+| the knockout out of the eyes of whoever's under | `eyes.py` (its top says how); the client has to be fresh for each pass |
 | your own song | `music song.mp3 12` (from its 12th second) |
 
 A fight arranged blow by blow, with no text, is in `example_street.txt` (the scene) and `example_street_shots.txt` (the cut). For shaders: `LAB_SHADERS=<pack>.zip`, the pack being in `kata-lab/LabA/shaderpacks`.

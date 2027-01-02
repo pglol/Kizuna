@@ -119,6 +119,13 @@ public final class Replays {
 
     private static java.io.PrintWriter log;
     private static boolean filming;
+    /** Whose eyes the shot's out of (not drawn), and whose every part is written down with the log; -1: nobody. */
+    private static int hidden = -1, near = -1;
+
+    /** Not drawn in the shot being filmed: it's out of their eyes. */
+    static boolean unseen(net.minecraft.entity.LivingEntity e) {
+        return filming && e.getId() == hidden;
+    }
 
     /** While a shot's being filmed: no names over anybody. */
     public static boolean filming() {
@@ -128,7 +135,13 @@ public final class Replays {
     /** Every frame in a replay (orders are read here: paused, there are no ticks). */
     static void frame(MinecraftClient mc) {
         Telemetry.tick(mc);
-        if (log != null) log.println("frame " + Clock.now() / 1_000_000 + who());
+        if (log != null) {
+            log.println("frame " + Clock.now() / 1_000_000 + who());
+            for (int j = 1; near >= 0 && j < 9; j++) { // (the parts of whoever the shot's seen from under: see tools/lab/trailer/eyes.py)
+                var q = Contact.joint(near, j);
+                if (q != null) log.println(String.format(java.util.Locale.ROOT, "joint %d %.4f %.4f %.4f", j, q.x, q.y, q.z));
+            }
+        }
     }
 
     private static void shoot(Object handler, java.util.List<String> lines) {
@@ -148,6 +161,8 @@ public final class Replays {
                     case "out" -> out = new java.io.File(l.trim().substring(4));
                     case "fov" -> fov = Integer.parseInt(v[1]); // (the lens: 30 is a long one, for faces)
                     case "smooth" -> smooth = v[1]; // (X2, X4: edges without steps, and slower)
+                    case "hide" -> hidden = Integer.parseInt(v[1]);
+                    case "near" -> near = Integer.parseInt(v[1]);
                     case "log" -> log = new java.io.PrintWriter(l.trim().substring(4), java.nio.charset.StandardCharsets.UTF_8);
                     case "size" -> {
                         w = Integer.parseInt(v[1]);
@@ -187,6 +202,7 @@ public final class Replays {
             net.pglol.kata.KataCore.LOG.warn("That shot couldn't be filmed", t);
         } finally {
             filming = false;
+            hidden = near = -1;
             if (fov != was) lens.setValue(was);
             if (log != null) log.close();
             log = null;

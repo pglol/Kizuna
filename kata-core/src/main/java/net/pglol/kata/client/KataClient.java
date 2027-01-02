@@ -44,6 +44,7 @@ public final class KataClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(Telemetry::tick);
         // Live tracking of every body's animation, every frame (see Telemetry).
         // To try the looks of a blow on: /kfx line glow|ink|flash|smear, /kfx frames none|ink|negative|lines|duo|manga|star|void.
+        net.pglol.kata.api.client.KataClientApi.unseen(Replays::unseen);
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(ClientCommandManager.literal("kfx")
             .then(ClientCommandManager.literal("line").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Edge.LINES, b))

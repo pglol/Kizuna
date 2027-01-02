@@ -2,8 +2,9 @@
 python stage.py <scenes.txt>     makes <scenes>.mcpr beside it (on the lab's own server and client, started and closed by itself)
 The file, a line each (# a note):
   scene wall -46 ground -84 90        a new one: its name, where in the town (x, height or ground, z: ground is the top of whatever's there, roofs too), and which way it faces (0 south, 90 west, 180 north, -90 east)
+  world kata_core:tutorial            which world the scenes after it are in (the town, if nothing's said)
   actor Ren 0 0                       somebody in it: blocks to the right and forward of there; a third number turns them (0 as the scene faces, 180 back at it);
-                                      then what they look like, in any order: bomber red spiky blond (the words are in HAIR, CLOTHES, COLOURS and DYES below)
+                                      then what they look like, in any order: bomber red spiky blond (the words are in HAIR, CLOTHES, COLOURS and DYES below), or look=<a number of Looks>, size=.9, as=<file> (a made character's json)
   1.0 finisher wall Ren Goro          at that second: a finisher of that name, him on the other (skyline headcrack last_word thousand_palms eye_of_the_storm
                                       whirlwind moonfall heavens_gate flash_kick wall faceplant lariat)
   1.2 hit Ren straight Goro .9        a blow, landing at that second (any move there is, by its id; how much is behind a heavy one)
@@ -21,7 +22,7 @@ In a shot list a staged moment has a name, so times never have to be looked up: 
 import json, math, os, pathlib, shutil, subprocess, sys, time
 HERE = pathlib.Path(__file__).resolve().parent; sys.path[:0] = [str(HERE.parent), str(HERE)]
 import lab, tape
-IN = 'execute in kata_core:town '
+WORLD = 'kata_core:town'; IN = 'execute in kata_core:town '
 HAIR = 'short spiky long bob undercut shaved fringe swept'.split(); CLOTHES = 'gakuran open_gakuran blazer sailor suit blouse hoodie tee tracksuit overalls apron cardigan bomber gi dress'.split()
 COLOURS = 'red blue green gold purple teal orange pink cream ink earth slate'.split(); DYES = {'black': 0, 'brown': 2, 'grey': 7}
 def look(words, n):
@@ -37,13 +38,14 @@ def look(words, n):
 DOES = dict(nothing=0, browse=6, phone=7, pockets=9)
 def contact(move): return next(max(1, round(m['contact'] * 20)) for _, m in tape.moves() if m['id'] == move)
 def read(f):
-    S = []
+    global WORLD; S = []
     for n, l in enumerate(pathlib.Path(f).read_text(encoding='utf8').splitlines(), 1):
         q = l.split('#')[0].split()
         if not q: continue
         try:
-            if q[0] == 'scene': S.append(dict(name=q[1], at=(float(q[2]), None if q[3] == 'ground' else float(q[3]), float(q[4])), yaw=float(q[5]) if len(q) > 5 else 0., actors={}, do=[], long=4.))
-            elif q[0] == 'actor': S[-1]['actors'][q[1]] = (float(q[2]), float(q[3]), float(q[4]) if len(q) > 4 else 0., look(q[5:], len(S[-1]['actors'])))
+            if q[0] == 'world': WORLD = q[1]
+            elif q[0] == 'scene': S.append(dict(name=q[1], at=(float(q[2]), None if q[3] == 'ground' else float(q[3]), float(q[4])), yaw=float(q[5]) if len(q) > 5 else 0., world=WORLD, more={}, actors={}, do=[], long=4.))
+            elif q[0] == 'actor': o = dict(x.split('=', 1) for x in q if '=' in x); q = [x for x in q if '=' not in x]; S[-1]['more'][q[1]] = o; S[-1]['actors'][q[1]] = (float(q[2]), float(q[3]), float(q[4]) if len(q) > 4 else 0., look(q[5:], len(S[-1]['actors'])))
             elif q[0] == 'long': S[-1]['long'] = float(q[1])
             else: S[-1]['do'].append((float(q[0]), q[1:]))
         except Exception as e: sys.exit(f'line {n}: {l}\n  {e}')
@@ -78,12 +80,16 @@ def run(f):
         if time.time() - t > 100: sys.exit("the lab's client never got in: is its server up?")
         time.sleep(.5)
     time.sleep(5); [say(q) for q in ('gamemode creative LabA', 'effect give LabA invisibility infinite 0 true', 'attribute LabA minecraft:generic.gravity base set 0')]; mark = []
+    global IN
     for s in S:
-        x, y, z = s['at']; say(IN + f'run tp LabA {x} {110 if y is None else y + 16} {z} {s["yaw"]} 60'); time.sleep(3.5); say(over(x, y, z, 'tp LabA', 16)); gone(say, s['actors']); time.sleep(1.5); tag = {a: f'st_{s["name"]}_{a}' for a in s['actors']}; who = lambda a: f'@e[tag={tag[a]},limit=1]'; turn = {}
+        IN = f'execute in {s["world"]} '; x, y, z = s['at']; say(IN + f'run tp LabA {x} {110 if y is None else y + 16} {z} {s["yaw"]} 60'); time.sleep(3.5); say(over(x, y, z, 'tp LabA', 16)); gone(say, s['actors']); time.sleep(1.5); tag = {a: f'st_{s["name"]}_{a}' for a in s['actors']}; who = lambda a: f'@e[tag={tag[a]},limit=1]'; turn = {}
         for a, (r, w, face, looks) in s['actors'].items():
-            px, py, pz = spot(s, r, w); turn[a] = s['yaw'] + face; say(over(px, py, pz, 'summon kata_core:dummy') + f' {{Tags:["staged","{tag[a]}"],CustomName:\'"{a}"\',Look:{looks},Respawn:0b,Acting:1b,Rotation:[{turn[a]}f,0f]}}')
+            px, py, pz = spot(s, r, w); turn[a] = s['yaw'] + face; say(over(px, py, pz, 'summon kata_core:dummy') + f' {{Tags:["staged","{tag[a]}"],CustomName:\'"{a}"\',Look:{s["more"][a].get("look", looks)},Respawn:0b,Acting:1b,Rotation:[{turn[a]}f,0f]}}')
         time.sleep(3.2); cues = [(0, f'execute as LabA at @s run playsound kata:stage.{s["name"]} master @s')]; there = lambda q: spot(s, float(q[0]), float(q[1]))
         def at_spot(q, c, end=''): x, y, z = there(q); return over(x, y, z, c) + end
+        for a, o in s['more'].items():
+            if 'size' in o: cues.append((0, f'attribute {who(a)} minecraft:generic.scale base set {o["size"]}'))
+            if 'as' in o: cues.append((0, f'kata dress {who(a)} {(pathlib.Path(f).parent / o["as"]).read_text(encoding="utf8").strip()}'))
         for at, d in s['do']:
             t, w = round(at * 20), d[0]
             if w == 'finisher': c = f'execute as {who(d[2])} at @s run kata finisher {d[1]} {who(d[3])}'
