@@ -35,15 +35,16 @@ public final class Meeting {
     private static final Map<String, Who> PEOPLE = new LinkedHashMap<>();
 
     static {
-        PEOPLE.put("kanda", new Who("Mrs. Kanda", "Across the road. Knows everyone."));
+        PEOPLE.put("kanda", new Who("Mrs. Kanda", "Across the road. Knows everything."));
         PEOPLE.put("riku", new Who("Riku", "Always one short of a team."));
-        PEOPLE.put("nao", new Who("Nao", "Plays like there's a crowd watching."));
-        PEOPLE.put("sota", new Who("Sota", "The smallest, and the loudest."));
-        PEOPLE.put("taiga", new Who("Taiga", "Big feet. Says sorry a lot."));
+        PEOPLE.put("nao", new Who("Nao", "Best foot on the street."));
+        PEOPLE.put("sota", new Who("Sota", "Smallest. Loudest."));
+        PEOPLE.put("taiga", new Who("Taiga", "Kicks hard. Sorry about it."));
         PEOPLE.put("kaito", new Who("Kaito", "Was here first."));
+        PEOPLE.put("genji", new Who("Genji", "Collects fees nobody owes."));
         PEOPLE.put("mum", new Who("", ""));
         PEOPLE.put("dad", new Who("", ""));
-        PEOPLE.put("mei", new Who("Mei", "Says what she's thinking."));
+        PEOPLE.put("mei", new Who("Mei", "Brutally honest. Always filming."));
     }
 
     public static boolean met(ServerPlayerEntity p, String who) {
@@ -65,9 +66,27 @@ public final class Meeting {
     }
 
     /** The name they go by in the story. */
-    private static String name(ServerPlayerEntity p) {
+    static String name(ServerPlayerEntity p) {
         Characters.Sheet s = Characters.of(p);
         return s == null || s.persona.name.isBlank() ? p.getName().getString() : s.persona.name;
+    }
+
+    /** What the kids on the street call them, since they were asked. */
+    public static String call(ServerPlayerEntity p) {
+        return switch (said(p, "nao", "name")) {
+            case 2 -> "Number Two";
+            case 3 -> "Trouble";
+            default -> name(p);
+        };
+    }
+
+    /** Everybody they know by name: who, what's known of them, and how they stand. */
+    public record Known(String name, String about, int with) { }
+
+    static List<Known> known(ServerPlayerEntity p) {
+        List<Known> l = new ArrayList<>();
+        for (var e : PEOPLE.entrySet()) if (!e.getValue().name.isEmpty() && met(p, e.getKey())) l.add(new Known(e.getValue().name, e.getValue().about, with(p, e.getKey())));
+        return l;
     }
 
     /** To everyone who's in on it, near enough to hear. */
@@ -95,7 +114,7 @@ public final class Meeting {
      * Somebody's said something to you, and you could say something back while you go on with what you're doing. `all`: who else hears it.
      * `then` always comes, with what they've to say to it (null: nothing was said).
      */
-    static void ask(ServerPlayerEntity p, String who, Entity body, String about, int ticks, List<ServerPlayerEntity> all, Consumer<Opt> then, Opt... opts) {
+    public static void ask(ServerPlayerEntity p, String who, Entity body, String about, int ticks, List<ServerPlayerEntity> all, Consumer<Opt> then, Opt... opts) {
         boolean first = !met(p, who);
         Who w = PEOPLE.get(who);
         if (first) Story.set(p, "met." + who, 1);
@@ -126,7 +145,7 @@ public final class Meeting {
     }
 
     private static Talk.Choice bye() {
-        return new Talk.Choice("See you.", p -> null);
+        return new Talk.Choice("Later.", p -> null);
     }
 
     /** A line of theirs, and things to say to it; each has an answer, and then that's that. */
@@ -148,45 +167,46 @@ public final class Meeting {
 
     /** What they've got to say to somebody, by what's gone between them. */
     private static Talk.Line line(ServerPlayerEntity p, String who) {
-        int w = with(p, who);
-        boolean met = Story.at(p, Story.OPENING) >= Story.MET;
+        int w = with(p, who), at = Story.at(p, Story.OPENING);
+        boolean met = at >= Story.MET, fought = at >= Story.PARTY;
+        String you = call(p);
         return switch (who) {
-            case "kanda" -> chat(who, "town", said(p, who, "welcome") == 1 ? "My polite new neighbour. What can I tell you?" : "Settling in, are you? Ask away, I've been here forty years.",
-                new Opt("What's good around here?", Way.WARM, 1, "The bath house, when your legs ache. And the noodle counter down by the bars, but not too late, mind."),
-                new Opt("Anywhere I should stay out of?", Way.COOL, 0, "Nowhere by day. At night, if a street's gone quiet, take another one."),
-                new Opt("Who lives round here?", Way.WARM, 1, "Oh, everyone! And none of them water their plants."));
-            case "riku" -> chat(who, "place", !met ? "Come on, we're one short!" : w >= 2 ? "There they are! Good timing." : "Hey. You playing?",
-                new Opt("Are you here every day?", Way.WARM, 1, "Every day after school. If it rains we stand under the slide and argue."),
-                new Opt("What's with those two?", Way.COOL, 0, "Kaito and Mei? They used to play. Ask them why they stopped. Actually, don't."),
-                new Opt("I'd beat all four of you.", Way.BOLD, 1, "Ha! Get in line behind Nao."));
-            case "nao" -> chat(who, "game", said(p, who, "ball") == 1 ? "Okay, show-off. What is it?" : "You've got a decent touch, you know.",
-                new Opt("Teach me that kick?", Way.WARM, 2, "Lock your ankle and look where it's going, not at the ball. That's all it is. That and two years."),
-                new Opt("You're the good one, aren't you?", Way.WARM, 1, "I'm the one who practises. Same thing, in the end."),
-                new Opt("You're not that good.", Way.BOLD, 1, "Ha! Say that again when you've got the ball off me."));
-            case "sota" -> chat(who, "age", "Did you see it? Did you see my kick?",
-                new Opt("Best one yet.", Way.WARM, 2, "I KNEW it! Riku! They said best one yet!"),
-                new Opt("I was looking the other way.", Way.COOL, -1, "Aww. Okay, watch the next one. Really watch."),
-                new Opt("Do a harder one.", Way.BOLD, 1, "Harder? HARDER? Stand back."));
-            case "taiga" -> chat(who, "sorry", "Oh, sorry. Am I in your way?",
-                new Opt("Not at all.", Way.WARM, 1, "Oh. Good. Sorry. I mean, good."),
-                new Opt("You kick hard.", Way.WARM, 2, "I broke a window once. I still write to them."),
-                new Opt("Stop saying sorry.", Way.BOLD, 1, "Sor... right. Okay."));
-            case "kaito" -> chat(who, "trouble", w >= 2 ? "You again. Fine. What?" : "What do you want?",
-                new Opt("Just saying hello.", Way.WARM, 1, "You've said it."),
-                new Opt("Nothing. Just standing here.", Way.COOL, 2, "...Hm. Free country."),
-                new Opt("Do you own this park?", Way.BOLD, w < 0 ? -1 : 1, "I was here before the swings were. So, nearly."));
-            case "mei" -> chat(who, "honest", w >= 2 ? "You're less boring than you look." : "Are you lost?",
-                new Opt("I like your jacket.", Way.WARM, 1, "Everybody does. You can stay."),
-                new Opt("I live here now.", Way.COOL, 1, "I know. Everybody knows. It's a small street."),
-                new Opt("Are you always like this?", Way.BOLD, 2, "Ha. Yes. Ask anyone."));
-            case "mum" -> chat(who, "day", met ? "There you are! Did you meet anybody?" : "How's the room? Your dad carried that desk up twice.",
-                met ? new Opt("Some kids at the park.", Way.WARM, 1, "Oh, good. Oh, I'm so glad. Bring them round!") : new Opt("It's great. Thanks, Mum.", Way.WARM, 1, "Good. Then it was worth his back."),
-                met ? new Opt("Not really.", Way.COOL, 0, "Give it a week. It's always a week.") : new Opt("It's fine.", Way.COOL, 0, "Fine, they say. I'll take fine."),
-                new Opt("When's dinner?", Way.BOLD, 0, "Seven. Same as the last house."));
-            case "dad" -> chat(who, "day", met ? "So? What's it like out there?" : "Mind the boxes. I know where everything is. Roughly.",
-                met ? new Opt("Good. Loud. I like it.", Way.WARM, 1, "Ha! That's what I said about your mother.") : new Opt("Need a hand?", Way.WARM, 2, "You've done yours. Go on out, have a look about."),
-                met ? new Opt("It's not home yet.", Way.COOL, 1, "No. It takes a bit. It'll get there without you noticing.") : new Opt("Are we staying this time?", Way.COOL, 1, "That's the plan. I mean it, this time."),
-                new Opt("You've got box on your face.", Way.BOLD, 1, "That's called hard work."));
+            case "kanda" -> chat(who, "town", fought ? "I heard about the park. Good. Somebody had to." : said(p, who, "welcome") == 1 ? "My favourite neighbour. It's a short list." : "Bored already? Sit. I know things.",
+                new Opt("What's good around here?", Way.WARM, 1, "The baths, when it hurts. The noodles, when you're sad. Both, usually."),
+                new Opt("Where should I NOT go?", Way.COOL, 0, "If a street goes quiet at night, so do you. Other way."),
+                new Opt("You ever get in fights?", Way.BOLD, 2, "I was worse at your age. Ask the fish man. Ask his nose."));
+            case "riku" -> chat(who, "place", fought ? "Yo, " + you + "! Legend. Actual legend." : !met ? "C'mon, we're one short!" : w >= 2 ? "There they are! You good?" : "Yo. You playing or what?",
+                new Opt("You guys here every day?", Way.WARM, 1, "Every day. Rain too. We just stand under the slide and argue."),
+                new Opt("What's Kaito's problem?", Way.COOL, 0, fought ? "He likes you. That's what it looks like. I know." : "Used to play with us. Something happened. Don't ask. I asked."),
+                new Opt("I'd smoke all four of you.", Way.BOLD, 1, "Ha! Get in line. Nao's at the front of it."));
+            case "nao" -> chat(who, "game", fought ? "You eat yet? You look like you didn't eat." : said(p, who, "ball") == 1 ? "What's up, ego?" : "Your touch is clean. Annoying, actually.",
+                new Opt("Teach me that kick?", Way.WARM, 2, "Lock your ankle. Look where it's going. Then do it nine thousand times."),
+                new Opt("You're the good one, huh.", Way.WARM, 1, "I'm the one who shows up. Same thing, later on."),
+                new Opt("You're kinda mid.", Way.BOLD, 1, "Say it slower. With the ball. If you can get it."));
+            case "sota" -> chat(who, "age", fought ? "I TOLD everyone. I said you beat TEN guys." : "Did you see it? Did you SEE it?",
+                new Opt("Best one yet.", Way.WARM, 2, "I KNEW IT! Riku! Riku! They said best one yet!"),
+                new Opt("I blinked.", Way.COOL, -1, "You BLINKED?! Okay. Okay. Again. Don't breathe."),
+                new Opt("Do a harder one.", Way.BOLD, 1, "Harder? ...Stand back. Further. Further."));
+            case "taiga" -> chat(who, "sorry", "Oh. My bad. Am I in the way?",
+                new Opt("You're good.", Way.WARM, 1, "Oh. Cool. Sorry. I mean, cool."),
+                new Opt("You kick crazy hard.", Way.WARM, 2, "Broke a window once. I still send them a card at New Year."),
+                new Opt("Stop saying sorry.", Way.BOLD, 1, "Sor... right. Yeah. Sorry."));
+            case "kaito" -> chat(who, "trouble", fought ? "..." + you + ". What." : w >= 2 ? "You again. Fine. What." : "What.",
+                new Opt("Just saying hey.", Way.WARM, 1, "You said it."),
+                new Opt("Nothing.", Way.COOL, 2, "...Good talk."),
+                new Opt("You always this fun?", Way.BOLD, w < 0 ? -1 : 1, "This is me in a good mood."));
+            case "mei" -> chat(who, "honest", fought ? "Your video's at four thousand. You look okay in it. Okay." : w >= 2 ? "You're less boring than you look." : "You lost?",
+                new Opt("I like your jacket.", Way.WARM, 1, "I know. You can stay."),
+                new Opt("I live here now.", Way.COOL, 1, "Everyone knows. It's four houses."),
+                new Opt("You always this nice?", Way.BOLD, 2, "Ha. This is nice. Ask anyone."));
+            case "mum" -> chat(who, "day", fought ? "Let me see your face. ...Mm. Sit. There's rice." : met ? "There you are. Did you meet anybody?" : "So? The room? Your dad carried that desk up twice.",
+                met ? new Opt("Couple of idiots at the park.", Way.WARM, 1, "Oh, good. Bring your idiots round. I'll cook.") : new Opt("It's sick. Thanks, Mum.", Way.WARM, 1, "Sick is good? Sick is good. Okay."),
+                met ? new Opt("Not really.", Way.COOL, 0, "It takes a week. It always takes a week.") : new Opt("It's whatever.", Way.COOL, 0, "I'll take 'whatever'. Last house was 'ugh'."),
+                new Opt("What's for dinner?", Way.BOLD, 0, "What you get. Seven o'clock."));
+            case "dad" -> chat(who, "day", fought ? "Your mum's mad. I'm supposed to be mad. ...Did you win?" : met ? "So? What's it like out there?" : "Careful of the boxes. I've got a system. Roughly.",
+                met ? new Opt("Loud. I kinda like it.", Way.WARM, 1, "Ha. That's what I said about your mother.") : new Opt("Need a hand?", Way.WARM, 2, "You carried one box. You've earned the day. Go."),
+                met ? new Opt("Doesn't feel like home.", Way.COOL, 1, "...No. It sneaks up on you. Give it time.") : new Opt("We staying this time?", Way.COOL, 1, "...Yeah. We're staying. That's on me."),
+                new Opt("You've got tape on your face.", Way.BOLD, 1, "That's holding me together."));
             default -> null;
         };
     }

@@ -242,6 +242,7 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   if (!playing) app.quit();
 });
+app.on('will-quit', () => party.closing());
 // Hosting: quitting the launcher stops the servers properly (they save the world first).
 let quitting = false;
 app.on('before-quit', (e) => {

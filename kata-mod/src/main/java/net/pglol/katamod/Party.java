@@ -164,6 +164,13 @@ public final class Party {
     private static Book book = new Book();
     /** The parties on their launchers, of those who are on. */
     private static final Map<UUID, Mine> LAUNCHED = new HashMap<>();
+    /** Whoever's left a party here, and who was in it: their launcher's word that they're in it still is an old one, till it says otherwise. */
+    private static final Map<UUID, Set<String>> LEFT = new HashMap<>();
+    /** Since when each of a party's been gone from here (server ticks). */
+    private static final Map<UUID, Integer> GONE = new HashMap<>();
+    private static final int WAIT = 20 * 180;
+    /** Somebody's come or gone: everybody's told at the end of the tick, when the list of who's on is right. */
+    private static boolean stale;
     private static MinecraftServer server;
 
     static void register() {
@@ -197,6 +204,8 @@ public final class Party {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             GROUPS.clear();
             LAUNCHED.clear();
+            LEFT.clear();
+            GONE.clear();
             book = new Book();
             server = null;
         });
@@ -207,16 +216,30 @@ public final class Party {
                 for (var e : book.mine.entrySet()) if (e.getValue().contains(n.toLowerCase()) && !e.getKey().equals(h.player.getUuid())) book.added.computeIfAbsent(e.getKey(), k -> new LinkedHashSet<>()).add(h.player.getUuid());
                 save();
             }
-            s.execute(Party::tellAll);
+            stale = true;
         });
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> {
             LAUNCHED.remove(h.player.getUuid());
-            tellAll();
+            LEFT.remove(h.player.getUuid());
+            stale = true; // (they're on the list still, just now)
         }));
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             if (s.getTicks() % 5 == 0) for (Group g : GROUPS) if (g.in.size() > 1) vitals(g);
+            if (stale) {
+                stale = false;
+                tellAll();
+            }
             if (s.getTicks() % 20 != 0) return;
             boolean any = false;
+            // (gone a good while: the party goes on without them)
+            for (Group g : new ArrayList<>(GROUPS)) for (UUID u : new ArrayList<>(g.in)) {
+                if (s.getPlayerManager().getPlayer(u) != null) GONE.remove(u);
+                else if (s.getTicks() - GONE.computeIfAbsent(u, k -> s.getTicks()) > WAIT) {
+                    GONE.remove(u);
+                    out(g, u);
+                    any = true;
+                }
+            }
             for (Group g : GROUPS) any |= g.asked.values().removeIf(t -> t < s.getTicks());
             any |= GROUPS.removeIf(g -> g.in.stream().noneMatch(u -> s.getPlayerManager().getPlayer(u) != null) || g.in.size() < 2 && g.asked.isEmpty());
             if (any) tellAll();
@@ -280,7 +303,7 @@ public final class Party {
         UUID me = p.getUuid(), who = name.isEmpty() ? null : named(name);
         Group g = of(me);
         if (what.equals("leave")) {
-            if (g != null) out(g, me);
+            if (g != null) leave(g, me);
             tellAll();
             return;
         }
@@ -328,7 +351,8 @@ public final class Party {
                 if (to == null || !to.asked.containsKey(me)) say = "That invite's gone";
                 else if (to.in.size() >= MOST) say = "The party's full";
                 else {
-                    if (g != null) out(g, me);
+                    if (g != null) leave(g, me);
+                    LEFT.remove(me);
                     to.asked.remove(me);
                     to.in.add(me);
                     for (UUID u : to.in) if (!u.equals(me) && server.getPlayerManager().getPlayer(u) instanceof ServerPlayerEntity o) tell(o, p.getGameProfile().getName() + " joined the party");
@@ -341,7 +365,7 @@ public final class Party {
             case "kick" -> {
                 if (g != null && g.leader.equals(me)) {
                     g.asked.remove(who);
-                    if (g.in.contains(who)) out(g, who);
+                    if (g.in.contains(who)) leave(g, who);
                 }
             }
             case "promote" -> {
@@ -367,6 +391,10 @@ public final class Party {
             for (String n : was) if (!now.contains(n) && named(n) instanceof UUID u) added.remove(u);
             book.mine.put(me, now);
             save();
+        }
+        if (LEFT.get(me) instanceof Set<String> with) {
+            if (m.party.stream().anyMatch(n -> with.contains(n.toLowerCase()))) m = new Mine(m.friends, List.of(), ""); // (it hasn't heard yet that they've left)
+            else LEFT.remove(me);
         }
         Mine before = LAUNCHED.put(me, m);
         if (!m.party.isEmpty()) gather(p, m);
@@ -414,6 +442,17 @@ public final class Party {
             if (server.getPlayerManager().getPlayer(u) instanceof ServerPlayerEntity t) tell(t, "You're in " + book.names.getOrDefault(g.leader, "?") + "'s party");
         }
         if (lead != null && g.in.contains(lead)) g.leader = lead;
+    }
+
+    /** Out of it because they said so, or were put out: not straight back in on an old word from a launcher. */
+    private static void leave(Group g, UUID who) {
+        Set<String> with = new LinkedHashSet<>();
+        for (UUID u : g.in) if (!u.equals(who)) with.add(book.names.getOrDefault(u, "").toLowerCase());
+        out(g, who);
+        Mine m = LAUNCHED.get(who);
+        if (m == null || m.party.stream().noneMatch(n -> with.contains(n.toLowerCase()))) return;
+        LEFT.put(who, with);
+        LAUNCHED.put(who, new Mine(m.friends, List.of(), ""));
     }
 
     private static void out(Group g, UUID who) {

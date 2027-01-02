@@ -38,8 +38,13 @@ function configure(opts) {
 }
 
 function raw(m) {
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify(m));
+  if (!ws || ws.readyState !== 1) return false;
+  ws.send(JSON.stringify(m));
+  return true;
 }
+
+// Done while the line was down: said as soon as it's back (the last minute's).
+let unsaid = [];
 
 /** Reconnect from scratch (signed in or out, the service moved, ...). */
 function restart() {
@@ -86,6 +91,13 @@ async function connect(my) {
     } catch {
       return;
     }
+    if (m.t === 'welcome') {
+      // (it knows who we are now: what was said before that it may not have taken)
+      raw({ t: 'status', ...status });
+      raw({ t: 'watch', names: watch });
+      for (const u of unsaid) if (Date.now() - u.at < 60000) raw(u.m);
+      unsaid = [];
+    }
     if (m.t === 'pong' || m.t === 'welcome') return;
     if (m.t === 'state') {
       last = m;
@@ -101,6 +113,7 @@ async function connect(my) {
     clearInterval(pinger);
     if (my !== gen) return;
     ws = null;
+    writeGameFile(); // (the game's told the line is down)
     onEvent({ t: 'connection', up: false });
     if (!fatal) later(my);
   };
@@ -128,8 +141,9 @@ function setWatch(names) {
 function act(m) {
   if (!m || !ACTIONS.has(m.t)) return false;
   if (m.t === 'watch') return setWatch(m.names), true;
-  raw(m);
-  return !!(ws && ws.readyState === 1);
+  if (raw(m)) return true;
+  if (url && !unsaid.some((u) => JSON.stringify(u.m) === JSON.stringify(m))) unsaid.push({ at: Date.now(), m });
+  return false;
 }
 
 /** The running game's folder (null when it closes): the party is mirrored there. */
@@ -192,4 +206,11 @@ function writeGameFile() {
   } catch {}
 }
 
-module.exports = { configure, restart, setStatus, setWatch, act, setGameDir, state: () => last };
+/** The launcher's closing with a game still running: it knows nothing more about anybody from here on. */
+function closing() {
+  last = null;
+  ws = null;
+  writeGameFile();
+}
+
+module.exports = { closing, configure, restart, setStatus, setWatch, act, setGameDir, state: () => last };

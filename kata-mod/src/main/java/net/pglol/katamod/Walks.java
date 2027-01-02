@@ -220,6 +220,22 @@ final class Walks {
             return far;
         }
 
+        /** Somebody in the story: not kept waiting behind the whole town for their turn to look for a way. */
+        private final boolean first;
+
+        Way() {
+            this(false);
+        }
+
+        Way(boolean first) {
+            this.first = first;
+        }
+
+        /** How far along it is, for the log. */
+        String how() {
+            return look != null ? "still looking" : way == null ? "not begun" : i + " of " + way.size();
+        }
+
         /** A tick on towards there: 0 on the way, 1 there, -1 there's no getting there. */
         int step(Dummy d, BlockPos to, double speed, boolean run) {
             on(d);
@@ -233,8 +249,11 @@ final class Walks {
                     d.stand();
                     look = new Footpath((ServerWorld) d.getWorld(), d.getPos(), to, run);
                 }
-                if (budget <= 0) return 0;
-                budget -= look.look(Math.min(budget, 220));
+                if (first) look.look(220);
+                else {
+                    if (budget <= 0) return 0;
+                    budget -= look.look(Math.min(budget, 220));
+                }
                 if (!look.over) return 0;
                 way = look.way;
                 look = null;

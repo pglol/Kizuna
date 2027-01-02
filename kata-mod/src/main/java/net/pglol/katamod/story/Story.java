@@ -30,9 +30,9 @@ import static net.minecraft.server.command.CommandManager.literal;
 public final class Story {
     private Story() {}
 
-    /** The opening, by step: 0 not begun, 1 the dream, 2 waking up in the car, 3 inside with the box in, 4 headphones on, 5 nearly at the park, 6 met who's there. */
+    /** The opening, by step: 0 not begun, 1 the dream, 2 waking up in the car, 3 inside with the box in, 4 headphones on, 5 nearly at the park, 6 met who's there, 7 the welcome fee, 8 the welcome party, 9 home for dinner. */
     public static final String OPENING = "opening";
-    public static final int DREAM = 1, WAKING = 2, HOME = 3, WORN = 4, PARK = 5, MET = 6;
+    public static final int DREAM = 1, WAKING = 2, HOME = 3, WORN = 4, PARK = 5, MET = 6, CRASH = 7, PARTY = 8, BACK = 9;
 
     /** Told when somebody begins a quest, gets to another step of it, or is done with it (step: the one they're at now). */
     public interface Heard {
@@ -65,6 +65,84 @@ public final class Story {
         public Id<? extends CustomPayload> getId() {
             return ID;
         }
+    }
+
+    /** You -> server: the log, please. */
+    public record Ask() implements CustomPayload {
+        public static final Id<Ask> ID = new Id<>(Identifier.of(KataMod.ID, "story_ask"));
+        public static final PacketCodec<RegistryByteBuf, Ask> CODEC = PacketCodec.unit(new Ask());
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** One quest in the log: what they wrote about each thing that's done, and what there is to do now (empty: it's all done). */
+    public record Entry(String title, String about, boolean high, List<String> notes, String now, String prize) { }
+
+    /** Server -> you: everything in the log. host: whose story it is, if it's your party's host's ("": your own). */
+    public record Log(String host, List<Entry> quests, List<Meeting.Known> people) implements CustomPayload {
+        public static final Id<Log> ID = new Id<>(Identifier.of(KataMod.ID, "story_log"));
+        public static final PacketCodec<RegistryByteBuf, Log> CODEC = PacketCodec.of((v, b) -> {
+            b.writeString(v.host);
+            b.writeCollection(v.quests, (x, e) -> {
+                x.writeString(e.title);
+                x.writeString(e.about);
+                x.writeBoolean(e.high);
+                x.writeCollection(e.notes, (y, s) -> y.writeString(s));
+                x.writeString(e.now);
+                x.writeString(e.prize);
+            });
+            b.writeCollection(v.people, (x, k) -> {
+                x.writeString(k.name());
+                x.writeString(k.about());
+                x.writeInt(k.with());
+            });
+        }, b -> new Log(b.readString(), b.readCollection(ArrayList::new, x -> new Entry(x.readString(), x.readString(), x.readBoolean(), x.readCollection(ArrayList::new, y -> y.readString()), x.readString(), x.readString())),
+            b.readCollection(ArrayList::new, x -> new Meeting.Known(x.readString(), x.readString(), x.readInt()))));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    /** Server -> you: that one's done, and what it got you. */
+    public record Done(String title, String prize) implements CustomPayload {
+        public static final Id<Done> ID = new Id<>(Identifier.of(KataMod.ID, "story_done"));
+        public static final PacketCodec<RegistryByteBuf, Done> CODEC = PacketCodec.of((v, b) -> {
+            b.writeString(v.title);
+            b.writeString(v.prize);
+        }, b -> new Done(b.readString(), b.readString()));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
+    private static String prize(Quest.Reward r) {
+        List<String> l = new ArrayList<>();
+        if (r.yen() > 0) l.add("\u00a5" + String.format(java.util.Locale.ROOT, "%,d", r.yen()));
+        for (String s : r.clothes()) {
+            var g = net.pglol.katamod.wear.Rail.of(s.split(":")[0]);
+            if (g != null) l.add(g.name());
+        }
+        return String.join("  +  ", l);
+    }
+
+    private static Log log(ServerPlayerEntity p) {
+        ServerPlayerEntity of = lead(p);
+        List<Entry> l = new ArrayList<>();
+        for (Quest q : QUESTS.values()) {
+            int at = at(of, q.id());
+            if (at < 1) continue;
+            List<String> notes = new ArrayList<>();
+            for (int i = 1; i < Math.min(at, q.over()); i++) notes.add(q.step(i).note());
+            l.add(new Entry(q.title(), q.about(), q.impact() == Quest.Impact.HIGH, notes, at >= q.over() ? "" : q.step(at).objective().isEmpty() ? "..." : q.step(at).objective(), prize(q.reward())));
+        }
+        return new Log(of == p ? "" : of.getGameProfile().getName(), l, Meeting.known(of));
     }
 
     // ---- how far ----
@@ -182,13 +260,25 @@ public final class Story {
 
     public static void register() {
         PayloadTypeRegistry.playS2C().register(Now.ID, Now.CODEC);
-        add(new Quest(OPENING, "Somewhere new", Quest.Impact.HIGH, List.of(
-            new Quest.Step("dream", ""),
-            new Quest.Step("waking", "Take your box inside"),
-            new Quest.Step("home", "Fetch your headphones from your room"),
-            new Quest.Step("worn", "Take a walk and see the town"),
-            new Quest.Step("park", "See who's at the park"),
-            new Quest.Step("met", "")), List.of(), Quest.Reward.NONE));
+        PayloadTypeRegistry.playS2C().register(Log.ID, Log.CODEC);
+        PayloadTypeRegistry.playS2C().register(Done.ID, Done.CODEC);
+        PayloadTypeRegistry.playC2S().register(Ask.ID, Ask.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Ask.ID, (m, ctx) -> {
+            if (ServerPlayNetworking.canSend(ctx.player(), Log.ID)) ServerPlayNetworking.send(ctx.player(), log(ctx.player()));
+        });
+        add(new Quest(OPENING, "Welcome Party", "New town. Nobody knows me here. Keeping it that way. ...Probably.", Quest.Impact.HIGH, List.of(
+            new Quest.Step("dream", "", "Got jumped in my own dream. Rude."),
+            new Quest.Step("waking", "Carry your box in", "New house. I carried one box. Basically did everything."),
+            new Quest.Step("home", "Grab your headphones from your room", "Headphones on. World off."),
+            new Quest.Step("worn", "Go see what this town's about", "The lady across the road already knew my whole life. Wild."),
+            new Quest.Step("park", "See who's at the park", "Kids with a ball. One of them hates me. Cool."),
+            new Quest.Step("met", "Stick around at the park", "Stayed for one more round. It was four more rounds."),
+            new Quest.Step("crash", "Deal with the welcome fee", "Three guys wanted a welcome fee. They got something."),
+            new Quest.Step("party", "Sit down with everyone", "Sat in the dirt with warm juice. Best party I've been to. Not telling them."),
+            new Quest.Step("back", "Get home for dinner", "Mum saw my face. Dad slipped me cash. We're good.")), List.of(), new Quest.Reward(2000, List.of("st_varsity:0"))));
+        FINISHED.add((p, q, step) -> {
+            if (ServerPlayNetworking.canSend(p, Done.ID)) ServerPlayNetworking.send(p, new Done(q.title(), prize(q.reward())));
+        });
         Dream.register();
         Waking.register();
         Outing.register();
@@ -230,6 +320,10 @@ public final class Story {
                 Waking.begin(p);
                 return 1;
             }))
+            .then(literal("step").then(net.minecraft.server.command.CommandManager.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 10)).executes(c -> { // (to look at: straight to there)
+                set(c.getSource().getPlayerOrThrow(), OPENING, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n"));
+                return 1;
+            })))
             .then(literal("walk").executes(c -> { // (from the box being in)
                 ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
                 Dream.stop(p);

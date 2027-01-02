@@ -336,8 +336,8 @@ public final class WakingView {
                 boxIn = true;
                 to(At.HOME, "the box is in, home");
                 mc.execute(KeyBinding::updatePressedStates);
-                say(new Said(0.4, 2.8, "Dad", "That's the last of it. Thank you."), new Said(3.6, 2.8, "Mum", "Well, then. Welcome home."),
-                    new Said(7.2, 3.6, "Mum", "Your room's upstairs, first on the right. We put your desk up."), new Said(11.4, 4, "Mum", "Get some air while it's light. Your headphones are on the stand."));
+                say(new Said(0.4, 2.8, "Dad", "That's the last one. Good job, kid."), new Said(3.6, 2.8, "Mum", "So. ...This is us now. Welcome home."),
+                    new Said(7.2, 3.6, "Mum", "Your room's upstairs, first right. Dad built the desk. Be nice about it."), new Said(11.4, 4, "Mum", "Go get some air. Headphones are on your desk. Go on, before it's dark."));
             }
             default -> { }
         }
@@ -356,8 +356,8 @@ public final class WakingView {
             log("called");
             var me = WearView.mine();
             String name = me == null || me.name.isBlank() ? "Hey" : me.name.split(" ")[0];
-            say(new Said(0, 3.2, "Mum", name + "! Still dreaming? We're here, come on in!"), new Said(8.6 - CALLED, 4, "Dad", "And bring that last box, would you? It goes in the living room."),
-                new Said(13.2 - CALLED, 2.4, "Mum", "Come on, you! Inside!"));
+            say(new Said(0, 3.2, "Mum", name + "! You drooled on the window. We're here. Up!"), new Said(8.6 - CALLED, 4, "Dad", "Grab that last box? Living room. Lift with your... you know."),
+                new Said(13.2 - CALLED, 2.4, "Mum", "Hey, sleepy! Inside!"));
         }
         if (once("look", LOOK)) log("looks to the house");
         if (once("out", OUT)) {

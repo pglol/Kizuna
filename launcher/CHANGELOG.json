@@ -1,4 +1,8 @@
 {
+  "0.82.0": [
+    "Leaving a party in the game leaves it here too, straight away, so you can invite people to a new one.",
+    "If the connection drops for a moment, what you pressed is sent as soon as it's back instead of being lost."
+  ],
   "0.81.0": [
     "Join puts you in your friend's party as well as their game, and says so if you're already in the same one.",
     "One friends list and one party: what you do in the launcher counts on the server you play on, and the other way round.",

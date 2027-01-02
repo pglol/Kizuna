@@ -56,7 +56,7 @@ public final class Rival {
     // ---- what he says ----
 
     /** In the face-off: what it's about, and then over to the other two. And the biggest's answer. */
-    static final String WHY = "You walked out on us, to do better without us?", HURT = "And I used to look up to you. That's so lame.", OURS = "Our turn? I've been looking forward to this.";
+    static final String WHY = "You walked out on us, to do better without us?", HURT = "And I used to look up to you. That's so lame.", OURS = "Our turn? Been waiting on this all day.";
     /** From behind the others, while they fight. */
-    static final String[] GOADS = {"Doing better without us, huh?", "What's wrong? You had so much to say!", "Get them! Don't let them breathe!", "This is who I looked up to?", "Go on, walk out on this one too!"};
+    static final String[] GOADS = {"Doing better without us, huh?", "What's wrong? You were so loud before!", "Get 'em! Don't let 'em breathe!", "This is who I looked up to?", "Go on. Walk out on this one too!"};
 }

@@ -81,7 +81,9 @@ public final class KataModClient implements ClientModInitializer {
         // Friends and party beside the System tab's buttons (the launcher's, mirrored).
         MeditationScreen.systemSide = new SocialPanel();
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) SocialPanel.hud(c); });
+        MeditationScreen.corner = Purse::draw;
         Prompts.init();
+        QuestLog.register();
         Subtitles.init();
         SoftTalk.init();
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> {

@@ -199,8 +199,8 @@ final class Residents {
     private static void visitors() {
         Random r = Random.create(20270104L);
         String[] stalls = {"noodles", "tako", "curry", "burger", "crepe"}, shops = {"sora", "roku", "hall", "sora"}, lines = {
-            "The queue's half the fun. That's what I tell myself.", "I come in on the same train every week. Same seat, too.", "Don't mind me, I'm only looking.",
-            "Is it always this busy? I suppose I'm part of it.", "I said I'd be ten minutes. That was an hour ago.", "You train at the lake dojo? I can hear them from the road."};
+            "The line's half the fun. I keep telling myself.", "Same train, same seat, every week. Someone sat in it today.", "Just looking. Just looking. ...Okay, one.",
+            "Too many people here. Yeah, yeah, me too.", "\"Ten minutes,\" I said. That was an hour ago. I'm dead.", "You fight? You stand like you fight."};
         for (int i = 0; i < 34; i++) {
             Person p;
             do p = People.anyone(r, i % 6 == 5);
@@ -220,8 +220,8 @@ final class Residents {
             ALL.add(v);
         }
         // And whoever's on the train, sat there till it goes: on to work or school and home again, some of them in the middle of the day.
-        String[] rides = {"It goes when it goes. I've got a seat, that's all I ask.", "This one's the slow one. I like the slow one.", "Mind the gap. Nobody ever says it, so I do.",
-            "I always end up missing my stop if I stand.", "Two more stops and I'm asleep. Wake me up, would you?", "The old train's seats are softer. Don't tell anyone."};
+        String[] rides = {"I got a seat. Today's a good day.", "Slow train. Nobody can ask me for anything on the slow train.", "Mind the gap. ...Somebody's gotta say it.",
+            "If I sleep, kick me at my stop. I'm serious.", "Two more stops. Don't... let me...", "Old train had softer seats. I think about it a lot."};
         for (int i = 0; i < 38; i++) {
             Person p;
             do p = People.anyone(r, i % 9 == 8);
@@ -789,9 +789,9 @@ final class Residents {
 
     private static Line says(Resident r, ServerPlayerEntity by) {
         ServerWorld w = by.getServerWorld();
-        if (r.body != null && r.body.doing() == Dummy.LIE) return new Line("Mm? ...What time is it?", new Choice("Sorry. Go back to sleep.", p -> null));
-        return new Line(r.line, new Choice("What are you up to today?", p -> new Line(today(r, w), new Choice("Thanks.", x -> null))),
-            new Choice("I'm looking for someone.", p -> ask(r, w)), new Choice("See you.", p -> null));
+        if (r.body != null && r.body.doing() == Dummy.LIE) return new Line("Mm...? Wha... what time is it?", new Choice("My bad. Sleep.", p -> null));
+        return new Line(r.line, new Choice("What're you up to?", p -> new Line(today(r, w), new Choice("Cool.", x -> null))),
+            new Choice("Looking for someone.", p -> ask(r, w)), new Choice("Later.", p -> null));
     }
 
     private static String today(Resident r, ServerWorld w) {
@@ -814,8 +814,8 @@ final class Residents {
                 default -> "nothing much, round " + place(e.where);
             }) + " " + till);
         }
-        if (plans.isEmpty()) return DAY[day] + "? Nothing left on today. Home, and feet up.";
-        return "It's " + DAY[day] + ", so... " + String.join(". Then ", plans) + ".";
+        if (plans.isEmpty()) return DAY[day] + "? Nothing. Home. Feet up. Perfect.";
+        return DAY[day] + ", so... " + String.join(". Then ", plans) + ".";
     }
 
     /** Three people they'd know: their own household first, then whoever they work with, then anyone with a name about town. */
@@ -828,9 +828,9 @@ final class Residents {
             if (pass == 0 ? kin : pass == 1 ? mate : true) know.add(o);
         }
         List<Choice> out = new ArrayList<>();
-        for (Resident o : know) out.add(new Choice(o.who.name(), p -> new Line(o.given() + "? On a " + DAY[day(w)] + ", this time of day... " + where(o, w) + ", I should think.", new Choice("Thanks.", x -> null))));
-        out.add(new Choice("Never mind.", p -> null));
-        return new Line("Who are you after?", out.toArray(Choice[]::new));
+        for (Resident o : know) out.add(new Choice(o.who.name(), p -> new Line(o.given() + "? On a " + DAY[day(w)] + ", this time of day... " + where(o, w) + ". Probably.", new Choice("Appreciate it.", x -> null))));
+        out.add(new Choice("Forget it.", p -> null));
+        return new Line("Who're you after?", out.toArray(Choice[]::new));
     }
 
     private static int who(ServerCommandSource s, String name) {

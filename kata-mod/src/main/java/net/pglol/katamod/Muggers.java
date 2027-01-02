@@ -237,7 +237,7 @@ final class Muggers {
             picked(p);
             MUGGED.put(p.getUuid(), now);
             if (roll < 0.78f) { // out they come, the lot of them
-                say(p, a.d, new String[] {"Wallet. Now.", "Empty your pockets.", "Nobody's coming. Hand it over.", "That's a toll road you're on."}[w.random.nextInt(4)]);
+                say(p, a.d, new String[] {"Wallet. I'm asking nicely.", "You lost? That's expensive.", "Nobody's coming, man. Pockets.", "This is a toll road. Didn't you see the sign?"}[w.random.nextInt(4)]);
                 for (Mugger m : g.all) m.go(RUSH, p);
             } else a.go(STROLL, p); // one of them, in no hurry
             return;
@@ -343,18 +343,18 @@ final class Muggers {
             d.stand();
             int ask = 200 + Math.floorMod(d.getId(), 5) * 50;
             Talk.open(by, d, "", new Line(what == STROLL ? "You're in my way. That costs." : "What're you looking at?",
-                new Choice("Here. " + Money.yen(ask) + ".", p -> {
+                new Choice("Take it. " + Money.yen(ask) + ".", p -> {
                     int got = Money.take(p, ask);
                     purse += got;
                     go(BACK, null);
-                    return new Line(got == 0 ? "That's nothing. You've got nothing. Go home." : "See? Easy. Off you go.", new Choice("...", x -> null));
+                    return new Line(got == 0 ? "...That's it? Man. Go home. Eat something." : "See? We're friends now. Walk.", new Choice("...", x -> null));
                 }),
                 new Choice("Make me.", p -> {
                     Talk.end(p);
                     hands(p);
                     return null;
                 }),
-                new Choice("I'm going.", p -> null)));
+                new Choice("Not worth it.", p -> null)));
             return true;
         }
 
@@ -388,7 +388,7 @@ final class Muggers {
             int got = Money.take(p, (int) MathHelper.clamp(Money.of(p) * 2 / 5, 60, 1500));
             purse += got;
             if (got > 0) {
-                say(p, d, "Pleasure.");
+                say(p, d, "Pleasure. Get home safe.");
                 robbedOf.add(p.getUuid());
                 Thief.tell(p, d.getId(), true);
             }

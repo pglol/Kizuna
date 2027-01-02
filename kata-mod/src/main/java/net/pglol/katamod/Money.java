@@ -146,6 +146,11 @@ public final class Money {
         return got;
     }
 
+    /** Handed over: as much of it as there is. */
+    public static int pay(ServerPlayerEntity p, int n) {
+        return take(p, n);
+    }
+
     /** On the ground, in a few notes. */
     static void drop(ServerWorld w, Vec3d at, int n) {
         int notes = n <= 0 ? 0 : n < 100 ? 1 : n < 300 ? 2 : 3;

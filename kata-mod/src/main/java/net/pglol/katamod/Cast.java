@@ -118,7 +118,7 @@ public final class Cast {
         /** Whoever's to see them. */
         public java.util.function.Predicate<UUID> seen;
         private final Persona persona;
-        private final Walks.Way way = new Walks.Way();
+        private final Walks.Way way = new Walks.Way(true);
         private Entity watch;
         private Vec3d to;
         private float facing;
@@ -126,6 +126,8 @@ public final class Cast {
         private boolean there = true, run;
         /** Busy with something (Dummy's doings), whenever they're stood where they're to be. */
         public int busy;
+        /** They'll put their hands up, if it comes to it. */
+        public boolean fights;
         /** What they say to whoever comes up to talk (client TalkScreen); null: nothing. */
         private java.util.function.Function<ServerPlayerEntity, Talk.Line> talks;
         private ServerPlayerEntity with;
@@ -157,6 +159,19 @@ public final class Cast {
 
         /** Off to there in so many ticks, and facing that way once they've come. */
         public void go(Vec3d to, float yaw, int in) {
+            via.clear();
+            head(to, yaw, in);
+        }
+
+        /** There by these places, one after the other; the last is where they're going. */
+        public void go(java.util.List<Vec3d> by, float yaw, int in) {
+            go(by.get(0), yaw, in);
+            via.addAll(by.subList(1, by.size()));
+        }
+
+        private final java.util.ArrayDeque<Vec3d> via = new java.util.ArrayDeque<>();
+
+        private void head(Vec3d to, float yaw, int in) {
             this.to = to;
             facing = yaw;
             wait = in;
@@ -213,10 +228,11 @@ public final class Cast {
             boolean late = d.age - sentAt > 600;
             if (s == 1 || d.getPos().squaredDistanceTo(to) < .05) there = true;
             else if (s == -1 && ++fails > 2 || late) { // (no way in on foot: there, rather than stuck outside)
-                net.pglol.kata.KataCore.LOG.info("[waking] {} found no way from {} to {}: put there", d.getName().getString(), d.getBlockPos().toShortString(), BlockPos.ofFloored(to).toShortString());
+                net.pglol.kata.KataCore.LOG.info("[waking] {} found no way from {} to {} ({}): put there", d.getName().getString(), d.getBlockPos().toShortString(), BlockPos.ofFloored(to).toShortString(), late ? "late, " + way.how() : fails + " tries");
                 d.refreshPositionAndAngles(to.x, to.y, to.z, facing, 0);
                 there = true;
             }
+            if (there && !via.isEmpty()) head(via.poll(), facing, 0);
         }
 
         @Override
@@ -232,7 +248,7 @@ public final class Cast {
 
         @Override
         public boolean provoked(Dummy d, LivingEntity by) {
-            return false;
+            return fights;
         }
     }
 

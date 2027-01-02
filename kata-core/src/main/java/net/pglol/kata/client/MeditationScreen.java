@@ -54,6 +54,13 @@ public class MeditationScreen extends Screen implements Stash.Host {
 
     private static final List<Tab> EXTRA = new ArrayList<>();
 
+    /** What a game's own mod shows of what you've got, on the panel's top edge at the right, whichever tab's open. */
+    public interface Corner {
+        void draw(MeditationScreen s, DrawContext c, int right, int top, float a);
+    }
+
+    public static Corner corner;
+
     public static void addTab(Tab t) {
         EXTRA.add(t);
     }
@@ -305,6 +312,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
             // The enso, faint behind everything, turning slowly.
             enso(c, px + pw * 0.62f, top + ph * 0.58f, Math.min(pw, ph) * 0.34f, Ui.alpha(0xF0E9DC, 0.04f * wipe), since(openedAt));
         }
+        if (corner != null && wipe > 0.02f) corner.draw(this, c, px + pw, top, wipe);
         seals(c, mc, px + 22, top + 10, pw - 34, dt);
         // The tab's content: slid in from the side it's on, fading up.
         float tk = ease(since(tabAt) / 0.25f);
@@ -1464,7 +1472,7 @@ public class MeditationScreen extends Screen implements Stash.Host {
     }
 
     /** A panel with its left edge slanted (the top further right by slant). */
-    private static void slanted(DrawContext c, float x, float y, float w, float h, float slant, int col) {
+    public static void slanted(DrawContext c, float x, float y, float w, float h, float slant, int col) {
         Ui.tri(c, x + slant, y, x, y + h, x + w, y + h, col);
         Ui.tri(c, x + slant, y, x + w, y + h, x + w, y, col);
     }

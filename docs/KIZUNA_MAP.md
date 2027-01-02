@@ -163,7 +163,7 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   beyond, double jump up two blocks or over what's higher, and leap gaps of up to four. Going round costs less if it's close. Townspeople walk.
 - **Tall characters** (`TallMixin`, `Stoop`): everybody fits where an ordinary height does, and the tall ones duck under the frame.
 - Runners (`Walks.on`) keep going past where the world stands still round the players: they carry a small chunk ticket with them.
-- **Money** (`Money`): yen, 1,000 to start with, a balance and never a thing in your bag (any cash item picked up or given goes straight into it). `/cash` says what you have; operators have `/cash get AMOUNT` and `/cash give PLAYER AMOUNT`. Whoever's beaten drops what they had; walk over it.
+- **Money** (`Money`): yen, 1,000 to start with, a balance and never a thing in your bag (any cash item picked up or given goes straight into it). Cash and credits are on a tab at the top right of the menu, whichever part's open (`client/Purse`). `/cash` says what you have; operators have `/cash get AMOUNT` and `/cash give PLAYER AMOUNT`. Whoever's beaten drops what they had; walk over it.
 
 ## Characters, hair and clothes
 
@@ -189,6 +189,18 @@ A player can have up to four characters, each with its own look, clothes and sto
 - After the box: headphones from the stand in your room, out past the neighbour and over the road, up the lane, and Riku calls you in to the children's park. Riku, Nao, Taiga and Sota have you in the game; Kaito and Mei would rather not. Nothing's taken out of your hands: people wave, nod and turn as you pass, and the view gives a little to have them in it. A party does it together: people wait for the host before anything begins, and the ball goes round to each of you.
 - The headphones are the story's, not clothes: what the story has you carrying is `Persona.having`, drawn over what you wear, and never in the wardrobe, the equipment or the bus on the loading screen. They're put away once the walk's over.
 - They're there on later days as well. With the headphones on there's music, and the street's quieter (`HeadphonesMixin`). `/kata story walk` starts from the hall (operators).
+
+- It all goes on in the open sand (`Outing.SAND` to `SAND_END`, x 239.5..252.6, z 152.6..161.5 in town coordinates): the octopus is south of it, the frame and the swings west. Nobody's place, and nowhere the ball can be sent, is outside it.
+
+## Welcome Party, the rest of the first evening (`story/Welcome`, `Home.late`)
+- Steps 7 to 9 of the first quest. Genji, Doba and Pin come in by the gate after a "welcome fee". Whatever's answered it's a fight, with Kaito beside you: won or lost, nobody dies and the story goes on (`welcome.end`: 1 won, 2 lost; `said.genji.fee`). Money paid comes back. Walk off in the middle and it starts again when you're back.
+- Then everybody sits down on the sand: what they're to call you (`said.nao.name`, used from then on: `Meeting.call`), and a jacket. Then home for dinner, and the reward. `/kata story step N` goes straight to a step (operators).
+
+## The quest log (J: `client/QuestLog`, `Story.Log`)
+- Quests: what there is to do now, and what's done with a stamp on it; what happened so far in the player's own words (`Quest.Step.note`), what's next, what it pays, and whether it's kept on the screen. People: everyone they've met and how they stand with them. In a party it's the host's.
+
+## How people talk
+- Short. One slang word to a line at most, many with none. They react and don't explain. Anger gets quieter, threats are calm questions, affection hides in insults and food. Grown-ups use whole sentences and no trend words. Each has a habit or two of their own. The player's a delinquent, and sounds it.
 
 ## Talking (`Talk`, `story/Meeting`, `client/SoftTalk`, `client/TalkScreen`)
 - Something said to you in passing can be answered in passing: up to four answers, softly in the bottom right, 1 to 4, while you go on walking. They go again if you say nothing. No box, nothing stops.

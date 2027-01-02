@@ -45,16 +45,7 @@ import java.util.Map;
 public final class KitClient {
     private KitClient() {}
 
-    public static KeyBinding interactKey, drawKey, workKey, wheelKey;
-    /** At work (mining), as the server has it; and whether mining is allowed for us here at all. */
-    static boolean working, miningOn = true;
-    private static int toolWait;
-
-    /** At work: left click breaks blocks (the right tool coming out for each), not a punch. */
-    public static boolean working() {
-        var p = MinecraftClient.getInstance().player;
-        return working && kata(p);
-    }
+    public static KeyBinding interactKey, drawKey, wheelKey;
     /** Kata's own gear slots (shoulder, elbow, gloves, belt, then the four carried), as the server last said. */
     static List<ItemStack> gear = new ArrayList<>();
     /** The pack (storage past the inventory) and how many slots of it they have. */
@@ -103,7 +94,6 @@ public final class KitClient {
     static void init() {
         interactKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.interact", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F, "category.kata_core"));
         drawKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.draw", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.kata_core"));
-        workKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.work", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, "category.kata_core"));
         wheelKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.kata_core.wheel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_TAB, "category.kata_core"));
         ClientPlayNetworking.registerGlobalReceiver(KataNet.ArmsOf.ID, (payload, ctx) -> Worn.heard(payload));
         ClientPlayNetworking.registerGlobalReceiver(KataNet.GearOf.ID, (payload, ctx) -> {
@@ -113,8 +103,6 @@ public final class KitClient {
             grid = new ArrayList<>(payload.grid());
             result = payload.result();
             craftingOn = (payload.flags() & 1) != 0;
-            working = (payload.flags() & 4) != 0;
-            miningOn = (payload.flags() & 8) != 0;
         });
     }
 
@@ -343,7 +331,6 @@ public final class KitClient {
             return;
         }
         carried(mc, p);
-        work(mc, p);
         target = mc.currentScreen == null ? find(mc, p) : null;
         while (interactKey.wasPressed()) fPresses++;
         // A right click on somebody there's talking to be done with says hello as well (the guard's for a fight).
@@ -353,52 +340,6 @@ public final class KitClient {
         for (; fPresses > 0; fPresses--) {
             if (mc.currentScreen != null || target == null) continue;
             act(mc, p, target);
-        }
-    }
-
-    /**
-     * Work (mining): J in and out of it. At work, left click on a block breaks it, and the best tool in
-     * storage for that block comes into the hands as you start (bare hands if there's none); a punch at
-     * someone, locking on or being hit ends it (you're fighting again).
-     */
-    private static void work(MinecraftClient mc, ClientPlayerEntity p) {
-        while (workKey.wasPressed()) {
-            if (mc.currentScreen != null) continue;
-            if (!working && !miningOn) {
-                Hud.pop("MINING IS OFF HERE", 0xFFA79F8E);
-                continue;
-            }
-            send(Kit.WORK, working ? 0 : 1, 0);
-            working = !working; // (shown at once; the server's word follows)
-            Hud.pop(working ? "AT WORK" : "BACK TO THE STANCE", 0xFFE0A64A);
-        }
-        if (!working) return;
-        if (Fight.locked() || p.hurtTime == p.maxHurtTime - 1 && p.getRecentDamageSource() != null && p.getRecentDamageSource().getAttacker() != null) {
-            send(Kit.WORK, 0, 0);
-            working = false;
-            return;
-        }
-        if (toolWait > 0) toolWait--;
-        if (toolWait > 0 || !mc.options.attackKey.isPressed() || !(mc.crosshairTarget instanceof BlockHitResult bh) || bh.getType() != HitResult.Type.BLOCK) return;
-        BlockState st = mc.world.getBlockState(bh.getBlockPos());
-        float have = p.getInventory().getStack(Kit.HAND).getMiningSpeedMultiplier(st);
-        int best = -1;
-        float bestSpeed = Math.max(1, have);
-        List<Integer> all = new ArrayList<>();
-        for (int i = 0; i < 36; i++) if (i != Kit.HAND) all.add(i);
-        for (int i = 0; i < packSize; i++) all.add(Kit.PACK_BASE + i);
-        for (int a : all) {
-            ItemStack s = get(p, a);
-            if (s.isEmpty()) continue;
-            float sp = s.getMiningSpeedMultiplier(st);
-            if (sp > bestSpeed + 0.01f) {
-                bestSpeed = sp;
-                best = a;
-            }
-        }
-        if (best >= 0) {
-            send(Kit.TOOL, 0, best);
-            toolWait = 6;
         }
     }
 
@@ -499,17 +440,6 @@ public final class KitClient {
                 String n = s.getName().getString();
                 Ui.text(c, mc.textRenderer, n, w / 2f - Ui.width(mc.textRenderer, n, 0.6f) / 2, y + 6, 0.6f, 0xFFE8E2D6);
             }
-        }
-        // At work: a small mark at the top, and how to stop.
-        if (working() && !mc.options.hudHidden && mc.currentScreen == null) {
-            var tr1 = mc.textRenderer;
-            String k = workKey.getBoundKeyLocalizedText().getString().toUpperCase(java.util.Locale.ROOT);
-            String l = "AT WORK";
-            int w = c.getScaledWindowWidth(), kw = tr1.getWidth(k) + 8, lw = tr1.getWidth(l), total = kw + 6 + lw, x = w / 2 - total / 2, y = 10;
-            c.fill(x - 4, y - 3, x + total + 4, y + 12, 0x9A0E0F11);
-            c.fill(x, y - 1, x + kw, y + 10, 0xFFE0A64A);
-            c.drawText(tr1, k, x + 4, y + 1, 0xFF111111, false);
-            c.drawText(tr1, l, x + kw + 6, y + 1, 0xFFE8E2D6, false);
         }
         // Against a wall in cover: how to leave it (small, at the bottom, like the others).
         if (Cover.active() && !mc.options.hudHidden && mc.currentScreen == null) {

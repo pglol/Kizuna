@@ -30,6 +30,7 @@ import net.pglol.katamod.Cast;
 import net.pglol.katamod.Town;
 import net.pglol.katamod.story.Outing;
 import net.pglol.katamod.story.Story;
+import net.pglol.katamod.story.Waking;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -216,7 +217,12 @@ public final class WalkView {
         if (byPhones(p)) WakingView.prompt(c, "Take your headphones");
         else if (byBall(p)) WakingView.prompt(c, "Kick it back");
         else if (step == Story.HOME && !ON.containsKey(p.getId())) WakingView.mark(c, Outing.PHONES.add(0, 0.45, 0), w, h, 0.8f);
-        else if (step == Story.WORN || step == Story.PARK && p.getZ() > Outing.PARK_IN.z + 1) {
+        else if (step == Story.PARTY && p.getPos().squaredDistanceTo(Outing.FIELD) < 20 * 20) {
+            if (p.getPos().squaredDistanceTo(Outing.FIELD) > 3.5 * 3.5) WakingView.mark(c, Outing.FIELD.add(0, 1.2, 1.6), w, h, 0.5f);
+        } else if (step == Story.BACK) {
+            Vec3d next = p.getZ() < Outing.CROSSING.z - 2 ? Outing.PARK_IN.add(0, 0, 3) : p.getZ() < Outing.LANE.z + 14 ? Outing.LANE.add(0, 0, 18) : Waking.DOOR;
+            WakingView.mark(c, next.add(0, 1.7, 0), w, h, 0.5f);
+        } else if (step == Story.WORN || step >= Story.MET && step <= Story.PARTY && p.getZ() > Outing.PARK_IN.z + 1 || step == Story.PARK && p.getZ() > Outing.PARK_IN.z + 1) {
             // (the way there, a turn at a time: quietly, and only as a way to go)
             Vec3d next = p.getZ() > Outing.LANE.z + 3 ? Outing.LANE : p.getZ() > Outing.CROSSING.z + 3 ? Outing.CROSSING : Outing.PARK_IN;
             WakingView.mark(c, next.add(0, 1.7, 0), w, h, 0.5f);

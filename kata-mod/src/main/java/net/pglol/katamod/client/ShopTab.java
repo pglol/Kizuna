@@ -47,12 +47,9 @@ public final class ShopTab implements MeditationScreen.Tab {
 
     @Override
     public void draw(MeditationScreen s, DrawContext c, int x, int y, int w, int h, float a, float dt) {
-        // The balance on the right of the heading; the sections under it.
-        String bal = String.format("%,d", ShopTab.w.credits());
+        // (what you've got is up in the corner: see Purse)
         s.title(c, x, y, "SHOP", "", a);
-        s.text(c, bal + "  CREDITS", x + w - 6 - bal.length() * 6 - 50, y + 1, 0.75f, GOLD, a);
-        if (ShopTab.w.keys() > 0) s.text(c, ShopTab.w.keys() + " KEYS", x + w - 6 - bal.length() * 6 - 100, y + 1, 0.75f, PAPER, a);
-        s.text(c, "¥" + String.format(java.util.Locale.ROOT, "%,d", ShopTab.w.cash()) + " CASH", x + 40, y + 1, 0.75f, PAPER, a);
+        if (ShopTab.w.keys() > 0) s.text(c, ShopTab.w.keys() + " KEYS", x + w - 40, y + 1, 0.75f, PAPER, a);
         int sx = x;
         for (int i = 0; i < SECTIONS.length; i++) {
             final int k = i;

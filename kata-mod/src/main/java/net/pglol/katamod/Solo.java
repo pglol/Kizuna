@@ -114,7 +114,7 @@ final class Solo {
             d.calm();
         }
         ON.add(b);
-        Muggers.say(p, best, one(p, "Nobody touch them. Watch this.", "Back up, all of you. This one's mine.", "I've got this. Just watch.", "Give us some room. I want to see what they've got."));
+        Muggers.say(p, best, one(p, "Nobody touch this one. They're mine.", "Back up. ...I said back UP.", "Hold my jacket.", "Give us room. Just me and you, yeah?"));
     }
 
     private static String one(LivingEntity by, String... of) {
@@ -130,7 +130,7 @@ final class Solo {
             return true;
         }
         if (gone) {
-            letGo(b, b.p.isAlive() ? null : one(b.one, "That's it? That's all you had?", "Told you. Watch and learn.", "Stay down."));
+            letGo(b, b.p.isAlive() ? null : one(b.one, "That's it? All that staring for that?", "Told you. Didn't I tell you?", "Stay down."));
             return true;
         }
         for (Watcher w : b.round) {
@@ -139,7 +139,7 @@ final class Solo {
         }
         if (b.struck > 1) { // (once could be by accident)
             List<Watcher> all = List.copyOf(b.round);
-            if (!all.isEmpty()) Muggers.say(b.p, all.get(0).d, one(b.p, "Right, that's it. Get them!", "You want all of us? Fine."));
+            if (!all.isEmpty()) Muggers.say(b.p, all.get(0).d, one(b.p, "Nah, screw that. Get them!", "Oh, you want everybody? Bet."));
             letGo(b, null);
             for (Watcher w : all) w.d.engage(b.p, 20 * 90);
             return true;
@@ -166,10 +166,10 @@ final class Solo {
         if (stays) {
             Dummy d = all.remove(0).d;
             d.over = null;
-            Muggers.say(b.p, d, one(b.p, "I'm not running. Come on, then.", "Go on, run, the lot of you. I'm staying.", "You're tired. I'm not."));
+            Muggers.say(b.p, d, one(b.p, "I don't run. Come on.", "Go, then. Cowards. I'm staying.", "You're breathing heavy. I'm not."));
             d.engage(b.p, 20 * 90);
         }
-        if (!all.isEmpty()) Muggers.say(b.p, all.get(0).d, one(b.p, "No way. He's down. Go, go!", "Did you see that? Run!", "I'm not fighting that. I'm out."));
+        if (!all.isEmpty()) Muggers.say(b.p, all.get(0).d, one(b.p, "No way. He's DOWN. Go, go, go!", "Nah. Nah nah nah. Run!", "I'm not fighting THAT. I've got school."));
         for (Watcher w : all) w.d.over = new Runner(w.d, b.p);
     }
 

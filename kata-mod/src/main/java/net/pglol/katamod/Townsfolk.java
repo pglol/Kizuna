@@ -368,24 +368,24 @@ final class Townsfolk {
     }
 
     private static final String[] CHAT = {
-        "Morning. Sorry, can't stop long.",
-        "You're from the academy, aren't you? Keep your marks up.",
-        "They've been working on that tower downtown for months. I'll believe it when it's finished.",
-        "The ramen place in town centre is worth the queue. Trust me.",
-        "I saw kids running along the rooftops again last night. Somebody's going to get hurt.",
-        "Nice day for it.",
-        "If you like fighting, there's always something on at the arena in the forest.",
-        "I walk this way every day. You see the whole town go by."};
+        "Morning. Can't stop. ...Is that blood? Never mind.",
+        "School uniform's that way, kid. School's that way too.",
+        "That tower's been 'nearly done' since I had hair.",
+        "You eat yet? Ramen, town centre. Worth the line. Trust me.",
+        "Kids on the roofs again last night. Was that you? ...Don't answer.",
+        "Nice out today. Don't ruin it.",
+        "You like fighting? Forest arena. At least there's a referee.",
+        "I walk this way every day. Nobody ever says hi. So, hi."};
     private static final String[] TROUBLE = {
-        "Trouble? Keep away from the harbour after dark. That's all I'll say.",
-        "Red jackets. If you see red jackets, cross the street.",
-        "The crews? They were just loud kids once. They're not little any more.",
-        "Their parents own half the buildings here. Who's going to say anything?"};
+        "Harbour. After dark. Don't. That's all you get from me.",
+        "Red jackets. You see red jackets, you cross the street. Don't run. Cross.",
+        "Those crews? I used to give them candy. Now look.",
+        "Their dads own half this town. So. Who're you gonna call?"};
 
     private static Line smallTalk(Folk f, ServerPlayerEntity p) {
         return new Line(CHAT[Math.floorMod(f.seed, CHAT.length)],
-            new Choice("Seen any trouble round here?", x -> new Line(TROUBLE[Math.floorMod(f.seed >> 4, TROUBLE.length)], bye("Thanks."))),
-            bye("See you."));
+            new Choice("Who runs things round here?", x -> new Line(TROUBLE[Math.floorMod(f.seed >> 4, TROUBLE.length)], bye("Good to know."))),
+            bye("Later."));
     }
 
     private static BiFunction<Folk, ServerPlayerEntity, Line> says(String first, String ask, String then, String bye) {
@@ -401,7 +401,7 @@ final class Townsfolk {
                 d.engage(x, 20 * 90); // (and the rest of them with it: see Dummy's side)
                 return null;
             }),
-            bye("I'm going."));
+            bye("Whatever."));
     }
 
     // ---- everyone with a place
@@ -413,22 +413,22 @@ final class Townsfolk {
     private static void posts() {
         Random r = Random.create(20261228L); // (the same faces in the same places every time)
         String[][] says = {
-            {"tetsu", "This side of the street's ours. Shift's over, so keep walking.", "You lost?", "Boss, look at this one.", "Not a word. Just go."},
-            {"sabi", "Nothing here you need to see.", "Do you know whose street this is?", "Wrong way, friend.", "He's still looking at me."},
-            {"kaze", "You run? You don't look like you run.", "Course is closed. Runners only.", "Try and keep up. No, really, try.", "That's a new face."},
-            {"lilies", "Did somebody invite you over here?", "She's talking to us. That's funny.", "Go on. Shoo.", "Cute. Leave."}};
+            {"tetsu", "Our side. Walk. While it's still your idea.", "You lost?", "Boss. Look at this one.", "...Did I say you could stop?"},
+            {"sabi", "You didn't see anything. Say it.", "Whose street is this? Go on. Guess.", "Wrong way, friend.", "They're still looking at me. Why are they still looking at me?"},
+            {"kaze", "You run? In THOSE shoes?", "Runners only. You look like a sitter.", "Keep up. No, for real. Try.", "New face. Bet you cramp up."},
+            {"lilies", "Aw. Who invited you?", "It talks. That's so cute.", "Shoo. Shoo shoo.", "Cute. Leave."}};
         for (String[] a : says) {
             Crew c = People.crew(a[0]);
             int n = 0;
             for (CityPlan.Spot s : CityPlan.spots(a[0], "knot")) { // (in a ring, three or four to a knot: tools/city/people.py)
                 boolean lead = n < c.leaders().length;
                 if (c == People.SABI && n == 1) { // (beside her brother, and no part of the fighting)
-                    put(People.RINA, c.name(), s, says("Talk to my brother if you want trouble. Talk to me if you want something moved.", "Moved?", "Boxes. Don't ask which. Anyway, you don't look like you need anything moved.", "Right."));
+                    put(People.RINA, c.name(), s, says("You want trouble, that's my brother. You want something moved, that's me.", "Moved?", "Boxes. Don't ask. You're a kid. Go be a kid.", "Sure."));
                     n++;
                     continue;
                 }
                 if (!People.fights(c)) {
-                    put(lead ? People.in(c.leaders()[n], c) : People.member(r, c, 1), lead ? "Runs " + c.name() : c.name(), s, says(a[1 + n % 4], "And if I don't?", "Then we'll remember your face, and so will everyone we know. It's so much worse than being hit.", "I'm going."));
+                    put(lead ? People.in(c.leaders()[n], c) : People.member(r, c, 1), lead ? "Runs " + c.name() : c.name(), s, says(a[1 + n % 4], "Or what?", "Or we remember your face. And everyone we know does. Getting hit's nicer, honestly.", "I'm going."));
                     n++;
                     continue;
                 }
@@ -438,21 +438,21 @@ final class Townsfolk {
         }
         // The school yard, in the mornings and the afternoons and in between.
         List<CityPlan.Spot> yard = CityPlan.spots("yard", "knot");
-        String[] idle = {"First bell's soon.", "Did you do the reading? Please say you did the reading.", "Somebody got jumped down by the harbour. Did you hear?", "I'm joining a dojo this year. Probably. Maybe.",
-            "My brother says anyone can fight at the arena in the forest.", "Don't look now, but the Lilies are by the baths again.", "They say the alleys behind the neon are worse at night.", "Is that your bag? It's open."};
+        String[] idle = {"Bell's in two minutes. I'm not moving.", "Did you do the reading? Say yes. Please say yes.", "Somebody got jumped by the harbour. Three on one. That's so lame.", "I'm joining a dojo this year. Probably. ...Lowkey scared.",
+            "Anyone can fight at the arena. My brother did. He has a new tooth now.", "Don't look. Lilies. By the baths. I said DON'T look.", "You go behind the neon at night? You're insane. Was it cool?", "Your bag's open. Your lunch looks sad."};
         for (int n = 0; n < yard.size(); n++) {
             CityPlan.Spot s = yard.get(n);
             String line = idle[n % idle.length];
             switch (n) {
-                case 0 -> put(People.REN, "Student", s, says("Kurosawa Ren. You'll have heard the name. Try not to make a thing of it.",
-                    "Your family runs this town.", "My family runs meetings. Other people run this town.", "Right."));
-                case 1 -> put(People.KENTA, "Student", s, says("There you are! Did any of the Kaze lot see you on the way in?",
-                    "Who are the Kaze?", "Runners. They think everything above the third floor is theirs. Every crew in town has a bit they think is theirs. Learn which, or learn to run.", "Let's go."));
-                case 2 -> put(People.MIO, "Student", s, says("One second. Okay. Saved. Hi.",
-                    "What are you working on?", "A map of every camera in town. For school. Mostly.", "I'll leave you to it."));
+                case 0 -> put(People.REN, "Student", s, says("Kurosawa Ren. Yeah, that Kurosawa. Don't make it a thing.",
+                    "Your family runs this town, huh.", "My family runs meetings. I run late. That's it.", "Sure."));
+                case 1 -> put(People.KENTA, "Student", s, says("There you are! Did Kaze see you come in? Tell me they didn't see you.",
+                    "Who's Kaze?", "Runners. Anything over three floors, they say it's theirs. Every crew's got a patch. Learn the map, or learn to run.", "Say less."));
+                case 2 -> put(People.MIO, "Student", s, says("One sec. ...Saved. Hi. What.",
+                    "What's that?", "Every camera in town, on one map. It's for school. Shut up, it is.", "I saw nothing."));
                 case 3 -> put(new Person("Shimizu Kaori", net.pglol.katamod.Folk.with(Looks.of(0, Looks.BOB, 1, 0, Looks.BLOUSE, Looks.SLATE), net.pglol.katamod.Folk.TEACHER, net.pglol.katamod.Folk.GROWN, net.pglol.katamod.Folk.GIRLS), 1.0f, 0, null), "Teacher", s,
-                    says("Good morning. No fighting on school grounds, please.", "And off school grounds?", "Then I didn't see it. But I will hear about it.", "Yes, sensei."));
-                default -> put(People.anyone(r, true), "Student", s, (f, p) -> new Line(line, bye("See you in class.")));
+                    says("Good morning. Shirt. Tuck it in. And no fighting on my grounds.", "And off your grounds?", "Then I didn't see it. ...Keep your guard up.", "Yes, sensei."));
+                default -> put(People.anyone(r, true), "Student", s, (f, p) -> new Line(line, bye("Later.")));
             }
         }
     }

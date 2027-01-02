@@ -72,7 +72,7 @@ public final class Home {
         ServerWorld w;
         Cast.Actor mum, dad;
         int age, empty;
-        boolean bye;
+        boolean bye, late;
         // the dog
         Vec3d dog = ROOM[0];
         float yaw = -130;
@@ -97,6 +97,7 @@ public final class Home {
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
             for (House h : ON.values()) gone(h);
             ON.clear();
+            LATER.clear();
         });
     }
 
@@ -151,6 +152,10 @@ public final class Home {
     }
 
     private static void tick(MinecraftServer s) {
+        for (Later l : new ArrayList<>(LATER)) if (l.at <= s.getTicks()) {
+            LATER.remove(l);
+            l.what.run();
+        }
         if (s.getTicks() % 20 == 7 && Cast.ready()) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {
             if (Waking.in(p) || !p.getWorld().getRegistryKey().equals(Town.WORLD) || p.getPos().squaredDistanceTo(Waking.DOOR) > 40 * 40 || !Cast.loaded(p.getServerWorld(), MUM)) continue;
             UUID host = whose(s, p.getUuid());
@@ -214,11 +219,44 @@ public final class Home {
             a.watch(by);
             a.busy = by != null ? 0 : a == h.mum ? Dummy.WORK : Dummy.BROWSE;
         }
+        ServerPlayerEntity host = s.getPlayerManager().getPlayer(h.host);
+        if (!h.late && host != null && Story.at(host, Story.OPENING) == Story.BACK && home(host, h) && host.getZ() > HALL.z - 1) {
+            h.late = true;
+            late(s, h, host);
+        }
         if (!h.bye) for (ServerPlayerEntity p : l) if (Story.seen(p, Story.OPENING) == Story.WORN && p.getPos().squaredDistanceTo(Waking.DOOR) < 9) {
             h.bye = true;
-            for (ServerPlayerEntity q : l) Spoken.say(q, h.mum.body, "Dinner's at seven. Don't get lost!");
+            for (ServerPlayerEntity q : l) Spoken.say(q, h.mum.body, "Dinner's at seven. Take a jacket. ...Nobody listens.");
             break;
         }
+    }
+
+    private static void all(MinecraftServer s, House h, Cast.Actor by, String what) {
+        for (ServerPlayerEntity p : about(s, h, 30)) Spoken.say(p, by.body, what);
+    }
+
+    /** In at the end of the first day, with that face. */
+    private static void late(MinecraftServer s, House h, ServerPlayerEntity p) {
+        h.mum.watch(p);
+        all(s, h, h.mum, "There you are. You're late, and... what happened to your face?");
+        after(s, 30, () -> net.pglol.katamod.story.Meeting.ask(p, "mum", h.mum.body, "late", 20 * 12, about(s, h, 30), o -> {
+            if (o != null) after(s, 26, () -> all(s, h, h.mum, o.reply()));
+            after(s, 100, () -> all(s, h, h.dad, "Someone left a jacket for you. And here. For snacks. Don't tell your mum."));
+            after(s, 190, () -> all(s, h, h.mum, "I'm standing right here."));
+            after(s, 220, () -> {
+                if (s.getPlayerManager().getPlayer(h.host) instanceof ServerPlayerEntity q && Story.at(q, Story.OPENING) == Story.BACK) Story.finish(q, Story.OPENING);
+            });
+        }, new net.pglol.katamod.story.Meeting.Opt("Made some friends.", net.pglol.katamod.story.Meeting.Way.WARM, 1, "With your FACE? ...Sit. Eat. Tell me their names."),
+            new net.pglol.katamod.story.Meeting.Opt("I fell.", net.pglol.katamod.story.Meeting.Way.COOL, 0, "Mm. And did the ground say sorry?"),
+            new net.pglol.katamod.story.Meeting.Opt("You should see the other guys.", net.pglol.katamod.story.Meeting.Way.BOLD, 1, "I'd rather not. Wash your hands.")));
+    }
+
+    private record Later(int at, Runnable what) { }
+
+    private static final List<Later> LATER = new ArrayList<>();
+
+    private static void after(MinecraftServer s, int ticks, Runnable what) {
+        LATER.add(new Later(s.getTicks() + ticks, what));
     }
 
     // ---- the dog ----

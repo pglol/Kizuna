@@ -61,9 +61,9 @@ final class Rovers {
     static void register() {
         String[] names = {"Fujii Ren", "Mizuno Kai", "Hamada Yuki", "Ishida Tsukasa", "Nakagawa Mio", "Morimoto Dai", "Aoyama Ritsu", "Shibata Goro", "Okamoto Hina", "Miura Sena", "Kanda Itsuki", "Matsui Rei",
             "Yamashita Kou", "Ohno Sayaka", "Nakano Shin", "Sugimoto Aki", "Takagi Hayate", "Kudo Mei", "Hori Subaru", "Uchiyama Eito", "Kinoshita Ran", "Otani Jiro", "Kuroda Tama", "Baba Kosuke"};
-        String[] lines = {"Can't stop. Racing someone. They don't know yet.", "You on the roofs much? Best way across town.", "Tetsu lot are by the works again. I might go and say hello.",
-            "I'm getting better. Ask anyone. Actually don't ask Sho.", "There's a way up behind the baths. Try it.", "If I run at you later, it's nothing personal.", "Somebody took my money by the canal. I'm going to get it back.",
-            "You want to go a round? Say so and I'll put my hands up."};
+        String[] lines = {"Can't stop. Racing that guy. He doesn't know yet.", "You take the roofs? Streets are for people with time.", "Tetsu's by the works again. I might go say hi. With my foot.",
+            "I'm getting good. Ask anyone. Not Sho. Don't ask Sho.", "There's a way up behind the baths. You didn't hear it from me.", "If I run at you later? Nothing personal.", "Somebody jacked me by the canal. I'm getting it back. Watch.",
+            "You look like you wanna go a round. Just saying."};
         Random r = Random.create(20261230L);
         int[] clothes = {Looks.HOODIE, Looks.TRACKSUIT, Looks.TEE, Looks.BOMBER, Looks.GI, Looks.TRACKSUIT, Looks.HOODIE, Looks.GAKURAN_OPEN};
         for (int i = 0; i < names.length; i++)
@@ -213,12 +213,12 @@ final class Rovers {
             if (quarry != null || fleeing > d.age || !d.isOnGround()) return false;
             with = by;
             d.stand();
-            Talk.open(by, d, "", new Line(line, new Choice("Fight me.", p -> {
+            Talk.open(by, d, "", new Line(line, new Choice("Run it.", p -> {
                 Talk.end(p);
                 Muggers.picked(p);
                 d.engage(p, 20 * 90);
                 return null;
-            }), new Choice("See you around.", p -> null)));
+            }), new Choice("Maybe later.", p -> null)));
             return true;
         }
 
@@ -312,7 +312,7 @@ final class Rovers {
             for (ServerPlayerEntity p : w.getPlayers()) {
                 if (p.squaredDistanceTo(d) > 18 * 18 || Math.abs(p.getY() - d.getY()) > 5 || r.nextFloat() > 0.012f || !Muggers.fair(p) || !d.canSee(p)) continue;
                 Muggers.picked(p);
-                Muggers.say(p, d, new String[] {"You. Right now.", "I've been looking for a fight all day.", "Let's see what you've got.", "Hands up. Come on."}[r.nextInt(4)]);
+                Muggers.say(p, d, new String[] {"You. Yeah, you. Let's go.", "Been bored all day. Fix that.", "What school? ...Never heard of it.", "Hands up. Don't make it sad."}[r.nextInt(4)]);
                 hunt(p);
                 return;
             }
