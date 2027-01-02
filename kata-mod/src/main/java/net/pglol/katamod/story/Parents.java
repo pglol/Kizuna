@@ -9,16 +9,16 @@ import java.util.List;
 import java.util.Set;
 
 /** Who a player's mother and father are to look at: theirs by the skin, the hair and the eyes, and the same two every time. */
-final class Parents {
+public final class Parents {
     private Parents() {}
 
     private static final Set<String> TEXTURES = Set.of("straight", "wavy", "curly", "coily", "locs", "braids");
 
-    static Persona mum(Persona you) {
+    public static Persona mum(Persona you) {
         return you == null ? null : one(you, "Mum", "girls", "boys", 2, 0.28f, 0);
     }
 
-    static Persona dad(Persona you) {
+    public static Persona dad(Persona you) {
         return you == null ? null : one(you, "Dad", "boys", "girls", 3, 0.62f, 1);
     }
 

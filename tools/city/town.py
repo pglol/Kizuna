@@ -248,12 +248,15 @@ STUFF = ('vend', 'vend_blue', 'old_vend', 'crate_stack', 'crate_y_stack', 'trash
 def alleys(T, p, G, own):
     """What gathers down a back alley, along the walls of it, thick in the heart of town and thin further out; and pipes across overhead, to swing along."""
     full = lambda c: (b := T.at.get(c)) is not None and kind(b[0]) in ('cube', 'turn') and not b[0].startswith(('leaf_', 'bark')); n = m = 0; q = G['q']; W, D = q.shape; hung = []
+    def stack(x, z, a, b, v):
+        """In stacks, three side by side and then a clear run of six, down one wall of the way and never both: always a way through, and room to come down past anything gone over."""
+        u, o = (z, x) if a else (x, z); return u % 9 < 3 and H(u // 9, o, 22) < .85 * v and (a + b > 0) == (H(u // 45, o // 12 if not a else x // 12, 26) < .5)
     for i, j in sorted(zip(*np.nonzero(G['rest'] & ~G['wild'])), key=lambda c: H(*c, 21)):
         x, z = i + X0, j + Z0
         if not (2 < i < W - 12 and 2 < j < D - 12) or q[i, j] % 1: continue
         y = int(q[i, j]) + 1; v = G['worn'][i, j]
         for f, (a, b) in STEP.items(): # its back to a wall, room to get by in front
-            if own[i - a, j - b] and full((x - a, y, z - b)) and full((x - a, y + 1, z - b)) and all((x + a * k, y + e, z + b * k) not in p.at and (x + a * k, y + e, z + b * k) not in T.at for k in range(4) for e in (0, 1)) and H(x, z, 22) < .3 * v:
+            if own[i - a, j - b] and full((x - a, y, z - b)) and full((x - a, y + 1, z - b)) and all((x + a * k, y + e, z + b * k) not in p.at and (x + a * k, y + e, z + b * k) not in T.at for k in range(5) for e in (0, 1)) and stack(x, z, a, b, v):
                 p.set(x, y, z, STUFF[int(len(STUFF) * H(x, z, 23))], f); n += 1; break
         for (a, b), ax in (((1, 0), 'x'), ((0, 1), 'z')):
             if v < .45 or not own[i - a, j - b] or H(x, z, 24) < .4: continue

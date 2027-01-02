@@ -48,6 +48,7 @@ Up top: the Budokan's roof is 65 clear, the garage's 20, the school's wings 13, 
 | Staff door, plant room, ladder shaft | West side, north end, of Kizuna Tower and each tower downtown | A hut on the roof; off the ladder at any floor |
 | Caged ladder | Budokan (2), Ishikawa, Onoda, the rail sheds (2), the gym, the school's west wing, the garage | The roof |
 | Pipes, air conditioners, ledges | Old centre, houses, towers | The roof |
+| Window sills | Any wall with one window over another (up to five blocks between sills) | The top one, or in at one that's been left open |
 | Footbridges | Fourteen, over every main street | Over the traffic, no need to touch the road |
 
 ## The buildings
@@ -59,6 +60,9 @@ What each is drawn from, and the rules all of them keep.
 - **Office towers**: glass, piers and floor lines, a solid strip up the middle of two sides where the lifts are.
 - **Houses**: behind a low block wall or a hedge. Old ones have dark boards below, plaster above and a tiled lean-to over a step; new ones have two colours of panel and a balcony. Low tiled roofs, hipped or gabled, half a block up for every block in.
 - **Windows** are the same from both ends of a wall in. No single panes on their own. Sides are blank but for one window by the front corner where people live.
+- **What stands in a lane stands along one wall**: in stacks of two to four, seven clear between one and the next, and nothing opposite. `tools/city/alleys.py`
+  puts it so in every place, and `town.py` (`stack`) in the lanes between. The bars' lanes at Neon Gate are five across (`neon_gate.py`, `WIDER`).
+- **Open windows**: about a hundred, with a curtain showing, each with a room behind and a floor to come down on. `tools/city/windows.py` picks them (the same ones every time; `win_*_open` in the kit). Hanging under one, going up is going in (`Parkour.open`).
 - **Walls you can run down**: glass and wall in one plane, no sills, a half-block edge at the roof. On an old centre building that's both sides, clear of the back corner (air conditioners, a pipe), and the front unless it has balconies. On a tower it's every side but the way up on the south one and the fire escape. At the school, the second gap in each wing's roof fence, on the courtyard side.
 
 ## The building site
@@ -95,7 +99,7 @@ It says how many roofs all reach one another, and which can't be got up to.
 `tools/city/town.py` lays the ground between the places as one height map: streets climb on ramp blocks, yards and hills meet
 them at the same level, and nothing ends in a square edge. `tools/city/joins.py` looks for pieces that touch nothing (lamps,
 wires, vines, rails) and joins them to what they hang from; what it mended is kept in `tools/city/mends/`.
-After a design changes: `joins.py mend NAME`, `town.py`, `kit.py`, build, and lay the town again (`/kata town`).
+After a design changes: `joins.py mend NAME`, `windows.py`, `alleys.py`, `town.py`, `kit.py`, build, and lay the town again (`/kata town`).
 
 ## On the roads
 
@@ -151,7 +155,10 @@ Tengu and Chikurin, each in its own quarter. The thinnest parts are the south-ea
   wall, an ally goes to the same spot and does just that, in your own animation (`StandIn`). Where there's no following, they wait below.
 - **Friends and parties** (`Party`): adds go both ways, kept with the world (`kata_friends.json`). Up to five to a party; an invite stands two minutes
   (`/party add|remove|invite|accept|decline|leave|kick|promote`, or the social panel). Nobody in a party can hurt another, nor another's ally, outside of a bout.
-  Whoever's added in the game is added to the launcher's list too (`party-actions.jsonl`). A stray blow on an ally is let go; four within six seconds is meant.
+  One list, one party, with the launcher: its `party.json` goes up to the server (`Party.Mine`) whenever it changes. Two are friends, or in one party,
+  when both their launchers say so (each only speaks for itself), and what's done in the game goes back to it (`party-actions.jsonl`). Joining a friend
+  from the launcher (`join`, `party/src/index.js`) is joining their party. Anything played together asks `Party.same` and `Party.mates`: on the mat
+  the party's asked along and kept on one side. A stray blow on an ally is let go; four within six seconds is meant.
 - **Vaults and double jumps** (`Footpath.leapt`, `Dummy.clear`): allies, and fighters after you, vault what's up to 1.7 high with room
   beyond, double jump up two blocks or over what's higher, and leap gaps of up to four. Going round costs less if it's close. Townspeople walk.
 - **Tall characters** (`TallMixin`, `Stoop`): everybody fits where an ordinary height does, and the tall ones duck under the frame.
@@ -173,6 +180,25 @@ A player can have up to four characters, each with its own look, clothes and sto
 - Nothing stands close behind the front glass: you come in to a room, not a partition. Kitchens are one unbroken line, every unit the full block wide.
 - A home has a front door that's walked through standing (nothing stepped up on in front of it, two clear blocks over it), the best bed in a room of its own with a door, the other beds in another, and the fridge against a wall in the kitchen, out of the way.
 - **One home, one family**, by name, on the plate by the door. `tools/city/people.py` has the families (FAMILIES) and writes `city/homes.txt`; `/kata home` lists them, `/kata home hayashi` says who lives there and where the door is. In code: `Residents.family(name)`.
+
+- **The houses** (`tools/city/neighbours.py homes`, furniture in `tools/city/kits/rooms.py`): ceilings four high, one open room downstairs, a stair two wide, two bedrooms of five by seven or more with the middle left clear. Yours has the corner desk, the computer and the headphone stand.
+- **Indoors, the camera** (`KataCam`) picks its own place: it looks at what room there is round you and goes where it stands off the walls, up in the corner of a small room, close behind in a passage, back and wide in a hall. It eases from one to the next and never presses against a wall. `-Dkata.cam=true` says in the log what it chose.
+- **Who's home** (`Home`): your parents, and the dog. It follows you about the house and the front yard. When you go out it lies about on the front, waits by the gate, or goes in, and it comes to meet you. In a party, everyone has the leader's household.
+
+## The walk (`story/Outing`, `client/story/WalkView`)
+- After the box: headphones from the stand in your room, out past the neighbour and over the road, up the lane, and Riku calls you in to the children's park. Riku, Nao, Taiga and Sota have you in the game; Kaito and Mei would rather not. Nothing's taken out of your hands: people wave, nod and turn as you pass, and the view gives a little to have them in it. A party does it together, and the ball goes round to each of you.
+- They're there on later days as well. With the headphones on there's music, and the street's quieter (`HeadphonesMixin`). `/kata story walk` starts from the hall (operators).
+
+## Talking (`Talk`, `story/Meeting`, `client/SoftTalk`, `client/TalkScreen`)
+- Something said to you in passing can be answered in passing: up to four answers, softly in the bottom right, 1 to 4, while you go on walking. They go again if you say nothing. No box, nothing stops.
+- The first time you meet somebody, their name and a few words of who they are are over the answers.
+- Right-click anybody with a name to stop and talk: their line and your answers to click (or 1 to 4).
+- What you answer is kept with the character (`Characters.Sheet.story`): `said.nao.ball` (which answer, -1: none), `with.nao` (how you stand with them), `way.warm`, `way.cool`, `way.bold` (how you've been about it). The story's turns and abilities are to read these.
+- In a party each of you is asked, answers for yourself, and it's kept for each of you; everybody hears it.
+
+## Running one way and looking another (`Heading`), and vaulting
+- At a full run the run has a heading of its own. Steering carves it. Whipping the view round behind you leaves it alone, with the same key down or swapped for the one that now means that way; a fresh key goes its own way at full speed.
+- A vault needs the thing squarely in the way (not a shoulder's worth of it) and room past it to come down in (`Parkour.square`, `landing`).
 
 ## Weapons to find (`Finds`)
 - Twenty-six about the town at a time, and sixteen small things (bandages, a little money); each moves on after 12 to 37 minutes with nobody near, and what's taken is made up for elsewhere. Weapons are each where somebody would leave it, indoors, never on a street: swords in the dojos' racks, staffs by the hall's wall, bats in the school's club stores,

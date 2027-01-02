@@ -178,7 +178,7 @@ public final class KataCam {
         if (cs != 0) sideEff = cs * Math.signum(cfg.side == 0 ? 1 : cfg.side);
         else if (inside > 0.5f && !Fight.wallRunning()) sideEff *= open(p, eye, right.multiply(Math.signum(cfg.side == 0 ? 1 : cfg.side) * sideWant));
         sideNow += (sideEff - sideNow) * (1 - (float) Math.exp(-dt * (sideEff != sideWant || Math.abs(sideNow - sideWant) > 0.05f ? 4 : 10)));
-        indoors(p, eye, dt);
+        indoors(p, eye, yaw, pitch, dt);
         double back = MathHelper.lerp(inside, cfg.distance, Math.min(cfg.distance, roomBack)), near = cfg.distance <= 0 ? 1 : Math.max(0.85, back / cfg.distance);
         // No further out to the side than there's room for (walking along a wall, it's straight behind you and not in the wall), and a little higher in a room.
         double out = cfg.side * sideNow * near, outMost = Math.max(0, clear(p, eye, right.multiply(Math.signum(out) * 1.2)) - 0.1);
@@ -192,6 +192,8 @@ public final class KataCam {
         Vec3d trail = velNow.multiply(-cfg.lag * 2.2);
         if (trail.length() > 1.4) trail = trail.normalize().multiply(1.4);
         want = want.add(trail);
+        // In a room it isn't behind you at whatever's left: it's wherever in the room there's a good view of you from (see indoors).
+        if (inside > 0.001f) want = want.lerp(spot(yaw, pitch, seenSwing, seenHigh, seenBack).add(up.multiply(0.22 * SlamCam.back())).subtract(fwd.multiply(Math.max(0, zoomNow) * 0.35)).add(trail.multiply(0.5)), smooth(inside));
         if (offset == null) {
             offset = want;
             offsetVel = Vec3d.ZERO;
@@ -265,7 +267,7 @@ public final class KataCam {
         target = pivot.add(d.multiply(camLen / len));
         // Your back to something, no room behind you: rather than into your head, the view slides out along it, past
         // your shoulder and a little up, and back in behind as the room comes back.
-        float tight = 1 - (float) MathHelper.clamp((ok - 0.9) / 1.3, 0, 1);
+        float tight = (1 - inside) * (1 - (float) MathHelper.clamp((ok - 0.9) / 1.3, 0, 1));
         squeeze += (tight - squeeze) * (1 - (float) Math.exp(-dt * (tight > squeeze ? 9 : 3.5f)));
         if (squeeze > 0.003f) {
             float q = squeeze * squeeze * (3 - 2 * squeeze);
@@ -282,6 +284,8 @@ public final class KataCam {
         Vec3d pos = eye.lerp(target, k);
         // Last, whatever brought it here: nothing inside the lens.
         for (int i = 0; i < 10 && !mc.world.isSpaceEmpty(new net.minecraft.util.math.Box(pos.x - LENS, pos.y - LENS, pos.z - LENS, pos.x + LENS, pos.y + LENS, pos.z + LENS)); i++) pos = pos.lerp(eye, 0.2);
+        double head = pos.distanceTo(eye);
+        onTop = k > 0.9f && head < (onTop ? 0.85 : 0.68);
         // Looking at exactly what you're aiming at (only the depth eases).
         var aimHit = p.raycast(64, td, false);
         double hitDist = aimHit.getType() == HitResult.Type.MISS ? 64 : aimHit.getPos().distanceTo(eye);
@@ -456,27 +460,121 @@ public final class KataCam {
     private static double roomBack = 3, roomWant = 3;
     private static long looked = -99;
 
-    /** A ceiling over you and walls most ways round: the view comes in close enough to stay in the room with you. */
-    private static void indoors(net.minecraft.client.network.ClientPlayerEntity p, Vec3d eye, float dt) {
+    /** What sort of place it is: a room (close, and looking a little down on it), a passage or a stair (straight behind), a hall (low and wide). */
+    private enum Place { ROOM, PASSAGE, HALL }
+
+    private static Place place = Place.ROOM;
+    /** From straight behind you round to the side (degrees), up, and how far off: where the view's to go in here, and where it is. */
+    private static double swingWant, highWant = 20, backWant = 2.4, seenSwing, seenHigh = 20, seenBack = 2.4;
+    /** How high it likes to be in this sort of place, eased. */
+    private static double highBase = 20;
+    private static long searched;
+    private static final boolean TELL = Boolean.getBoolean("kata.cam");
+    private static long toldAt;
+
+    private static float smooth(float k) {
+        return k * k * (3 - 2 * k);
+    }
+
+    /** From the eye to there. Looking down takes it up over you and looking up brings it down behind, but by less than you look. */
+    private static Vec3d spot(float yaw, float pitch, double swing, double high, double back) {
+        double e = Math.toRadians(MathHelper.clamp(high + pitch * 0.55, -28, 74)), a = Math.toRadians(yaw + 180 + swing);
+        return new Vec3d(-Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiply(back);
+    }
+
+    /**
+     * A ceiling over you and walls most ways round: the view belongs to the room then, not to what's left behind your back. Every so often it looks at the
+     * places it could stand (behind, round to either side, higher up), and glides to the one with the most room that isn't far from where it is.
+     */
+    private static void indoors(net.minecraft.client.network.ClientPlayerEntity p, Vec3d eye, float yaw, float pitch, float dt) {
         long now = p.getWorld().getTime();
         if (Math.abs(now - looked) >= 4) {
             looked = now;
-            boolean over = see(p, eye, eye.add(0, 7, 0)).getType() != HitResult.Type.MISS;
+            // (from a step or so ahead, the way you're going: it's on its way in as you come to the door)
+            Vec3d ahead = p.getVelocity().multiply(7, 0, 7), from = eye;
+            if (ahead.length() > 0.2) from = eye.add(ahead.normalize().multiply(Math.min(Math.min(ahead.length(), 1.6), Math.max(0, room(p, eye, ahead.normalize().multiply(2)) - 0.2))));
+            var above = see(p, from, from.add(0, 10, 0));
+            boolean over = above.getType() != HitResult.Type.MISS;
             int walls = 0;
             double all = 0;
+            double[] far = new double[8];
             for (int i = 0; over && i < 8; i++) {
                 double a = Math.PI / 4 * i;
-                var h = see(p, eye, eye.add(Math.cos(a) * 9, 0, Math.sin(a) * 9));
+                var h = see(p, from, from.add(Math.cos(a) * 15, 0, Math.sin(a) * 15));
                 boolean hit = h.getType() != HitResult.Type.MISS;
                 if (hit) walls++;
-                all += hit ? h.getPos().distanceTo(eye) : 9;
+                all += far[i] = hit ? h.getPos().distanceTo(from) : 15;
             }
             // (in by five walls, out by three: standing in a doorway doesn't have it going back and forth)
             insideWant = over && walls >= (insideWant > 0 ? 4 : 5) ? 1 : 0;
-            if (insideWant > 0) roomWant = MathHelper.clamp(all / 8 * 0.55 + 0.6, 1.9, 3.2);
+            if (insideWant > 0) {
+                double mean = all / 8, high = above.getPos().y - from.y, narrow = 99, wide = 0;
+                for (int i = 0; i < 4; i++) {
+                    narrow = Math.min(narrow, far[i] + far[i + 4]);
+                    wide = Math.max(wide, far[i] + far[i + 4]);
+                }
+                Place was = place;
+                if (narrow < (was == Place.PASSAGE ? 3.9 : 3.3) && wide > narrow * 1.9) place = Place.PASSAGE;
+                else if (mean > (was == Place.HALL ? 6.2 : 7.2) && high > 2.6) place = Place.HALL;
+                else place = Place.ROOM;
+                roomWant = switch (place) {
+                    case PASSAGE -> 2.5;
+                    case HALL -> 3.5;
+                    case ROOM -> MathHelper.clamp(mean * 0.45 + 1.15, 2.2, 3.0);
+                };
+            }
         }
-        inside += (insideWant - inside) * (1 - (float) Math.exp(-dt * 3.2));
-        roomBack += (roomWant - roomBack) * (1 - Math.exp(-dt * 2.5));
+        inside += (insideWant - inside) * (1 - (float) Math.exp(-dt * 2.6));
+        if (inside < 0.001f) inside = insideWant == 0 ? 0 : inside;
+        roomBack += (roomWant - roomBack) * (1 - Math.exp(-dt * 2));
+        highBase += ((place == Place.HALL ? 9 : place == Place.PASSAGE ? 17 : 22) - highBase) * (1 - Math.exp(-dt * 2));
+        if (inside <= 0 && insideWant == 0) {
+            seenSwing = swingWant = shoulderSign() * -12;
+            seenHigh = highWant = highBase;
+            seenBack = backWant = roomBack;
+            return;
+        }
+        long ms = Util.getMeasuringTimeMs();
+        if (ms - searched > 80) {
+            searched = ms;
+            double mine = (place == Place.PASSAGE ? 4 : 13) * -shoulderSign(), best = -99, sum = 0, a = 0, e = 0, b = 0;
+            double[][] got = new double[21][];
+            int n = 0;
+            for (int i = -3; i <= 3; i++) for (int j = 0; j < 3; j++) {
+                double s = mine + i * (place == Place.PASSAGE ? 8 : 17), h = highBase + j * 19;
+                double open = Math.min(roomBack, clear(p, eye, spot(yaw, pitch, s, h, roomBack)));
+                double good = open / roomBack * 1.5 - Math.abs(i) / 3.0 * 0.4 - j * 0.15 - (Math.abs(s - swingWant) / 60 + Math.abs(h - highWant) / 60) * 0.28;
+                if (open < 1.1) good -= (1.1 - open) * 2;
+                got[n++] = new double[] {good, s, h, open};
+                best = Math.max(best, good);
+            }
+            // (the best few shared between, so that it drifts from one to the next and doesn't pick)
+            for (double[] g : got) {
+                double w = Math.exp((g[0] - best) * 22);
+                sum += w;
+                a += w * g[1];
+                e += w * g[2];
+                b += w * g[3];
+            }
+            swingWant = a / sum;
+            highWant = e / sum;
+            backWant = Math.max(0.9, b / sum);
+        }
+        double k = 1 - Math.exp(-dt * 4.2);
+        seenSwing += (swingWant - seenSwing) * k;
+        seenHigh += (highWant - seenHigh) * k;
+        seenBack += (backWant - seenBack) * (1 - Math.exp(-dt * (backWant < seenBack ? 9 : 3)));
+        if (TELL && ms - toldAt > 200) {
+            toldAt = ms;
+            net.pglol.kata.KataCore.LOG.info(String.format(java.util.Locale.ROOT, "[cam] %s in %.2f swing %.0f high %.0f back %.2f of %.2f, stands off %.2f, feet %.1f %.1f %.1f yaw %.0f", place, inside, seenSwing, seenHigh, seenBack, roomBack, camLen, p.getX(), p.getY(), p.getZ(), yaw));
+        }
+    }
+
+    /** So near your own head that it'd be all there is to see: it's left out, till there's room again. */
+    private static boolean onTop;
+
+    public static boolean tooNear() {
+        return onTop && active();
     }
 
     /** Half of what the view takes up where it is (its near edge, and a bit). */
@@ -488,7 +586,7 @@ public final class KataCam {
 
     /** How much wider the view opens in a room, so that a small one doesn't feel it. */
     static float roomy() {
-        return 1 + 0.1f * inside * weight;
+        return 1 + (place == Place.HALL ? 0.05f : 0.13f) * smooth(inside) * weight;
     }
 
     /** Which shoulder there's room over (1 the one you have it on, -1 the other), changing its mind only when it's plainly better. */

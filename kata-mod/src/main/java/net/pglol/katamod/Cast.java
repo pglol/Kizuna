@@ -46,7 +46,7 @@ public final class Cast {
     public static boolean sees(Entity e, ServerPlayerEntity by) {
         if (ONLY.isEmpty() && AWAY.isEmpty()) return true;
         Actor a = ONLY.get(e.getId());
-        if (a != null && a.body == e) return a.of.equals(by.getUuid());
+        if (a != null && a.body == e) return a.seen.test(by.getUuid());
         return !(e instanceof ServerPlayerEntity) || !AWAY.contains(e.getUuid()) || !AWAY.contains(by.getUuid());
     }
 
@@ -115,24 +115,40 @@ public final class Cast {
         private static final double PACE = 0.118;
 
         public final Dummy body;
-        private final UUID of;
+        /** Whoever's to see them. */
+        public java.util.function.Predicate<UUID> seen;
         private final Persona persona;
         private final Walks.Way way = new Walks.Way();
         private Entity watch;
         private Vec3d to;
         private float facing;
         private int wait, fails, sentAt;
-        private boolean there = true;
+        private boolean there = true, run;
+        /** Busy with something (Dummy's doings), whenever they're stood where they're to be. */
+        public int busy;
+        /** What they say to whoever comes up to talk (client TalkScreen); null: nothing. */
+        private java.util.function.Function<ServerPlayerEntity, Talk.Line> talks;
+        private ServerPlayerEntity with;
 
         private Actor(Dummy body, UUID of, Persona persona) {
             this.body = body;
-            this.of = of;
+            seen = of::equals;
             this.persona = persona;
             facing = body.getYaw();
         }
 
         public int id() {
             return body.getId();
+        }
+
+        public boolean talking() {
+            return with != null;
+        }
+
+        /** Somebody to be talked to, and what they say to whoever does. */
+        public void talks(java.util.function.Function<ServerPlayerEntity, Talk.Line> says) {
+            talks = says;
+            body.ways(says != null, true);
         }
 
         public void watch(Entity e) {
@@ -147,7 +163,19 @@ public final class Cast {
             fails = 0;
             sentAt = body.age;
             there = false;
+            run = false;
             way.drop();
+        }
+
+        /** The same, at a run. */
+        public void dash(Vec3d to, float yaw, int in) {
+            go(to, yaw, in);
+            run = true;
+        }
+
+        /** The way they face when there's nobody to look at. */
+        public void face(float yaw) {
+            facing = yaw;
         }
 
         public boolean there() {
@@ -161,8 +189,13 @@ public final class Cast {
 
         @Override
         public void tick(Dummy d) {
+            if (with != null && !Talk.with(with, d)) {
+                if (watch == with) watch = null;
+                with = null;
+            }
             if (there) {
                 d.stand();
+                if (d.doing() != busy) d.busyWith(busy);
                 float y = facing;
                 if (watch != null && watch.isAlive() && watch.squaredDistanceTo(d) < 14 * 14) {
                     d.getLookControl().lookAt(watch, 10, 30);
@@ -175,7 +208,8 @@ public final class Cast {
                 return;
             }
             if (wait-- > 0) return;
-            int s = way.step(d, BlockPos.ofFloored(to), PACE, false);
+            if (d.doing() != 0) d.busyWith(0);
+            int s = way.step(d, BlockPos.ofFloored(to), run ? 0.23 : PACE, run);
             boolean late = d.age - sentAt > 600;
             if (s == 1 || d.getPos().squaredDistanceTo(to) < .05) there = true;
             else if (s == -1 && ++fails > 2 || late) { // (no way in on foot: there, rather than stuck outside)
@@ -183,6 +217,17 @@ public final class Cast {
                 d.refreshPositionAndAngles(to.x, to.y, to.z, facing, 0);
                 there = true;
             }
+        }
+
+        @Override
+        public boolean talk(Dummy d, ServerPlayerEntity by) {
+            if (talks == null || !there || !seen.test(by.getUuid()) || with != null && with != by && Talk.with(with, d)) return false;
+            Talk.Line l = talks.apply(by);
+            if (l == null) return false;
+            with = by;
+            watch = by;
+            Talk.open(by, d, "", l);
+            return true;
         }
 
         @Override

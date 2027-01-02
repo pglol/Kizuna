@@ -1940,7 +1940,7 @@ public final class Rigging {
      */
     // ---- the climb trace (/kclimb): what the climb asked for against what was drawn, every frame ----
 
-    static boolean trace;
+    static boolean trace = Boolean.getBoolean("kata.climb");
     private static final StringBuilder TRACE = new StringBuilder();
     private static long traceStart, traceTick;
     private static double worstErr;

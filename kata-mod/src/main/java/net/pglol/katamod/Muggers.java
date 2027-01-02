@@ -116,7 +116,7 @@ final class Muggers {
 
     /** Someone a fight can be picked with, just now. */
     static boolean fair(ServerPlayerEntity p) {
-        if (!p.isAlive() || p.isCreative() || p.isSpectator() || p.age < 20 * 40 || Tutorial.in(p) || net.pglol.katamod.story.Waking.in(p) || p.isSleeping() || p.hasVehicle()) return false;
+        if (!p.isAlive() || p.isCreative() || p.isSpectator() || p.age < 20 * 40 || Tutorial.in(p) || net.pglol.katamod.story.Waking.in(p) || net.pglol.katamod.story.Outing.in(p) || p.isSleeping() || p.hasVehicle()) return false;
         if (p.server.getTicks() - PICKED.getOrDefault(p.getUuid(), -99999) < BREATHER) return false;
         return p.getWorld().getEntitiesByClass(Dummy.class, p.getBoundingBox().expand(24), d -> d.foe() == p).isEmpty();
     }

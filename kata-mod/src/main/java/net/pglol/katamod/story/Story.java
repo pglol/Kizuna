@@ -30,9 +30,9 @@ import static net.minecraft.server.command.CommandManager.literal;
 public final class Story {
     private Story() {}
 
-    /** The opening, by step: 0 not begun, 1 the dream, 2 waking up in the car, 3 inside with the box. */
+    /** The opening, by step: 0 not begun, 1 the dream, 2 waking up in the car, 3 inside with the box in, 4 headphones on, 5 nearly at the park, 6 met who's there. */
     public static final String OPENING = "opening";
-    public static final int DREAM = 1, WAKING = 2, HOME = 3;
+    public static final int DREAM = 1, WAKING = 2, HOME = 3, WORN = 4, PARK = 5, MET = 6;
 
     /** Told when somebody begins a quest, gets to another step of it, or is done with it (step: the one they're at now). */
     public interface Heard {
@@ -157,9 +157,13 @@ public final class Story {
         add(new Quest(OPENING, "Somewhere new", Quest.Impact.HIGH, List.of(
             new Quest.Step("dream", ""),
             new Quest.Step("waking", "Take your box inside"),
-            new Quest.Step("home", "Have a look round the new house")), List.of(), Quest.Reward.NONE));
+            new Quest.Step("home", "Fetch your headphones from your room"),
+            new Quest.Step("worn", "Take a walk and see the town"),
+            new Quest.Step("park", "See who's at the park"),
+            new Quest.Step("met", "")), List.of(), Quest.Reward.NONE));
         Dream.register();
         Waking.register();
+        Outing.register();
         Characters.MADE.add(Dream::begin);
         Characters.CHANGED.add(Story::tell);
         ServerPlayConnectionEvents.JOIN.register((h, sender, server) -> tell(h.player));
@@ -194,6 +198,14 @@ public final class Story {
                 Dream.dark(p);
                 set(p, OPENING, WAKING);
                 Waking.begin(p);
+                return 1;
+            }))
+            .then(literal("walk").executes(c -> { // (from the box being in)
+                ServerPlayerEntity p = c.getSource().getPlayerOrThrow();
+                Dream.stop(p);
+                Waking.stop(p);
+                set(p, OPENING, HOME);
+                net.pglol.katamod.Cast.bring(p, Waking.DOOR.add(0, 0, 2), 0, 10);
                 return 1;
             }))
             .then(literal("stop").executes(c -> say(c.getSource(), Dream.stop(c.getSource().getPlayerOrThrow()) ? "Out of the dream." : Waking.stop(c.getSource().getPlayerOrThrow()) ? "Left it there." : "There's nothing going on to stop.")))

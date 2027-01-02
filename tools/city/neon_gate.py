@@ -490,7 +490,26 @@ def street():
     for f in BUILT: p.put(f(), 0, 0, 0)
     shrine(p)
     for a, b, c, t, n in ((28, 0, 10, 0, 8), (55, 0, 42, 3, 3)): p.put(zigzag(n), a, b, c, t) # (up the back of the Kaguya Building; up the side of Miyako Hall to the batting cage)
-    alleys(p); dress(p); return p
+    alleys(p); dress(p); return wider(p)
+
+WIDER = lambda x: ((14, 2), (22, 2), (30, 2)) if x >= 52 else ((29, 6),) if x > 16 else ((30, 6),) # (east of the square: each of the three lanes; west of it, the lane south of the square)
+def wider(p):
+    """The lanes as they were drawn are three across: too tight to run, with anything stood in them at all. Each is let out by two, along its middle line, and all that's
+    south of it moves down. What ran on across the line (a floor, a wall, a wire) runs on; nothing else is doubled."""
+    q = {}; at = p.at; ONE = {}
+    for (x, y, z), b in at.items():
+        cuts = WIDER(x); q[x, y, z + sum(n for c, n in cuts if z > c)] = b
+        for c, n in cuts:
+            if z == c and (y <= 0 or at.get((x, y, z + 1)) == b):
+                o = z + sum(m for d, m in cuts if d < c)
+                for k in range(1, n + 1): q[x, y, o + k] = b if y > 0 or b[0] not in ('manhole',) else ('asphalt', *b[1:])
+    # (roof to roof's further now: a tin lip built out over each lane, where it's leapt)
+    for x in (68, 69, 70):
+        for z in (26, 27): q[x, 7, z] = ('metal_rust_slab', 'north', 'bottom')
+    for x in (74, 75, 76):
+        for z in (16, 17): q[x, 8, z] = ('metal_grey_slab', 'north', 'bottom')
+    p.at.clear(); p.at.update(q); move = lambda x, z: z + sum(n for c, n in WIDER(x) if z > c)
+    p.doors[:] = [(d[0], d[1], move(d[0], d[2]), *d[3:]) for d in p.doors]; return p
 
 def alleys(p):
     """Steam Alley (x 12..15, all the way through), the gap behind the Kaguya Building, the lanes: what's kept there, what drips there, and what you climb."""
@@ -549,9 +568,11 @@ def dress(p):
     # the wire from the karaoke's roof to the fire tower
     p.set(61, 29, 12, 'timber_steel'); p.set(61, 30, 12, 'play_zip', 'south'); p.set(61, 19, 32, 'play_zip', 'south')
 
+LIPS = {('eight floors up', (44, 5, 30)): [('jump', (44, 1, 33))], ('last train', (69, 7, 25)): [('walk', (69, 7, 26))], ('last train', (75, 8, 16)): [('walk', (75, 8, 16))]}
 def runs(p):
+    mv = lambda c: (c[0], c[1], c[2] + sum(n for z, n in WIDER(c[0]) if c[2] > z)); course = p.course; p.course = lambda name, start, legs: course(name, mv(start), [q for how, c in legs for q in [(how, mv(c))] + LIPS.get((name, c), [])]) # (as drawn, before the lanes were let out)
     p.course('eight floors up', (41, 1, 8), [('climb', (39, 3, 7)), ('charged', (39, 5, 5)), ('jump', (39, 5, 3)), ('bounce', (39, 9, 0)), ('climb', (38, 13, -1)), ('climb', (39, 17, 0)), ('climb', (38, 21, -1)), ('climb', (39, 25, 0)), ('climb', (38, 29, -1)), ('climb', (39, 33, 0)), ('walk', (37, 33, 5)),
-        ('drop', (39, 29, 5)), ('rope', (52, 29, 5)), ('walk', (61, 29, 11)), ('zip', (60, 17, 33)), ('walk', (59, 17, 34)), ('jump', (54, 16, 34)), ('walk', (52, 16, 36)), ('ladder', (50, 21, 36)), ('walk', (44, 22, 35)), ('drop', (44, 13, 32)), ('drop', (44, 5, 30)), ('jump', (44, 1, 27))])
+        ('drop', (39, 29, 5)), ('rope', (52, 29, 5)), ('walk', (61, 29, 11)), ('zip', (60, 17, 33)), ('walk', (59, 17, 34)), ('jump', (54, 16, 34)), ('walk', (52, 16, 36)), ('ladder', (50, 21, 36)), ('walk', (44, 22, 35)), ('drop', (44, 13, 32)), ('drop', (44, 5, 30)), ('walk', (44, 1, 27))])
     p.course('last train', (45, 1, 24), [('walk', (45, 1, 36)), ('climb', (47, 3, 36)), ('jump', (52, 3, 36)), ('drop', (54, 1, 35)), ('walk', (59, 1, 38)), ('climb', (60, 4, 39)), ('bounce', (63, 10, 39)), ('walk', (66, 12, 36)), ('slide', (66, 9, 31)), ('jump', (66, 8, 28)), ('walk', (69, 7, 25)), ('jump', (69, 8, 20)), ('walk', (70, 8, 17)), ('play', (76, 8, 18)), ('walk', (75, 8, 16)), ('jump', (74, 6, 12)), ('kick', (71, 4, 8)), ('jump', (74, 2, 5)), ('jump', (72, 1, 1)), ('walk', (72, 1, -3))])
     p.course('the prize', (5, 1, -3), [('walk', (6, 1, 11)), ('walk', (5, 5, 6)), ('climb', (4, 9, 7)), ('jump', (9, 9, 7)), ('walk', (12, 9, 7)), ('jump', (15, 9, 5)), ('walk', (15, 9, 2)), ('fan', (16, 17, 2)), ('walk', (21, 17, 10)), ('vault', (21, 18, 11)), ('jump', (24, 17, 12)), ('jump', (24, 13, 15)), ('walk', (28, 13, 21)), ('drop', (29, 2, 19)), ('walk', (26, 1, 23)), ('walk', (20, 1, 25))])
 
@@ -559,5 +580,6 @@ if __name__ == '__main__':
     import sys, concurrent.futures as cf
     from plan import shot
     S = sys.argv[1]; p = street(); p.check((), (), []); print(len(p.at)); runs(p)
+    if S == 'save': p.save(); sys.exit() # (then joins.py mend neon_gate, and alleys.py)
     v = [('n1', (45, 2.7, -17), (45, 9, 6), 62, True), ('n2', (45, 2.7, -17), (45, 9, 6), 62, False), ('o1', (110, 62, -50), (45, 6, 18), 40, False), ('o2', (-25, 60, 85), (45, 5, 20), 42, False)]
     with cf.ThreadPoolExecutor(3) as ex: list(ex.map(lambda j: shot(p, f'{S}/{j[0]}.png', j[1], j[2], j[3], (900, 600), j[4]), v))

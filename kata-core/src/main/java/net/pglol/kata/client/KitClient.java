@@ -318,6 +318,7 @@ public final class KitClient {
     // ---- end of tick ----
 
     private static Target target;
+    private static boolean rightWas;
     private static int fPresses;
 
     record Target(String label, Entity entity, BlockHitResult block) { }
@@ -345,6 +346,10 @@ public final class KitClient {
         work(mc, p);
         target = mc.currentScreen == null ? find(mc, p) : null;
         while (interactKey.wasPressed()) fPresses++;
+        // A right click on somebody there's talking to be done with says hello as well (the guard's for a fight).
+        boolean right = mc.options.useKey.isPressed();
+        if (right && !rightWas && !Fight.locked() && target != null && target.entity instanceof net.pglol.kata.Dummy) fPresses++;
+        rightWas = right;
         for (; fPresses > 0; fPresses--) {
             if (mc.currentScreen != null || target == null) continue;
             act(mc, p, target);

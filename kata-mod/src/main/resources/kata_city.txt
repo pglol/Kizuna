@@ -167,10 +167,16 @@ shop_glass_top prop 0 0 0 7 16 16 9
 shop_glass_foot prop 0 0 0 7 16 16 9
 win_chrome_view prop 0 0 0 5 16 16 12
 win_chrome_view_up prop 0 0 0 5 16 16 12
+win_chrome_open walk 0 0 0 5 16 16 12
+win_chrome_open_up walk 0 0 0 5 16 16 12
 win_dark_view prop 0 0 0 5 16 16 12
 win_dark_view_up prop 0 0 0 5 16 16 12
+win_dark_open walk 0 0 0 5 16 16 12
+win_dark_open_up walk 0 0 0 5 16 16 12
 win_brown_view prop 0 0 0 5 16 16 12
 win_brown_view_up prop 0 0 0 5 16 16 12
+win_brown_open walk 0 0 0 5 16 16 12
+win_brown_open_up walk 0 0 0 5 16 16 12
 autodoor auto 0 0 0 8 16 16 10
 slide_glass slide 0 0 0 7 16 16 9
 steeldoor swing 0 0 0 11 16 16 16
@@ -3412,6 +3418,23 @@ line_vine line 0
 bar_steel bar 0
 bar_bamboo bar 0
 bar_red bar 0
+room_desk prop 0 0 9 1 16 12.6 16
+room_desk_pc prop 5 0 9 1 16 12.6 16
+room_desk_turn prop 11 0 9 0 16 12.6 16
+room_desk_end prop 0 0 0 1 16 12.6 16
+room_desk_stand prop 0 0 9 1 16 12.6 16
+room_chair prop 0 2 0 2 14 8 14
+room_side prop 11 2 0 4 14 10 16
+room_lamp prop 13 6 0 6 10 16 10
+room_closet prop 0 0 0 7 16 16 16
+room_low prop 0 0 0 7 16 11 16
+room_ledge walk 0 0 4 11 16 9 16
+room_rug walk 0 0 0 0 16 1 16
+room_rug_edge walk 0 0 0 0 16 1 16
+room_rug_corner walk 0 0 0 0 16 1 16
+room_rug_warm walk 0 0 0 0 16 1 16
+room_rug_warm_edge walk 0 0 0 0 16 1 16
+room_rug_warm_corner walk 0 0 0 0 16 1 16
 schoolgrounds_floor cube 0
 schoolgrounds_court_0 turn 0
 schoolgrounds_court_1 turn 0
@@ -4946,8 +4969,6 @@ ridge_end_brown_mb4711 prop 0 0 0 3 16 9 13
 tie_m074a9 prop 0 0 5 6 16 11 10
 tie_m50315 prop 0 0 5.0 6.0 13.0 11.0 10.0
 till_m9286a prop 0 3.0 0 5.0 13.0 6.5 13.0
-forestarena_centipede_m82ec1 bar 0
-forestarena_centipede_ma5f68 bar 0
 forestarena_chain_me48b1 prop 0 0 0 14.0 16 14.0 16
 forestarena_girder_m3c3f1 prop 0 2.0 0 2.0 14.0 14.0 14.0
 forestarena_lamppost_m03a94 prop 15 6.0 0 8.0 10.0 12.0 12.0
@@ -5089,6 +5110,7 @@ rail_steel_m8f6ca prop 0 0 0 14 16 16 16
 rail_steel_md8e56 prop 0 0 0 14 16 16 16
 sofa_ma3b05 prop 0 0 0 2 16 9 15
 walllamp_mf9197 prop 14 4 6 4 12 10 16
+sofa_m65311 prop 0 0 0 2.0 16 7.0 15.0
 aerial_m86179 prop 0 7.0 0 7.0 9.0 9.0 9.0
 aerial_mdab3a prop 0 7.0 0 7.0 9.0 15.0 9.0
 aerial_me4a7f prop 0 7.0 0 7.0 9.0 7.0 9.0
@@ -5125,9 +5147,9 @@ home_swing_seat_z_mf4ba1 line 0
 home_swing_z_m85145 line 0
 home_umbrellas_m25a13 prop 0 3.0 0 4.0 13.0 8.0 12.0
 home_wash_towels_m26c7a walk 0 0 0 6 16 16 10
-sofa_m65311 prop 0 0 0 2.0 16 7.0 15.0
 timber_steel_m88515 hold 0 6 0 6 10 16 10
 wire_low_mc1f07 walk 0 0 5 4 16 12 12
+home_curtain_m77545 walk 0 0 0 12 5 16 15
 stair_guard_m879ff prop 0 0 0 13 16 16 16
 home_name_hayashi_m081e2 walk 0 5.0 2.0 16 11.0 14.0 16
 rail_wood_mbbaa5 prop 0 0 0 6 16 14 10
@@ -5148,15 +5170,16 @@ store_sora_m05b90 prop 11 0 2.0 14.0 16 14.0 16
 store_sora_m40c18 prop 11 0 0 13.0 16 12.0 15.0
 bar_steel_m11cdb bar 0
 bar_steel_mb29a3 bar 0
-grate_m91fd0 prop 0 0 13 0 16 16 16
+grate_m2495f prop 0 0 13 0 16 16 16
 lantern_m3a16f prop 15 4.0 0 4.0 12.0 14.5 12.0
-line_chain_m641c9 line 0
+line_chain_mb04a9 line 0
 line_rope_m60b4e line 0
 neon_claw_trolley_mcd488 prop 0 1.0 3.0 1.0 15.0 16 15.0
 neon_cove_m36325 prop 13 0 12 13 16 16 16
 neon_cradle_m5a6bc prop 0 0 0 1 16 2 15
 neon_festoon_m1c935 line 10
 neon_festoon_m369e2 line 10
+neon_festoon_m517f2 line 10
 neon_festoon_mfbed2 line 10
 neon_gate_0_4_mef0cc prop 14 0 0 5 16 14.45 11
 neon_gate_5_2_m5fdd3 prop 14 0 0 5 16 6.41 11
@@ -5199,7 +5222,6 @@ neon_ramune_1_m36671 prop 11 0 0 5 16 16 9
 neon_sheet_m5e852 walk 0 0 0 7 16 16 9
 neon_sheet_m879b2 walk 0 0 0 7.0 16 14 9.0
 neon_steam_view_m2043e walk 0 2 0 2 14 16 14
-neon_steam_view_m46b20 walk 0 2 0 2 14 16 14
 neon_steam_view_m6de5f walk 0 2 0 2 14 16 14
 neon_steam_view_mdf82d walk 0 2.0 0 0 14.0 16 9.0
 shelf_ma3d4d prop 6 0 0 4 16 16 12
@@ -5322,37 +5344,29 @@ bar_steel_m2df3a bar 0
 bar_steel_m342cf bar 0
 bar_steel_m90a18 bar 0
 bar_steel_mcd324 bar 0
-building_plank_m39524 prop 0 0 13 0 16 16 16
 building_plank_mb78d4 prop 0 0 13 0 16 16 16
 building_plank_me493a prop 0 0 13 0 16 16 16
-building_plank_me6a53 prop 0 0 13 0 16 16 16
 festival_rail_red_m96467 prop 0 0 0 0 16 14 4
 festival_rail_red_m9b8a5 prop 0 0 0 0 16 14 4
 festival_rail_wood_m76925 prop 0 0 0 0 16 14 4
 festival_rail_wood_me71f0 prop 0 0 0 0 16 14 4
 harbour_crane_rail_m4bc5c prop 0 0 0 5 16 2 11
-line_cable_m02824 line 0
 line_cable_m29742 line 0
 line_cable_m2d036 line 0
 line_cable_m4efcf line 0
-line_cable_me0f78 line 0
+line_cable_m5560b line 0
+line_cable_m9cf20 line 0
+line_rope_macd24 line 0
 pole_m31787 hold 0 5 0 5 11 16 11
-pole_m519f9 hold 0 5 0 5 11 16 11
 pole_mdeb67 hold 0 5 0 5 11 16 11
 pole_mdef4e hold 0 5 0 5 11 16 11
-post_steel_m6e98e hold 0 6 0 0 10 16 3
 post_steel_m8a87f hold 0 6 0 0 10 16 3
-post_steel_ma9124 hold 0 6 0 0 10 16 3
-post_steel_mbac13 hold 0 6 0 0 10 16 3
-post_steel_me1c9d hold 0 6 0 0 10 16 3
-post_steel_mff403 hold 0 6 0 0 10 16 3
 rail_steel_m192b2 prop 0 0 0 14 16 16 16
 rail_steel_m28766 prop 0 0 0 14 16 16 16
 rail_steel_m5a6ba prop 0 0 0 14 16 16 16
 rail_steel_m5de33 prop 0 0 0 14 16 16 16
 rail_steel_m68847 prop 0 0 0 14 16 16 16
 rail_steel_mb865d prop 0 0 0 14 16 16 16
-rail_steel_me15d9 prop 0 0 0 14 16 16 16
 rail_steel_mf83ee prop 0 0 0 14 16 16 16
 rail_wood_m01be7 prop 0 0 0 6 16 14 10
 rail_wood_m88df6 prop 0 0 0 6 16 14 10

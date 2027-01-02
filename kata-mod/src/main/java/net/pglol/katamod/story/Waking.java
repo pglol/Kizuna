@@ -35,8 +35,8 @@ public final class Waking {
     private Waking() {}
 
     /** The places (2 Playground Lane): where they wake, the box, where it goes, the step, and the dog's corner. */
-    public static final Vec3d WAKE = Cast.at(219.6, 5, 232.5), BOX = Cast.at(219.35, 5, 234.35), DOWN = Cast.at(226.5, 5, 236.55), DOOR = Cast.at(229.5, 5, 235.5);
-    private static final Vec3d MUM = Cast.at(229.0, 5, 233.55), DAD = Cast.at(230.6, 5, 233.3), MUM_IN = Cast.at(228.5, 5, 238.5), DAD_IN = Cast.at(224.6, 5, 239.6);
+    public static final Vec3d WAKE = Cast.at(219.6, 5, 232.5), BOX = Cast.at(219.35, 5, 234.35), DOWN = Cast.at(225.2, 5, 238.2), DOOR = Cast.at(229.5, 5, 235.5);
+    private static final Vec3d MUM = Cast.at(229.0, 5, 233.55), DAD = Cast.at(230.6, 5, 233.3), MUM_IN = Cast.at(228.5, 5, 239.0), DAD_IN = Cast.at(227.0, 5, 238.3);
     private static final Vec3d CAR = Cast.at(217.1, 5, 234.35), PLATE = Cast.at(227.5, 6, 234.5);
     private static final String FAMILY_CAR = "kata_family_car";
 
@@ -160,6 +160,11 @@ public final class Waking {
     public static boolean in(ServerPlayerEntity p) {
         Play y = ON.get(p.getUuid());
         return y != null && y.stage < DONE;
+    }
+
+    /** Any of it still going on, if it's only the car's boot coming down. */
+    public static boolean busy(UUID who) {
+        return ON.containsKey(who);
     }
 
     /** Out of it, wherever they've got to (it starts again the next time they come). */
@@ -286,9 +291,14 @@ public final class Waking {
         double off = p.getPos().squaredDistanceTo(DOOR);
         if (y.stage == DONE) {
             if (y.car != null && y.age - y.since == 100) y.car.boot(false);
-            if (y.age - y.since == 40) {
-                y.mum.watch(p);
-                y.dad.watch(p);
+            // (from here on they're only at home: see Home)
+            if (y.age - y.since == 30) {
+                net.pglol.katamod.Home.from(p, y.mum, y.dad);
+                y.mum = y.dad = null;
+            }
+            if (y.age - y.since > 120) {
+                end(p, "done");
+                return;
             }
             if (off > 48 * 48) end(p, "gone out");
             return;

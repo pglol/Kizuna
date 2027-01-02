@@ -32,8 +32,13 @@ public final class Spoken {
         PayloadTypeRegistry.playS2C().register(Line.ID, Line.CODEC);
     }
 
-    static void say(ServerPlayerEntity to, Entity by, String what) {
+    public static void say(ServerPlayerEntity to, Entity by, String what) {
         send(to, new Line(by.getId(), by.getName().getString(), what));
+    }
+
+    /** The same, by whoever it is under the name they go by. */
+    public static void as(ServerPlayerEntity to, Entity by, String who, String what) {
+        send(to, new Line(by.getId(), who, what));
     }
 
     static void note(ServerPlayerEntity to, String what) {

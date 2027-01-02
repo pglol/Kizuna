@@ -228,6 +228,11 @@ prop('shop_glass_foot', 'Shop Glass, Foot', sheet() + [el(0, 0, 6, 16, 3, 10, 'c
 im, d = tex('autodoor', 32, 64, (190, 228, 240, 60)); d.rectangle((0, 0, 31, 63), None, rgb('c9d2dc'), 2); d.rectangle((0, 30, 31, 33), rgb('f0862c')); d.rectangle((0, 34, 31, 35), rgb('1f9a6d')); d.ellipse((11, 12, 21, 22), rgb('fff6e0'))
 for fr, ft in (('chrome', 'Aluminium'), ('dark', 'Dark'), ('brown', 'Timber')): # (a window with nothing painted on it: a room behind, and a view from the room)
     for u in (False, True): prop(f'win_{fr}_view' + ('_up' if u else ''), ft + ' Window, Clear' + (', Upper' if u else ''), [el(0, 0, 5, 1, 16, 12, 'c:' + fr), el(15, 0, 5, 16, 16, 12, 'c:' + fr), el(1, 15, 5, 15, 16, 12, 'c:' + fr), el(1, 0, 5, 15, 1, 12, 'c:' + fr), el(1, 1, 8, 15, 15, 8.8, None, north='clear', south='clear')] + ([] if u else [el(0, 0, -1.5, 16, 1.4, 5, 'c:' + fr), el(0, 0, 12, 16, 1.4, 16, 'c:' + fr)]), box=(0, 0, 5, 16, 16, 12))
+    # (and one left open: the sash slid most of the way back, a curtain in the draught. Nothing in the way of anyone who climbs up to it)
+    for u in (False, True):
+        y0, y1 = (0, 15) if u else (1, 16); n = f'win_{fr}_open' + ('_up' if u else '')
+        prop(n, ft + ' Window, Open' + (', Upper' if u else ''), [el(0, 0, 5, 1, 16, 12, 'c:' + fr), el(15, 0, 5, 16, 16, 12, 'c:' + fr), el(11.6, y0, 9.6, 12.8, y1, 10.8, 'c:' + fr), el(12.8, y0, 10, 15, y1, 10.4, None, north='clear', south='clear'), el(1, y0, 12.6, 2.6, y1, 14.6, 'c:cream'), el(2.6, y0, 13.2, 4, y1, 15.4, 'c:cream')]
+            + ([el(1, 15, 5, 15, 16, 12, 'c:' + fr)] if u else [el(1, 0, 5, 15, 1, 12, 'c:' + fr), el(0, 0, -1.5, 16, 1.4, 5, 'c:' + fr), el(0, 0, 12, 16, 1.4, 16, 'c:' + fr)]), box=(0, 0, 5, 16, 16, 12)); BLOCKS[n]['kind'] = 'walk'
 def door(name, title, how, frame, leaf, light=0, box=(0, 0, 0, 16, 16, 16), high=2):
     """how: slide, auto (slides by itself), swing or garage. `leaf`: what moves; a garage's is one slat, drawn over and over."""
     BLOCKS[name] = dict(kind=how, title=title, light=light, frame=frame, leaf=leaf, els=frame + ([dict(e, a=(e['a'][0], e['a'][1] + 4 * i, e['a'][2]), b=(e['b'][0], e['b'][1] + 4 * i, e['b'][2])) for i in range(12) for e in leaf] if how == 'garage' else leaf), box=box, wall=False)

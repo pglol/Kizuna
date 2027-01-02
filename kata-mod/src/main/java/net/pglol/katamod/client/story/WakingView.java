@@ -94,6 +94,12 @@ public final class WakingView {
 
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(Waking.Scene.ID, (m, ctx) -> told(m));
+        // (whoever's dog it is: yours, or the one at your party's host's)
+        ClientPlayNetworking.registerGlobalReceiver(net.pglol.katamod.Home.Dog.ID, (m, ctx) -> {
+            if (at != At.NONE && at != At.HOME) return;
+            if (dog == null) dog = new HouseDog();
+            dog.told(m);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(WakingView::off));
         // (before anything else has looked at the keys this tick)
         Identifier first = Identifier.of("kata", "scene_keys");
@@ -302,6 +308,10 @@ public final class WakingView {
         double dt = frame == 0 ? 0 : MathHelper.clamp((now - frame) / 1e9, 0, 0.1);
         frame = now;
         frames++;
+        if (at == At.NONE && dog != null && inTown(mc)) {
+            if (dog.live()) dog.tick(0, (float) dt, p.getPos());
+            else dog = null;
+        }
         if (at == At.NONE || mc.isPaused() || locked() && mc.currentScreen != null && !(mc.currentScreen instanceof WakingScreen)) return;
         since += dt;
         if (linesAt >= 0) linesAt += dt;
@@ -326,7 +336,8 @@ public final class WakingView {
                 boxIn = true;
                 to(At.HOME, "the box is in, home");
                 mc.execute(KeyBinding::updatePressedStates);
-                say(new Said(0.4, 2.8, "Dad", "That's the last of it. Thank you."), new Said(3.6, 3, "Mum", "Well, then. Welcome home."));
+                say(new Said(0.4, 2.8, "Dad", "That's the last of it. Thank you."), new Said(3.6, 2.8, "Mum", "Well, then. Welcome home."),
+                    new Said(7.2, 3.6, "Mum", "Your room's upstairs, first on the right. We put your desk up."), new Said(11.4, 4, "Mum", "Get some air while it's light. Your headphones are on the stand."));
             }
             default -> { }
         }
@@ -525,8 +536,15 @@ public final class WakingView {
         Vec3d goal = at == At.FREE ? Waking.BOX : Waking.DOWN;
         boolean near = flat(mc.player.getPos(), goal) < (at == At.FREE ? 1.7 : 1.9) && Math.abs(mc.player.getY() - goal.y) < 1.2;
         if (!near) mark(c, goal.add(0, at == At.FREE ? 0.85 : 0.5, 0), w, h, in);
-        else {
-            String key = KitClient.interactKey.getBoundKeyLocalizedText().getString().toUpperCase(java.util.Locale.ROOT), label = at == At.FREE ? "Pick up the box" : "Put it down";
+        else prompt(c, at == At.FREE ? "Pick up the box" : "Put it down");
+    }
+
+    /** The key, and what it'd do, by the middle of the screen. */
+    static void prompt(DrawContext c, String label) {
+        var tr = MinecraftClient.getInstance().textRenderer;
+        int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
+        {
+            String key = KitClient.interactKey.getBoundKeyLocalizedText().getString().toUpperCase(java.util.Locale.ROOT);
             int kw = tr.getWidth(key) + 8, total = kw + 6 + tr.getWidth(label), px = w / 2 + 26, py = h / 2 + 8;
             c.fill(px - 4, py - 3, px + total + 4, py + 12, 0x9A0E0F11);
             c.fill(px, py - 1, px + kw, py + 10, GOLD);
@@ -536,7 +554,7 @@ public final class WakingView {
     }
 
     /** A small gold arrowhead over it, or at the edge of the screen the way it is. */
-    private static void mark(DrawContext c, Vec3d goal, int w, int h, float in) {
+    static void mark(DrawContext c, Vec3d goal, int w, int h, float in) {
         Vec3d d = goal.subtract(eye);
         Vector4f v = SEEN.transform(new Vector4f((float) d.x, (float) d.y, (float) d.z, 1));
         boolean behind = v.w <= 0.05f;
@@ -552,7 +570,7 @@ public final class WakingView {
         }
         var m = c.getMatrices();
         m.push();
-        m.translate((x + 1) * w / 2, (y + 1) * h / 2 + MathHelper.sin((float) since * 3) * 1.5f, 200);
+        m.translate((x + 1) * w / 2, (y + 1) * h / 2 + MathHelper.sin((float) (System.nanoTime() / 1e9 % 1000) * 3) * 1.5f, 200);
         m.multiply(RotationAxis.POSITIVE_Z.rotation((float) Math.atan2(-dx, dy)));
         for (int pass = 0; pass < 2; pass++) {
             int o = pass == 0 ? 1 : 0, rgb = Ui.alpha(pass == 0 ? 0xFF14100A : GOLD, pass == 0 ? 0.75f * in : in);
@@ -565,7 +583,7 @@ public final class WakingView {
 
     private static void world(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (at == At.NONE || at == At.DARK || !inTown(mc) || mc.player.getPos().squaredDistanceTo(Waking.DOWN) > 60 * 60) return;
+        if (at == At.NONE && dog == null || at == At.DARK || !inTown(mc) || mc.player.getPos().squaredDistanceTo(Waking.DOWN) > 60 * 60) return;
         var to = ctx.consumers();
         if (to == null) return;
         MatrixStack m = ctx.matrixStack() == null ? new MatrixStack() : ctx.matrixStack();

@@ -28,6 +28,7 @@ public final class KataMod implements ModInitializer {
         People.register();
         Walks.register();
         Cast.register();
+        Home.register();
         Townsfolk.register();
         TownFocus.register();
         Seats.register();

@@ -112,6 +112,8 @@ public final class Subtitles {
             if (!SHOWN.isEmpty() && secs(SHOWN.get(0).at) < Math.min(1.2f, IN + SHOWN.get(0).text.split(" ").length * APART)) break;
             i.remove();
             s.at = Clock.now();
+            // (somebody's next line takes over from their last)
+            for (Sub o : SHOWN) if (o.id == s.id && o.id >= 0 && o.who.equals(s.who)) o.at = Math.min(o.at, s.at - (long) ((lasts(o.text) - OUT) * 1e9));
             SHOWN.add(0, s);
         }
         Nametags.SPEAKING.clear();

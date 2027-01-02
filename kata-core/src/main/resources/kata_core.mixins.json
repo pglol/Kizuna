@@ -15,7 +15,7 @@
     "PlayerSpeedMixin",
     "HudMixin", "HeldItemMixin", "LyingItemMixin",
     "HotbarScrollMixin",
-    "RunFeelMixin",
+    "RunFeelMixin", "HeadingMixin", "HeadingJumpMixin",
     "SprintDustMixin", "OwnParticlesMixin",
     "StepSoundMixin",
     "TravelMixin",

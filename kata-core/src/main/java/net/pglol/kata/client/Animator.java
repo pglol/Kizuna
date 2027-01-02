@@ -90,6 +90,8 @@ public final class Animator {
         float lp, lr, lvp, lvr;
         float sag, sagV;
         boolean wasHang;
+        /** Looking back over a shoulder on the run: which (-1, 1), and how far into it. */
+        float overSide, over;
         int lastHurt;
         boolean ragdolled;
         /** Where the body faces while standing still (the head looks around on its own). */
@@ -418,6 +420,18 @@ public final class Animator {
         }
         Pose out = sh.copy();
         out.set(Bone.ROOT, Pose.YAW, sh.get(Bone.ROOT, Pose.YAW) + turn + Fight.bodyTurn(p, dt));
+        // Looking well round from the way they're running: over the shoulder, the chest opening to it and the neck doing
+        // the rest, as far as the two of them go; and one shoulder or the other, never through the middle of the back.
+        float rel = want.gait && !sat && s.run > 0.3f ? MathHelper.wrapDegrees(MathHelper.lerpAngleDegrees(td, p.prevHeadYaw, p.headYaw) - MathHelper.lerpAngleDegrees(td, p.prevBodyYaw, p.bodyYaw) - turn) : 0;
+        if (Math.abs(rel) < 140) s.overSide = Math.signum(rel);
+        else if (s.overSide != 0 && Math.signum(rel) != s.overSide) rel += 360 * s.overSide;
+        float beyond = Math.max(0, Math.abs(rel) - 55), way = Math.signum(rel);
+        s.over += (Math.min(1, beyond / 60) * way - s.over) * Math.min(1, dt * 10);
+        if (beyond > 0 || Math.abs(s.over) > 0.01f) {
+            float chest = 42 * s.over, neck = way * Math.min(Math.abs(rel), 55 + 55 * Math.abs(s.over));
+            out.set(Bone.CHEST, Pose.YAW, out.get(Bone.CHEST, Pose.YAW) + chest);
+            out.set(Bone.HEAD, Pose.YAW, out.get(Bone.HEAD, Pose.YAW) + neck - rel);
+        }
 
         follow(p, s, dt, out);
         hang(p, td, s, dt, out);
@@ -1536,6 +1550,15 @@ public final class Animator {
                         break;
                     }
                     float wind = Parkour.hopWindShare();
+                    if (pv.side() == Parkour.UP_WALL) {
+                        // From one window to the one over it: down into the arms, then up the wall off one foot and
+                        // the other, and all of you stretched out for the sill.
+                        Pose steps = Presets.runUp(MathHelper.TAU * MathHelper.clamp((k - wind) / 0.6f, 0, 1));
+                        Pose low = Pose.lerp(Presets.HANG, Presets.coil(0), ease(k / Math.max(0.01f, wind)));
+                        if (k < wind) low.offset[1] += 2.5f * ease(k / wind);
+                        want = k < wind ? low : Pose.lerp(wind > 0 ? Pose.lerp(Presets.coil(0), steps, ease((k - wind) / 0.15f)) : steps, Presets.REACH, ease(MathHelper.clamp((k - wind - 0.45f) / 0.25f, 0, 1)));
+                        break;
+                    }
                     Pose coil = Presets.coil(-pv.side());
                     Pose fly = pv.side() != 0 ? Presets.sideReach(pv.side()) : Presets.REACH;
                     want = k < wind ? Pose.lerp(Presets.HANG, coil, ease(k / wind)) : Pose.lerp(coil, fly, ease(Math.min(1, (k - wind) / 0.35f)));

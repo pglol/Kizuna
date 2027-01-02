@@ -71,10 +71,30 @@ public final class Party {
         }
     }
 
+    /**
+     * You -> server: what your launcher has: everybody you've added there, and the party you're in there (nobody: none) with who leads it.
+     * It's only ever taken for your own side of things: two are friends, or in one party, when both their launchers say so.
+     */
+    public record Mine(List<String> friends, List<String> party, String leader) implements CustomPayload {
+        public static final Id<Mine> ID = new Id<>(Identifier.of(KataMod.ID, "party_mine"));
+        public static final PacketCodec<RegistryByteBuf, Mine> CODEC = PacketCodec.of((v, b) -> {
+            b.writeCollection(v.friends, (x, n) -> x.writeString(n, 16));
+            b.writeCollection(v.party, (x, n) -> x.writeString(n, 16));
+            b.writeString(v.leader, 16);
+        }, b -> new Mine(b.readCollection(ArrayList::new, x -> x.readString(16)), b.readCollection(ArrayList::new, x -> x.readString(16)), b.readString(16)));
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** What's kept: everybody who's been here, by name, and who each of them has added. */
     private static final class Book {
         Map<UUID, String> names = new HashMap<>();
         Map<UUID, Set<UUID>> added = new HashMap<>();
+        /** Who each had added on their launcher, when it last said (small letters): only what's changed since counts. */
+        Map<UUID, Set<String>> mine = new HashMap<>();
     }
 
     private static final class Group {
@@ -88,11 +108,15 @@ public final class Party {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final List<Group> GROUPS = new ArrayList<>();
     private static Book book = new Book();
+    /** The parties on their launchers, of those who are on. */
+    private static final Map<UUID, Mine> LAUNCHED = new HashMap<>();
     private static MinecraftServer server;
 
     static void register() {
         PayloadTypeRegistry.playC2S().register(Act.ID, Act.CODEC);
         PayloadTypeRegistry.playS2C().register(State.ID, State.CODEC);
+        PayloadTypeRegistry.playC2S().register(Mine.ID, Mine.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Mine.ID, (m, ctx) -> mine(ctx.player(), m));
         ServerPlayNetworking.registerGlobalReceiver(Act.ID, (m, ctx) -> act(ctx.player(), m.what(), m.name()));
         // (the same by typing it: /party invite NAME, accept, leave ...)
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((d, reg, env) -> {
@@ -117,15 +141,23 @@ public final class Party {
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             GROUPS.clear();
+            LAUNCHED.clear();
             book = new Book();
             server = null;
         });
         ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> {
             String n = h.player.getGameProfile().getName();
-            if (!n.equals(book.names.put(h.player.getUuid(), n))) save();
+            if (!n.equals(book.names.put(h.player.getUuid(), n))) {
+                // (new here: whoever's had them on their launcher all along)
+                for (var e : book.mine.entrySet()) if (e.getValue().contains(n.toLowerCase()) && !e.getKey().equals(h.player.getUuid())) book.added.computeIfAbsent(e.getKey(), k -> new LinkedHashSet<>()).add(h.player.getUuid());
+                save();
+            }
             s.execute(Party::tellAll);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(Party::tellAll));
+        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> {
+            LAUNCHED.remove(h.player.getUuid());
+            tellAll();
+        }));
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             if (s.getTicks() % 20 != 0) return;
             boolean any = false;
@@ -143,6 +175,18 @@ public final class Party {
         if (a.equals(b)) return true;
         Group g = of(a);
         return g != null && g.in.contains(b);
+    }
+
+    /** Whose party they're in: its leader (themself, if they're on their own). */
+    public static UUID host(UUID who) {
+        Group g = of(who);
+        return g == null || g.leader == null ? who : g.leader;
+    }
+
+    /** The others in their party who are on. */
+    public static List<ServerPlayerEntity> mates(ServerPlayerEntity p) {
+        Group g = of(p.getUuid());
+        return g == null ? List.of() : g.in.stream().filter(u -> !u.equals(p.getUuid())).map(u -> server.getPlayerManager().getPlayer(u)).filter(java.util.Objects::nonNull).toList();
     }
 
     private static boolean together(LivingEntity a, LivingEntity b) {
@@ -247,6 +291,64 @@ public final class Party {
         }
         tellAll();
         if (!say.isEmpty()) tell(p, say);
+    }
+
+    private static void mine(ServerPlayerEntity p, Mine m) {
+        if (m.friends.size() > 300 || m.party.size() > MOST) return;
+        UUID me = p.getUuid();
+        Set<String> now = new LinkedHashSet<>();
+        for (String n : m.friends) now.add(n.toLowerCase());
+        Set<String> was = book.mine.getOrDefault(me, Set.of());
+        if (!now.equals(was)) {
+            Set<UUID> added = book.added.computeIfAbsent(me, k -> new LinkedHashSet<>());
+            for (String n : now) if (!was.contains(n) && named(n) instanceof UUID u && !u.equals(me) && added.size() < FRIENDS) added.add(u);
+            for (String n : was) if (!now.contains(n) && named(n) instanceof UUID u) added.remove(u);
+            book.mine.put(me, now);
+            save();
+        }
+        Mine before = LAUNCHED.put(me, m);
+        if (!m.party.isEmpty()) gather(p, m);
+        else if (before != null && !before.party.isEmpty()) {
+            // (left it, or put out of it, over there)
+            Group g = of(me);
+            if (g != null && g.in.stream().anyMatch(u -> !u.equals(me) && lists(before, book.names.getOrDefault(u, "")))) out(g, me);
+        }
+        tellAll();
+    }
+
+    private static boolean lists(Mine m, String name) {
+        return m.party.stream().anyMatch(n -> n.equalsIgnoreCase(name));
+    }
+
+    /** Everybody here whose launcher has them in one party with this one, and theirs with them: in one party here. */
+    private static void gather(ServerPlayerEntity p, Mine m) {
+        List<UUID> all = new ArrayList<>(List.of(p.getUuid()));
+        UUID lead = p.getGameProfile().getName().equalsIgnoreCase(m.leader) ? p.getUuid() : null;
+        for (ServerPlayerEntity q : server.getPlayerManager().getPlayerList()) {
+            Mine t = LAUNCHED.get(q.getUuid());
+            if (q == p || t == null || !lists(m, q.getGameProfile().getName()) || !lists(t, p.getGameProfile().getName())) continue;
+            all.add(q.getUuid());
+            if (q.getGameProfile().getName().equalsIgnoreCase(m.leader)) lead = q.getUuid();
+        }
+        if (all.size() < 2) return;
+        Group g = lead == null ? null : of(lead);
+        for (UUID u : all) if (g == null) g = of(u);
+        if (g == null) {
+            g = new Group();
+            g.leader = lead == null ? p.getUuid() : lead;
+            g.in.add(g.leader);
+            GROUPS.add(g);
+        }
+        for (UUID u : all) {
+            if (g.in.contains(u) || g.in.size() >= MOST) continue;
+            Group old = of(u);
+            if (old != null) out(old, u);
+            g.asked.remove(u);
+            g.in.add(u);
+            for (UUID o : g.in) if (!o.equals(u) && server.getPlayerManager().getPlayer(o) instanceof ServerPlayerEntity t) tell(t, book.names.getOrDefault(u, "?") + " joined the party");
+            if (server.getPlayerManager().getPlayer(u) instanceof ServerPlayerEntity t) tell(t, "You're in " + book.names.getOrDefault(g.leader, "?") + "'s party");
+        }
+        if (lead != null && g.in.contains(lead)) g.leader = lead;
     }
 
     private static void out(Group g, UUID who) {

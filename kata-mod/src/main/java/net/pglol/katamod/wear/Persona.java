@@ -9,8 +9,8 @@ public final class Persona {
     public static final String[] BUILDS = {"Slim", "Athletic", "Curved", "Sturdy"};
     public static final float[][] BUILD = {
         {0.90f, 0.86f, 0.90f, 0.90f, 0.90f, 0.91f}, {0.97f, 0.86f, 0.90f, 0.92f, 0.94f, 0.93f}, {0.88f, 0.80f, 0.94f, 0.90f, 0.86f, 0.93f}, {0.99f, 0.95f, 0.97f, 0.97f, 0.98f, 0.97f}};
-    /** The shortest there is (a little under Minecraft's 1) and the tallest (the tallest of the town's people). */
-    public static final float SHORTEST = 0.92f, TALLEST = 1.18f;
+    /** The shortest there is (a little under Minecraft's 1) and the tallest (an average man: they're still at school). */
+    public static final float SHORTEST = 0.92f, TALLEST = 1.06f;
 
     public static final int[] SKINS = {0xF6DCC6, 0xEFC8A6, 0xE0AE84, 0xCB9468, 0xAE7650, 0x8E5B3B, 0x6E432B, 0x50301F};
     public static final String[] HAIR_COLOURS = {"Black", "Soft black", "Dark brown", "Brown", "Chestnut", "Honey", "Blond", "Platinum", "Silver", "White", "Auburn", "Red", "Blue black", "Navy", "Teal", "Plum", "Pink", "Ash"};
@@ -30,8 +30,11 @@ public final class Persona {
     /** What's on: "id:which colour". */
     public final Map<Slot, String> wearing = new EnumMap<>(Slot.class);
 
+    /** Somebody grown up: just how big they are (0: by their height, as anybody at school). */
+    public transient float grown;
+
     public float size() {
-        return SHORTEST + (TALLEST - SHORTEST) * Math.max(0, Math.min(1, height));
+        return grown > 0 ? grown : SHORTEST + (TALLEST - SHORTEST) * Math.max(0, Math.min(1, height));
     }
 
     public Persona wear(String id, int colour) {

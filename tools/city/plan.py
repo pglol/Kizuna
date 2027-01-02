@@ -328,7 +328,10 @@ class Plan:
             for q in run: at[q] = (kit.LADDERS[at[q][0]][0 if best[2] else 1], f, None)
     def save(self):
         """Names, then runs along x: `y z x n i` for n of name i from x."""
-        self.crest(); self.seal(); self.crowns(); self.ladders(); names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
+        self.crest(); self.seal(); self.crowns(); self.ladders(); self.write()
+    def write(self):
+        """Just as it is."""
+        names, runs = [], []; key = lambda c: c[0] + ('' if kind(c[0]) in ('cube', 'glass', 'clear', 'water', 'upper') else '[' + (c[1] if kind(c[0]) != 'slab' else '') + ('/' + c[2] if c[2] else '') + ']')
         for (y, z, x), c in sorted(((y, z, x), key(c)) for (x, y, z), c in self.at.items()):
             if c not in names: names.append(c)
             i = names.index(c)

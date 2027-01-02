@@ -41,6 +41,7 @@ old_bench 0.47
 old_pail 0.32
 old_rickshaw 0.86
 old_zabuton 0.16
+room_chair 0.52
 schoolgrounds_chair 0.51
 schoolgrounds_plank 0.29
 schoolmain_chair 0.5

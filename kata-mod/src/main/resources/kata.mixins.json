@@ -23,6 +23,7 @@
     "ChatInputMixin",
     "DreamPaceMixin",
     "DreamKeysMixin",
-    "SceneCameraMixin"
+    "SceneCameraMixin",
+    "HeadphonesMixin"
   ]
 }

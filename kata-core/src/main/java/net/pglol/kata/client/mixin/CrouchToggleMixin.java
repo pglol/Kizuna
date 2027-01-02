@@ -22,5 +22,6 @@ public abstract class CrouchToggleMixin {
         if (!sat) kata$old = in.sneaking;
         else if (!in.sneaking) kata$old = false;
         else if (kata$old) in.sneaking = false;
+        net.pglol.kata.client.Heading.input(in);
     }
 }

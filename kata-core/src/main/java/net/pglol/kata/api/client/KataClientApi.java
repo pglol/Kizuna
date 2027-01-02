@@ -59,6 +59,9 @@ public final class KataClientApi {
 
     // ---- a scene's say in what's drawn ----
 
+    /** The number keys, while something's there to be picked with them (told which, 1 on): null whenever nothing is. */
+    public static java.util.function.IntConsumer numbers;
+
     private static final List<java.util.function.Predicate<String>> HUDS = new ArrayList<>();
     private static final List<java.util.function.Predicate<LivingEntity>> UNSEEN = new ArrayList<>();
     private static final List<java.util.function.Supplier<Float>> WIDE = new ArrayList<>();
@@ -83,6 +86,7 @@ public final class KataClientApi {
 
     public static boolean isUnseen(LivingEntity e) {
         for (var u : UNSEEN) if (u.test(e)) return true;
+        if (e == net.minecraft.client.MinecraftClient.getInstance().player && net.pglol.kata.client.KataCam.tooNear()) return true;
         return false;
     }
 
@@ -140,6 +144,25 @@ public final class KataClientApi {
     /** The whole body shoved (model pixels: x left, y down, z back) and coming back. */
     public static void shove(int entity, float x, float y, float z) {
         Physique.shove(entity, x, y, z);
+    }
+
+    /** The chest as it's posed: points in it are pixels from the neck (x left, y down, z back), to points of the model. */
+    public static org.joml.Matrix4f chest(Pose out) {
+        return net.pglol.kata.client.Held.chest(out);
+    }
+
+    /** A hand put there (a point in the chest, see chest), the elbow towards `pole`. */
+    public static void hand(Pose out, boolean right, org.joml.Vector3f to, float w, org.joml.Vector3f pole) {
+        net.pglol.kata.client.Held.hand(out, right, to, w, pole);
+    }
+
+    /** A place in the world, as a point of somebody's model (pixels), and back. */
+    public static org.joml.Vector3f model(LivingEntity e, float td, net.minecraft.util.math.Vec3d at) {
+        return net.pglol.kata.client.Held.model(e, td, at);
+    }
+
+    public static net.minecraft.util.math.Vec3d world(LivingEntity e, float td, org.joml.Vector3f at) {
+        return net.pglol.kata.client.Held.world(e, td, at);
     }
 
     /** Your own rank in an ability (0: not learned), as the server last said. */

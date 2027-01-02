@@ -104,7 +104,7 @@ public final class Seats {
         if (n.matches("neon_racer_seat|harbour_cab_seat|building_seat")) return Seated.WHEEL;
         if (n.matches("bath_dryer|bath_massage|old_rickshaw|office_chair_boss|schoolwing_armchair")) return Seated.ARMS;
         if (n.matches(".*sofa|office_lounge|schoolwing_readchair")) return Seated.SOFA;
-        if (n.matches("office_chair.*|schoolwing_pcchair|schoolmain_swivel|schoolwing_pianostool")) return Seated.DESK;
+        if (n.matches("office_chair.*|room_chair|schoolwing_pcchair|schoolmain_swivel|schoolwing_pianostool")) return Seated.DESK;
         if (h > .6) return Seated.STOOL;
         if (n.matches("bath_stool.*|old_pail|borders_yaen|borders_stump")) return Seated.LOW;
         return n.matches(".*(bench|endai|busseat|bus_seat|station_._seat.*|festival_seat|rattan).*") ? Seated.BENCH : CHAIR_;

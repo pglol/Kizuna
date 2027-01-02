@@ -220,6 +220,8 @@ public final class KataClient implements ClientModInitializer {
         if (Clock.replaying()) return; // (nobody here to do anything)
         Charge.tick(mc);
         if (mc.player == null) return;
+        if (net.pglol.kata.api.client.KataClientApi.numbers != null && mc.currentScreen == null)
+            for (int i = 0; i < 9; i++) while (mc.options.hotbarKeys[i].wasPressed()) if (net.pglol.kata.api.client.KataClientApi.numbers != null) net.pglol.kata.api.client.KataClientApi.numbers.accept(i + 1);
         if (!KitClient.early(mc) && mc.player.isCreative()) return; // creative builds with Minecraft's own hotbar
         for (KeyBinding k : mc.options.hotbarKeys) while (k.wasPressed()) { }
     }

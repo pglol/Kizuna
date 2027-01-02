@@ -18,10 +18,10 @@ final class HouseDog {
         {0, 230.8, 232.2}, {5, 230.8, 232.2}, {5.6, 229.6, 231.5}, {6.2, 228.5, 232.3}, {6.7, 229.4, 232.3}, {7.1, 230.2, 231.5}, {7.5, 229.6, 230.0}, {8.1, 227.4, 228.5}, {8.9, 222.6, 228.3},
         {9.4, 219.9, 229.6}, {9.8, 218.75, 231.3}, {10.2, 218.5, 232.8}, {10.6, 219.3, 233.62}, {11.0, 220.5, 233.15}, {11.45, 220.5, 231.95}, {13.6, 220.5, 231.95},
         {14.05, 220.2, 230.4}, {14.55, 221.6, 228.7}, {15.3, 226.2, 228.3}, {15.9, 229.1, 229.5}, {16.45, 229.6, 232.4}, {17.0, 229.6, 235.4}, {17.5, 229, 236.8},
-        {18.0, 227.55, 238}, {18.5, 227.4, 239.6}, {19.0, 226.4, 241.0}, {19.6, 224.8, 241.35}};
+        {18.0, 228.5, 238.4}, {18.5, 228.5, 240.2}, {19.0, 227.4, 241.4}, {19.6, 225.5, 241.5}};
     static final double OVER = 19.6;
     /** Where it goes about at home, one after another along the way between the furniture. */
-    private static final double[][] HOME = {{224.8, 241.35}, {226.4, 241.0}, {227.4, 239.6}, {227.55, 238}, {228.9, 236.75}};
+    private static final double[][] HOME = {{225.5, 241.5}, {228.45, 241.4}, {228.5, 239}, {229.7, 237}, {231.6, 240}, {231.4, 245}};
     private static final double FLOOR = 5;
 
     private final Dog dog = new Dog();
@@ -83,6 +83,32 @@ final class HouseDog {
         sound(SoundEvents.ENTITY_WOLF_AMBIENT, volume, pitch);
     }
 
+    /** What the server last said of it (see Home.Dog): where, what it's at, and whom it's looking at. */
+    private Vec3d told;
+    private int doing, eyes = -1;
+    private long toldAt;
+
+    void told(net.pglol.katamod.Home.Dog m) {
+        if (told == null && !home || at.squaredDistanceTo(m.at()) > 64) {
+            at = m.at();
+            yaw = m.yaw();
+        }
+        home = true;
+        told = m.at();
+        if (m.doing() == net.pglol.katamod.Home.GREET && doing != m.doing()) {
+            bark(0.45f, 1.4f);
+            greeted = clock;
+        }
+        doing = m.doing();
+        eyes = m.eyes();
+        toldAt = System.nanoTime();
+    }
+
+    /** Somebody's telling us where it is. */
+    boolean live() {
+        return told != null && System.nanoTime() - toldAt < 4_000_000_000L;
+    }
+
     /** On by this much of a second. t: the scene's clock; you: where you are (your feet). */
     void tick(double t, float dt, Vec3d you) {
         clock += dt;
@@ -90,7 +116,29 @@ final class HouseDog {
         float up = 0, lean = 0, wantSit = 0, wantBow = 0, wantCock = 0, wantWag = 0.25f, wantPant = 0, wantLook = 0, wantNod = 0;
         float face = Float.NaN;
         double far = you.distanceTo(at);
-        if (!home) {
+        if (live()) {
+            // Where it's been told, smoothed over between one word and the next.
+            at = at.lerp(told, 1 - Math.exp(-dt * 9));
+            Vec3d who = you;
+            var w = MinecraftClient.getInstance().world;
+            if (w != null && eyes >= 0 && w.getEntityById(eyes) != null) who = w.getEntityById(eyes).getPos();
+            boolean still = going < 0.35f;
+            double near = who.distanceTo(at);
+            wantSit = still && (doing == net.pglol.katamod.Home.SIT || doing == net.pglol.katamod.Home.GREET && clock - greeted > 2.2) ? 1 : 0;
+            if (still && eyes >= 0 && near < 24) {
+                face = facing(who);
+                wantNod = (float) MathHelper.clamp(-30 + near * 5, -26, 0);
+            }
+            if (doing == net.pglol.katamod.Home.GREET) wantBow = clock - greeted > 0.5 && clock - greeted < 1.4 ? 1 : 0;
+            wantWag = clock - greeted < 6 || doing == net.pglol.katamod.Home.GREET ? 1 : eyes >= 0 && near < 5 ? 0.55f : 0.1f;
+            wantPant = going > 2.4f || clock % 40 < 9 ? 0.8f : 0;
+            if (still && clock > next) {
+                next = clock + 6 + Math.random() * 10;
+                cockUntil = clock + 1.6;
+                cockWant = Math.random() < 0.5 ? 16 : -16;
+            }
+            wantCock = still && clock < cockUntil ? cockWant : 0;
+        } else if (!home) {
             at = along(t);
             if (was < 0) from = at;
             up = 0.34f * bump(t, 9.95, 10.4) + 0.3f * bump(t, 10.75, 11.15);

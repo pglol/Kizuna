@@ -71,6 +71,9 @@ public final class KataModClient implements ClientModInitializer {
         CharacterScreens.init();
         net.pglol.katamod.client.story.DreamView.init();
         net.pglol.katamod.client.story.WakingView.init();
+        net.pglol.katamod.client.story.WalkView.init();
+        // (a window left open: in over the sill. See tools/city/windows.py)
+        net.pglol.kata.client.Parkour.open = (w, b) -> net.minecraft.registry.Registries.BLOCK.getId(w.getBlockState(b).getBlock()).getPath().matches("win_[a-z]+_open");
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) Aura.hud(c); });
         // The shop seal in the meditation menu (this server's; Kata Core alone has none).
         MeditationScreen.addTab(new ShopTab());
@@ -79,7 +82,11 @@ public final class KataModClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) SocialPanel.hud(c); });
         Prompts.init();
         Subtitles.init();
-        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> Subtitles.hud(c, tick.getTickDelta(false))); // (in a replay too: it's what was said)
+        SoftTalk.init();
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> {
+            SoftTalk.hud(c);
+            Subtitles.hud(c, tick.getTickDelta(false));
+        }); // (in a replay too: it's what was said)
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((c, tick) -> { if (!net.pglol.kata.client.Clock.replaying() && net.pglol.kata.api.client.KataClientApi.mayHud("kit")) Prompts.hud(c); });
         ClientTickEvents.END_CLIENT_TICK.register(Prompts::tick);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
