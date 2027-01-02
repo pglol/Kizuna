@@ -28,6 +28,8 @@ public final class KataCam {
         public float smoothing = 0.45f;
         /** How far it trails your speed (0 none .. 1 a lot). */
         public float lag = 0.45f;
+        /** Which set the fights' sounds come from (see Sounds.SETS). */
+        public String sounds = "deep";
     }
 
     public static Settings cfg = new Settings();

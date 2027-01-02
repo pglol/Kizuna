@@ -17,7 +17,7 @@
     "HotbarScrollMixin",
     "RunFeelMixin", "HeadingMixin", "HeadingJumpMixin",
     "SprintDustMixin", "OwnParticlesMixin",
-    "StepSoundMixin",
+    "StepSoundMixin", "SoundTakeMixin", "SoundOnceMixin",
     "TravelMixin",
     "JumpMixin",
     "FightInputMixin",
@@ -43,7 +43,7 @@
     "FlightMixin",
     "AirMoveMixin",
     "MoveCheckMixin",
-    "FallMixin",
+    "FallMixin", "YelpMixin",
     "ItemPickupMixin",
     "SlidePoseMixin",
     "SlideLeanMixin", "TallMixin", "TallHeightMixin"

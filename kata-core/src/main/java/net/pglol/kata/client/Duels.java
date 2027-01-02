@@ -191,7 +191,7 @@ final class Duels {
         for (Scene s : SCENES) {
             for (int i = 0; i < s.blows; i++) if (!s.rang[i] && secs(s.at[i]) > LANDS - 0.05f) {
                 s.rang[i] = true;
-                mc.world.playSound(s.mid.x, s.mid.y + 1.2, s.mid.z, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.8f, 0.95f + 0.07f * s.round, false);
+                mc.world.playSound(s.mid.x, s.mid.y + 1.2, s.mid.z, net.pglol.kata.Sfx.of("swing_heavy"), SoundCategory.PLAYERS, 1, 1, false);
                 if (s == mine() && s.came[i] == 1) ImpactFrames.jolt(s.keys[i] == Duel.LEFT ? 2.4f : s.keys[i] == Duel.RIGHT ? -2.4f : 0, s.keys[i] == Duel.LOW ? 2 : -1.6f, 0.8f);
             }
             // Hands on arms and sleeves the whole while, and the thump as they come together.
@@ -199,7 +199,7 @@ final class Duels {
             if (beat != s.beat) {
                 s.beat = beat;
                 float v = beat == 1 ? 0.9f : 0.34f;
-                if (beat == 1 || beat % 3 == 0) mc.world.playSound(s.mid.x, s.mid.y + 1.2, s.mid.z, beat == 1 ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, SoundCategory.PLAYERS, v, beat == 1 ? 0.75f + 0.05f * s.round : 0.95f + 0.25f * (beat % 3) / 3f, false);
+                if (beat == 1 || beat % 3 == 0) mc.world.playSound(s.mid.x, s.mid.y + 1.2, s.mid.z, net.pglol.kata.Sfx.of(beat == 1 ? "guard_heavy" : "hit_light"), SoundCategory.PLAYERS, v, 1, false);
                 if (beat == 1 && s == mine()) ImpactFrames.jolt(0, -1.6f, 0.7f);
             }
             Man one = MEN.get(s.by), two = MEN.get(s.on);

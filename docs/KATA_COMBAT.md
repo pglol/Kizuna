@@ -42,8 +42,10 @@ The rules every fighter (player or NPC) is held to. Code: `kata-core/.../Fightin
 
 ## Weight
 - Stepping in as it lands: up to +25%; backing off: down to −15%. Out of breath: down to 75%.
-- Sounds by where it landed: a crack to the head, a thud to the body, the wind knocked out by a heavy
-  to the gut.
+- Sounds are the game's own (made from real recordings by `tools/sound/sets.py`): hand or foot, quick, firm or heavy, guards, perfect blocks, falls,
+  slams, walls, grabs, and the limb's rush through the air just before it arrives. Each has 4 to 8 takes and never the same one twice running.
+  One blow is one sound: your own is heard the moment it touches, and the server's word of it isn't played over it. Fighters struck by someone don't
+  give Minecraft's yelp. `/kfx sounds deep|picks|bone|soft` changes the set (deep is the standard).
 
 ## Launcher
 - Space + click on the ground: an uppercut (Tenkyaku: skyward kick, Senpu: rising crescent), planted.

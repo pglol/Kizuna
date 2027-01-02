@@ -161,7 +161,7 @@ def sound(marks, long, f, hits=1, under=None):
     if not music: import beat as b; q = np.stack([o, o], 1)[:len(under)] * hits; b.save(f, np.tanh(under[:len(q)] + q) * .95); return
     o = np.tanh(o * 1.15) * .85; o[-int(.8 * R):] *= np.linspace(1, 0, int(.8 * R)); w = wave.open(str(f), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((o * 32000).astype('<i2').tobytes()); w.close()
 def make(f, draft=False):
-    P = read(f); W, H, fps = P['size'] if not draft else (640, 360, 20); work = pathlib.Path(f).resolve().parent / (P['name'] + '_work'); work.mkdir(exist_ok=True); tapes = {}; raw = work / ('draft.avi' if draft else 'cut.avi'); marks = []; now = 0.; sheet = []; t0 = time.time(); pool = concurrent.futures.ThreadPoolExecutor(6)
+    P = read(f); W, H, fps = P['size'] if not draft else ((640, 360, 20) if P['size'][0] > P['size'][1] else (360, 640, 20)); work = pathlib.Path(f).resolve().parent / (P['name'] + '_work'); work.mkdir(exist_ok=True); tapes = {}; raw = work / ('draft.avi' if draft else 'cut.avi'); marks = []; now = 0.; sheet = []; t0 = time.time(); pool = concurrent.futures.ThreadPoolExecutor(6)
     out = cv2.VideoWriter(str(raw), cv2.CAP_FFMPEG, cv2.VideoWriter_fourcc(*'MJPG'), fps, (W, H)); out.set(cv2.VIDEOWRITER_PROP_QUALITY, 97); bar = int(H * P['bars'])
     tapeof = lambda s: tapes.get(s['rep']) or tapes.setdefault(s['rep'], tape.Tape(s['rep'])); shots = [s for s in P['items'] if s['kind'] == 'shot']
     for rep in sorted({s['rep'] for s in shots}, key=lambda q: not ((HERE / '.open').exists() and (HERE / '.open').read_text() == q)): # (all that's to be filmed of a replay at one opening of it)

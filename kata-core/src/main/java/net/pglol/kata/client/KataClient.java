@@ -51,6 +51,9 @@ public final class KataClient implements ClientModInitializer {
             .then(ClientCommandManager.literal("frames").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Frames.LOOKS, b))
                 .executes(c -> pick(c.getSource(), "Frames", Frames.LOOKS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), Look::frames))))
+            .then(ClientCommandManager.literal("sounds").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Sounds.SETS, b))
+                .executes(c -> pick(c.getSource(), "Fight sounds", Sounds.SETS, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "look"), Sounds::choose))))
             // How often a running leap off an edge is a flip.
             .then(ClientCommandManager.literal("flips").then(ClientCommandManager.argument("look", com.mojang.brigadier.arguments.StringArgumentType.word())
                 .suggests((c, b) -> net.minecraft.command.CommandSource.suggestMatching(Parkour.FLIPS, b))
@@ -110,6 +113,7 @@ public final class KataClient implements ClientModInitializer {
             Fight.guideFrame(); // the view turned where it's being guided, smoothly, a little each frame
             Fight.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false), dt);
             Finish.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false));
+            Sounds.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false));
             Pummels.frame(MinecraftClient.getInstance());
             Duels.frame(MinecraftClient.getInstance());
             Grip.frame(MinecraftClient.getInstance(), ctx.tickCounter().getTickDelta(false));

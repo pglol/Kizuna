@@ -125,7 +125,7 @@ public final class Grapple {
                 h.since = h.turnAt = now;
                 // Limp: a real ragdoll, held up by the head (each game pins it to the holder's hand).
                 Fighting.knockdown(h.held, new Vec3d(0, 0.05, 0));
-                sound(h.held, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.7f);
+                sound(h.held, Sfx.of("body_fall"), 1);
                 announce(h);
             } else {
                 why = 1;
@@ -158,7 +158,7 @@ public final class Grapple {
             t.requestTeleport(at.x, p.getY(), at.z);
             Meditation.combat(p);
             Meditation.combat(t);
-            sound(t, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), 1.0f);
+            sound(t, Sfx.of("grab"), 1);
             announce(hd);
             return;
         }
@@ -173,7 +173,7 @@ public final class Grapple {
             p.velocityModified = true;
             Fighting.stagger(p, 12);
             NO_GRAB.put(p.getId(), now + 40); // pushed off: not straight back in
-            sound(t, SoundEvents.ITEM_SHIELD_BLOCK, 1.3f);
+            sound(t, Sfx.of("guard"), 1);
             return;
         }
         Vec3d face = Vec3d.fromPolar(0, p.getYaw()), to = t.getPos().subtract(p.getPos()).multiply(1, 0, 1);
@@ -187,7 +187,7 @@ public final class Grapple {
         Fighting.settle(t); // nothing still owed it from before (a push, a float) flings it out of the hold
         Meditation.combat(p);
         Meditation.combat(t);
-        sound(t, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), 1.0f);
+        sound(t, Sfx.of("grab"), 1);
         announce(h2);
     }
 
@@ -206,7 +206,7 @@ public final class Grapple {
         Fighting.knockdown(t, new Vec3d(0, 0.05, 0));
         Vec3d fw = Vec3d.fromPolar(0, by.getYaw()), at = by.getPos().add(fw.multiply(-0.8)).add(new Vec3d(-fw.z, 0, fw.x).multiply(0.7));
         t.requestTeleport(at.x, by.getY(), at.z);
-        sound(t, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), 1.0f);
+        sound(t, Sfx.of("grab"), 1);
         announce(h);
     }
 
@@ -223,14 +223,14 @@ public final class Grapple {
             Fighting.afterStop(h.held, 2, () -> {
             hurt(h.held, p instanceof ServerPlayerEntity sp ? p.getDamageSources().playerAttack(sp) : p.getDamageSources().mobAttack(p), part == 1 ? 0.25f : 0.3f); // a short dig to loosen them, not a beating
             Fighting.relayAround(h.held, KataNet.HIT, (part == 1 ? Fighting.Part.LEG : Fighting.Part.TORSO).ordinal() | Fighting.Path.HOOK.ordinal() << 2);
-            sound(h.held, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 1.1f);
+            sound(h.held, Sfx.of("hit"), 1);
             });
         } else {
             if (h.slams >= 2) return;
             // Lifted overhead and brought down: it lands (the damage, the dust) as the arm comes down.
             h.slams++;
             h.slamAt = now;
-            sound(h.held, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 0.6f);
+            sound(h.held, Sfx.of("swing_heavy"), 1);
         }
         Fighting.relayAround(p, KataNet.CLINCH_HIT, h.phase == CHOKE && part == 1 ? KNEE : h.phase);
         send(h);
@@ -244,7 +244,7 @@ public final class Grapple {
         if (h.phase == DRAG || h.grip < 0.5f) return true;
         h.grip = Math.max(0, h.grip - 0.08f);
         if (h.grip < SUBMIT) h.wornAt = now;
-        sound(h.held, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(), 1.3f);
+        sound(h.held, Sfx.of("grab"), 1);
         Fighting.relayAround(h.held, KataNet.CLINCH_HIT, TUG);
         send(h);
         return false;
@@ -273,8 +273,7 @@ public final class Grapple {
                 var below = net.minecraft.util.math.BlockPos.ofFloored(t.getX(), t.getY() - 0.2, t.getZ());
                 Walls.crater(sw, below, t.getPos(), 0.9f, by);
             }
-            sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.5f);
-            sound(t, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.4f);
+            sound(t, Sfx.of("body_slam"), 1);
             return;
         }
         h.drag -= 0.35f;
@@ -286,8 +285,7 @@ public final class Grapple {
         if (t.getWorld() instanceof net.minecraft.server.world.ServerWorld sw) {
             Walls.dent(sw, new Vec3d(at.x, by.getY(), at.z), net.minecraft.util.math.Direction.UP, 0.66f, false);
         }
-        sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.6f);
-        sound(t, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.8f);
+        sound(t, Sfx.of("body_slam"), 1);
         // Whoever was standing where it came down goes over with it.
         bowl(by, t, at, null, 2.0);
         send(h);
@@ -326,7 +324,7 @@ public final class Grapple {
             t.setVelocity(away);
             t.velocityModified = true;
         }
-        sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f);
+        sound(t, Sfx.of("swing_heavy"), 1);
     }
 
     /** Hurt in a hold: stood where they are, neither of them knocked off the floor by it. */
@@ -345,7 +343,7 @@ public final class Grapple {
         Fighting.afterStop(by, 3, () -> {
             hurt(by, from instanceof ServerPlayerEntity sp ? from.getDamageSources().playerAttack(sp) : from.getDamageSources().mobAttack(from), 0.8f);
             Fighting.relayAround(by, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.ELBOW.ordinal() << 2);
-            sound(by, SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, 0.9f);
+            sound(by, Sfx.of("hit"), 1);
         });
     }
 
@@ -437,7 +435,7 @@ public final class Grapple {
         t.setVelocity(away.multiply(0.45).add(0, 0.15, 0));
         t.velocityModified = true;
         Fighting.stagger(by, 22); // left off balance
-        sound(t, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.3f);
+        sound(t, Sfx.of("hit"), 1);
     }
 
     /** Whatever hold e is in (holding or held), let go. */
@@ -541,7 +539,7 @@ public final class Grapple {
         }
         if (any) {
             Fighting.relayAround(body, KataNet.FREEZE, 1 | 256); // (time catches for everyone near; nobody's body stops)
-            sound(body, SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.5f);
+            sound(body, Sfx.of("body_slam"), 1);
         }
         return any;
     }

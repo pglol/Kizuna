@@ -1,0 +1,9890 @@
+{
+"hit_light": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/hit_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_light_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"hit": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/hit_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/hit_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"hit_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/hit_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_heavy_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"kick_light": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/kick_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_light_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"kick": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/kick_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/kick_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"kick_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/kick_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/kick_heavy_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"hit_last": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/hit_last_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/hit_last_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"finisher": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/finisher_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/deep/finisher_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+}
+]
+},
+"guard": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/guard_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"guard_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/guard_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/guard_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"perfect": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/perfect_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/perfect_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"guard_break": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/guard_break_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/guard_break_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"body_fall": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/body_fall_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/body_fall_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"body_slam": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/body_slam_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/body_slam_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"wall_slam": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/wall_slam_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/deep/wall_slam_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"swing_light": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/swing_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/swing_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"swing": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/swing_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/swing_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+}
+]
+},
+"swing_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/swing_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/deep/swing_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+}
+]
+},
+"dodge": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/dodge_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/dodge_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"vanish": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/vanish_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/vanish_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"land": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/land_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/deep/land_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+}
+]
+},
+"step": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/step_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/deep/step_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"grab": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/grab_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/deep/grab_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"cloth": {
+"sounds": [
+{
+"name": "kata_core:fight/deep/cloth_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/deep/cloth_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+}
+]
+},
+"picks.hit_light": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/hit_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_light_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.hit": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/hit_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/hit_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.hit_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/hit_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_heavy_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"picks.kick_light": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/kick_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_light_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.kick": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/kick_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/kick_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.kick_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/kick_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/kick_heavy_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"picks.hit_last": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/hit_last_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/hit_last_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"picks.finisher": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/finisher_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/picks/finisher_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+}
+]
+},
+"picks.guard": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/guard_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.guard_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/guard_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/guard_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.perfect": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/perfect_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/perfect_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.guard_break": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/guard_break_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/guard_break_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"picks.body_fall": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/body_fall_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/body_fall_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.body_slam": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/body_slam_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/body_slam_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"picks.wall_slam": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/wall_slam_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/picks/wall_slam_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"picks.swing_light": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/swing_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/swing_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"picks.swing": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/swing_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/swing_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+}
+]
+},
+"picks.swing_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/swing_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/picks/swing_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+}
+]
+},
+"picks.dodge": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/dodge_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/dodge_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"picks.vanish": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/vanish_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/vanish_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.land": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/land_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/picks/land_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+}
+]
+},
+"picks.step": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/step_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/picks/step_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"picks.grab": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/grab_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/picks/grab_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"picks.cloth": {
+"sounds": [
+{
+"name": "kata_core:fight/picks/cloth_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/picks/cloth_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+}
+]
+},
+"bone.hit_light": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/hit_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_light_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.hit": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/hit_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/hit_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.hit_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/hit_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_heavy_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"bone.kick_light": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/kick_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_light_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.kick": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/kick_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/kick_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.kick_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/kick_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/kick_heavy_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"bone.hit_last": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/hit_last_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/hit_last_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"bone.finisher": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/finisher_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/bone/finisher_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+}
+]
+},
+"bone.guard": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/guard_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.guard_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/guard_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/guard_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.perfect": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/perfect_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/perfect_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.guard_break": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/guard_break_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/guard_break_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"bone.body_fall": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/body_fall_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/body_fall_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.body_slam": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/body_slam_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/body_slam_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"bone.wall_slam": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/wall_slam_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/bone/wall_slam_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"bone.swing_light": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/swing_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/swing_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"bone.swing": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/swing_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/swing_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+}
+]
+},
+"bone.swing_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/swing_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/bone/swing_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+}
+]
+},
+"bone.dodge": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/dodge_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/dodge_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"bone.vanish": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/vanish_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/vanish_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.land": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/land_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/bone/land_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+}
+]
+},
+"bone.step": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/step_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/bone/step_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"bone.grab": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/grab_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/bone/grab_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"bone.cloth": {
+"sounds": [
+{
+"name": "kata_core:fight/bone/cloth_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/bone/cloth_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+}
+]
+},
+"soft.hit_light": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/hit_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_light_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.hit": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/hit_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/hit_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.hit_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/hit_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_heavy_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"soft.kick_light": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/kick_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_light_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.kick": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/kick_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/kick_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.kick_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/kick_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/kick_heavy_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"soft.hit_last": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/hit_last_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/hit_last_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"soft.finisher": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/finisher_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 40
+},
+{
+"name": "kata_core:fight/soft/finisher_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 40
+}
+]
+},
+"soft.guard": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/guard_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_6",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_6",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_6",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_7",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_7",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_7",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.guard_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/guard_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/guard_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.perfect": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/perfect_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/perfect_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.guard_break": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/guard_break_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/guard_break_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"soft.body_fall": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/body_fall_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/body_fall_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.body_slam": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/body_slam_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/body_slam_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"soft.wall_slam": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/wall_slam_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 32
+},
+{
+"name": "kata_core:fight/soft/wall_slam_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 32
+}
+]
+},
+"soft.swing_light": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/swing_light_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/swing_light_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"soft.swing": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/swing_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/swing_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+}
+]
+},
+"soft.swing_heavy": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/swing_heavy_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 16
+},
+{
+"name": "kata_core:fight/soft/swing_heavy_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 16
+}
+]
+},
+"soft.dodge": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/dodge_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/dodge_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"soft.vanish": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/vanish_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/vanish_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.land": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/land_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 14
+},
+{
+"name": "kata_core:fight/soft/land_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 14
+}
+]
+},
+"soft.step": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/step_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_4",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_4",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_4",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_5",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_5",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 12
+},
+{
+"name": "kata_core:fight/soft/step_5",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 12
+}
+]
+},
+"soft.grab": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/grab_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 24
+},
+{
+"name": "kata_core:fight/soft/grab_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 24
+}
+]
+},
+"soft.cloth": {
+"sounds": [
+{
+"name": "kata_core:fight/soft/cloth_0",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_0",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_0",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_1",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_1",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_1",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_2",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_2",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_2",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_3",
+"pitch": 0.97,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_3",
+"pitch": 1,
+"preload": true,
+"attenuation_distance": 10
+},
+{
+"name": "kata_core:fight/soft/cloth_3",
+"pitch": 1.03,
+"preload": true,
+"attenuation_distance": 10
+}
+]
+}
+}

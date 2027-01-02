@@ -183,7 +183,7 @@ final class Clashes {
             for (int i = 0; i < (armed || against ? 26 : 9); i++) w.addParticle(net.pglol.kata.KataFx.SPARK, at.x, at.y, at.z, (r.nextDouble() - 0.5) * 1.1, (r.nextDouble() - 0.3) * 0.7, (r.nextDouble() - 0.5) * 1.1);
             w.addParticle(net.pglol.kata.KataFx.STAR, at.x, at.y, at.z, 0, 0, 0);
             if (armed || against) w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.BLOCK_ANVIL_LAND, net.minecraft.sound.SoundCategory.PLAYERS, 0.35f, 1.7f, false);
-            w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.6f, false);
+            w.playSound(at.x, at.y, at.z, net.pglol.kata.Sfx.of("guard_heavy"), net.minecraft.sound.SoundCategory.PLAYERS, 1, 1, false);
         }
         // Weapon on weapon, ground against each other as long as they're held.
         int n = armed && against && t < m.hold ? (int) ((t - IN) / 0.04f) : 0;

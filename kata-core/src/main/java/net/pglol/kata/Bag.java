@@ -59,7 +59,7 @@ public class Bag extends LivingEntity {
         if (getWorld().isClient) return;
         int yaw = MathHelper.floorMod(Math.round((float) Math.toDegrees(Math.atan2(-way.x, way.z)) / 360f * 256), 256), hard = MathHelper.clamp(Math.round(power * 255), 1, 255);
         dataTracker.set(BLOWS, (dataTracker.get(BLOWS) + (1 << 16) & 0x7fff0000) | yaw << 8 | hard);
-        getWorld().playSound(null, getX(), getBodyY(0.6), getZ(), heavy ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 0.7f, 0.62f + random.nextFloat() * 0.12f);
+        getWorld().playSound(null, getX(), getBodyY(0.6), getZ(), net.pglol.kata.Sfx.of(heavy ? "hit_heavy" : "hit"), SoundCategory.PLAYERS, 0.9f, 1);
         getWorld().playSound(null, getX(), getBodyY(1), getZ(), SoundEvents.BLOCK_CHAIN_STEP, SoundCategory.PLAYERS, 0.35f + power * 0.4f, 0.8f + random.nextFloat() * 0.2f);
     }
 

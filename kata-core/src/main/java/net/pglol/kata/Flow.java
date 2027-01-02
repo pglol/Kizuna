@@ -170,7 +170,7 @@ public final class Flow {
                 Fighting.slide(o, away(e, o), 2.2);
             }
         }
-        e.getWorld().playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1f, 0.55f);
+        e.getWorld().playSound(null, e.getX(), e.getY(), e.getZ(), net.pglol.kata.Sfx.of("swing_heavy"), SoundCategory.PLAYERS, 1, 1);
     }
 
     /** Through whoever it hit, and into everyone round them: those close by off their feet, the rest rocked back. */
@@ -187,7 +187,7 @@ public final class Flow {
                 Fighting.slide(o, out, 2.4);
             }
         }
-        by.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.5f, 1.5f);
+        by.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), net.pglol.kata.Sfx.of("body_slam"), SoundCategory.PLAYERS, 1, 1);
     }
 
     private static Vec3d away(LivingEntity from, LivingEntity o) {

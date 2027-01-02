@@ -73,7 +73,7 @@ public final class FlightFx {
             p.setVelocity(go.x, Math.max(go.y, 0.25), go.z);
             kick = 1;
             ImpactFrames.jolt(0, -2, 0.4f);
-            p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.45f, 0.55f, false);
+            p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.pglol.kata.Sfx.of("swing_heavy"), net.minecraft.sound.SoundCategory.PLAYERS, 1, 1, false);
             p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ITEM_ELYTRA_FLYING, net.minecraft.sound.SoundCategory.PLAYERS, 0.15f, 1.6f, false);
             // The ring: round you, across the way you're going.
             Vec3d ax = go.normalize();

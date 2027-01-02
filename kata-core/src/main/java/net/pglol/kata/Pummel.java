@@ -183,7 +183,7 @@ public final class Pummel {
         for (Scene s : new ArrayList<>(SCENES)) if (s.t == t && !s.sure) {
             over(s, true);
             Fighting.stagger(s.by, 12);
-            t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.8f, 1.2f);
+            t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), net.pglol.kata.Sfx.of("dodge"), SoundCategory.PLAYERS, 1, 1);
         }
     }
 
@@ -244,6 +244,7 @@ public final class Pummel {
     private static void strike(Scene s, boolean last) {
         LivingEntity t = s.t;
         float dmg = last ? s.k.last : s.k.each;
+        t.getWorld().playSound(null, s.chest.x, s.chest.y, s.chest.z, net.pglol.kata.Sfx.of(last ? "body_slam" : "hit"), SoundCategory.PLAYERS, 1, 1);
         Fighting.relayAround(t, KataNet.HIT, (last ? Fighting.Part.TORSO : Fighting.Part.HEAD).ordinal() | Fighting.Path.OVERHAND.ordinal() << 2 | (last ? 1 << 8 | 1 << 9 : 0));
         var src = s.by instanceof ServerPlayerEntity p ? t.getDamageSources().playerAttack(p) : s.by instanceof Dummy d ? d.strikeSource() : t.getDamageSources().mobAttack(s.by);
         t.timeUntilRegen = 0;
@@ -261,10 +262,8 @@ public final class Pummel {
         }
         t.setVelocity(Vec3d.ZERO); // pinned under it: it goes into the floor, not across it
         t.velocityModified = true;
-        t.getWorld().playSound(null, s.chest.x, s.chest.y, s.chest.z, last ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1, last ? 0.6f : 0.9f + t.getRandom().nextFloat() * 0.15f);
         if (last && t.getWorld() instanceof ServerWorld w) {
             Walls.dent(w, new Vec3d(s.chest.x, s.at.y, s.chest.z), Direction.UP, 0.6f, false);
-            w.playSound(null, s.chest.x, s.chest.y, s.chest.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.5f, 1.8f);
         }
         if (!t.isAlive()) {
             Fighting.tell(s.by, KataNet.FINISH, t.getId());

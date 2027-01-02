@@ -1087,7 +1087,7 @@ public final class Fight {
         air(p, code);
         DODGES.put(p.getId(), new React(code, dashAt));
         send(KataNet.DODGE, code, 0);
-        p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, net.minecraft.sound.SoundCategory.PLAYERS, 0.25f, 1.5f, false);
+        p.getWorld().playSound(p.getX(), p.getY(), p.getZ(), net.pglol.kata.Sfx.of("dodge"), net.minecraft.sound.SoundCategory.PLAYERS, 1, 1, false);
         return true;
     }
 
@@ -2919,9 +2919,8 @@ public final class Fight {
         var w = p.getWorld();
         var st = solid != null ? solid.solid().made() : w.getBlockState(r.getBlockPos());
         var group = st.getSoundGroup();
-        w.playSound(at.x, at.y, at.z, group.getBreakSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.8f + 0.4f * k, 0.55f + w.random.nextFloat() * 0.1f, false);
-        w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 0.55f, false);
-        if (cur.heavy()) w.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, net.minecraft.sound.SoundCategory.PLAYERS, 0.35f + 0.4f * curPower, 0.5f + 0.2f * curPower, false);
+        w.playSound(at.x, at.y, at.z, group.getBreakSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.5f + 0.3f * k, 0.55f + w.random.nextFloat() * 0.1f, false);
+        w.playSound(at.x, at.y, at.z, net.pglol.kata.Sfx.of(net.pglol.kata.Sfx.blow(cur.path(), cur.heavy())), net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, 1, false);
         return true;
     }
 
@@ -2933,6 +2932,7 @@ public final class Fight {
         if (he instanceof PlayerEntity gp ? guardUpOf(gp) : he instanceof net.pglol.kata.Dummy gd && gd.guarding()) {
             Physique.bounced(p.getId(), right, cur.leg());
             bouncedAt = clock();
+            Sounds.play(he.getPos().add(0, he.getHeight() * 0.7, 0), cur.heavy() ? "guard_heavy" : "guard", 1);
             return;
         }
         predictedAt = clock();
@@ -2949,10 +2949,7 @@ public final class Fight {
         Physique.struck(hit, lastPart, cur.path(), fromRight ? 1 : -1, big, pw);
         Physique.landed(p.getId(), right, cur.leg(), big, pw);
         // The crack of it, now (the server's sound of it isn't played for you).
-        mc.world.playSound(he.getX(), he.getY() + he.getHeight() * 0.6, he.getZ(),
-            cur.heavy() ? net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_STRONG,
-            net.minecraft.sound.SoundCategory.PLAYERS, 0.9f, (cur.heavy() ? 0.75f : 1f) + mc.world.random.nextFloat() * 0.2f, false);
-        impactFx(mc, he, p, big, big ? (pw >= 0.8f ? 1 : pw >= 0.4f ? 0.6f : 0.3f) : 1, tier, react & 3, false);
+        impactFx(mc, he, p, big, big ? (pw >= 0.8f ? 1 : pw >= 0.4f ? 0.6f : 0.3f) : 1, tier, react & 3, false, cur.path());
     }
 
     /** Someone right ahead, near enough that the punch being carried in would get there as it lands. */
@@ -3028,11 +3025,11 @@ public final class Fight {
             ImpactFrames.jolt(yaw, pitch, heavy ? 0.7f + 0.5f * power : 0.55f);
             ImpactFrames.struck();
         }
-        impactFx(mc, he, mine ? mc.player : null, heavy, power, tier, a & 3, path == Path.OVERHAND && tier == 2 && (a & 3) == Fighting.Part.TORSO.ordinal());
+        impactFx(mc, he, mine ? mc.player : null, heavy, power, tier, a & 3, path == Path.OVERHAND && tier == 2 && (a & 3) == Fighting.Part.TORSO.ordinal(), path);
     }
 
     /** Where it met: sparks thrown off it and a ring of air pushed out round the blow. */
-    private static void impactFx(MinecraftClient mc, Entity he, Entity src, boolean heavy, float power, int tier, int part, boolean floor) {
+    private static void impactFx(MinecraftClient mc, Entity he, Entity src, boolean heavy, float power, int tier, int part, boolean floor, Path path) {
         double hgt = he.getHeight();
         double y = switch (part) { case 0 -> hgt * 0.88; case 3 -> hgt * 0.3; default -> hgt * 0.62; };
         Vec3d at = he.getLerpedPos(1).add(0, y, 0);
@@ -3056,12 +3053,10 @@ public final class Fight {
         if (src != null) along = he.getPos().subtract(src.getPos()).multiply(1, 0, 1);
         along = along.lengthSquared() > 1e-4 ? along.normalize() : Vec3d.fromPolar(0, he.getYaw());
         if (limp == null) at = at.add(along.multiply(-0.3)); // on the near side of the body, where the limb met it
-        var r = mc.world.random;
+        Sounds.landed(at, path, heavy, power, floor);
         Fx.burst(at, along, heavy, power, Look.of(src, Look.IMPACT));
         HitFx.add(at, along, heavy, power, Look.of(src, Look.IMPACT)); // a hard ring of light and impact streaks, not smoke
         // A heavy lands with weight: a low thud under the crack.
-        if (heavy) mc.world.playSound(at.x, at.y, at.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS,
-            0.5f + 0.4f * power, 0.5f, false);
     }
 
     /** How long a landing strike holds both bodies (seconds): a beat for a light, longer the more a heavy was held. */

@@ -1602,17 +1602,17 @@ public final class Ragdoll {
     private void crash(World w) {
         if (bumpSolid != null && bump > 3) met();
         // (a dead body's settling never thuds: only the real impacts of its fall)
-        if (bump > 6.5 && bumpAt != null && bumpState != null && age - lastCrash > 0.22f && !(dead && age > 2.5f)) {
+        if (bump > (lastCrash < 0 && !dead ? 3.8 : 6.5) && bumpAt != null && bumpState != null && age - lastCrash > 0.22f && !(dead && age > 2.5f)) {
             lastCrash = age;
             // It's drawn, too, for whoever it happened to, and for whoever sent them (Frames.crash).
             var me = net.minecraft.client.MinecraftClient.getInstance().player;
             boolean own = me != null && ACTIVE.get(me.getId()) == this;
             boolean loose = trunk == null && pinHead == null && pinR == null && pinL == null && pinHips == null; // (getting up, or held: not a crash)
             if (loose && (own && bump > 8 || !own && bump > 10 && Fight.sent() >= 0 && ACTIVE.get(Fight.sent()) == this)) Frames.crash(pelvis(), bumpWay, (float) MathHelper.clamp(bump / 12, 0.75, 1.4), !own);
-            float k = (float) Math.min(1, (bump - 6.5) / 8);
+            float k = (float) MathHelper.clamp((bump - 6.5) / 8, 0, 1);
             if (w instanceof net.minecraft.client.world.ClientWorld cw) {
-                cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, bumpState.getSoundGroup().getHitSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.8f + 0.4f * k, 0.7f, false);
-                cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f + 0.5f * k, 0.55f, false);
+                cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, bumpState.getSoundGroup().getHitSound(), net.minecraft.sound.SoundCategory.PLAYERS, 0.45f + 0.35f * k, 0.7f, false);
+                cw.playSound(bumpAt.x, bumpAt.y, bumpAt.z, net.pglol.kata.Sfx.of(Math.abs(bumpWay.y) > 0.6 ? bump > 10 ? "body_slam" : "body_fall" : bump > 9 ? "wall_slam" : "body_fall"), net.minecraft.sound.SoundCategory.PLAYERS, 0.7f + 0.3f * k, 1, false);
             }
         }
         bump = 0;

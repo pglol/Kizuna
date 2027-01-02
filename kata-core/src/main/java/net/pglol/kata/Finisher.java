@@ -333,8 +333,8 @@ public final class Finisher {
             if (!s.done) keep(s.t, s.at.add(s.way.multiply(s.k.gap + (s.landed ? s.k.left : 0))), s.yaw + 180);
             for (int i = 0; i < s.k.hits.length; i++) if (age == s.k.hits[i]) {
                 boolean last = i == s.k.hits.length - 1, big = last || i == s.k.slam();
+                s.t.getWorld().playSound(null, s.t.getX(), s.t.getY(), s.t.getZ(), net.pglol.kata.Sfx.of(big ? "finisher" : "hit"), SoundCategory.PLAYERS, 1, 1);
                 Fighting.relayAround(s.t, KataNet.HIT, Fighting.Part.HEAD.ordinal() | (big ? Fighting.Path.OVERHAND : Fighting.Path.STRAIGHT).ordinal() << 2 | (big ? 1 << 8 | 2 << 9 : 0));
-                s.t.getWorld().playSound(null, s.t.getX(), s.t.getY(), s.t.getZ(), big ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1f, big ? 0.55f : 0.95f + 0.05f * i);
                 if (i == s.k.slam()) land(s);
                 if (last && s.k.stays == 0) end(s);
             }
@@ -362,17 +362,17 @@ public final class Finisher {
         if (KINDS[WALL] == s.k) {
             Vec3d at = s.at.add(s.way.multiply(s.k.gap + OFF_WALL)).add(0, 1.12, 0);
             Walls.crater(w, BlockPos.ofFloored(at.add(s.way.multiply(0.3))), at, 0.5f, s.by, net.minecraft.util.math.Direction.getFacing(-s.way.x, 0, -s.way.z));
-            w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.7f, 1.6f);
+            w.playSound(null, at.x, at.y, at.z, net.pglol.kata.Sfx.of("wall_slam"), SoundCategory.PLAYERS, 1, 1);
         }
         if (s.k.arranged()) { // (cracked, and nothing stood up out of it: it's looked at from down there next)
             Vec3d at = s.at.add(s.way.multiply(s.k.gap + 0.75));
             Walls.dent(w, new Vec3d(at.x, s.at.y, at.z), net.minecraft.util.math.Direction.UP, 0.9f, false);
-            w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.8f, 1.3f);
+            w.playSound(null, at.x, at.y, at.z, net.pglol.kata.Sfx.of("body_slam"), SoundCategory.PLAYERS, 1, 1);
         }
         if (s.k.crater) {
             Vec3d at = s.at.add(s.way.multiply(s.k.gap + (s.k.stays > 0 ? 0.75 : 0.2)));
             Walls.crater(w, BlockPos.ofFloored(at.x, s.at.y - 0.3, at.z), new Vec3d(at.x, s.at.y, at.z), 0.8f, s.by);
-            w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.8f, 1.4f);
+            w.playSound(null, at.x, at.y, at.z, net.pglol.kata.Sfx.of("body_slam"), SoundCategory.PLAYERS, 1, 1);
         }
     }
 

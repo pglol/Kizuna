@@ -561,7 +561,7 @@ public final class Fighting {
             // A full heavy smashes the guard open and lands.
             if (breaking) {
                 breakGuard(victim);
-                w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ITEM_SHIELD_BREAK, SoundCategory.PLAYERS, 0.9f, 1.1f);
+                w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), net.pglol.kata.Sfx.of("guard_break"), SoundCategory.PLAYERS, 1, 1);
                 return true;
             }
             double rx = -Math.cos(Math.toRadians(victim.getYaw())), rz = -Math.sin(Math.toRadians(victim.getYaw()));
@@ -627,11 +627,11 @@ public final class Fighting {
                 setPoise(victim, 0);
                 breakGuard(victim);
                 stagger(victim, 20);
-                w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ITEM_SHIELD_BREAK, SoundCategory.PLAYERS, 0.9f, 1.1f);
+                w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), net.pglol.kata.Sfx.of("guard_break"), SoundCategory.PLAYERS, 1, 1);
                 return true;
             }
             setPoise(victim, po - cost);
-            w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 0.8f, 1.2f + w.random.nextFloat() * 0.2f);
+            w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), net.pglol.kata.Sfx.of(striking != null && striking.heavy() ? "guard_heavy" : "guard"), SoundCategory.PLAYERS, 1, 1);
             tell(victim, KataNet.GUARD_HIT, side);
             // Everyone sees the block, and with what it was met (a punch pushed aside, a kick caught...): the side,
             // and the strike's path.
@@ -648,7 +648,7 @@ public final class Fighting {
                 setPoise(b, poise(b) - 0.08f);
                 Tempo.swing(victim, b, 0.16f);
                 if (victim instanceof Dummy d) d.turned();
-                w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 0.8f, 0.75f);
+                w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), net.pglol.kata.Sfx.of("guard_heavy"), SoundCategory.PLAYERS, 1, 1);
                 refusal = 10;
                 return false;
             }
@@ -674,7 +674,7 @@ public final class Fighting {
         // A riposte is theirs: the next strike in the moment after it lands as a counter.
         if (victim.getServer() != null) RIPOSTE.put(victim.getUuid(), victim.getServer().getTicks() + 14);
         var w = victim.getWorld();
-        w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 1f, 1.7f);
+        w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), net.pglol.kata.Sfx.of("perfect"), SoundCategory.PLAYERS, 1, 1);
         boolean kick = m != null && m.leg();
         // (With who it was against, from bit 2: each screen meets the two limbs, see Contact.)
         tell(victim, KataNet.PARRY, (kick ? 2 : 1) | by.getId() << 2);
@@ -685,7 +685,6 @@ public final class Fighting {
             sw.spawnParticles(net.pglol.kata.KataFx.SPARK, mid.x, mid.y, mid.z, 18, 0.15, 0.15, 0.15, 0.4);
             sw.spawnParticles(net.pglol.kata.KataFx.SPARK, mid.x, mid.y, mid.z, 10, 0.1, 0.1, 0.1, 0.3);
         }
-        w.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 0.35f, 1.9f);
         if (victim instanceof Dummy d) d.parried(kick);
         if (kick) {
             // Caught the foot: thrown back the way it came, off their feet.
@@ -832,7 +831,7 @@ public final class Fighting {
             RALLY.remove(by.getUuid());
             RALLY.remove(t.getUuid());
             relayAround(by, KataNet.CLASH, t.getId());
-            t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.minecraft.sound.SoundEvents.ITEM_SHIELD_BLOCK, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 0.45f);
+            t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.pglol.kata.Sfx.of("guard_heavy"), net.minecraft.sound.SoundCategory.PLAYERS, 1, 1);
             Duel.begin(by, t);
             return;
         }
@@ -849,7 +848,7 @@ public final class Fighting {
                 Tempo.swing(won, lost, 0.2f);
                 if (won instanceof Dummy d) d.clashed(true);
             });
-            t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.minecraft.sound.SoundEvents.ITEM_SHIELD_BLOCK, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 0.4f);
+            t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.pglol.kata.Sfx.of("guard_heavy"), net.minecraft.sound.SoundCategory.PLAYERS, 1, 1);
             return;
         }
         double shove = m.heavy() ? 0.36 : 0.2; // (not so far they can't go straight again)
@@ -866,7 +865,7 @@ public final class Fighting {
             setPoise(t, poise(t) - 0.08f);
             setPoise(by, poise(by) - 0.08f);
         });
-        t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.minecraft.sound.SoundEvents.ITEM_SHIELD_BLOCK, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 0.55f);
+        t.getWorld().playSound(null, t.getX(), t.getY() + 1.2, t.getZ(), net.pglol.kata.Sfx.of("guard_heavy"), net.minecraft.sound.SoundCategory.PLAYERS, 1, 1);
     }
 
     /** Clashes one on the heels of another: how many, with whom, when. */
@@ -1089,7 +1088,7 @@ public final class Fighting {
             }
             sw.spawnParticles(net.pglol.kata.KataFx.SPARK, p.getX(), p.getY() + 0.2, p.getZ(), 14, 0.5, 0.05, 0.5, 0.25);
         }
-        w.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.35f, 1.7f);
+        w.playSound(null, p.getX(), p.getY(), p.getZ(), net.pglol.kata.Sfx.of("body_slam"), SoundCategory.PLAYERS, 1, 1);
         for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(2.5, 1, 2.5), x -> x != p && x.isAlive())) {
             Vec3d out = e.getPos().subtract(p.getPos()).multiply(1, 0, 1);
             if (out.lengthSquared() < 1e-4) continue;
@@ -1113,7 +1112,7 @@ public final class Fighting {
         if (w instanceof net.minecraft.server.world.ServerWorld sw) {
             sw.spawnParticles(net.pglol.kata.KataFx.SPARK, t.getX(), t.getY() + 0.3, t.getZ(), 12, 0.4, 0.1, 0.4, 0.2);
         }
-        w.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.45f, 1.5f);
+        w.playSound(null, t.getX(), t.getY(), t.getZ(), net.pglol.kata.Sfx.of("body_slam"), SoundCategory.PLAYERS, 1, 1);
         t.fallDistance = 0;
         knockdown(t, new Vec3d(0, 0.06, 0));
         int dazed = 60;
@@ -1299,7 +1298,7 @@ public final class Fighting {
             if (by instanceof LivingEntity b && step(DODGE_KIND.getOrDefault(victim.getUuid(), 0))) opened(victim, b);
         }
         if (by != null) tell(by, KataNet.WHIFFED, 0); // the one who missed feels it too (the slow-down)
-        victim.getWorld().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE, SoundCategory.PLAYERS, 0.7f, 1.4f);
+        victim.getWorld().playSound(null, victim.getX(), victim.getY(), victim.getZ(), net.pglol.kata.Sfx.of("dodge"), SoundCategory.PLAYERS, 1, 1);
     }
 
     static boolean dodging(Entity e) {
@@ -2073,7 +2072,7 @@ public final class Fighting {
                 if (fl.lengthSquared() > 1e-6) fl = fl.normalize();
                 t.setVelocity(fl.multiply(0.55 + 0.5 * (m.heavy() ? power : 0.4f)).add(0, 0.28 + m.lift() * 0.4, 0));
                 t.velocityModified = true;
-                t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, SoundCategory.PLAYERS, 1f, 0.6f);
+                t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), net.pglol.kata.Sfx.of("hit_last"), SoundCategory.PLAYERS, 1, 1);
                 return true;
             }
         }
@@ -2115,7 +2114,6 @@ public final class Fighting {
         relayAround(t, KataNet.HIT, react);
         if (!tanked) Disarm.struck(by, t, m, power, part, downs || wrecked);
         if (tanked) {
-            t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_WEAK, SoundCategory.PLAYERS, 0.8f, 0.8f);
             Vec3d tv = t.getVelocity();
             t.setVelocity(tv.x * 0.2, Math.min(tv.y, 0.05), tv.z * 0.2); // Minecraft's own knockback taken back out
             t.velocityModified = true;
@@ -2146,7 +2144,6 @@ public final class Fighting {
             final Vec3d kv = go.multiply(takedown(m).equals("reap") ? 0.15 : 0.09).add(0, m.heavy() ? 0.27 : 0.23, 0);
             relayAround(t, KataNet.SWEPT, (m.heavy() ? 2 : 1) | Math.round(MathHelper.wrapDegrees((float) Math.toDegrees(Math.atan2(-go.x, go.z))) + 180) << 2); // (flat out a moment, the longer for a heavy: time to do something about it)
             afterStop(t, Math.min(stop, 2), () -> knockdown(t, kv, 0.3, 0.3));
-            t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 1f, 0.8f);
             return true;
         }
         if (swept) {
@@ -2156,12 +2153,10 @@ public final class Fighting {
             final Vec3d kv = go.multiply(m.heavy() ? 0.32 + 0.16 * power : 0.22).add(0, m.heavy() ? 0.36 : 0.32, 0);
             relayAround(t, KataNet.SWEPT, 0);
             afterStop(t, Math.min(stop, 2), () -> knockdown(t, kv, 0.6, 0.46));
-            t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 1f, 0.8f);
             return true;
         }
         if (launching && t.isOnGround()) {
             launch(by, t, look);
-            t.getWorld().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 0.9f, 1.2f);
             return true;
         }
         if (m.from() == From.AIR) {
@@ -2183,7 +2178,6 @@ public final class Fighting {
                 relayAround(t, KataNet.FREEZE, 6 | 256);
                 relayAround(by, KataNet.FREEZE, 6);
             } else juggle(by, t, look);
-            t.getWorld().playSound(by instanceof net.minecraft.entity.player.PlayerEntity bpl ? bpl : null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 0.9f, 1.1f + t.getRandom().nextFloat() * 0.2f);
             return true;
         }
         float shove = m.push() * (m.heavy() ? 0.6f + 0.6f * power : 1) * might(by);
@@ -2241,13 +2235,6 @@ public final class Fighting {
                 }
             });
         }
-        t.getWorld().playSound(by instanceof net.minecraft.entity.player.PlayerEntity bpl ? bpl : null, // (whoever threw it heard it land already)
-            t.getX(), t.getY(), t.getZ(),
-            m.heavy() || down ? SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK : SoundEvents.ENTITY_PLAYER_ATTACK_STRONG,
-            SoundCategory.PLAYERS, 0.9f, ((m.heavy() ? 0.75f : 1f) + t.getRandom().nextFloat() * 0.2f)
-                * (part == Part.HEAD ? 1.15f : part == Part.TORSO ? 0.85f : part == Part.LEG ? 0.95f : 1.05f)); // a crack to the head, a thud to the body
-        if (part == Part.TORSO && (m.heavy() || down)) // the wind knocked out of them
-            t.getWorld().playSound(null, t.getX(), t.getY() + 1, t.getZ(), SoundEvents.ENTITY_PLAYER_HURT, SoundCategory.PLAYERS, 0.35f, 0.7f);
         return true;
     }
 

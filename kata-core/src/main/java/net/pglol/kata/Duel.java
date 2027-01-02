@@ -223,7 +223,7 @@ public final class Duel {
         if (!SCENES.contains(s) || !on.isAlive()) return;
         Fighting.relayAround(on, KataNet.HIT, (part == 0 ? Fighting.Part.HEAD : Fighting.Part.TORSO).ordinal() | Fighting.Path.HOOK.ordinal() << 2);
         Finisher.deal(by, on, Math.min(dmg, on.getHealth() - 1)); // (nobody dies of the ones on the way)
-        on.getWorld().playSound(null, on.getX(), on.getY() + 1.2, on.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 1, 0.85f + 0.2f * on.getRandom().nextFloat());
+        on.getWorld().playSound(null, on.getX(), on.getY() + 1.2, on.getZ(), net.pglol.kata.Sfx.of("hit"), SoundCategory.PLAYERS, 1, 1);
     }
 
     private static int count(int[] did) {
@@ -265,13 +265,12 @@ public final class Duel {
         LivingEntity won = s.won, lost = won == s.by ? s.on : s.by;
         Vec3d way = Vec3d.fromPolar(0, won == s.by ? s.yaw : s.yaw + 180);
         over(s);
+        lost.getWorld().playSound(null, lost.getX(), lost.getY() + 1, lost.getZ(), net.pglol.kata.Sfx.of("finisher"), SoundCategory.PLAYERS, 1, 1);
         Fighting.relayAround(lost, KataNet.HIT, Fighting.Part.TORSO.ordinal() | Fighting.Path.STRAIGHT.ordinal() << 2 | 1 << 8 | 2 << 9);
         Finisher.deal(won, lost, 0.085f * lost.getMaxHealth());
         Fighting.setPoise(lost, Fighting.poise(lost) - 0.3f);
         Tempo.swing(won, lost, 0.4f);
         if (lost.isAlive()) Fighting.knockdown(lost, way.multiply(0.86).add(0, 0.36, 0), 0.86, 0.4);
-        lost.getWorld().playSound(null, lost.getX(), lost.getY() + 1, lost.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK, SoundCategory.PLAYERS, 1.2f, 0.55f);
-        lost.getWorld().playSound(null, lost.getX(), lost.getY() + 1, lost.getZ(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.45f, 1.7f);
         if (won instanceof Dummy d) d.rest(16);
     }
 
